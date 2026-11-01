@@ -1,0 +1,97 @@
+# Unity project attributes. Assets are serialized as Force Text, so Unity
+# YAML stays in regular git (diffable, mergeable); binary content goes to LFS.
+
+# Unity YAML: text, merged with UnityYAMLMerge (driver set in .git/config)
+*.unity      text merge=unityyamlmerge diff
+*.prefab     text merge=unityyamlmerge diff
+*.asset      text merge=unityyamlmerge diff
+*.mat        text merge=unityyamlmerge diff
+*.anim       text merge=unityyamlmerge diff
+*.controller text merge=unityyamlmerge diff
+*.overrideController text merge=unityyamlmerge diff
+*.physicMaterial     text merge=unityyamlmerge diff
+*.physicsMaterial2D  text merge=unityyamlmerge diff
+*.playable   text merge=unityyamlmerge diff
+*.mask       text merge=unityyamlmerge diff
+*.brush      text merge=unityyamlmerge diff
+*.flare      text merge=unityyamlmerge diff
+*.fontsettings text merge=unityyamlmerge diff
+*.guiskin    text merge=unityyamlmerge diff
+*.giparams   text merge=unityyamlmerge diff
+*.renderTexture text merge=unityyamlmerge diff
+*.spriteatlas text merge=unityyamlmerge diff
+*.terrainlayer text merge=unityyamlmerge diff
+*.cubemap    text merge=unityyamlmerge diff
+*.meta       text merge=unityyamlmerge diff
+
+# Always-binary Unity output (overrides *.asset above)
+LightingData.asset filter=lfs diff=lfs merge=lfs -text
+*-lighting.asset   filter=lfs diff=lfs merge=lfs -text
+
+# Images
+*.png  filter=lfs diff=lfs merge=lfs -text
+*.jpg  filter=lfs diff=lfs merge=lfs -text
+*.jpeg filter=lfs diff=lfs merge=lfs -text
+*.gif  filter=lfs diff=lfs merge=lfs -text
+*.bmp  filter=lfs diff=lfs merge=lfs -text
+*.tga  filter=lfs diff=lfs merge=lfs -text
+*.tif  filter=lfs diff=lfs merge=lfs -text
+*.tiff filter=lfs diff=lfs merge=lfs -text
+*.psd  filter=lfs diff=lfs merge=lfs -text
+*.psb  filter=lfs diff=lfs merge=lfs -text
+*.exr  filter=lfs diff=lfs merge=lfs -text
+*.hdr  filter=lfs diff=lfs merge=lfs -text
+*.iff  filter=lfs diff=lfs merge=lfs -text
+*.pict filter=lfs diff=lfs merge=lfs -text
+*.dds  filter=lfs diff=lfs merge=lfs -text
+*.ktx  filter=lfs diff=lfs merge=lfs -text
+*.webp filter=lfs diff=lfs merge=lfs -text
+*.ai   filter=lfs diff=lfs merge=lfs -text
+*.kra  filter=lfs diff=lfs merge=lfs -text
+*.aseprite filter=lfs diff=lfs merge=lfs -text
+
+# 3D models and source scenes
+*.fbx   filter=lfs diff=lfs merge=lfs -text
+*.obj   filter=lfs diff=lfs merge=lfs -text
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.dae   filter=lfs diff=lfs merge=lfs -text
+*.3ds   filter=lfs diff=lfs merge=lfs -text
+*.max   filter=lfs diff=lfs merge=lfs -text
+*.ma    filter=lfs diff=lfs merge=lfs -text
+*.mb    filter=lfs diff=lfs merge=lfs -text
+*.c4d   filter=lfs diff=lfs merge=lfs -text
+*.gltf  filter=lfs diff=lfs merge=lfs -text
+*.glb   filter=lfs diff=lfs merge=lfs -text
+*.usd   filter=lfs diff=lfs merge=lfs -text
+*.usdz  filter=lfs diff=lfs merge=lfs -text
+*.spm   filter=lfs diff=lfs merge=lfs -text
+*.sbsar filter=lfs diff=lfs merge=lfs -text
+
+# Audio
+*.wav  filter=lfs diff=lfs merge=lfs -text
+*.mp3  filter=lfs diff=lfs merge=lfs -text
+*.ogg  filter=lfs diff=lfs merge=lfs -text
+*.aif  filter=lfs diff=lfs merge=lfs -text
+*.aiff filter=lfs diff=lfs merge=lfs -text
+*.flac filter=lfs diff=lfs merge=lfs -text
+*.bank filter=lfs diff=lfs merge=lfs -text
+
+# Video
+*.mp4  filter=lfs diff=lfs merge=lfs -text
+*.mov  filter=lfs diff=lfs merge=lfs -text
+*.webm filter=lfs diff=lfs merge=lfs -text
+*.avi  filter=lfs diff=lfs merge=lfs -text
+
+# Fonts
+*.ttf filter=lfs diff=lfs merge=lfs -text
+*.otf filter=lfs diff=lfs merge=lfs -text
+
+# Native plugins and archives
+*.dll   filter=lfs diff=lfs merge=lfs -text
+*.so    filter=lfs diff=lfs merge=lfs -text
+*.a     filter=lfs diff=lfs merge=lfs -text
+*.dylib filter=lfs diff=lfs merge=lfs -text
+*.zip   filter=lfs diff=lfs merge=lfs -text
+*.7z    filter=lfs diff=lfs merge=lfs -text
+*.rar   filter=lfs diff=lfs merge=lfs -text
+*.unitypackage filter=lfs diff=lfs merge=lfs -text
