@@ -1,0 +1,90 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    public enum LootKind { Weapon, Armor, Product }
+
+    /// <summary>
+    /// Weapons, armor and items dropped by killed enemies (the only source of new gear per GDD rule 2).
+    /// Press E (gamepad North) nearby to pick up / equip.
+    /// </summary>
+    public class LootDrop : MonoBehaviour
+    {
+        public static readonly List<LootDrop> All = new List<LootDrop>();
+
+        public LootKind kind;
+        public WeaponDef weapon;
+        public ArmorDef armor;
+        public ProductDef product;
+
+        Transform visual;
+        float despawnAt;
+
+        void OnEnable() { All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
+        public string DisplayName
+        {
+            get
+            {
+                switch (kind)
+                {
+                    case LootKind.Weapon: return weapon != null ? weapon.name : "Weapon";
+                    case LootKind.Armor: return armor != null ? armor.name : "Armor";
+                    default: return product != null ? product.name : "Item";
+                }
+            }
+        }
+
+        public static LootDrop Spawn(Transform parent, Vector3 position, LootKind kind, WeaponDef w, ArmorDef a, ProductDef p)
+        {
+            position.y = 0f;
+            GameObject go = Art.Empty("Loot", parent, position);
+            LootDrop l = go.AddComponent<LootDrop>();
+            l.kind = kind;
+            l.weapon = w;
+            l.armor = a;
+            l.product = p;
+            l.despawnAt = Time.time + 60f;
+            l.visual = Art.Empty("Visual", go.transform, position).transform;
+            Color c = kind == LootKind.Weapon ? (w != null ? w.color : Color.white) : kind == LootKind.Armor ? (a != null ? a.color : Color.gray) : (p != null ? p.color : Color.white);
+            if (kind == LootKind.Weapon) Art.Box("Item", l.visual, new Vector3(0f, 0.6f, 0f), new Vector3(0.15f, 0.15f, 0.9f), c, false);
+            else if (kind == LootKind.Armor) Art.Box("Item", l.visual, new Vector3(0f, 0.6f, 0f), new Vector3(0.6f, 0.5f, 0.2f), c, false);
+            else Art.Box("Item", l.visual, new Vector3(0f, 0.5f, 0f), new Vector3(0.3f, 0.35f, 0.3f), c, false);
+            Art.Prim(PrimitiveType.Cylinder, "Glow", l.visual, new Vector3(0f, 0.02f, 0f), new Vector3(0.9f, 0.01f, 0.9f), new Color(0.9f, 0.75f, 0.2f), false);
+            return l;
+        }
+
+        /// <summary>Rolls an enemy loot drop.</summary>
+        public static void Roll(Transform parent, Vector3 position, EnemyDef def)
+        {
+            if (Random.value > def.lootChance) return;
+            float r = Random.value;
+            if (r < 0.5f)
+            {
+                Spawn(parent, position, LootKind.Product, null, null, GameConfig.AllProducts[Random.Range(0, GameConfig.AllProducts.Length)]);
+            }
+            else if (r < 0.8f)
+            {
+                WeaponDef w = def == GameConfig.AlienTrooper ? GameConfig.ShockRifle : GameConfig.MeleeDrops[Random.Range(0, GameConfig.MeleeDrops.Length)];
+                Spawn(parent, position, LootKind.Weapon, w, null, null);
+            }
+            else
+            {
+                ArmorDef a = def == GameConfig.AlienTrooper ? GameConfig.AlienPlating : (Random.value < 0.6f ? GameConfig.SafetyVest : GameConfig.RiotArmor);
+                Spawn(parent, position, LootKind.Armor, null, a, null);
+            }
+        }
+
+        void Update()
+        {
+            if (visual != null)
+            {
+                visual.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
+                visual.localPosition = new Vector3(0f, Mathf.Sin(Time.time * 3f) * 0.1f, 0f);
+            }
+            if (Time.time >= despawnAt) Destroy(gameObject);
+        }
+    }
+}

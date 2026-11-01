@@ -1,0 +1,90 @@
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>
+    /// Health for crew members, customers and enemies. Supports temporary health (alcohol products)
+    /// and armor damage reduction.
+    /// </summary>
+    public class Health : Hittable
+    {
+        public float max = 10f;
+        public float current = 10f;
+        public float temp;
+        public float damageReduction;
+        public bool invulnerable;
+        public Transform visual;
+
+        float tempExpire;
+        float punch;
+
+        public event System.Action<Health, CrewMember> Died;
+
+        public bool IsDead { get { return current <= 0f; } }
+        public override bool Targetable { get { return !IsDead; } }
+
+        public void Init(float maxHealth)
+        {
+            max = maxHealth;
+            current = maxHealth;
+            temp = 0f;
+        }
+
+        public override void ReceiveHit(float damage, Team attackerTeam, CrewMember attacker)
+        {
+            if (!GameConfig.CanHit(attackerTeam, team)) return;
+            TakeDamage(damage, attacker);
+        }
+
+        public void TakeDamage(float damage, CrewMember attacker)
+        {
+            if (IsDead || invulnerable || damage <= 0f) return;
+            damage *= 1f - Mathf.Clamp01(damageReduction);
+            if (temp > 0f)
+            {
+                float absorbed = Mathf.Min(temp, damage);
+                temp -= absorbed;
+                damage -= absorbed;
+            }
+            current -= damage;
+            punch = 0.15f;
+            Sfx.Play(SfxId.Hit, 0.5f);
+            if (current <= 0f)
+            {
+                current = 0f;
+                if (Died != null) Died(this, attacker);
+            }
+        }
+
+        public void Heal(float amount)
+        {
+            if (IsDead) return;
+            current = Mathf.Min(max, current + amount);
+        }
+
+        public void AddTemp(float amount, float duration)
+        {
+            if (IsDead) return;
+            temp = Mathf.Max(temp, amount);
+            tempExpire = Time.time + duration;
+        }
+
+        void Update()
+        {
+            if (temp > 0f && Time.time >= tempExpire) temp = 0f;
+            if (visual != null)
+            {
+                if (punch > 0f)
+                {
+                    punch -= Time.deltaTime;
+                    float s = 1f + Mathf.Max(0f, punch) * 1.5f;
+                    visual.localScale = new Vector3(s, 1f / s, s);
+                }
+                else if (visual.localScale != Vector3.one && !IsDead)
+                {
+                    visual.localScale = Vector3.one;
+                }
+            }
+        }
+    }
+}

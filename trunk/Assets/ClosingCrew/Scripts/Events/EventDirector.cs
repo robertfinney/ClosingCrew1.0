@@ -1,0 +1,130 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>
+    /// Dynamic event director. When nighttime begins a variable number of events fire in succession or
+    /// simultaneously, and more are added as the night goes on (GDD "Survive at all costs").
+    /// </summary>
+    public class EventDirector : MonoBehaviour
+    {
+        public readonly List<NightEvent> active = new List<NightEvent>();
+        public const int MaxEnemies = 70;
+
+        StoreLayout layout;
+        bool nightStarted;
+        bool escalated;
+        bool mistOn;
+
+        public void Init(StoreLayout l)
+        {
+            layout = l;
+            RenderSettings.fog = false;
+        }
+
+        void OnDisable()
+        {
+            if (mistOn) RenderSettings.fog = false;
+        }
+
+        public void StartNight()
+        {
+            if (nightStarted) return;
+            nightStarted = true;
+            int count = Random.Range(1, 3) + 0; // 1-2 opening events
+            for (int i = 0; i < count; i++) TriggerRandom();
+        }
+
+        void Update()
+        {
+            GameManager gm = GameManager.Instance;
+            if (gm == null || gm.State != GameState.Playing || !nightStarted || escalated) return;
+            if (gm.DayElapsed >= 120f)
+            {
+                escalated = true;
+                TriggerRandom();
+            }
+        }
+
+        void TriggerRandom()
+        {
+            List<NightEvent> options = new List<NightEvent>();
+            foreach (NightEvent e in System.Enum.GetValues(typeof(NightEvent)))
+                if (!active.Contains(e)) options.Add(e);
+            if (options.Count == 0) return;
+            Trigger(options[Random.Range(0, options.Count)]);
+        }
+
+        public void Trigger(NightEvent e)
+        {
+            active.Add(e);
+            GameManager.Post("EVENT: " + GameConfig.EventName(e) + "!");
+            Sfx.Play(SfxId.Alarm);
+            switch (e)
+            {
+                case NightEvent.PanickedMob: StartCoroutine(Horde(GameConfig.Protester, Random.Range(15, 31), 0.35f, null)); break;
+                case NightEvent.ZombieOutbreak: StartCoroutine(Horde(GameConfig.Zombie, Random.Range(20, 41), 0.25f, null)); break;
+                case NightEvent.RivalStore: StartCoroutine(RivalVans()); break;
+                case NightEvent.Mist: StartMist(); break;
+                case NightEvent.Tornado: Tornado.Spawn(transform, layout); break;
+                case NightEvent.AlienInvasion: AlienShip.Spawn(transform, layout); break;
+            }
+        }
+
+        Vector3 EdgePoint()
+        {
+            if (layout == null || layout.edgeSpawnPoints.Count == 0) return new Vector3(0f, 0f, -40f);
+            Vector3 p = layout.edgeSpawnPoints[Random.Range(0, layout.edgeSpawnPoints.Count)];
+            return p + new Vector3(Random.Range(-3f, 3f), 0f, Random.Range(-3f, 3f));
+        }
+
+        IEnumerator Horde(EnemyDef def, int count, float interval, Vector3? origin)
+        {
+            Vector3 spawn = origin.HasValue ? origin.Value : EdgePoint();
+            for (int i = 0; i < count; i++)
+            {
+                while (Enemy.All.Count >= MaxEnemies) yield return new WaitForSeconds(1f);
+                if (i % 6 == 0 && !origin.HasValue) spawn = EdgePoint();
+                Vector3 p = spawn + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f));
+                Enemy.Spawn(transform, p, def, false);
+                yield return new WaitForSeconds(interval);
+            }
+        }
+
+        IEnumerator RivalVans()
+        {
+            int total = Random.Range(10, 21);
+            int vans = 2;
+            for (int v = 0; v < vans; v++)
+            {
+                Vector3 p = EdgePoint() * 0.8f;
+                p.y = 0f;
+                GameObject van = Art.Empty("RivalStoreVan", transform, p);
+                Art.Box("Body", van.transform, new Vector3(0f, 1.1f, 0f), new Vector3(2.2f, 2f, 4.5f), new Color(0.85f, 0.85f, 0.8f), false);
+                Art.Box("Logo", van.transform, new Vector3(1.11f, 1.2f, 0f), new Vector3(0.02f, 0.8f, 2.5f), new Color(0.1f, 0.25f, 0.55f), false);
+                van.transform.rotation = Quaternion.LookRotation(Art.Flat(-p).normalized + Vector3.forward * 0.001f);
+                yield return StartCoroutine(Horde(GameConfig.RivalCrew, total / vans, 0.3f, p + van.transform.right * 2.5f));
+            }
+        }
+
+        void StartMist()
+        {
+            mistOn = true;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogDensity = 0.045f;
+            RenderSettings.fogColor = new Color(0.35f, 0.38f, 0.36f);
+            int count = Random.Range(5, 11);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 p;
+                if (layout != null && layout.ambushPoints.Count > 0)
+                    p = layout.ambushPoints[Random.Range(0, layout.ambushPoints.Count)] + new Vector3(Random.Range(-4f, 4f), 0f, Random.Range(-4f, 4f));
+                else p = new Vector3(Random.Range(-20f, 20f), 0f, Random.Range(-30f, -14f));
+                Enemy.Spawn(transform, p, GameConfig.TentacleBeast, true);
+            }
+        }
+    }
+}

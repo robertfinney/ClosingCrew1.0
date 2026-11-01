@@ -1,0 +1,46 @@
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>Shock Rifle bolt. Distance-checked against Hittables each frame.</summary>
+    public class Projectile : MonoBehaviour
+    {
+        Vector3 direction;
+        float speed = 20f;
+        float damage;
+        float life;
+        Team team;
+        CrewMember owner;
+
+        public static void Fire(Transform parent, Vector3 origin, Vector3 dir, float damage, float range, Team team, CrewMember owner)
+        {
+            GameObject go = Art.Empty("Projectile", parent, origin);
+            Art.Prim(PrimitiveType.Sphere, "Bolt", go.transform, Vector3.zero, Vector3.one * 0.3f, new Color(0.3f, 1f, 0.7f), false);
+            Projectile p = go.AddComponent<Projectile>();
+            p.direction = dir.normalized;
+            p.damage = damage;
+            p.life = range / p.speed;
+            p.team = team;
+            p.owner = owner;
+        }
+
+        void Update()
+        {
+            float step = speed * Time.deltaTime;
+            transform.position += direction * step;
+            life -= Time.deltaTime;
+            for (int i = Hittable.All.Count - 1; i >= 0; i--)
+            {
+                Hittable h = Hittable.All[i];
+                if (h == null || !h.Targetable || h.team == Team.Neutral || !GameConfig.CanHit(team, h.team)) continue;
+                if (Art.FlatDistance(h.transform.position, transform.position) <= h.HitRadius + 0.3f)
+                {
+                    h.ReceiveHit(damage, team, owner);
+                    Destroy(gameObject);
+                    return;
+                }
+            }
+            if (life <= 0f) Destroy(gameObject);
+        }
+    }
+}

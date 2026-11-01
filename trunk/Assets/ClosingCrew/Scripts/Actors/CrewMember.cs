@@ -1,0 +1,535 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>
+    /// A playable crew member. GDD agency: idle, 8-axis movement, attack, dodge, proximity-triggered
+    /// actions, pickup/equip (E), use item (1-3). Gains XP from kills and levels up (Health, Movement Speed).
+    /// </summary>
+    public class CrewMember : MonoBehaviour
+    {
+        public int slot;
+        public PlayerInputSource input;
+        public Health health;
+        public bool frozen;
+
+        // Inventory
+        public readonly List<WeaponDef> weapons = new List<WeaponDef>();
+        public int weaponIndex;
+        public ArmorDef armor;
+        public readonly ProductDef[] items = new ProductDef[3];
+        public int money;
+        public int shopIndex;
+
+        // Progression
+        public int level = 1;
+        public int xp;
+        public float baseSpeed = GameConfig.CrewBaseSpeed;
+        public string levelUpText;
+        public float levelUpUntil;
+
+        // Carrying
+        public ProductBox carriedBox;
+        public int carriedCardboard;
+        public ShoppingCart pushedCart;
+
+        // Feedback
+        public string errorText;
+        public float errorUntil;
+        public TaskZone currentTask;
+
+        CharacterController cc;
+        Transform visual;
+        Transform weaponPivot;
+        Transform carryPoint;
+        GameObject weaponModel;
+        GameObject armorModel;
+        GameObject cardboardModel;
+        Vector3 facing = Vector3.forward;
+        float verticalVelocity;
+        float attackCooldown;
+        float swingTimer;
+        float dodgeTimer;
+        float dodgeCooldown;
+        Vector3 dodgeDir;
+        float speedBonus;
+        float speedBonusUntil;
+
+        public Vector3 Facing { get { return facing; } }
+        public bool IsAlive { get { return health != null && !health.IsDead; } }
+        public string DisplayName { get { return "P" + (slot + 1); } }
+        public WeaponDef CurrentWeapon { get { return weapons.Count == 0 ? GameConfig.BoxCutter : weapons[Mathf.Clamp(weaponIndex, 0, weapons.Count - 1)]; } }
+        public int XpToNext { get { return 3 + level * 3; } }
+        public float MoveSpeed
+        {
+            get
+            {
+                float s = baseSpeed * (1f + (Time.time < speedBonusUntil ? speedBonus : 0f));
+                if (carriedBox != null) s *= 0.9f;
+                if (pushedCart != null) s *= 0.9f;
+                return s;
+            }
+        }
+
+        public static CrewMember Spawn(Transform parent, Vector3 position, int slot, PlayerInputSource input)
+        {
+            position.y = 0f;
+            GameObject go = Art.Empty("Crew P" + (slot + 1), parent, position);
+            CrewMember c = go.AddComponent<CrewMember>();
+            c.slot = slot;
+            c.input = input;
+            CrewDetails details = SaveData.LoadDetails(slot);
+            c.visual = CrewLook.Build(go.transform, details, Art.SlotColors[slot % Art.SlotColors.Length], out c.weaponPivot, out c.carryPoint);
+            c.cc = go.AddComponent<CharacterController>();
+            c.cc.center = new Vector3(0f, 1f, 0f);
+            c.cc.height = 2f;
+            c.cc.radius = 0.4f;
+            c.cc.stepOffset = 0.3f;
+            c.health = go.AddComponent<Health>();
+            c.health.team = Team.Crew;
+            c.health.visual = c.visual;
+            c.health.Init(GameConfig.CrewBaseHealth);
+            c.health.Died += c.OnDied;
+            c.money = SaveData.LoadMoney(slot);
+            c.ResetGear();
+            return c;
+        }
+
+        /// <summary>Every crew member starts with a box cutter as their default melee weapon.</summary>
+        public void ResetGear()
+        {
+            weapons.Clear();
+            weapons.Add(GameConfig.BoxCutter);
+            weaponIndex = 0;
+            armor = null;
+            for (int i = 0; i < items.Length; i++) items[i] = null;
+            RefreshEquipmentVisuals();
+        }
+
+        void Update()
+        {
+            if (!IsAlive || input == null) return;
+            GameManager gm = GameManager.Instance;
+            if (gm == null || gm.Paused) return;
+
+            if (frozen || gm.State != GameState.Playing)
+            {
+                ApplyGravityOnly();
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            attackCooldown -= dt;
+            dodgeCooldown -= dt;
+
+            // Movement (camera-relative 8-axis)
+            Vector3 move = CameraRig.ToWorld(input.Move);
+            if (dodgeTimer > 0f)
+            {
+                dodgeTimer -= dt;
+                Move(dodgeDir * MoveSpeed * 3f * dt);
+                if (dodgeTimer <= 0f) health.invulnerable = false;
+            }
+            else
+            {
+                Move(move * MoveSpeed * dt);
+                if (input.DodgePressed && dodgeCooldown <= 0f)
+                {
+                    dodgeDir = move.sqrMagnitude > 0.01f ? move.normalized : facing;
+                    dodgeTimer = 0.2f;
+                    dodgeCooldown = 0.8f;
+                    health.invulnerable = true;
+                    Sfx.Play(SfxId.Swing, 0.6f);
+                }
+            }
+
+            // Facing: aim input wins, otherwise movement direction
+            Vector3 aim;
+            if (input.TryGetAim(transform.position, out aim)) facing = aim;
+            else if (move.sqrMagnitude > 0.01f) facing = move.normalized;
+            if (visual != null) visual.rotation = Quaternion.Slerp(visual.rotation, Quaternion.LookRotation(facing), 1f - Mathf.Exp(-20f * dt));
+
+            // Weapon scrolling
+            int scroll = input.WeaponScroll;
+            if (scroll != 0 && weapons.Count > 1)
+            {
+                weaponIndex = (weaponIndex + scroll + weapons.Count) % weapons.Count;
+                RefreshEquipmentVisuals();
+            }
+
+            // Attack (drops a carried box instead of swinging)
+            if (input.AttackHeld && attackCooldown <= 0f && dodgeTimer <= 0f)
+            {
+                if (carriedBox != null) DropBox();
+                else Attack();
+            }
+
+            for (int i = 0; i < items.Length; i++)
+                if (input.ItemPressed(i)) UseItem(i);
+
+            PurchaseCounter counter = PurchaseCounter.Instance;
+            bool atCounter = counter != null && counter.InRange(transform.position);
+            if (atCounter && input.ShopCyclePressed) shopIndex = (shopIndex + 1) % GameConfig.AllProducts.Length;
+            if (input.InteractPressed)
+            {
+                if (atCounter) counter.TryBuy(this);
+                else Interact();
+            }
+
+            AutoInteractions();
+            WorkTasks(dt);
+            AnimateSwing(dt);
+        }
+
+        void ApplyGravityOnly()
+        {
+            Move(Vector3.zero);
+        }
+
+        void Move(Vector3 horizontal)
+        {
+            if (cc == null || !cc.enabled) return;
+            verticalVelocity = cc.isGrounded ? -1f : verticalVelocity - 20f * Time.deltaTime;
+            cc.Move(horizontal + Vector3.up * verticalVelocity * Time.deltaTime);
+        }
+
+        public void Teleport(Vector3 p)
+        {
+            if (cc != null) cc.enabled = false;
+            transform.position = p;
+            if (cc != null) cc.enabled = true;
+        }
+
+        // ---------------------------------------------------------------- Combat
+
+        void Attack()
+        {
+            WeaponDef w = CurrentWeapon;
+            attackCooldown = w.cooldown;
+            swingTimer = 0.15f;
+            GameManager gm = GameManager.Instance;
+            Transform world = gm != null ? gm.WorldRoot : null;
+            if (w.ranged)
+            {
+                Projectile.Fire(world, transform.position + Vector3.up * 1f + facing * 0.6f, facing, w.damage, w.range, Team.Crew, this);
+                Sfx.Play(SfxId.Shot, 0.7f);
+                return;
+            }
+            Sfx.Play(SfxId.Swing, 0.5f);
+
+            Hittable nearestObject = null;
+            float nearestObjectD = float.MaxValue;
+            float halfArc = w.arc * 0.5f;
+            for (int i = Hittable.All.Count - 1; i >= 0; i--)
+            {
+                if (i >= Hittable.All.Count) continue;
+                Hittable h = Hittable.All[i];
+                if (h == null || h.gameObject == gameObject || !h.Targetable) continue;
+                if (!GameConfig.CanHit(Team.Crew, h.team)) continue;
+                Vector3 to = h.transform.position - transform.position;
+                to.y = 0f;
+                float d = to.magnitude;
+                if (d > w.range + h.HitRadius) continue;
+                if (d > 0.3f && Vector3.Angle(facing, to) > halfArc) continue;
+                if (h.team == Team.Neutral)
+                {
+                    // Store objects (pallets / boxes): only the closest one per swing.
+                    if (d < nearestObjectD) { nearestObjectD = d; nearestObject = h; }
+                }
+                else h.ReceiveHit(w.damage, Team.Crew, this);
+            }
+            if (nearestObject != null) nearestObject.ReceiveHit(w.damage, Team.Crew, this);
+        }
+
+        void AnimateSwing(float dt)
+        {
+            if (weaponPivot == null) return;
+            if (swingTimer > 0f)
+            {
+                swingTimer -= dt;
+                float t = 1f - Mathf.Clamp01(swingTimer / 0.15f);
+                weaponPivot.localRotation = Quaternion.Euler(0f, Mathf.Lerp(-70f, 70f, t), 0f);
+            }
+            else weaponPivot.localRotation = Quaternion.identity;
+        }
+
+        public void GainXp(int amount)
+        {
+            if (!IsAlive) return;
+            xp += amount;
+            while (xp >= XpToNext)
+            {
+                xp -= XpToNext;
+                float oldHp = health.max;
+                float oldSpeed = baseSpeed;
+                level++;
+                health.max += 2f;
+                health.Heal(2f);
+                baseSpeed += 0.25f;
+                levelUpText = DisplayName + " reached LEVEL " + level + "\nHealth " + oldHp + " -> " + health.max + "\nMove Speed " + oldSpeed.ToString("0.00") + " -> " + baseSpeed.ToString("0.00");
+                levelUpUntil = Time.time + 3f;
+                Sfx.Play(SfxId.LevelUp);
+            }
+        }
+
+        void OnDied(Health h, CrewMember killer)
+        {
+            if (carriedBox != null) DropBox();
+            DropCardboard();
+            ReleaseCart();
+            ResetGear(); // GDD: die and lose all gear
+            if (cc != null) cc.enabled = false; // the body no longer blocks corridors
+            if (visual != null)
+            {
+                visual.localScale = Vector3.one;
+                visual.rotation = Quaternion.LookRotation(facing) * Quaternion.Euler(-90f, 0f, 0f);
+                visual.localPosition = new Vector3(0f, 0.35f, 0f);
+            }
+            Sfx.Play(SfxId.Death);
+            GameManager.Post(DisplayName + " has died!");
+        }
+
+        // ---------------------------------------------------------------- Items
+
+        public void ReceiveProduct(ProductDef p)
+        {
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (items[i] == null)
+                {
+                    items[i] = p;
+                    Sfx.Play(SfxId.Pickup, 0.6f);
+                    return;
+                }
+            }
+            Consume(p); // no empty slot: consumed immediately
+        }
+
+        void UseItem(int i)
+        {
+            if (items[i] == null) return;
+            ProductDef p = items[i];
+            items[i] = null;
+            Consume(p);
+        }
+
+        void Consume(ProductDef p)
+        {
+            if (p.heal > 0f) health.Heal(p.heal);
+            if (p.tempHealth > 0f) health.AddTemp(p.tempHealth, p.tempDuration);
+            if (p.speedBonus > 0f)
+            {
+                speedBonus = Mathf.Max(Time.time < speedBonusUntil ? speedBonus : 0f, p.speedBonus);
+                speedBonusUntil = Time.time + p.speedDuration;
+            }
+            Sfx.Play(SfxId.Pickup);
+            GameManager.Post(DisplayName + " consumed " + p.name + " (" + p.EffectText + ")");
+        }
+
+        public void FlashError(string msg)
+        {
+            errorText = msg;
+            errorUntil = Time.time + 2f;
+        }
+
+        // ---------------------------------------------------------------- Interaction
+
+        void Interact()
+        {
+            // Release a cart first
+            if (pushedCart != null) { ReleaseCart(); return; }
+
+            // Loot pickup
+            LootDrop bestLoot = null;
+            float bestD = 1.8f;
+            for (int i = 0; i < LootDrop.All.Count; i++)
+            {
+                LootDrop l = LootDrop.All[i];
+                if (l == null) continue;
+                float d = Art.FlatDistance(l.transform.position, transform.position);
+                if (d < bestD) { bestD = d; bestLoot = l; }
+            }
+            if (bestLoot != null) { PickUpLoot(bestLoot); return; }
+
+            // Grab a cart
+            ShoppingCart bestCart = null;
+            bestD = 2f;
+            for (int i = 0; i < ShoppingCart.All.Count; i++)
+            {
+                ShoppingCart c = ShoppingCart.All[i];
+                if (c == null || c.parked || c.pusher != null) continue;
+                float d = Art.FlatDistance(c.transform.position, transform.position);
+                if (d < bestD) { bestD = d; bestCart = c; }
+            }
+            if (bestCart != null)
+            {
+                pushedCart = bestCart;
+                bestCart.Grab(this);
+                Sfx.Play(SfxId.Pickup, 0.5f);
+            }
+        }
+
+        void PickUpLoot(LootDrop l)
+        {
+            switch (l.kind)
+            {
+                case LootKind.Weapon:
+                    weapons.Add(l.weapon);
+                    weaponIndex = weapons.Count - 1;
+                    GameManager.Post(DisplayName + " picked up a " + l.weapon.name + ".");
+                    break;
+                case LootKind.Armor:
+                    if (armor != null)
+                    {
+                        GameManager gm = GameManager.Instance;
+                        LootDrop.Spawn(gm != null ? gm.WorldRoot : null, transform.position + facing, LootKind.Armor, null, armor, null);
+                    }
+                    armor = l.armor;
+                    GameManager.Post(DisplayName + " equipped " + l.armor.name + ".");
+                    break;
+                case LootKind.Product:
+                    bool hasSlot = false;
+                    for (int i = 0; i < items.Length; i++) if (items[i] == null) hasSlot = true;
+                    if (!hasSlot) { FlashError("Item slots full (use 1-3)"); Sfx.Play(SfxId.Error); return; }
+                    ReceiveProduct(l.product);
+                    break;
+            }
+            Sfx.Play(SfxId.Pickup);
+            RefreshEquipmentVisuals();
+            Destroy(l.gameObject);
+            l.enabled = false;
+        }
+
+        public void ReleaseCart()
+        {
+            if (pushedCart != null) pushedCart.Release();
+            pushedCart = null;
+        }
+
+        void AutoInteractions()
+        {
+            // Pick up a product box by walking into it
+            if (carriedBox == null && carriedCardboard == 0)
+            {
+                for (int i = 0; i < ProductBox.Boxes.Count; i++)
+                {
+                    ProductBox b = ProductBox.Boxes[i];
+                    if (b == null || b.state != BoxState.Loose) continue;
+                    if (Art.FlatDistance(b.transform.position, transform.position) <= 1.1f)
+                    {
+                        carriedBox = b;
+                        b.PickUp(carryPoint);
+                        Sfx.Play(SfxId.Pickup, 0.6f);
+                        break;
+                    }
+                }
+            }
+
+            // Put a carried box on the edge of a nearby container
+            if (carriedBox != null)
+            {
+                for (int i = 0; i < ProductContainer.Containers.Count; i++)
+                {
+                    ProductContainer c = ProductContainer.Containers[i];
+                    if (c == null || !c.CanStage) continue;
+                    if (Art.FlatDistance(c.Anchor, transform.position) <= c.radius)
+                    {
+                        ProductBox b = carriedBox;
+                        carriedBox = null;
+                        c.Stage(b);
+                        Sfx.Play(SfxId.Pickup, 0.6f);
+                        break;
+                    }
+                }
+            }
+
+            // Pick up flattened cardboard (up to 3)
+            if (carriedBox == null && carriedCardboard < 3)
+            {
+                for (int i = Cardboard.All.Count - 1; i >= 0; i--)
+                {
+                    Cardboard cb = Cardboard.All[i];
+                    if (cb == null || !cb.enabled) continue;
+                    if (Art.FlatDistance(cb.transform.position, transform.position) <= 1.1f)
+                    {
+                        carriedCardboard++;
+                        cb.enabled = false; // leaves the registry immediately
+                        Destroy(cb.gameObject);
+                        Sfx.Play(SfxId.Pickup, 0.5f);
+                        RefreshEquipmentVisuals();
+                        if (carriedCardboard >= 3) break;
+                    }
+                }
+            }
+
+            // Deliver cardboard to the baler
+            Baler baler = Baler.Instance;
+            if (carriedCardboard > 0 && baler != null && Art.FlatDistance(baler.Anchor, transform.position) <= baler.radius + 0.5f)
+            {
+                baler.Deposit(carriedCardboard);
+                carriedCardboard = 0;
+                RefreshEquipmentVisuals();
+            }
+        }
+
+        void DropBox()
+        {
+            if (carriedBox == null) return;
+            GameManager gm = GameManager.Instance;
+            ProductBox b = carriedBox;
+            carriedBox = null;
+            b.Drop(gm != null ? gm.WorldRoot : null, transform.position + facing * 1.4f);
+            attackCooldown = 0.3f;
+        }
+
+        void DropCardboard()
+        {
+            GameManager gm = GameManager.Instance;
+            for (int i = 0; i < carriedCardboard; i++)
+                Cardboard.Spawn(gm != null ? gm.WorldRoot : null, transform.position + new Vector3(Random.Range(-0.8f, 0.8f), 0f, Random.Range(-0.8f, 0.8f)));
+            carriedCardboard = 0;
+            RefreshEquipmentVisuals();
+        }
+
+        void WorkTasks(float dt)
+        {
+            currentTask = null;
+            if (dodgeTimer > 0f) return;
+            TaskZone best = null;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < TaskZone.All.Count; i++)
+            {
+                TaskZone t = TaskZone.All[i];
+                if (t == null || !t.IsAvailable) continue;
+                float d = Art.FlatDistance(t.Anchor, transform.position);
+                if (d <= t.radius && d < bestD) { bestD = d; best = t; }
+            }
+            if (best != null)
+            {
+                currentTask = best;
+                best.Work(dt, this);
+            }
+        }
+
+        // ---------------------------------------------------------------- Visuals
+
+        void RefreshEquipmentVisuals()
+        {
+            if (health != null) health.damageReduction = armor != null ? armor.reduction : 0f;
+            if (weaponPivot == null) return;
+            if (weaponModel != null) Destroy(weaponModel);
+            WeaponDef w = CurrentWeapon;
+            float len = w.ranged ? 0.8f : Mathf.Clamp(w.range * 0.45f, 0.3f, 1.1f);
+            weaponModel = Art.Box("Weapon", weaponPivot, new Vector3(0.45f, 0f, 0.3f + len * 0.5f), new Vector3(w.ranged ? 0.15f : 0.08f, w.ranged ? 0.15f : 0.08f, len), w.color, false);
+
+            if (armorModel != null) Destroy(armorModel);
+            if (armor != null && visual != null)
+                armorModel = Art.Box("Armor", visual, new Vector3(0f, 1.05f, 0f), new Vector3(0.86f, 0.5f, 0.68f), armor.color, false);
+
+            if (cardboardModel != null) Destroy(cardboardModel);
+            if (carriedCardboard > 0 && carryPoint != null)
+                cardboardModel = Art.Box("CarriedCardboard", carryPoint, Vector3.zero, new Vector3(0.9f, 0.08f * carriedCardboard, 0.7f), Art.Cardboard, false);
+        }
+    }
+}

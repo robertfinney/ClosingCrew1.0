@@ -1,0 +1,113 @@
+# Closing Crew: Agent Crew Documentation
+
+**Closing Crew** is a co-op survival, post-apocalyptic roguelite for 1-4 players: *the crew of a grocery store must survive the end of the world.*
+It targets PC (Steam) first and mobile later, and is built in Unity 6000.6.5f1 (URP, new Input System).
+
+This folder documents the **Paperclip agent crew** that builds Closing Crew: who is on the crew, how the agents connect, and what they produce.
+
+| File | What it is |
+|---|---|
+| [`Closing Crew Final GDD v1.4 Finney Robert.pdf`](Closing%20Crew%20Final%20GDD%20v1.4%20Finney%20Robert.pdf) | The game design document. It is the source of truth for every agent. |
+| [`AgentCrewDiagram.md`](AgentCrewDiagram.md) | Mermaid diagram of agent roles, reporting lines, data flow and approval gates, plus the token budget. |
+| [`Agents/`](Agents/) | One Paperclip role file per agent, starting with [`00-Orchestrator.md`](Agents/00-Orchestrator.md). |
+
+## What this crew produces
+
+The crew turns the GDD into a shippable Unity game for **Closing Crew** and promotes it. Its deliverables:
+
+1. **A playable Unity build** in `trunk/`, one C# codebase on GitHub. The Programming department delivers game states, timers, events, enemies, NPCs, the three C's (character, camera, controls), inventory and LAN co-op (Unity Coherence, up to 4 players).
+2. **Art and UI.** A style guide and StyleVerdicts, a suburban voxel map with a destructible grocery store and parking lot, shaders, sprites, juice (VFX, post-processing, feedback), and Canvas UI for the HUD, menus, lobby and match list.
+3. **Audio.** A dark synthwave score, sci-fi SFX, eerie ambience and a gruff narrator voiceover (`.wav` lists).
+4. **QA reports.** Unit, play and regression tests on every build, fuzzing (BugReports), profiling, and AnalyticsReports (heatmaps, deaths, stats, events and work days survived).
+5. **Production reports.** JSON task specs, EvalReports, token-spend tracking, and a status brief to the Studio Director.
+6. **Media.** Department timelapses, 4K screenshots, Shorts and longer videos. Promotional posts go to YouTube, X, Bluesky, Reddit, Instagram, TikTok, the studio website and itch.io, only after the Studio Director approves each post.
+
+The crew has **18 agents in 7 departments**, with a budget of **680 calls / 1,430,000 tokens**:
+
+- **Production:** Orchestrator, Game Director, Tech Director
+- **Programming:** Gameplay, Player, Inventory and Multiplayer Engineers
+- **UI/UX:** UI/UX Designer
+- **Art:** Lead, Environment, Technical and Juice Artists
+- **Audio:** Audio Designer
+- **QA:** Automation Tester, Data Analyst
+- **Media:** Timelapse Tracker, Film Crew, Publisher
+
+The **Studio Director** (the solo human developer) owns the design, the UI/UX and the final call. Nothing merges or goes public without the Studio Director's approval.
+
+## Current output: the playable prototype
+
+The first deliverable is a single-work-day prototype in `trunk/Assets/ClosingCrew/`.
+
+**To play:** open `trunk/` in Unity 6000.6.5f1, open `Assets/ClosingCrew/Scenes/ClosingCrew.unity` (or use the menu **Closing Crew > Play Prototype**), then press Play.
+
+### Flow
+Main Menu -> Team Huddle (lobby inside the store; gamepads press A to join, up to 4) -> Work Day -> Victory menu (3 s, back to the main menu) or "You Lose" menu (3 s, the work day starts over).
+
+### Work day (4:00)
+- **Daytime (1:00):** A freight truck arrives about 3 s in and drops 3 product pallets at the back door. Customers start shopping.
+- **Nighttime (3:00):** The event director fires 1-2 random events, then adds another one at the 2:00 mark. The six GDD events are panicked mob (15-30), alien invasion (troopers 1-3 at a time, tractor beam abducts customers), the mist (fog + 5-10 tentacle beasts ambushing outside), zombie outbreak (20-40), EF4 tornado (30 s), and fight with another grocery store (10-20 rival crew in vans).
+- **Closing (the final minute of nighttime):** Mop spills, clean bathrooms and face products. To win, every item on the closing checklist must be done with at least one crew member alive.
+
+### Store loop
+1. Attack a pallet to break it into boxes.
+2. Walk into a box to carry it, then walk up to a shelf to set it on the edge.
+3. Attack the box to open it, then stand by the shelf to unload it. Two boxes fill a shelf.
+4. Attack the empty box to flatten it, carry the cardboard (up to 3) to the baler, and stand there to bale it.
+
+Alongside that:
+- Ring up customers at a register. Liquor sales need an ID check and take longer.
+- Assist confused customers.
+- Share expired products (you get a free item).
+- Push stray carts into the corral.
+
+### Economy
+- The sales goal is $1000 and sales start at $0.
+- Surplus over the goal repairs the store ($1 = 1 HP) and goes to store funds.
+- Each surviving crew member earns a $40 salary.
+- Crew members can spend their own money at the service desk. Purchases count toward sales. If all 3 item slots are full, the item is consumed immediately.
+- Money is capped at $99,999. Money, store funds and character details persist (PlayerPrefs).
+
+### Combat and progression
+- Every crew member starts with a box cutter.
+- Killed enemies drop weapons (bat, crowbar, fire axe, shock rifle), armor (safety vest, riot armor, alien plating) and products.
+- Products follow the GDD table: Candy Bar, Beef Jerky, Teriyaki Bowl, Energy Drink, Lasagna, Vodka, Wine, Beer.
+- Crew members earn XP for kills. Each level-up shows a popup with the Health and Movement Speed increase.
+- When a crew member dies, they lose all their gear.
+
+### Store
+The store has 10,000 HP and 10 damage states. Walls darken and tilt and rubble piles up as it is damaged. At 0 HP it collapses and the day is lost.
+
+### Controls
+| Action | Keyboard + Mouse (P1) | Gamepad (P2-P4) |
+|---|---|---|
+| Move (8-axis) | WASD / arrows | Left stick |
+| Aim | Mouse | Right stick |
+| Attack (drops a carried box) | Left click | X / RT |
+| Dodge | Space | A |
+| Pick up / equip / grab cart / buy | E | Y |
+| Use item 1-3 | 1 / 2 / 3 | D-pad left / up / right |
+| Switch weapon | Mouse wheel | LB / RB |
+| Next product at the service desk | Q | D-pad down |
+| Pause | Esc | Start |
+
+### Not in the prototype yet (owner agent)
+- LAN multiplayer with Unity Coherence (Multiplayer Engineer). The prototype is local co-op only.
+- Voxel map and per-voxel destruction (Environment Artist).
+- Canvas UI and drag-and-drop inventory (UI/UX Designer, Inventory Engineer). The prototype uses IMGUI placeholders.
+- 2.5D illustrated sprites, shaders and post-processing (Lead, Technical and Juice Artists).
+- Score, VO and ambience (Audio Designer). SFX are procedural placeholders.
+- Throwing flammable Vodka. Loading boxes onto carts.
+- Automated tests and analytics (Automation Tester, Data Analyst).
+
+## Code layout (`trunk/Assets/ClosingCrew/`)
+| Folder | Contents |
+|---|---|
+| `Scenes/ClosingCrew.unity` | Prototype scene: one GameObject with `ClosingCrewBootstrap`. Listed first in Build Settings. |
+| `Scripts/Core` | `GameManager` (flow, timer, checklist, economy), `GameConfig` (all GDD numbers), `CameraRig`, `PlayerInputSource`, `SaveData`, `Art`, `Sfx`, bootstrap |
+| `Scripts/Gameplay` | Store loop: `StoreBuilder`, `TaskZone`, `ProductContainer`, `ProductPallet`, `ProductBox`, `Cardboard`, `Baler`, `CheckoutLane`, `PurchaseCounter`, `ShoppingCart`, `Truck`, `StoreStructure`, `LootDrop`, `Projectile`, `Health` |
+| `Scripts/Actors` | `CrewMember`, `CrewLook`, `Customer`, `Enemy`, `NavMover` |
+| `Scripts/Events` | `EventDirector`, `Tornado`, `AlienShip` |
+| `Scripts/UI` | `GameHUD` (all screens) |
+| `Scripts/Editor` | `Closing Crew` menu: open/play the scene, rebuild it, add it to Build Settings |
+
+Everything is built at runtime from primitives, so the prototype has no prefab or art dependencies. NPCs use a NavMesh baked at runtime (AI Navigation package). If the bake fails, they fall back to straight-line movement.

@@ -1,0 +1,154 @@
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    public enum Team { Crew, Customer, Enemy, Neutral }
+
+    public enum GameState { MainMenu, CharacterCreator, HowToPlay, Huddle, Playing, Victory, Defeat }
+
+    public enum DayPhase { Daytime, Nighttime, Closing }
+
+    public enum NightEvent { PanickedMob, AlienInvasion, Mist, ZombieOutbreak, Tornado, RivalStore }
+
+    public class ProductDef
+    {
+        public string name;
+        public int price;
+        public float heal;
+        public float tempHealth;
+        public float tempDuration;
+        public float speedBonus;
+        public float speedDuration;
+        public bool liquor;
+        public Color color;
+
+        public string EffectText
+        {
+            get
+            {
+                string s = "";
+                if (heal > 0) s += "+" + heal + " HP ";
+                if (tempHealth > 0) s += "+" + tempHealth + " temp HP (" + tempDuration + "s) ";
+                if (speedBonus > 0) s += "+" + Mathf.RoundToInt(speedBonus * 100f) + "% speed (" + speedDuration + "s)";
+                return s.Trim();
+            }
+        }
+    }
+
+    public class WeaponDef
+    {
+        public string name;
+        public float damage;
+        public float range;
+        public float arc;
+        public float cooldown;
+        public bool ranged;
+        public Color color;
+    }
+
+    public class ArmorDef
+    {
+        public string name;
+        public float reduction;
+        public Color color;
+    }
+
+    public class EnemyDef
+    {
+        public string name;
+        public float health;
+        public float speed;
+        public float damage;
+        public float attackInterval;
+        public float storeDamage;
+        public int xp;
+        public float aggroRange;
+        public float lootChance;
+        public float scale;
+        public Color color;
+    }
+
+    /// <summary>
+    /// All tuning numbers live here. Values in comments quote the GDD (Closing Crew Final GDD v1.4).
+    /// </summary>
+    public static class GameConfig
+    {
+        // Work day: 1 min daytime + 3 min nighttime, closing = last minute of nighttime. 4 min total.
+        public const float DaytimeLength = 60f;
+        public const float ClosingStart = 180f;
+        public const float WorkDayLength = 240f;
+        public const float TruckArrival = 3f;
+
+        // Economy
+        public const int SalesGoal = 1000;
+        public const int SalaryPerDay = 40;
+        public const int MaxMoney = 99999;
+        public const float StoreMaxHealth = 10000f;
+
+        // Store loop
+        public const int PalletCount = 3;
+        public const int BoxesPerPallet = 2;
+        public const int UnitsPerBox = 6;
+        public const int ContainerCapacity = 12; // two open boxes fill a container
+        public const int MaxCustomers = 8;
+        public const int CartCount = 3;
+
+        // Crew
+        public const float CrewBaseHealth = 10f;
+        public const float CrewBaseSpeed = 5f;
+        public const int MaxPlayers = 4;
+
+        public static readonly ProductDef CandyBar = new ProductDef { name = "Candy Bar", price = 2, heal = 1, speedBonus = 0.10f, speedDuration = 60, color = new Color(0.55f, 0.27f, 0.12f) };
+        public static readonly ProductDef BeefJerky = new ProductDef { name = "Beef Jerky", price = 2, heal = 1, color = new Color(0.45f, 0.2f, 0.12f) };
+        public static readonly ProductDef TeriyakiBowl = new ProductDef { name = "Teriyaki Bowl", price = 6, heal = 3, color = new Color(0.75f, 0.45f, 0.15f) };
+        public static readonly ProductDef EnergyDrink = new ProductDef { name = "Energy Drink", price = 4, heal = 1, speedBonus = 0.20f, speedDuration = 60, color = new Color(0.2f, 0.7f, 0.3f) };
+        public static readonly ProductDef Lasagna = new ProductDef { name = "Lasagna", price = 10, heal = 5, color = new Color(0.7f, 0.2f, 0.12f) };
+        public static readonly ProductDef Vodka = new ProductDef { name = "Vodka", price = 15, tempHealth = 10, tempDuration = 120, liquor = true, color = new Color(0.8f, 0.85f, 0.9f) };
+        public static readonly ProductDef Wine = new ProductDef { name = "Wine", price = 10, tempHealth = 5, tempDuration = 60, liquor = true, color = new Color(0.45f, 0.05f, 0.12f) };
+        public static readonly ProductDef Beer = new ProductDef { name = "Beer", price = 8, tempHealth = 4, tempDuration = 30, liquor = true, color = new Color(0.85f, 0.6f, 0.1f) };
+
+        public static readonly ProductDef[] AllProducts = { CandyBar, BeefJerky, TeriyakiBowl, EnergyDrink, Lasagna, Vodka, Wine, Beer };
+
+        public static readonly WeaponDef BoxCutter = new WeaponDef { name = "Box Cutter", damage = 1f, range = 1.7f, arc = 110f, cooldown = 0.3f, color = new Color(0.8f, 0.6f, 0.1f) };
+        public static readonly WeaponDef BaseballBat = new WeaponDef { name = "Baseball Bat", damage = 2f, range = 2.1f, arc = 140f, cooldown = 0.45f, color = new Color(0.6f, 0.4f, 0.2f) };
+        public static readonly WeaponDef Crowbar = new WeaponDef { name = "Crowbar", damage = 2.5f, range = 1.9f, arc = 110f, cooldown = 0.45f, color = new Color(0.6f, 0.1f, 0.1f) };
+        public static readonly WeaponDef FireAxe = new WeaponDef { name = "Fire Axe", damage = 4f, range = 2.2f, arc = 120f, cooldown = 0.75f, color = new Color(0.75f, 0.1f, 0.05f) };
+        public static readonly WeaponDef ShockRifle = new WeaponDef { name = "Shock Rifle", damage = 2f, range = 14f, arc = 0f, cooldown = 0.35f, ranged = true, color = new Color(0.2f, 0.9f, 0.6f) };
+
+        public static readonly WeaponDef[] MeleeDrops = { BaseballBat, Crowbar, FireAxe };
+
+        public static readonly ArmorDef SafetyVest = new ArmorDef { name = "Safety Vest", reduction = 0.2f, color = new Color(0.9f, 0.5f, 0.1f) };
+        public static readonly ArmorDef RiotArmor = new ArmorDef { name = "Riot Armor", reduction = 0.4f, color = new Color(0.15f, 0.15f, 0.2f) };
+        public static readonly ArmorDef AlienPlating = new ArmorDef { name = "Alien Plating", reduction = 0.5f, color = new Color(0.3f, 0.8f, 0.7f) };
+
+        public static readonly EnemyDef Protester = new EnemyDef { name = "Angry Protester", health = 3, speed = 3.2f, damage = 1, attackInterval = 1.2f, storeDamage = 3, xp = 1, aggroRange = 9, lootChance = 0.25f, scale = 1f, color = new Color(0.55f, 0.35f, 0.25f) };
+        public static readonly EnemyDef AlienTrooper = new EnemyDef { name = "Alien Shock Trooper", health = 5, speed = 3.6f, damage = 2, attackInterval = 1.4f, storeDamage = 6, xp = 3, aggroRange = 14, lootChance = 0.5f, scale = 1.1f, color = new Color(0.25f, 0.75f, 0.35f) };
+        public static readonly EnemyDef TentacleBeast = new EnemyDef { name = "Tentacle Flesh Beast", health = 6, speed = 4.2f, damage = 2, attackInterval = 1.1f, storeDamage = 0, xp = 4, aggroRange = 7, lootChance = 0.6f, scale = 1.3f, color = new Color(0.45f, 0.15f, 0.35f) };
+        public static readonly EnemyDef Zombie = new EnemyDef { name = "Frenzied Zombie", health = 2, speed = 2.8f, damage = 1, attackInterval = 1.2f, storeDamage = 3, xp = 1, aggroRange = 10, lootChance = 0.2f, scale = 1f, color = new Color(0.35f, 0.45f, 0.3f) };
+        public static readonly EnemyDef RivalCrew = new EnemyDef { name = "Rival Store Crew", health = 4, speed = 3.8f, damage = 1, attackInterval = 1.0f, storeDamage = 4, xp = 2, aggroRange = 12, lootChance = 0.4f, scale = 1f, color = new Color(0.1f, 0.25f, 0.55f) };
+
+        public static string EventName(NightEvent e)
+        {
+            switch (e)
+            {
+                case NightEvent.PanickedMob: return "Panicked mob rushing the store";
+                case NightEvent.AlienInvasion: return "Alien invasion";
+                case NightEvent.Mist: return "The mist envelopes everything outside";
+                case NightEvent.ZombieOutbreak: return "Zombie outbreak";
+                case NightEvent.Tornado: return "Tornado";
+                case NightEvent.RivalStore: return "Fight with other grocery store";
+            }
+            return e.ToString();
+        }
+
+        public static bool CanHit(Team attacker, Team target)
+        {
+            switch (attacker)
+            {
+                case Team.Crew: return target == Team.Enemy || target == Team.Neutral;
+                case Team.Enemy: return target == Team.Crew || target == Team.Customer;
+            }
+            return false;
+        }
+    }
+}

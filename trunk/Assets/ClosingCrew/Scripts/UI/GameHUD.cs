@@ -1,0 +1,470 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>
+    /// All screens drawn with IMGUI (no prefabs, fonts or EventSystem needed): main menu, character
+    /// creator, how to play, team huddle lobby, gameplay HUD, pause menu, victory and "you lose" menus.
+    /// Laid out on a 1920x1080 virtual canvas and scaled to the screen height.
+    /// </summary>
+    public class GameHUD : MonoBehaviour
+    {
+        const float RefHeight = 1080f;
+
+        GUIStyle title, h1, h2, body, small, center, centerSmall, button, bigCenter;
+        float scale = 1f;
+        float vw, vh;
+        int creatorSlot;
+        readonly List<ChecklistItem> checklist = new List<ChecklistItem>();
+        static readonly string[] CreatorFields = { "Eye Color", "Skin Color", "Hair Style", "Hair Color", "Facial Hair" };
+
+        void EnsureStyles()
+        {
+            if (title != null) return;
+            title = new GUIStyle(GUI.skin.label) { fontSize = 96, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            title.normal.textColor = new Color(0.9f, 0.25f, 0.15f);
+            h1 = new GUIStyle(GUI.skin.label) { fontSize = 40, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            h1.normal.textColor = Color.white;
+            h2 = new GUIStyle(GUI.skin.label) { fontSize = 26, fontStyle = FontStyle.Bold };
+            h2.normal.textColor = new Color(1f, 0.85f, 0.6f);
+            body = new GUIStyle(GUI.skin.label) { fontSize = 22, wordWrap = true };
+            body.normal.textColor = new Color(0.92f, 0.9f, 0.88f);
+            small = new GUIStyle(GUI.skin.label) { fontSize = 17, wordWrap = false };
+            small.normal.textColor = new Color(0.92f, 0.9f, 0.88f);
+            center = new GUIStyle(body) { alignment = TextAnchor.MiddleCenter };
+            centerSmall = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
+            bigCenter = new GUIStyle(GUI.skin.label) { fontSize = 56, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            bigCenter.normal.textColor = Color.white;
+            button = new GUIStyle(GUI.skin.button) { fontSize = 26, fontStyle = FontStyle.Bold };
+        }
+
+        void OnGUI()
+        {
+            GameManager gm = GameManager.Instance;
+            if (gm == null) return;
+            EnsureStyles();
+            scale = Mathf.Max(0.1f, Screen.height / RefHeight);
+            vw = Screen.width / scale;
+            vh = RefHeight;
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
+
+            switch (gm.State)
+            {
+                case GameState.MainMenu: DrawMainMenu(gm); break;
+                case GameState.CharacterCreator: DrawCreator(gm); break;
+                case GameState.HowToPlay: DrawHowToPlay(gm); break;
+                case GameState.Huddle: DrawWorldOverlays(gm); DrawHuddle(gm); break;
+                case GameState.Playing:
+                    DrawWorldOverlays(gm);
+                    DrawHud(gm);
+                    if (gm.Paused) DrawPause(gm);
+                    break;
+                case GameState.Victory:
+                case GameState.Defeat:
+                    DrawWorldOverlays(gm);
+                    DrawHud(gm);
+                    DrawEnd(gm);
+                    break;
+            }
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        static void Fill(Rect r, Color c)
+        {
+            Color old = GUI.color;
+            GUI.color = c;
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = old;
+        }
+
+        static void Bar(Rect r, float t, Color fg, Color bg)
+        {
+            Fill(r, bg);
+            Fill(new Rect(r.x, r.y, r.width * Mathf.Clamp01(t), r.height), fg);
+        }
+
+        static string Clock(float seconds)
+        {
+            int s = Mathf.CeilToInt(Mathf.Max(0f, seconds));
+            return (s / 60) + ":" + (s % 60).ToString("00");
+        }
+
+        bool WorldToGui(Vector3 world, out Vector2 gui)
+        {
+            gui = Vector2.zero;
+            CameraRig rig = CameraRig.Instance;
+            if (rig == null || rig.Cam == null) return false;
+            Vector3 sp = rig.Cam.WorldToScreenPoint(world);
+            if (sp.z < 0f) return false;
+            gui = new Vector2(sp.x / scale, (Screen.height - sp.y) / scale);
+            return true;
+        }
+
+        void Label(Rect r, string text, GUIStyle style, Color color)
+        {
+            Color old = style.normal.textColor;
+            style.normal.textColor = color;
+            GUI.Label(r, text, style);
+            style.normal.textColor = old;
+        }
+
+        void Shadowed(Rect r, string text, GUIStyle style)
+        {
+            Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), text, style, new Color(0f, 0f, 0f, 0.85f));
+            GUI.Label(r, text, style);
+        }
+
+        // ------------------------------------------------------------------ menus
+
+        void DrawMainMenu(GameManager gm)
+        {
+            Fill(new Rect(0, 0, vw, vh), new Color(0.04f, 0.03f, 0.05f, 1f));
+            Fill(new Rect(0, vh * 0.62f, vw, vh * 0.38f), new Color(0.12f, 0.03f, 0.03f, 1f));
+            float cx = vw * 0.5f;
+            GUI.Label(new Rect(cx - 600, 90, 1200, 130), "CLOSING CREW", title);
+            GUI.Label(new Rect(cx - 600, 215, 1200, 40), "The crew of a grocery store must survive the end of the world.", center);
+            Label(new Rect(cx - 600, 255, 1200, 30), "Co-op Survival Post-Apocalyptic Roguelite  |  1-4 local players  |  Prototype build", centerSmall, new Color(0.7f, 0.65f, 0.6f));
+
+            float y = 340f;
+            float w = 520f;
+            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "START WORK DAY  (Enter)", button)) gm.GoToHuddle();
+            y += 85;
+            bool old = GUI.enabled;
+            GUI.enabled = false;
+            GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "MULTIPLAYER (LAN) - coming soon", button);
+            GUI.enabled = old;
+            y += 85;
+            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "CREW MEMBER CREATOR", button)) gm.OpenCharacterCreator();
+            y += 85;
+            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "HOW TO PLAY", button)) gm.OpenHowToPlay();
+            y += 85;
+            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "QUIT", button)) gm.Quit();
+
+            string money = "Store funds: $" + gm.StoreFunds + "     ";
+            for (int i = 0; i < GameConfig.MaxPlayers; i++) money += "P" + (i + 1) + ": $" + SaveData.LoadMoney(i) + "   ";
+            Label(new Rect(cx - 700, vh - 90, 1400, 30), money, centerSmall, new Color(0.9f, 0.75f, 0.4f));
+            Label(new Rect(cx - 700, vh - 55, 1400, 30), "Gamepad players: press Start to begin, then A in the huddle to join.", centerSmall, new Color(0.6f, 0.6f, 0.6f));
+        }
+
+        void DrawCreator(GameManager gm)
+        {
+            Fill(new Rect(0, 0, vw, vh), new Color(0.05f, 0.04f, 0.06f, 1f));
+            float cx = vw * 0.5f;
+            GUI.Label(new Rect(cx - 600, 60, 1200, 70), "CREW MEMBER CREATOR", h1);
+            for (int i = 0; i < GameConfig.MaxPlayers; i++)
+            {
+                Rect r = new Rect(cx - 330 + i * 170, 150, 150, 55);
+                Color old = GUI.backgroundColor;
+                if (i == creatorSlot) GUI.backgroundColor = Art.SlotColors[i];
+                if (GUI.Button(r, "P" + (i + 1), button)) creatorSlot = i;
+                GUI.backgroundColor = old;
+            }
+
+            CrewDetails d = SaveData.LoadDetails(creatorSlot);
+            float y = 250f;
+            bool changed = false;
+            for (int f = 0; f < CreatorFields.Length; f++)
+            {
+                GUI.Label(new Rect(cx - 420, y, 260, 50), CreatorFields[f], h2);
+                if (GUI.Button(new Rect(cx - 140, y, 60, 50), "<", button)) { d.Cycle(f, -1); changed = true; }
+                string value;
+                Color swatch;
+                ValueFor(d, f, out value, out swatch);
+                Fill(new Rect(cx - 70, y + 5, 40, 40), swatch);
+                GUI.Label(new Rect(cx - 20, y, 260, 50), value, body);
+                if (GUI.Button(new Rect(cx + 250, y, 60, 50), ">", button)) { d.Cycle(f, 1); changed = true; }
+                y += 70;
+            }
+            if (changed) SaveData.SaveDetails(creatorSlot, d);
+
+            Fill(new Rect(cx + 380, 250, 6, 340), Art.SlotColors[creatorSlot]);
+            Label(new Rect(cx + 400, 250, 400, 340),
+                "Crew vest color: P" + (creatorSlot + 1) + "\nMoney: $" + SaveData.LoadMoney(creatorSlot) +
+                "\n\nNew crew members start every work day with default statistics and a box cutter.",
+                body, new Color(0.8f, 0.8f, 0.8f));
+
+            if (GUI.Button(new Rect(cx - 200, y + 40, 400, 70), "BACK", button)) gm.OpenMainMenu();
+        }
+
+        static void ValueFor(CrewDetails d, int f, out string value, out Color swatch)
+        {
+            switch (f)
+            {
+                case 0: value = CrewDetails.EyeNames[d.eye]; swatch = CrewDetails.EyeColors[d.eye]; return;
+                case 1: value = CrewDetails.SkinNames[d.skin]; swatch = CrewDetails.SkinColors[d.skin]; return;
+                case 2: value = CrewDetails.HairStyleNames[d.hairStyle]; swatch = CrewDetails.HairColors[d.hairColor]; return;
+                case 3: value = CrewDetails.HairColorNames[d.hairColor]; swatch = CrewDetails.HairColors[d.hairColor]; return;
+                default: value = CrewDetails.FacialHairNames[d.facialHair]; swatch = CrewDetails.HairColors[d.hairColor]; return;
+            }
+        }
+
+        void DrawHowToPlay(GameManager gm)
+        {
+            Fill(new Rect(0, 0, vw, vh), new Color(0.05f, 0.04f, 0.06f, 1f));
+            float cx = vw * 0.5f;
+            GUI.Label(new Rect(cx - 600, 50, 1200, 70), "HOW TO PLAY", h1);
+            string text =
+                "GOAL: Survive the 4-minute work day and CLOSE THE STORE during the final minute. At least one crew member must be alive.\n\n" +
+                "DAYTIME (1:00): The freight truck drops product pallets at the back door. Attack pallets to break them into boxes. " +
+                "Walk into a box to carry it, walk up to a shelf to set it on the edge, attack it to open it, stand by the shelf to unload it, " +
+                "attack the empty box to flatten it, carry the cardboard to the baler and stand there to bale it. Ring up customers at a register.\n\n" +
+                "NIGHTTIME (3:00): Events hit the store - mobs, zombies, aliens, the mist, tornadoes, rival grocery crews. " +
+                "Kill enemies for XP and loot (weapons, armor, products). Protect customers and the store (10,000 HP).\n\n" +
+                "CLOSING (last minute): Mop spills, clean the bathrooms, face products, return carts, check out every customer.\n\n" +
+                "KEYBOARD + MOUSE (P1): WASD move | Mouse aim | Left click attack (drops a carried box) | Space dodge | " +
+                "E pick up / equip / grab cart | 1-3 use item | Mouse wheel switch weapon | Q / E at the service desk: browse / buy | Esc pause\n" +
+                "GAMEPAD (P2-P4): Left stick move | Right stick aim | X or RT attack | A dodge | Y interact | D-pad left/up/right items | " +
+                "D-pad down browse shop | LB/RB switch weapon | Start pause";
+            GUI.Label(new Rect(cx - 760, 140, 1520, 760), text, body);
+            if (GUI.Button(new Rect(cx - 200, vh - 120, 400, 70), "BACK", button)) gm.OpenMainMenu();
+        }
+
+        void DrawHuddle(GameManager gm)
+        {
+            float cx = vw * 0.5f;
+            Fill(new Rect(cx - 520, 30, 1040, 330), new Color(0f, 0f, 0f, 0.75f));
+            GUI.Label(new Rect(cx - 500, 40, 1000, 60), "TEAM HUDDLE", h1);
+            GUI.Label(new Rect(cx - 500, 100, 1000, 34), "Today's sales goal: $" + gm.SalesGoal + "   |   Work day: 4:00", center);
+            float y = 145f;
+            for (int i = 0; i < gm.JoinedInputs.Count; i++)
+            {
+                Fill(new Rect(cx - 300, y + 6, 22, 22), Art.SlotColors[i]);
+                GUI.Label(new Rect(cx - 270, y, 600, 34), "P" + (i + 1) + "  -  " + gm.JoinedInputs[i].Description + "   ($" + SaveData.LoadMoney(i) + ")", body);
+                y += 36f;
+            }
+            Label(new Rect(cx - 500, 300, 1000, 30), "Gamepads: press A to join (up to 4).  Enter / Start: begin the work day.  Esc: back.", centerSmall, new Color(0.8f, 0.8f, 0.8f));
+            if (GUI.Button(new Rect(cx - 220, vh - 130, 440, 80), "START WORK DAY", button)) gm.StartWorkDay();
+            DrawFeed(gm);
+        }
+
+        void DrawPause(GameManager gm)
+        {
+            Fill(new Rect(0, 0, vw, vh), new Color(0f, 0f, 0f, 0.6f));
+            float cx = vw * 0.5f;
+            GUI.Label(new Rect(cx - 400, 250, 800, 80), "PAUSED", bigCenter);
+            if (GUI.Button(new Rect(cx - 220, 380, 440, 70), "RESUME", button)) gm.SetPaused(false);
+            if (GUI.Button(new Rect(cx - 220, 470, 440, 70), "QUIT TO MAIN MENU", button)) gm.OpenMainMenu();
+            if (GUI.Button(new Rect(cx - 220, 560, 440, 70), "QUIT GAME", button)) gm.Quit();
+        }
+
+        void DrawEnd(GameManager gm)
+        {
+            bool win = gm.State == GameState.Victory;
+            Fill(new Rect(0, 0, vw, vh), win ? new Color(0.02f, 0.08f, 0.02f, 0.75f) : new Color(0.15f, 0f, 0f, 0.75f));
+            float cx = vw * 0.5f;
+            Label(new Rect(cx - 900, 260, 1800, 90), gm.EndReason, bigCenter, win ? new Color(0.6f, 1f, 0.6f) : new Color(1f, 0.35f, 0.3f));
+            GUI.Label(new Rect(cx - 600, 370, 1200, 360), gm.EndDetails, center);
+            GUI.Label(new Rect(cx - 600, 760, 1200, 40), win ? "Returning to the main menu in " + Mathf.CeilToInt(gm.StateTimer) + "..." : "Restarting in " + Mathf.CeilToInt(gm.StateTimer) + "...", center);
+        }
+
+        // ------------------------------------------------------------------ gameplay HUD
+
+        void DrawHud(GameManager gm)
+        {
+            float cx = vw * 0.5f;
+
+            // Timer (top center)
+            Fill(new Rect(cx - 170, 10, 340, 100), new Color(0f, 0f, 0f, 0.65f));
+            string phase = gm.Phase == DayPhase.Daytime ? "DAYTIME" : gm.Phase == DayPhase.Nighttime ? "NIGHTTIME" : "CLOSING TIME";
+            Color pc = gm.Phase == DayPhase.Daytime ? new Color(1f, 0.85f, 0.5f) : gm.Phase == DayPhase.Nighttime ? new Color(0.5f, 0.6f, 1f) : new Color(1f, 0.35f, 0.3f);
+            Label(new Rect(cx - 170, 12, 340, 60), Clock(gm.TimeLeft), bigCenter, Color.white);
+            Label(new Rect(cx - 170, 70, 340, 30), phase + (gm.Phase != DayPhase.Closing ? "  (closing in " + Clock(GameConfig.ClosingStart - gm.DayElapsed) + ")" : ""), centerSmall, pc);
+
+            // Sales + store (top left)
+            Fill(new Rect(10, 10, 430, 175), new Color(0f, 0f, 0f, 0.65f));
+            GUI.Label(new Rect(22, 14, 400, 30), "Sales  $" + gm.CurrentSales + " / $" + gm.SalesGoal, h2);
+            Bar(new Rect(22, 50, 405, 14), (float)gm.CurrentSales / gm.SalesGoal, new Color(0.3f, 0.8f, 0.35f), new Color(0.2f, 0.2f, 0.2f));
+            GUI.Label(new Rect(22, 68, 400, 26), "Surplus $" + gm.SurplusFunds + "    Store funds $" + gm.StoreFunds, small);
+            StoreStructure store = gm.Store;
+            if (store != null)
+            {
+                GUI.Label(new Rect(22, 98, 400, 30), "Grocery Store  " + Mathf.CeilToInt(store.health) + " HP  (damage " + store.DamageState + "/10)", small);
+                Bar(new Rect(22, 126, 405, 16), store.health / GameConfig.StoreMaxHealth, Color.Lerp(new Color(0.8f, 0.15f, 0.1f), new Color(0.35f, 0.6f, 0.9f), store.health / GameConfig.StoreMaxHealth), new Color(0.2f, 0.2f, 0.2f));
+            }
+            if (gm.Director != null && gm.Director.active.Count > 0)
+            {
+                string ev = "";
+                for (int i = 0; i < gm.Director.active.Count; i++) ev += "! " + GameConfig.EventName(gm.Director.active[i]) + "\n";
+                Fill(new Rect(10, 190, 430, 24 + 24 * gm.Director.active.Count), new Color(0.25f, 0f, 0f, 0.7f));
+                Label(new Rect(22, 194, 420, 24 * gm.Director.active.Count + 10), ev, small, new Color(1f, 0.6f, 0.5f));
+            }
+
+            // Closing checklist (top right)
+            gm.GetChecklist(checklist);
+            float lx = vw - 450;
+            Fill(new Rect(lx, 10, 440, 50 + checklist.Count * 30), new Color(0f, 0f, 0f, 0.65f));
+            GUI.Label(new Rect(lx + 12, 14, 420, 32), "CLOSE THE STORE", h2);
+            for (int i = 0; i < checklist.Count; i++)
+            {
+                ChecklistItem c = checklist[i];
+                Label(new Rect(lx + 14, 50 + i * 30, 420, 28), (c.done ? "[X] " : "[  ] ") + c.label + "  (" + c.detail + ")", small, c.done ? new Color(0.5f, 1f, 0.5f) : new Color(0.95f, 0.9f, 0.85f));
+            }
+
+            DrawFeed(gm);
+            DrawPlayerCards(gm);
+        }
+
+        void DrawFeed(GameManager gm)
+        {
+            float y = vh - 420f;
+            for (int i = 0; i < gm.Feed.Count; i++)
+            {
+                FeedMessage m = gm.Feed[i];
+                float age = Time.unscaledTime - m.time;
+                if (age > 8f) continue;
+                float a = Mathf.Clamp01(8f - age);
+                Label(new Rect(22, y, 900, 28), m.text, small, new Color(1f, 0.92f, 0.75f, a));
+                y += 28f;
+            }
+        }
+
+        void DrawPlayerCards(GameManager gm)
+        {
+            int n = gm.Crew.Count;
+            if (n == 0) return;
+            float w = 440f, h = 200f, gap = 12f;
+            float total = n * w + (n - 1) * gap;
+            float x0 = vw * 0.5f - total * 0.5f;
+            float y = vh - h - 10f;
+            for (int i = 0; i < n; i++)
+            {
+                CrewMember c = gm.Crew[i];
+                if (c == null) continue;
+                Rect r = new Rect(x0 + i * (w + gap), y, w, h);
+                Fill(r, new Color(0f, 0f, 0f, 0.7f));
+                Fill(new Rect(r.x, r.y, 8, r.height), Art.SlotColors[c.slot % Art.SlotColors.Length]);
+                float x = r.x + 18;
+                Label(new Rect(x, r.y + 6, 300, 30), c.DisplayName + "   LVL " + c.level, h2, Color.white);
+                Label(new Rect(r.x + w - 140, r.y + 8, 130, 30), "$" + c.money, h2, new Color(1f, 0.85f, 0.35f));
+                if (!c.IsAlive)
+                {
+                    Label(new Rect(x, r.y + 60, w - 30, 40), "DEAD - all gear lost", h2, new Color(1f, 0.3f, 0.3f));
+                    continue;
+                }
+                Health hp = c.health;
+                Bar(new Rect(x, r.y + 42, w - 36, 16), hp.current / hp.max, new Color(0.8f, 0.15f, 0.15f), new Color(0.2f, 0.2f, 0.2f));
+                if (hp.temp > 0f) Fill(new Rect(x, r.y + 42, (w - 36) * Mathf.Clamp01(hp.temp / hp.max), 6), new Color(0.95f, 0.8f, 0.3f));
+                Label(new Rect(x, r.y + 58, 420, 24), "HP " + hp.current.ToString("0.#") + "/" + hp.max + (hp.temp > 0f ? "  +" + hp.temp.ToString("0.#") + " temp" : "") + "   Speed " + c.MoveSpeed.ToString("0.0"), small, Color.white);
+                Bar(new Rect(x, r.y + 82, w - 36, 6), (float)c.xp / c.XpToNext, new Color(0.4f, 0.6f, 1f), new Color(0.15f, 0.15f, 0.2f));
+                string weapon = c.CurrentWeapon.name + (c.weapons.Count > 1 ? "  (" + (c.weaponIndex + 1) + "/" + c.weapons.Count + ")" : "");
+                Label(new Rect(x, r.y + 92, 420, 24), "Weapon: " + weapon, small, new Color(0.95f, 0.8f, 0.5f));
+                Label(new Rect(x, r.y + 114, 420, 24), "Armor: " + (c.armor != null ? c.armor.name + " (-" + Mathf.RoundToInt(c.armor.reduction * 100) + "%)" : "none"), small, new Color(0.7f, 0.85f, 1f));
+                for (int s = 0; s < 3; s++)
+                {
+                    Rect slot = new Rect(x + s * 138, r.y + 140, 130, 26);
+                    Fill(slot, new Color(0.15f, 0.15f, 0.17f));
+                    ProductDef p = c.items[s];
+                    if (p != null) Fill(new Rect(slot.x, slot.y, 6, slot.height), p.color);
+                    Label(new Rect(slot.x + 8, slot.y + 2, 122, 24), (s + 1) + ": " + (p != null ? p.name : "-"), small, Color.white);
+                }
+                string status = c.carriedBox != null ? "Carrying a product box" : c.carriedCardboard > 0 ? "Carrying cardboard x" + c.carriedCardboard : c.pushedCart != null ? "Pushing a cart" : "";
+                if (c.currentTask != null) status = "Working: " + c.currentTask.Label;
+                Label(new Rect(x, r.y + 170, 420, 24), status, small, new Color(0.6f, 1f, 0.6f));
+
+                PurchaseCounter counter = PurchaseCounter.Instance;
+                if (counter != null && counter.InRange(c.transform.position))
+                {
+                    ProductDef p = GameConfig.AllProducts[Mathf.Clamp(c.shopIndex, 0, GameConfig.AllProducts.Length - 1)];
+                    Rect sr = new Rect(r.x, r.y - 62, w, 56);
+                    Fill(sr, new Color(0.05f, 0.1f, 0.25f, 0.9f));
+                    string keys = c.input != null && c.input.keyboardMouse ? "[Q] next  [E] buy" : "[D-pad down] next  [Y] buy";
+                    Label(new Rect(sr.x + 10, sr.y + 2, w - 20, 26), "SERVICE DESK  " + keys, small, new Color(0.7f, 0.85f, 1f));
+                    Label(new Rect(sr.x + 10, sr.y + 26, w - 20, 26), p.name + "  $" + p.price + "  - " + p.EffectText, small, Color.white);
+                }
+                if (Time.time < c.errorUntil)
+                {
+                    Rect er = new Rect(r.x, r.y - 96, w, 30);
+                    Fill(er, new Color(0.5f, 0f, 0f, 0.9f));
+                    Label(new Rect(er.x + 10, er.y + 3, w - 20, 26), c.errorText, small, Color.white);
+                }
+                if (Time.time < c.levelUpUntil)
+                {
+                    Rect lr = new Rect(vw * 0.5f - 260, 180 + i * 140, 520, 130);
+                    Fill(lr, new Color(0.1f, 0.15f, 0.35f, 0.92f));
+                    Label(new Rect(lr.x, lr.y + 5, lr.width, lr.height - 10), "LEVEL UP!\n" + c.levelUpText, center, new Color(1f, 0.95f, 0.6f));
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ world-space overlays
+
+        void DrawWorldOverlays(GameManager gm)
+        {
+            Vector2 g;
+            // Tasks: label + progress bar
+            for (int i = 0; i < TaskZone.All.Count; i++)
+            {
+                TaskZone t = TaskZone.All[i];
+                if (t == null) continue;
+                bool available = t.IsAvailable;
+                bool isStation = t is ProductContainer || t is Baler || t is CheckoutLane;
+                if (!available && !isStation) continue;
+                if (!WorldToGui(t.Anchor + Vector3.up * 2.2f, out g)) continue;
+                Color col = available ? new Color(1f, 0.9f, 0.4f) : new Color(0.7f, 0.7f, 0.7f, 0.8f);
+                Label(new Rect(g.x - 160, g.y - 26, 320, 24), t.Label, centerSmall, col);
+                if (available && t.progress > 0f) Bar(new Rect(g.x - 50, g.y, 100, 10), t.Progress01, new Color(0.3f, 0.9f, 0.4f), new Color(0f, 0f, 0f, 0.7f));
+            }
+
+            // Pallets
+            for (int i = 0; i < ProductPallet.Pallets.Count; i++)
+            {
+                ProductPallet p = ProductPallet.Pallets[i];
+                if (p != null && WorldToGui(p.transform.position + Vector3.up * 1.6f, out g))
+                    Label(new Rect(g.x - 120, g.y - 12, 240, 24), "Pallet - attack! (" + p.hitsRemaining + ")", centerSmall, new Color(1f, 0.8f, 0.5f));
+            }
+
+            // Staged boxes that need attacking
+            for (int i = 0; i < ProductBox.Boxes.Count; i++)
+            {
+                ProductBox b = ProductBox.Boxes[i];
+                if (b == null) continue;
+                string s = b.state == BoxState.StagedSealed ? "Attack to open" : b.state == BoxState.StagedEmpty ? "Attack to flatten" : "";
+                if (s.Length > 0 && WorldToGui(b.transform.position + Vector3.up * 1.0f, out g))
+                    Label(new Rect(g.x - 100, g.y - 12, 200, 24), s, centerSmall, new Color(1f, 0.75f, 0.4f));
+            }
+
+            // Loot
+            for (int i = 0; i < LootDrop.All.Count; i++)
+            {
+                LootDrop l = LootDrop.All[i];
+                if (l != null && WorldToGui(l.transform.position + Vector3.up * 1.2f, out g))
+                    Label(new Rect(g.x - 120, g.y - 12, 240, 24), l.DisplayName + " [E]", centerSmall, new Color(0.9f, 0.85f, 0.3f));
+            }
+
+            // Carts
+            for (int i = 0; i < ShoppingCart.All.Count; i++)
+            {
+                ShoppingCart c = ShoppingCart.All[i];
+                if (c != null && !c.parked && c.pusher == null && WorldToGui(c.transform.position + Vector3.up * 1.4f, out g))
+                    Label(new Rect(g.x - 100, g.y - 12, 200, 24), "Stray cart [E]", centerSmall, new Color(0.8f, 0.8f, 0.9f));
+            }
+            if (WorldToGui(ShoppingCart.CorralPoint + Vector3.up * 1.5f, out g))
+                Label(new Rect(g.x - 100, g.y - 12, 200, 24), "Cart Corral", centerSmall, new Color(1f, 0.6f, 0.3f));
+            if (PurchaseCounter.Instance != null && WorldToGui(PurchaseCounter.Instance.transform.position + Vector3.up * 2f, out g))
+                Label(new Rect(g.x - 100, g.y - 12, 200, 24), "Service Desk (shop)", centerSmall, new Color(0.6f, 0.8f, 1f));
+
+            // Crew name tags
+            for (int i = 0; i < gm.Crew.Count; i++)
+            {
+                CrewMember c = gm.Crew[i];
+                if (c == null || !WorldToGui(c.transform.position + Vector3.up * 2.9f, out g)) continue;
+                Color sc = Art.SlotColors[c.slot % Art.SlotColors.Length];
+                Label(new Rect(g.x - 40, g.y - 22, 80, 22), c.DisplayName, centerSmall, c.IsAlive ? Color.white : Color.gray);
+                if (c.IsAlive) Bar(new Rect(g.x - 30, g.y, 60, 7), c.health.current / c.health.max, sc, new Color(0f, 0f, 0f, 0.7f));
+            }
+
+            // Enemy health bars when damaged
+            for (int i = 0; i < Enemy.All.Count; i++)
+            {
+                Enemy e = Enemy.All[i];
+                if (e == null || !e.IsAlive) continue;
+                Health h = e.GetComponent<Health>();
+                if (h == null || h.current >= h.max) continue;
+                if (WorldToGui(e.transform.position + Vector3.up * 2.4f, out g))
+                    Bar(new Rect(g.x - 25, g.y, 50, 6), h.current / h.max, new Color(0.9f, 0.2f, 0.2f), new Color(0f, 0f, 0f, 0.7f));
+            }
+        }
+    }
+}

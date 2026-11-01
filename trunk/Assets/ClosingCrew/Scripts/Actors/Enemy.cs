@@ -1,0 +1,175 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>
+    /// Generic event enemy: hunts nearby crew and customers, otherwise assaults the store walls.
+    /// Ambushers (mist tentacle beasts) wait at their post until prey comes close.
+    /// </summary>
+    public class Enemy : MonoBehaviour
+    {
+        public static readonly List<Enemy> All = new List<Enemy>();
+
+        public EnemyDef def;
+        Health health;
+        NavMover mover;
+        Health target;
+        float retargetTimer;
+        float attackTimer;
+        bool ambusher;
+        Vector3 post;
+        bool dead;
+
+        void OnEnable() { All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
+        public bool IsAlive { get { return !dead; } }
+
+        public static Enemy Spawn(Transform parent, Vector3 position, EnemyDef def, bool ambusher)
+        {
+            position.y = 0f;
+            GameObject go = Art.Empty(def.name, parent, position);
+            Transform visual = Art.Empty("Visual", go.transform, position).transform;
+            BuildLook(visual, def);
+            Enemy e = go.AddComponent<Enemy>();
+            e.def = def;
+            e.ambusher = ambusher;
+            e.post = position;
+            e.health = go.AddComponent<Health>();
+            e.health.team = Team.Enemy;
+            e.health.visual = visual;
+            e.health.Init(def.health);
+            e.health.Died += e.OnDied;
+            e.mover = go.AddComponent<NavMover>();
+            e.mover.Init(def.speed * Random.Range(0.9f, 1.1f));
+            e.attackTimer = Random.Range(0f, def.attackInterval);
+            return e;
+        }
+
+        static void BuildLook(Transform v, EnemyDef def)
+        {
+            float s = def.scale;
+            if (def == GameConfig.TentacleBeast)
+            {
+                Art.Prim(PrimitiveType.Sphere, "Body", v, new Vector3(0f, 0.7f * s, 0f), new Vector3(1.2f, 1f, 1.2f) * s, def.color, false);
+                for (int i = 0; i < 5; i++)
+                {
+                    GameObject t = Art.Prim(PrimitiveType.Capsule, "Tentacle", v, Quaternion.Euler(0f, i * 72f, 0f) * new Vector3(0f, 0.5f, 0.6f) * s, new Vector3(0.2f, 0.6f, 0.2f) * s, def.color * 0.7f, false);
+                    t.transform.localRotation = Quaternion.Euler(50f, i * 72f, 0f);
+                }
+                Art.Prim(PrimitiveType.Sphere, "Eye", v, new Vector3(0f, 0.9f * s, 0.55f * s), Vector3.one * 0.25f * s, new Color(0.9f, 0.85f, 0.2f), false);
+                return;
+            }
+            Art.Prim(PrimitiveType.Capsule, "Body", v, new Vector3(0f, 0.85f * s, 0f), new Vector3(0.7f, 0.65f, 0.6f) * s, def.color, false);
+            Color head = def == GameConfig.AlienTrooper ? new Color(0.5f, 0.9f, 0.5f) : def == GameConfig.Zombie ? new Color(0.5f, 0.6f, 0.45f) : new Color(0.8f, 0.65f, 0.5f);
+            float hs = def == GameConfig.AlienTrooper ? 0.65f : 0.45f;
+            Art.Prim(PrimitiveType.Sphere, "Head", v, new Vector3(0f, 1.6f * s, 0f), Vector3.one * hs * s, head, false);
+            if (def == GameConfig.AlienTrooper)
+            {
+                Art.Prim(PrimitiveType.Sphere, "EyeL", v, new Vector3(-0.13f, 1.65f * s, 0.27f), new Vector3(0.15f, 0.2f, 0.05f), Art.Black, false);
+                Art.Prim(PrimitiveType.Sphere, "EyeR", v, new Vector3(0.13f, 1.65f * s, 0.27f), new Vector3(0.15f, 0.2f, 0.05f), Art.Black, false);
+                Art.Box("Gun", v, new Vector3(0.35f, 1.0f, 0.4f), new Vector3(0.12f, 0.12f, 0.7f), new Color(0.3f, 1f, 0.7f), false);
+            }
+            else if (def == GameConfig.Protester)
+            {
+                Art.Box("Stick", v, new Vector3(0.35f, 1.4f, 0f), new Vector3(0.06f, 1.4f, 0.06f), Art.Brown, false);
+                Art.Box("Sign", v, new Vector3(0.35f, 2.2f, 0f), new Vector3(0.05f, 0.5f, 0.8f), new Color(0.85f, 0.85f, 0.8f), false);
+            }
+            else if (def == GameConfig.RivalCrew)
+            {
+                Art.Box("Vest", v, new Vector3(0f, 1.0f, 0f), new Vector3(0.78f, 0.55f, 0.62f), new Color(0.9f, 0.85f, 0.2f), false);
+            }
+            else if (def == GameConfig.Zombie)
+            {
+                GameObject a = Art.Box("Arms", v, new Vector3(0f, 1.15f, 0.45f), new Vector3(0.7f, 0.12f, 0.6f), new Color(0.5f, 0.6f, 0.45f), false);
+                a.name = "Arms";
+            }
+        }
+
+        void Update()
+        {
+            if (dead) return;
+            GameManager gm = GameManager.Instance;
+            if (gm == null || gm.State != GameState.Playing) return;
+
+            retargetTimer -= Time.deltaTime;
+            if (retargetTimer <= 0f || target == null || target.IsDead)
+            {
+                retargetTimer = 0.5f;
+                target = FindTarget();
+            }
+
+            attackTimer -= Time.deltaTime;
+            if (target != null)
+            {
+                float reach = 1.2f + target.HitRadius;
+                if (Art.FlatDistance(transform.position, target.transform.position) <= reach)
+                {
+                    mover.Stop();
+                    mover.Face(target.transform.position);
+                    if (attackTimer <= 0f)
+                    {
+                        attackTimer = def.attackInterval;
+                        target.ReceiveHit(def.damage, Team.Enemy, null);
+                    }
+                }
+                else mover.MoveTo(target.transform.position);
+                return;
+            }
+
+            if (ambusher)
+            {
+                if (!mover.Near(post, 1f)) mover.MoveTo(post);
+                return;
+            }
+
+            StoreStructure store = StoreStructure.Instance;
+            if (store == null || def.storeDamage <= 0f) return;
+            Vector3 p = store.NearestAttackPoint(transform.position);
+            if (mover.Near(p, 1.6f))
+            {
+                mover.Stop();
+                mover.Face(store.bounds.center);
+                if (attackTimer <= 0f)
+                {
+                    attackTimer = def.attackInterval;
+                    store.Damage(def.storeDamage);
+                }
+            }
+            else mover.MoveTo(p);
+        }
+
+        Health FindTarget()
+        {
+            Vector3 origin = ambusher ? post : transform.position;
+            Health best = null;
+            float bestD = def.aggroRange;
+            for (int i = 0; i < Hittable.All.Count; i++)
+            {
+                Health h = Hittable.All[i] as Health;
+                if (h == null || h.IsDead) continue;
+                if (h.team != Team.Crew && h.team != Team.Customer) continue;
+                float d = Art.FlatDistance(origin, h.transform.position);
+                if (h.team == Team.Crew) d -= 1.5f; // prefer crew slightly
+                if (d < bestD) { bestD = d; best = h; }
+            }
+            return best;
+        }
+
+        void OnDied(Health h, CrewMember killer)
+        {
+            dead = true;
+            mover.Disable();
+            if (killer != null) killer.GainXp(def.xp);
+            LootDrop.Roll(transform.parent, transform.position, def);
+            if (h.visual != null)
+            {
+                h.visual.localScale = Vector3.one;
+                h.visual.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                h.visual.localPosition = new Vector3(0f, 0.3f, 0f);
+            }
+            Destroy(gameObject, 1.5f);
+        }
+    }
+}

@@ -1,0 +1,474 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace ClosingCrew
+{
+    public struct ChecklistItem
+    {
+        public string label;
+        public bool done;
+        public string detail;
+    }
+
+    public struct FeedMessage
+    {
+        public string text;
+        public float time;
+    }
+
+    /// <summary>
+    /// Runs one Closing Crew work day: Main Menu -> Team Huddle -> Work Day (Daytime 1:00, Nighttime 3:00,
+    /// Closing = final minute) -> Victory (3s, back to main menu) or Defeat (3s, the work day begins anew).
+    /// </summary>
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager Instance;
+
+        public GameState State { get; private set; }
+        public bool Paused { get; private set; }
+        public DayPhase Phase { get; private set; }
+        public float DayElapsed { get; private set; }
+        public float TimeLeft { get { return Mathf.Max(0f, GameConfig.WorkDayLength - DayElapsed); } }
+
+        public int CurrentSales { get; private set; }
+        public int SalesGoal { get { return GameConfig.SalesGoal; } }
+        public int SurplusFunds { get { return Mathf.Max(0, CurrentSales - SalesGoal); } }
+        public int StoreFunds { get; private set; }
+        public bool TruckDelivered { get; set; }
+        public string EndReason { get; private set; }
+        public string EndDetails { get; private set; }
+        public float StateTimer { get; private set; }
+
+        public readonly List<CrewMember> Crew = new List<CrewMember>();
+        public readonly List<PlayerInputSource> JoinedInputs = new List<PlayerInputSource>();
+        public readonly List<FeedMessage> Feed = new List<FeedMessage>();
+
+        public Transform WorldRoot { get; private set; }
+        public StoreLayout Layout { get; private set; }
+        public EventDirector Director { get; private set; }
+        public StoreStructure Store { get { return Layout != null ? Layout.store : null; } }
+
+        Light sun;
+        bool truckSpawned;
+        bool closingSpawned;
+        DayPhase lastPhase;
+        float customerTimer;
+
+        public static void ResetStatics() { Instance = null; }
+
+        public static void Post(string text)
+        {
+            if (Instance == null) return;
+            Instance.Feed.Add(new FeedMessage { text = text, time = Time.unscaledTime });
+            if (Instance.Feed.Count > 6) Instance.Feed.RemoveAt(0);
+        }
+
+        void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+            Time.timeScale = 1f;
+
+            CameraRig.Create();
+            Sfx.Init(gameObject);
+            if (GetComponent<GameHUD>() == null) gameObject.AddComponent<GameHUD>();
+
+            sun = FindDirectionalLight();
+            if (sun == null)
+            {
+                GameObject l = new GameObject("Sun");
+                sun = l.AddComponent<Light>();
+                sun.type = LightType.Directional;
+                sun.shadows = LightShadows.Soft;
+            }
+            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+
+            StoreFunds = SaveData.LoadStoreFunds();
+            JoinedInputs.Add(PlayerInputSource.KeyboardMouse());
+            State = GameState.MainMenu;
+            ApplyLighting();
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+                Time.timeScale = 1f;
+            }
+        }
+
+        static Light FindDirectionalLight()
+        {
+            Light s = RenderSettings.sun;
+            return s != null && s.type == LightType.Directional ? s : null;
+        }
+
+        // ------------------------------------------------------------------ Flow
+
+        public void OpenMainMenu()
+        {
+            Paused = false;
+            Time.timeScale = 1f;
+            DestroyWorld();
+            State = GameState.MainMenu;
+            ApplyLighting();
+        }
+
+        public void OpenCharacterCreator() { State = GameState.CharacterCreator; }
+        public void OpenHowToPlay() { State = GameState.HowToPlay; }
+
+        /// <summary>Team huddle: the lobby is the store interior and previews everyone who joined.</summary>
+        public void GoToHuddle()
+        {
+            BuildWorld();
+            SpawnCrew(true);
+            State = GameState.Huddle;
+            Post("Team huddle! Gamepad players press A / Start to join.");
+        }
+
+        public void StartWorkDay()
+        {
+            for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null) Crew[i].frozen = false;
+            DayElapsed = 0f;
+            Phase = DayPhase.Daytime;
+            lastPhase = DayPhase.Daytime;
+            State = GameState.Playing;
+            Post("The work day has started. Sales goal: $" + SalesGoal + ".");
+            ApplyLighting();
+        }
+
+        void RestartWorkDay()
+        {
+            BuildWorld();
+            SpawnCrew(false);
+            StartWorkDay();
+        }
+
+        public void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        public void SetPaused(bool p)
+        {
+            if (State != GameState.Playing) p = false;
+            Paused = p;
+            Time.timeScale = p ? 0f : 1f;
+        }
+
+        void BuildWorld()
+        {
+            DestroyWorld();
+            WorldRoot = new GameObject("World").transform;
+            ShoppingCart.ResetStatics();
+            Layout = StoreBuilder.Build(WorldRoot);
+            GameObject dir = Art.Empty("EventDirector", WorldRoot, Vector3.zero);
+            Director = dir.AddComponent<EventDirector>();
+            Director.Init(Layout);
+
+            Vector3[] carts = { new Vector3(-12f, 0f, -24f), new Vector3(2f, 0f, -28f), new Vector3(16f, 0f, -26f) };
+            for (int i = 0; i < GameConfig.CartCount && i < carts.Length; i++) ShoppingCart.Spawn(WorldRoot, carts[i]);
+
+            CurrentSales = 0;
+            TruckDelivered = false;
+            truckSpawned = false;
+            closingSpawned = false;
+            customerTimer = 4f;
+            DayElapsed = 0f;
+            Phase = DayPhase.Daytime;
+            Feed.Clear();
+            if (CameraRig.Instance != null) CameraRig.Instance.Snap(Layout.huddlePoint);
+            ApplyLighting();
+        }
+
+        void DestroyWorld()
+        {
+            Crew.Clear();
+            RenderSettings.fog = false;
+            if (WorldRoot != null)
+            {
+                // Deactivate first so every registry (OnDisable) is cleaned up this frame.
+                WorldRoot.gameObject.SetActive(false);
+                Destroy(WorldRoot.gameObject);
+            }
+            WorldRoot = null;
+            Layout = null;
+            Director = null;
+        }
+
+        void SpawnCrew(bool frozen)
+        {
+            Crew.Clear();
+            for (int i = 0; i < JoinedInputs.Count; i++) AddCrew(i, frozen);
+        }
+
+        void AddCrew(int slot, bool frozen)
+        {
+            if (Layout == null) return;
+            float angle = slot * Mathf.PI * 0.5f;
+            Vector3 p = Layout.huddlePoint + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.5f;
+            CrewMember c = CrewMember.Spawn(WorldRoot, p, slot, JoinedInputs[slot]);
+            c.frozen = frozen;
+            Crew.Add(c);
+        }
+
+        // ------------------------------------------------------------------ Update
+
+        void Update()
+        {
+            switch (State)
+            {
+                case GameState.MainMenu: UpdateMainMenu(); break;
+                case GameState.Huddle: UpdateHuddle(); break;
+                case GameState.Playing: UpdatePlaying(); break;
+                case GameState.Victory:
+                    StateTimer -= Time.unscaledDeltaTime;
+                    if (StateTimer <= 0f) OpenMainMenu();
+                    break;
+                case GameState.Defeat:
+                    StateTimer -= Time.unscaledDeltaTime;
+                    if (StateTimer <= 0f) RestartWorkDay();
+                    break;
+            }
+        }
+
+        void UpdateMainMenu()
+        {
+            Keyboard k = Keyboard.current;
+            if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) GoToHuddle();
+            for (int i = 0; i < Gamepad.all.Count; i++)
+                if (Gamepad.all[i].startButton.wasPressedThisFrame) { GoToHuddle(); break; }
+        }
+
+        void UpdateHuddle()
+        {
+            // Gamepads join as players 2-4
+            for (int i = 0; i < Gamepad.all.Count; i++)
+            {
+                Gamepad pad = Gamepad.all[i];
+                if (!(pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame)) continue;
+                bool known = false;
+                for (int j = 0; j < JoinedInputs.Count; j++) if (JoinedInputs[j].gamepad == pad) known = true;
+                if (known)
+                {
+                    if (pad.startButton.wasPressedThisFrame) { StartWorkDay(); return; }
+                    continue;
+                }
+                if (JoinedInputs.Count >= GameConfig.MaxPlayers) continue;
+                JoinedInputs.Add(PlayerInputSource.ForGamepad(pad));
+                AddCrew(JoinedInputs.Count - 1, true);
+                Sfx.Play(SfxId.Pickup);
+                Post("P" + JoinedInputs.Count + " joined the crew (gamepad).");
+            }
+
+            Keyboard k = Keyboard.current;
+            if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) StartWorkDay();
+            else if (k != null && k.escapeKey.wasPressedThisFrame) OpenMainMenu();
+        }
+
+        void UpdatePlaying()
+        {
+            for (int i = 0; i < JoinedInputs.Count; i++)
+            {
+                if (JoinedInputs[i].PausePressed) { SetPaused(!Paused); break; }
+            }
+            if (Paused) return;
+
+            DayElapsed += Time.deltaTime;
+            Phase = DayElapsed < GameConfig.DaytimeLength ? DayPhase.Daytime : (DayElapsed < GameConfig.ClosingStart ? DayPhase.Nighttime : DayPhase.Closing);
+
+            if (Phase != lastPhase)
+            {
+                if (Phase == DayPhase.Nighttime)
+                {
+                    Post("Nighttime has fallen. Something is coming...");
+                    if (Director != null) Director.StartNight();
+                }
+                lastPhase = Phase;
+                ApplyLighting();
+            }
+
+            if (!truckSpawned && DayElapsed >= GameConfig.TruckArrival && Layout != null)
+            {
+                truckSpawned = true;
+                Truck.Spawn(WorldRoot, Layout.truckStart, Layout.truckStop, Layout.truckExit, Layout.palletPoints);
+                Post("A freight truck is pulling up to the back door.");
+            }
+
+            if (!closingSpawned && Phase == DayPhase.Closing && Layout != null)
+            {
+                closingSpawned = true;
+                StoreBuilder.SpawnClosingTasks(Layout);
+                Post("CLOSING TIME! Mop the floors, clean the bathrooms, face the products.");
+                Sfx.Play(SfxId.Alarm);
+            }
+
+            SpawnCustomers();
+
+            // Loss conditions
+            bool anyAlive = false;
+            for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null && Crew[i].IsAlive) anyAlive = true;
+            if (!anyAlive) { Defeat("All crew members died before closing the store."); return; }
+            if (Store != null && Store.health <= 0f) { Defeat("The grocery store was destroyed."); return; }
+
+            // Win condition: close the store during the closing period
+            if (closingSpawned && ChecklistComplete()) { Victory(); return; }
+
+            if (DayElapsed >= GameConfig.WorkDayLength) Defeat("The work day ended before the store was closed.");
+        }
+
+        void SpawnCustomers()
+        {
+            if (Layout == null || Phase == DayPhase.Closing) return;
+            customerTimer -= Time.deltaTime;
+            if (customerTimer > 0f) return;
+            customerTimer = Random.Range(4f, 7f);
+            if (Customer.All.Count >= GameConfig.MaxCustomers || Layout.customerSpawns.Count == 0) return;
+            Vector3 p = Layout.customerSpawns[Random.Range(0, Layout.customerSpawns.Count)];
+            Customer.Spawn(WorldRoot, p, Layout.frontDoorInside, p);
+        }
+
+        public void AddSales(int amount)
+        {
+            CurrentSales += Mathf.Max(0, amount);
+        }
+
+        // ------------------------------------------------------------------ Closing checklist
+
+        public void GetChecklist(List<ChecklistItem> list)
+        {
+            list.Clear();
+            int pallets = ProductPallet.Pallets.Count;
+            list.Add(new ChecklistItem { label = "Break down product pallets", done = TruckDelivered && pallets == 0, detail = TruckDelivered ? pallets + " left" : "waiting for truck" });
+
+            int filled = 0;
+            for (int i = 0; i < ProductContainer.Containers.Count; i++) if (ProductContainer.Containers[i].everFilled) filled++;
+            int total = ProductContainer.Containers.Count;
+            list.Add(new ChecklistItem { label = "Unload products onto shelves", done = filled == total && total > 0, detail = filled + "/" + total + " full" });
+
+            int carried = 0;
+            for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null) carried += Crew[i].carriedCardboard;
+            int boxes = ProductBox.Boxes.Count;
+            int cardboard = Cardboard.All.Count + carried + (Baler.Instance != null ? Baler.Instance.pending : 0);
+            list.Add(new ChecklistItem { label = "Flatten & bale cardboard", done = TruckDelivered && pallets == 0 && boxes == 0 && cardboard == 0, detail = boxes + " boxes, " + cardboard + " cardboard" });
+
+            int parked = 0;
+            for (int i = 0; i < ShoppingCart.All.Count; i++) if (ShoppingCart.All[i].parked) parked++;
+            list.Add(new ChecklistItem { label = "Collect carts", done = parked == ShoppingCart.All.Count, detail = parked + "/" + ShoppingCart.All.Count });
+
+            int waiting = 0;
+            for (int i = 0; i < Customer.All.Count; i++) if (Customer.All[i] != null && Customer.All[i].HasItems) waiting++;
+            list.Add(new ChecklistItem { label = "Checkout customers", done = Phase == DayPhase.Closing && waiting == 0, detail = waiting + " with items" });
+
+            AddClosingTask(list, "mop", "Mop floors");
+            AddClosingTask(list, "bathroom", "Clean bathrooms");
+            AddClosingTask(list, "face", "Face products");
+        }
+
+        void AddClosingTask(List<ChecklistItem> list, string kind, string label)
+        {
+            if (!closingSpawned)
+            {
+                list.Add(new ChecklistItem { label = label, done = false, detail = "at closing" });
+                return;
+            }
+            int total = 0, done = 0;
+            for (int i = 0; i < TaskZone.All.Count; i++)
+            {
+                TaskZone t = TaskZone.All[i];
+                if (t == null || t.kind != kind) continue;
+                total++;
+                if (t.completed) done++;
+            }
+            list.Add(new ChecklistItem { label = label, done = done == total, detail = done + "/" + total });
+        }
+
+        readonly List<ChecklistItem> scratch = new List<ChecklistItem>();
+
+        bool ChecklistComplete()
+        {
+            GetChecklist(scratch);
+            for (int i = 0; i < scratch.Count; i++) if (!scratch[i].done) return false;
+            return true;
+        }
+
+        // ------------------------------------------------------------------ Outcomes
+
+        void Victory()
+        {
+            State = GameState.Victory;
+            StateTimer = 3f;
+            int surplus = SurplusFunds;
+            string details = "Sales $" + CurrentSales + " / goal $" + SalesGoal + "\n";
+            if (CurrentSales >= SalesGoal)
+            {
+                StoreFunds += surplus;
+                if (Store != null) Store.Repair(surplus);
+                details += "Surplus $" + surplus + " repaired the store and went to store funds.\n";
+            }
+            else details += "Sales goal missed: the store does not heal.\n";
+            for (int i = 0; i < Crew.Count; i++)
+            {
+                CrewMember c = Crew[i];
+                if (c == null) continue;
+                if (c.IsAlive)
+                {
+                    c.money = Mathf.Min(GameConfig.MaxMoney, c.money + GameConfig.SalaryPerDay);
+                    details += c.DisplayName + " earned $" + GameConfig.SalaryPerDay + " salary (now $" + c.money + ")\n";
+                }
+                SaveData.SaveMoney(c.slot, c.money);
+            }
+            SaveData.SaveStoreFunds(StoreFunds);
+            EndReason = "STORE CLOSED. YOU SURVIVED THE WORK DAY!";
+            EndDetails = details;
+            Sfx.Play(SfxId.LevelUp);
+        }
+
+        void Defeat(string reason)
+        {
+            State = GameState.Defeat;
+            StateTimer = 3f;
+            EndReason = "YOU LOSE";
+            EndDetails = reason + "\nThe first work day begins anew...";
+            Sfx.Play(SfxId.Death);
+        }
+
+        // ------------------------------------------------------------------ Lighting
+
+        void ApplyLighting()
+        {
+            Color bg;
+            if (State == GameState.MainMenu || State == GameState.CharacterCreator || State == GameState.HowToPlay || WorldRoot == null)
+            {
+                bg = Art.Black;
+                if (sun != null) { sun.intensity = 0.6f; sun.color = new Color(0.8f, 0.6f, 0.5f); }
+            }
+            else if (State != GameState.Playing || Phase == DayPhase.Daytime)
+            {
+                bg = new Color(0.35f, 0.3f, 0.28f);
+                if (sun != null) { sun.intensity = 1.1f; sun.color = new Color(1f, 0.85f, 0.7f); }
+            }
+            else if (Phase == DayPhase.Nighttime)
+            {
+                bg = new Color(0.02f, 0.03f, 0.08f);
+                if (sun != null) { sun.intensity = 0.25f; sun.color = new Color(0.35f, 0.4f, 0.75f); }
+            }
+            else
+            {
+                bg = new Color(0.12f, 0.02f, 0.02f);
+                if (sun != null) { sun.intensity = 0.3f; sun.color = new Color(0.7f, 0.25f, 0.2f); }
+            }
+            if (CameraRig.Instance != null) CameraRig.Instance.SetBackground(bg);
+        }
+    }
+}
