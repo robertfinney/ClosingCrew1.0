@@ -1,0 +1,33 @@
+{
+  "files.exclude": {
+    "**/.git": true,
+    "**/*.meta": true,
+    "**/*.csproj": true,
+    "**/*.sln": true,
+    "**/*.slnx": true,
+    "Library/": true,
+    "Logs/": true,
+    "Temp/": true,
+    "obj/": true,
+    "UserSettings/": true
+  },
+  "files.watcherExclude": {
+    "**/Library/**": true,
+    "**/Temp/**": true,
+    "**/Logs/**": true,
+    "**/obj/**": true
+  },
+  "search.exclude": {
+    "Library/": true,
+    "Temp/": true,
+    "Logs/": true,
+    "obj/": true
+  },
+  "dotnet.defaultSolution": "trunk.sln",
+  "files.associations": {
+    "*.asset": "yaml",
+    "*.meta": "yaml",
+    "*.prefab": "yaml",
+    "*.unity": "yaml"
+  }
+}
