@@ -113,6 +113,9 @@ namespace ClosingCrew
             GameManager gm = GameManager.Instance;
             if (gm == null || gm.Paused) return;
 
+            // Kill plane: walking off the ground would otherwise fall forever (and take carried boxes along).
+            if (transform.position.y < -5f && gm.Layout != null) Teleport(gm.Layout.huddlePoint);
+
             if (frozen || gm.State != GameState.Playing)
             {
                 ApplyGravityOnly();
@@ -173,7 +176,7 @@ namespace ClosingCrew
             if (atCounter && input.ShopCyclePressed) shopIndex = (shopIndex + 1) % GameConfig.AllProducts.Length;
             if (input.InteractPressed)
             {
-                if (atCounter) counter.TryBuy(this);
+                if (atCounter && pushedCart == null) counter.TryBuy(this);
                 else Interact();
             }
 
@@ -198,6 +201,7 @@ namespace ClosingCrew
         {
             if (cc != null) cc.enabled = false;
             transform.position = p;
+            verticalVelocity = 0f;
             if (cc != null) cc.enabled = true;
         }
 
@@ -479,8 +483,17 @@ namespace ClosingCrew
             GameManager gm = GameManager.Instance;
             ProductBox b = carriedBox;
             carriedBox = null;
-            b.Drop(gm != null ? gm.WorldRoot : null, transform.position + facing * 1.4f);
+            // Never drop inside a collider (baler, car, wall): the day needs every box back.
+            Vector3 drop = transform.position + facing * 1.4f;
+            if (DropBlocked(drop)) drop = transform.position - facing * 1.4f;
+            if (DropBlocked(drop)) drop = transform.position;
+            b.Drop(gm != null ? gm.WorldRoot : null, drop);
             attackCooldown = 0.3f;
+        }
+
+        static bool DropBlocked(Vector3 p)
+        {
+            return Physics.CheckBox(new Vector3(p.x, 0.5f, p.z), new Vector3(0.35f, 0.4f, 0.35f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
         }
 
         void DropCardboard()
