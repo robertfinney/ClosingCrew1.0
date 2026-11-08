@@ -1,0 +1,571 @@
+{
+ "artUnit": 0.005,
+ "bodies": [
+  {
+   "bones": [
+    {
+     "name": "Hips",
+     "x": 0.0,
+     "y": 0.98
+    },
+    {
+     "name": "Torso",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "Neck",
+     "x": 0.0,
+     "y": 0.61
+    },
+    {
+     "name": "Head",
+     "x": 0.0,
+     "y": 0.04
+    },
+    {
+     "name": "UpperArm_R",
+     "x": 0.2,
+     "y": 0.51
+    },
+    {
+     "name": "Forearm_R",
+     "x": 0.0,
+     "y": -0.32
+    },
+    {
+     "name": "Hand_R",
+     "x": 0.0,
+     "y": -0.29
+    },
+    {
+     "name": "UpperArm_L",
+     "x": -0.2,
+     "y": 0.51
+    },
+    {
+     "name": "Forearm_L",
+     "x": 0.0,
+     "y": -0.32
+    },
+    {
+     "name": "Hand_L",
+     "x": 0.0,
+     "y": -0.29
+    },
+    {
+     "name": "Thigh_R",
+     "x": 0.065,
+     "y": -0.01
+    },
+    {
+     "name": "Shin_R",
+     "x": 0.0,
+     "y": -0.45
+    },
+    {
+     "name": "Foot_R",
+     "x": 0.0,
+     "y": -0.44
+    },
+    {
+     "name": "Thigh_L",
+     "x": -0.065,
+     "y": -0.01
+    },
+    {
+     "name": "Shin_L",
+     "x": 0.0,
+     "y": -0.45
+    },
+    {
+     "name": "Foot_L",
+     "x": 0.0,
+     "y": -0.44
+    }
+   ],
+   "limbScale": 1.0,
+   "name": "male",
+   "torso": "torso_m"
+  },
+  {
+   "bones": [
+    {
+     "name": "Hips",
+     "x": 0.0,
+     "y": 0.9
+    },
+    {
+     "name": "Torso",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "Neck",
+     "x": 0.0,
+     "y": 0.57
+    },
+    {
+     "name": "Head",
+     "x": 0.0,
+     "y": 0.04
+    },
+    {
+     "name": "UpperArm_R",
+     "x": 0.17,
+     "y": 0.475
+    },
+    {
+     "name": "Forearm_R",
+     "x": 0.0,
+     "y": -0.295
+    },
+    {
+     "name": "Hand_R",
+     "x": 0.0,
+     "y": -0.265
+    },
+    {
+     "name": "UpperArm_L",
+     "x": -0.17,
+     "y": 0.475
+    },
+    {
+     "name": "Forearm_L",
+     "x": 0.0,
+     "y": -0.295
+    },
+    {
+     "name": "Hand_L",
+     "x": 0.0,
+     "y": -0.265
+    },
+    {
+     "name": "Thigh_R",
+     "x": 0.06,
+     "y": -0.01
+    },
+    {
+     "name": "Shin_R",
+     "x": 0.0,
+     "y": -0.41
+    },
+    {
+     "name": "Foot_R",
+     "x": 0.0,
+     "y": -0.4
+    },
+    {
+     "name": "Thigh_L",
+     "x": -0.06,
+     "y": -0.01
+    },
+    {
+     "name": "Shin_L",
+     "x": 0.0,
+     "y": -0.41
+    },
+    {
+     "name": "Foot_L",
+     "x": 0.0,
+     "y": -0.4
+    }
+   ],
+   "limbScale": 0.915,
+   "name": "female",
+   "torso": "torso_f"
+  }
+ ],
+ "eyes": [
+  {
+   "name": "Eye_L",
+   "x": -0.05,
+   "y": 0.2175
+  },
+  {
+   "name": "Eye_R",
+   "x": 0.05,
+   "y": 0.2175
+  }
+ ],
+ "ppu": 400,
+ "scale": 2,
+ "sprites": [
+  {
+   "file": "armor_riot.png",
+   "height": 292,
+   "name": "armor_riot",
+   "pivotX": 0.5,
+   "pivotY": 0.06849,
+   "width": 208
+  },
+  {
+   "file": "armor_vest.png",
+   "height": 288,
+   "name": "armor_vest",
+   "pivotX": 0.5,
+   "pivotY": 0.06944,
+   "width": 200
+  },
+  {
+   "file": "cart.png",
+   "height": 252,
+   "name": "cart",
+   "pivotX": 0.45455,
+   "pivotY": 0.04762,
+   "width": 308
+  },
+  {
+   "file": "eye_preview.png",
+   "height": 136,
+   "name": "eye_preview",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 240
+  },
+  {
+   "file": "facial_english.png",
+   "height": 36,
+   "name": "facial_english",
+   "pivotX": 0.5,
+   "pivotY": -0.66667,
+   "width": 144
+  },
+  {
+   "file": "facial_goatee.png",
+   "height": 80,
+   "name": "facial_goatee",
+   "pivotX": 0.5,
+   "pivotY": 0.25,
+   "width": 72
+  },
+  {
+   "file": "facial_handlebar.png",
+   "height": 60,
+   "name": "facial_handlebar",
+   "pivotX": 0.5,
+   "pivotY": -0.33333,
+   "width": 128
+  },
+  {
+   "file": "facial_hungarian.png",
+   "height": 48,
+   "name": "facial_hungarian",
+   "pivotX": 0.5,
+   "pivotY": -0.33333,
+   "width": 120
+  },
+  {
+   "file": "facial_imperial.png",
+   "height": 104,
+   "name": "facial_imperial",
+   "pivotX": 0.5,
+   "pivotY": 0.23077,
+   "width": 112
+  },
+  {
+   "file": "facial_longbeard.png",
+   "height": 160,
+   "name": "facial_longbeard",
+   "pivotX": 0.5,
+   "pivotY": 0.45,
+   "width": 128
+  },
+  {
+   "file": "facial_mustache.png",
+   "height": 40,
+   "name": "facial_mustache",
+   "pivotX": 0.5,
+   "pivotY": -0.5,
+   "width": 80
+  },
+  {
+   "file": "facial_shaved.png",
+   "height": 16,
+   "name": "facial_shaved",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 16
+  },
+  {
+   "file": "facial_shortbeard.png",
+   "height": 104,
+   "name": "facial_shortbeard",
+   "pivotX": 0.5,
+   "pivotY": 0.15385,
+   "width": 128
+  },
+  {
+   "file": "facial_stubble.png",
+   "height": 100,
+   "name": "facial_stubble",
+   "pivotX": 0.5,
+   "pivotY": 0.12,
+   "width": 120
+  },
+  {
+   "file": "forearm.png",
+   "height": 144,
+   "name": "forearm",
+   "pivotX": 0.5,
+   "pivotY": 0.88889,
+   "width": 60
+  },
+  {
+   "file": "hair_afro.png",
+   "height": 104,
+   "name": "hair_afro",
+   "pivotX": 0.5,
+   "pivotY": -0.88462,
+   "width": 144
+  },
+  {
+   "file": "hair_bald.png",
+   "height": 16,
+   "name": "hair_bald",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 16
+  },
+  {
+   "file": "hair_cornrows.png",
+   "height": 100,
+   "name": "hair_cornrows",
+   "pivotX": 0.5,
+   "pivotY": -0.8,
+   "width": 136
+  },
+  {
+   "file": "hair_crewcut.png",
+   "height": 92,
+   "name": "hair_crewcut",
+   "pivotX": 0.5,
+   "pivotY": -1.0,
+   "width": 136
+  },
+  {
+   "file": "hair_long.png",
+   "height": 224,
+   "name": "hair_long",
+   "pivotX": 0.48649,
+   "pivotY": 0.16071,
+   "width": 148
+  },
+  {
+   "file": "hair_mohawk.png",
+   "height": 132,
+   "name": "hair_mohawk",
+   "pivotX": 0.5,
+   "pivotY": -0.69697,
+   "width": 128
+  },
+  {
+   "file": "hair_receding.png",
+   "height": 96,
+   "name": "hair_receding",
+   "pivotX": 0.5,
+   "pivotY": -0.79167,
+   "width": 136
+  },
+  {
+   "file": "hair_shaved.png",
+   "height": 88,
+   "name": "hair_shaved",
+   "pivotX": 0.5,
+   "pivotY": -1.04545,
+   "width": 128
+  },
+  {
+   "file": "hairback_afro.png",
+   "height": 232,
+   "name": "hairback_afro",
+   "pivotX": 0.5,
+   "pivotY": -0.03448,
+   "width": 232
+  },
+  {
+   "file": "hairback_long.png",
+   "height": 228,
+   "name": "hairback_long",
+   "pivotX": 0.5,
+   "pivotY": 0.35088,
+   "width": 160
+  },
+  {
+   "file": "hand.png",
+   "height": 80,
+   "name": "hand",
+   "pivotX": 0.48571,
+   "pivotY": 0.75,
+   "width": 70
+  },
+  {
+   "file": "head.png",
+   "height": 188,
+   "name": "head",
+   "pivotX": 0.5,
+   "pivotY": 0.06383,
+   "width": 136
+  },
+  {
+   "file": "hips.png",
+   "height": 100,
+   "name": "hips",
+   "pivotX": 0.5,
+   "pivotY": 0.52,
+   "width": 160
+  },
+  {
+   "file": "iris.png",
+   "height": 28,
+   "name": "iris",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 28
+  },
+  {
+   "file": "iris_preview.png",
+   "height": 80,
+   "name": "iris_preview",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 80
+  },
+  {
+   "file": "item_candybar.png",
+   "height": 40,
+   "name": "item_candybar",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 88
+  },
+  {
+   "file": "item_energydrink.png",
+   "height": 96,
+   "name": "item_energydrink",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 48
+  },
+  {
+   "file": "item_jerky.png",
+   "height": 68,
+   "name": "item_jerky",
+   "pivotX": 0.5,
+   "pivotY": 0.52941,
+   "width": 72
+  },
+  {
+   "file": "neck.png",
+   "height": 60,
+   "name": "neck",
+   "pivotX": 0.5,
+   "pivotY": 0.33333,
+   "width": 64
+  },
+  {
+   "file": "shadow.png",
+   "height": 72,
+   "name": "shadow",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 240
+  },
+  {
+   "file": "shin.png",
+   "height": 208,
+   "name": "shin",
+   "pivotX": 0.5,
+   "pivotY": 0.92308,
+   "width": 72
+  },
+  {
+   "file": "shoe.png",
+   "height": 72,
+   "name": "shoe",
+   "pivotX": 0.35484,
+   "pivotY": 0.66667,
+   "width": 124
+  },
+  {
+   "file": "sleeve.png",
+   "height": 120,
+   "name": "sleeve",
+   "pivotX": 0.48,
+   "pivotY": 0.73333,
+   "width": 100
+  },
+  {
+   "file": "thigh.png",
+   "height": 220,
+   "name": "thigh",
+   "pivotX": 0.5,
+   "pivotY": 0.90909,
+   "width": 96
+  },
+  {
+   "file": "torso_f.png",
+   "height": 288,
+   "name": "torso_f",
+   "pivotX": 0.5,
+   "pivotY": 0.06944,
+   "width": 192
+  },
+  {
+   "file": "torso_m.png",
+   "height": 288,
+   "name": "torso_m",
+   "pivotX": 0.5,
+   "pivotY": 0.06944,
+   "width": 216
+  },
+  {
+   "file": "ui_lock.png",
+   "height": 96,
+   "name": "ui_lock",
+   "pivotX": 0.5,
+   "pivotY": 0.45833,
+   "width": 80
+  },
+  {
+   "file": "upperarm.png",
+   "height": 160,
+   "name": "upperarm",
+   "pivotX": 0.5,
+   "pivotY": 0.875,
+   "width": 64
+  },
+  {
+   "file": "weapon_bat.png",
+   "height": 328,
+   "name": "weapon_bat",
+   "pivotX": 0.5,
+   "pivotY": 0.08537,
+   "width": 48
+  },
+  {
+   "file": "weapon_boxcutter.png",
+   "height": 140,
+   "name": "weapon_boxcutter",
+   "pivotX": 0.45455,
+   "pivotY": 0.14286,
+   "width": 44
+  },
+  {
+   "file": "weapon_crowbar.png",
+   "height": 320,
+   "name": "weapon_crowbar",
+   "pivotX": 0.68421,
+   "pivotY": 0.0625,
+   "width": 76
+  },
+  {
+   "file": "weapon_fireaxe.png",
+   "height": 308,
+   "name": "weapon_fireaxe",
+   "pivotX": 0.23333,
+   "pivotY": 0.07792,
+   "width": 120
+  }
+ ]
+}

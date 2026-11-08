@@ -19,6 +19,8 @@ namespace ClosingCrew
         float punch;
 
         public event System.Action<Health, CrewMember> Died;
+        /// <summary>Raised after damage is applied (amount actually taken, after armor and temp health).</summary>
+        public event System.Action<Health, float> Damaged;
 
         public bool IsDead { get { return current <= 0f; } }
         public override bool Targetable { get { return !IsDead; } }
@@ -48,6 +50,7 @@ namespace ClosingCrew
             }
             current -= damage;
             punch = 0.15f;
+            if (Damaged != null) Damaged(this, damage);
             Sfx.Play(SfxId.Hit, 0.5f);
             if (current <= 0f)
             {

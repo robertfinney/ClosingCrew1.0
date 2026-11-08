@@ -11,6 +11,7 @@ This folder documents the **Paperclip agent crew** that builds Closing Crew: who
 | [`AgentCrewDiagram.md`](AgentCrewDiagram.md) | Mermaid diagram of agent roles, reporting lines, data flow and approval gates, plus the token budget. |
 | [`TicketLifecycle.md`](TicketLifecycle.md) | How one ticket moves through the crew: states, review gates, fail loops and the Studio Director's merge gate. |
 | [`Agents/`](Agents/) | One Paperclip role file per agent, starting with [`00-Orchestrator.md`](Agents/00-Orchestrator.md). |
+| [`Pipelines/`](Pipelines/) | Production pipelines. [`Character Generator Pipeline.docx`](Pipelines/Character%20Generator%20Pipeline.docx) is run by the Character Generation, Evaluator and Revisor agents (roles 18-20); its evaluation report, revision log and review captures live here too. |
 
 ## What this crew produces
 
@@ -24,6 +25,8 @@ The crew turns the GDD into a shippable Unity game for **Closing Crew** and prom
 6. **Media.** Department timelapses, 4K screenshots, Shorts and longer videos. Promotional posts go to YouTube, X, Bluesky, Reddit, Instagram, TikTok, the studio website and itch.io, only after the Studio Director approves each post.
 
 The crew has **18 agents in 7 departments**, with a budget of **680 calls / 1,430,000 tokens**:
+
+The Character Generator Pipeline adds three pipeline agents (not in the GDD v1.4 budget): the **Character Generation Agent** (Art), the **Character Evaluator Agent** (QA) and the **Character Revisor Agent** (Art).
 
 - **Production:** Orchestrator, Game Director, Tech Director
 - **Programming:** Gameplay, Player, Inventory and Multiplayer Engineers

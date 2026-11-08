@@ -1,0 +1,786 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace ClosingCrew.Tests
+{
+    /// <summary>
+    /// Character Generator Pipeline acceptance tests: the five rigged sprite prefabs (Prefabs/Characters),
+    /// every agency action from the GDD (idle, 8-axis movement, attack, dodge, proximity action,
+    /// pickup/equip incl. cart, use item 1-3) and the CharacterEditor UI prefab (Prefabs/UI).
+    /// </summary>
+    public class CharacterPipelineTests
+    {
+        const string PrefabDir = "Assets/Prefabs/Characters/";
+        const string EditorPrefab = "Assets/Prefabs/UI/CharacterEditor.prefab";
+        const string DataDir = "Assets/ClosingCrew/Data/Characters/";
+        static readonly string[] States = { "Idle", "Walk", "Attack", "Dodge", "Action", "Pickup", "UseItem", "Push", "PushIdle", "Downed" };
+
+        readonly List<Object> spawned = new List<Object>();
+
+        static GameObject Prefab(int i) { return AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "Character" + i + ".prefab"); }
+        static T Data<T>(string name) where T : Object { return AssetDatabase.LoadAssetAtPath<T>(DataDir + name + ".asset"); }
+
+        T Track<T>(T o) where T : Object { spawned.Add(o); return o; }
+
+        [SetUp]
+        public void SetUp()
+        {
+            GameObject cam = Track(new GameObject("Test Camera"));
+            cam.tag = "MainCamera";
+            Camera c = cam.AddComponent<Camera>();
+            c.orthographic = true;
+            cam.transform.rotation = Quaternion.Euler(40f, 45f, 0f);
+            cam.transform.position = -cam.transform.forward * 30f;
+            GameObject ground = Track(GameObject.CreatePrimitive(PrimitiveType.Plane));
+            ground.transform.localScale = new Vector3(6f, 1f, 6f);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (Object o in spawned) if (o != null) Object.Destroy(o);
+            spawned.Clear();
+            PlayerPrefs.DeleteKey("ClosingCrew.P99.appearance");
+        }
+
+        CrewMemberInput Spawn(int index, Vector3 at, out ScriptedCharacterInput input)
+        {
+            GameObject go = Track(Object.Instantiate(Prefab(index), at, Quaternion.identity));
+            CrewMemberInput c = go.GetComponent<CrewMemberInput>();
+            input = c.UseScriptedInput();
+            return c;
+        }
+
+        static IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
+
+        static IEnumerator Seconds(float s)
+        {
+            float end = Time.time + s;
+            while (Time.time < end) yield return null;
+        }
+
+        static bool InState(Animator a, string state)
+        {
+            return a.GetCurrentAnimatorStateInfo(0).IsName(state) || a.GetNextAnimatorStateInfo(0).IsName(state);
+        }
+
+        static IEnumerator WaitForState(Animator a, string state, float timeout = 1f)
+        {
+            float end = Time.time + timeout;
+            while (!InState(a, state))
+            {
+                if (Time.time > end) Assert.Fail("Animator never entered " + state + " (current: " + a.GetCurrentAnimatorClipInfo(0).Length + " clips)");
+                yield return null;
+            }
+        }
+
+        static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
+
+        // ---------------------------------------------------------------- prefabs + rig
+
+        [Test]
+        public void FivePrefabs_AreRiggedAndAnimated()
+        {
+            CharacterAppearance[] presets = CharacterAppearance.Presets;
+            for (int i = 1; i <= 5; i++)
+            {
+                GameObject p = Prefab(i);
+                Assert.IsNotNull(p, "Missing Character" + i + ".prefab");
+                Assert.AreEqual("Character" + i, p.name);
+                Assert.IsNotNull(p.GetComponent<CharacterController>());
+                Assert.IsNotNull(p.GetComponent<Health>());
+                CrewMemberInput input = p.GetComponent<CrewMemberInput>();
+                Assert.IsNotNull(input, "CrewMemberInput missing on Character" + i);
+                CharacterRig rig = p.GetComponentInChildren<CharacterRig>();
+                Assert.IsNotNull(rig);
+                Assert.AreSame(rig, input.rig);
+                Animator anim = rig.GetComponent<Animator>();
+                Assert.IsNotNull(anim.runtimeAnimatorController, "Animator has no controller");
+                Assert.IsNotNull(rig.GetComponent<UnityEngine.Rendering.SortingGroup>());
+                Assert.IsNotNull(rig.GetComponent<CharacterBillboard>());
+                foreach (string[] b in CharacterLook.Bones) Assert.IsNotNull(rig.Bone(b[0]), "Bone " + b[0] + " missing");
+                foreach (CharacterLook.SlotDef s in CharacterLook.Slots) Assert.IsNotNull(rig.Part(s.slot), "Part " + s.slot + " missing");
+                Assert.IsTrue(rig.appearance.SameAs(presets[i - 1]), "Character" + i + " appearance differs from its preset");
+                foreach (string part in new[] { "Head", "Torso", "Hips", "Thigh_R", "Shin_R", "Foot_R", "UpperArm_R", "Sleeve_R", "Forearm_R", "Hand_R", "Eye_L", "Eye_R" })
+                    Assert.IsNotNull(rig.Part(part).sprite, "Character" + i + " part " + part + " has no sprite");
+                Assert.IsNotNull(rig.Part("Weapon").sprite, "Default box cutter not shown in hand");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Animator_HasEveryAgencyState()
+        {
+            CrewMemberInput c;
+            ScriptedCharacterInput input;
+            c = Spawn(1, Vector3.zero, out input);
+            yield return null;
+            foreach (string s in States)
+                Assert.IsTrue(c.animator.HasState(0, Animator.StringToHash(s)), "Animator is missing state " + s);
+        }
+
+        [Test]
+        public void Uniform_IsFixed_RedShirtAndKhakis()
+        {
+            for (int i = 1; i <= 5; i++)
+            {
+                CharacterRig rig = Prefab(i).GetComponentInChildren<CharacterRig>();
+                string torso = rig.appearance.body == BodyType.Female ? "torso_f" : "torso_m";
+                Assert.AreEqual(torso, rig.Part("Torso").sprite.name);
+                Assert.AreEqual("sleeve", rig.Part("Sleeve_R").sprite.name);
+                Assert.AreEqual("thigh", rig.Part("Thigh_R").sprite.name);
+                Assert.AreEqual(Color.white, rig.Part("Torso").color, "Shirt must keep its fixed red colour (no tint)");
+                Assert.AreEqual(Color.white, rig.Part("Thigh_R").color, "Khakis must keep their fixed colour (no tint)");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Female_IsShorterThanMale()
+        {
+            ScriptedCharacterInput a, b;
+            CrewMemberInput male = Spawn(1, new Vector3(-3, 0, 0), out a);
+            CrewMemberInput female = Spawn(2, new Vector3(3, 0, 0), out b);
+            yield return Frames(3);
+            float hm = male.rig.Bone("Head").position.y - male.transform.position.y;
+            float hf = female.rig.Bone("Head").position.y - female.transform.position.y;
+            Assert.Greater(hm, hf + 0.05f, "Male body should be taller than female body");
+        }
+
+        [UnityTest]
+        public IEnumerator Feet_StandOnTheGround_ForBothBodyTypes()
+        {
+            List<float> soles = new List<float>();
+            for (int i = 1; i <= 5; i++)
+            {
+                ScriptedCharacterInput input;
+                CrewMemberInput c = Spawn(i, new Vector3((i - 3) * 3f, 0f, 0f), out input);
+                yield return null;
+                foreach (string b in new[] { "Thigh_R", "Shin_R", "Thigh_L", "Shin_L" })
+                    Assert.AreEqual(Vector3.one, c.rig.Bone(b).localScale, "Character" + i + " bone " + b + " must not be scaled");
+                SpriteRenderer shoe = c.rig.Part("Foot_R");
+                soles.Add(shoe.bounds.min.y - c.transform.position.y);
+            }
+            for (int i = 1; i < soles.Count; i++)
+                Assert.AreEqual(soles[0], soles[i], 0.01f, "Character" + (i + 1) + " feet are not on the same ground line as Character1");
+        }
+
+        [Test]
+        public void Appearance_EveryElementResolvesToASprite()
+        {
+            CharacterPartLibrary lib = Prefab(1).GetComponentInChildren<CharacterRig>().library;
+            foreach (HairStyle h in Enum.GetValues(typeof(HairStyle)))
+                Assert.IsNotNull(lib.Get(CharacterPartLibrary.HairFrontSprite(h)), "No sprite for hair style " + h);
+            foreach (FacialHairStyle f in Enum.GetValues(typeof(FacialHairStyle)))
+                Assert.IsNotNull(lib.Get(CharacterPartLibrary.FacialSprite(f)), "No sprite for facial hair " + f);
+            Assert.AreEqual(Enum.GetValues(typeof(EyeColor)).Length, lib.eyeColors.Length);
+            Assert.AreEqual(Enum.GetValues(typeof(SkinColor)).Length, lib.skinColors.Length);
+            Assert.AreEqual(Enum.GetValues(typeof(HairColor)).Length, lib.hairColors.Length);
+        }
+
+        // ---------------------------------------------------------------- agency
+
+        [UnityTest]
+        public IEnumerator Idle_WithNoInput()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(3, Vector3.zero, out input);
+            yield return Seconds(0.3f);
+            Vector3 start = c.transform.position;
+            yield return Seconds(0.3f);
+            Assert.AreEqual(CrewMemberInput.ActionState.Idle, c.State);
+            Assert.Less(Flat(c.transform.position - start).magnitude, 0.01f);
+            Assert.IsTrue(InState(c.animator, "Idle"));
+        }
+
+        [UnityTest]
+        public IEnumerator Moves_InAllEightDirections()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            yield return Frames(3);
+            Vector2[] dirs =
+            {
+                new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(1, -1),
+                new Vector2(0, -1), new Vector2(-1, -1), new Vector2(-1, 0), new Vector2(-1, 1),
+            };
+            foreach (Vector2 d in dirs)
+            {
+                input.move = Vector2.ClampMagnitude(d, 1f);
+                Vector3 start = c.transform.position;
+                yield return Seconds(0.3f);
+                Vector3 delta = Flat(c.transform.position - start);
+                Vector3 expected = CrewMemberInput.ToWorld(input.move).normalized;
+                Assert.Greater(delta.magnitude, 0.5f, "Did not move for input " + d);
+                Assert.Less(Vector3.Angle(delta, expected), 8f, "Wrong direction for input " + d);
+                Assert.AreEqual(CrewMemberInput.ActionState.Walk, c.State);
+                Assert.IsTrue(InState(c.animator, "Walk"), "Walk animation not playing for " + d);
+            }
+            input.move = Vector2.zero;
+            yield return WaitForState(c.animator, "Idle");
+        }
+
+        [UnityTest]
+        public IEnumerator Facing_MirrorsSpriteWithScreenDirection()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            input.move = new Vector2(-1, 0);
+            yield return Seconds(0.15f);
+            Assert.AreEqual(-1, c.rig.Facing);
+            Assert.Less(c.rig.transform.localScale.x, 0f);
+            input.move = new Vector2(1, 0);
+            yield return Seconds(0.15f);
+            Assert.AreEqual(1, c.rig.Facing);
+        }
+
+        [UnityTest]
+        public IEnumerator Attack_SwingsAndDamagesEnemyInFront()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            input.move = new Vector2(1, 0);
+            yield return Frames(2);
+            input.move = Vector2.zero;
+            yield return Frames(2);
+            GameObject dummy = Track(new GameObject("Enemy Dummy"));
+            dummy.transform.position = c.transform.position + c.WorldFacing * 1f;
+            Health h = dummy.AddComponent<Health>();
+            h.team = Team.Enemy;
+            h.Init(10f);
+            input.attackHeld = true;
+            yield return WaitForState(c.animator, "Attack");
+            input.attackHeld = false;
+            yield return Seconds(0.3f);
+            Assert.Less(h.current, 10f, "Attack did not damage the enemy in front");
+            Assert.Greater(c.HitsLanded, 0);
+        }
+
+        [UnityTest]
+        public IEnumerator Dodge_DashesFastAndIsInvulnerable()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            yield return Frames(2);
+            Vector3 start = c.transform.position;
+            input.move = new Vector2(1, 0);
+            input.dodge = true;
+            yield return Frames(2);
+            Assert.IsTrue(c.IsDodging);
+            Assert.IsTrue(c.health.invulnerable, "Dodge must make the crew member invulnerable");
+            yield return WaitForState(c.animator, "Dodge");
+            yield return Seconds(0.35f);
+            Assert.IsFalse(c.health.invulnerable);
+            float dodged = Flat(c.transform.position - start).magnitude;
+            Assert.Greater(dodged, c.moveSpeed * c.dodgeDuration * 1.8f, "Dodge should cover much more ground than walking");
+        }
+
+        [UnityTest]
+        public IEnumerator Action_IsProximityTriggered()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            GameObject zoneGo = Track(new GameObject("Zone"));
+            zoneGo.transform.position = new Vector3(0f, 1f, 0f);
+            BoxCollider bc = zoneGo.AddComponent<BoxCollider>();
+            bc.isTrigger = true;
+            bc.size = new Vector3(2f, 2f, 2f);
+            CharacterActionZone zone = zoneGo.AddComponent<CharacterActionZone>();
+            zone.duration = 0.5f;
+            zone.repeatable = false;
+            int completed = 0;
+            zone.onCompleted.AddListener(w => completed++);
+            yield return WaitForState(c.animator, "Action", 2f);
+            Assert.AreEqual(CrewMemberInput.ActionState.Action, c.State);
+            Assert.AreSame(zone, c.CurrentZone);
+            yield return Seconds(0.7f);
+            Assert.AreEqual(1, completed, "Standing in the zone should complete the action");
+            Assert.IsTrue(zone.completed);
+            yield return WaitForState(c.animator, "Idle");
+        }
+
+        [UnityTest]
+        public IEnumerator Action_StopsWhenWalkingAway()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            GameObject zoneGo = Track(new GameObject("Zone"));
+            zoneGo.transform.position = new Vector3(0f, 1f, 0f);
+            BoxCollider bc = zoneGo.AddComponent<BoxCollider>();
+            bc.isTrigger = true;
+            bc.size = new Vector3(1.5f, 2f, 1.5f);
+            CharacterActionZone zone = zoneGo.AddComponent<CharacterActionZone>();
+            zone.duration = 99f;
+            yield return WaitForState(c.animator, "Action", 2f);
+            input.move = new Vector2(0, -1);
+            yield return Seconds(0.8f);
+            input.move = Vector2.zero;
+            yield return Seconds(0.3f);
+            Assert.IsNull(c.CurrentZone);
+            Assert.AreEqual(0, zone.Occupants);
+            Assert.AreNotEqual(CrewMemberInput.ActionState.Action, c.State);
+        }
+
+        CharacterPickup MakePickup(PickupKind kind, Vector3 at)
+        {
+            GameObject go = Track(new GameObject("Pickup " + kind));
+            go.transform.position = at;
+            CharacterPickup p = go.AddComponent<CharacterPickup>();
+            p.kind = kind;
+            p.weapon = Data<CharacterWeaponData>("Weapon_FireAxe");
+            p.armor = Data<CharacterArmorData>("Armor_RiotArmor");
+            p.item = Data<CharacterItemData>("Item_CandyBar");
+            return p;
+        }
+
+        [UnityTest]
+        public IEnumerator Pickup_EquipsWeaponArmorAndItem()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            yield return Frames(2);
+            Sprite boxCutter = c.rig.Part("Weapon").sprite;
+
+            MakePickup(PickupKind.Weapon, new Vector3(0.5f, 0f, 0f));
+            input.interact = true;
+            yield return WaitForState(c.animator, "Pickup");
+            Assert.AreEqual("Fire Axe", c.CurrentWeapon.displayName);
+            Assert.AreNotSame(boxCutter, c.rig.Part("Weapon").sprite, "Weapon sprite in hand did not change");
+            yield return Seconds(0.6f);
+
+            MakePickup(PickupKind.Armor, new Vector3(0.5f, 0f, 0f));
+            input.interact = true;
+            yield return Seconds(0.6f);
+            Assert.AreEqual("Riot Armor", c.armor.displayName);
+            Assert.IsTrue(c.rig.Part("Armor").enabled, "Armor overlay not shown");
+            Assert.Greater(c.health.damageReduction, 0f);
+
+            MakePickup(PickupKind.Item, new Vector3(0.5f, 0f, 0f));
+            input.interact = true;
+            yield return Seconds(0.6f);
+            Assert.IsNotNull(c.items[0]);
+            Assert.AreEqual("Candy Bar", c.items[0].displayName);
+        }
+
+        [UnityTest]
+        public IEnumerator Pickup_GrabsPushesAndReleasesCart()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            yield return Frames(2);
+            CharacterPickup cart = MakePickup(PickupKind.Cart, new Vector3(0.8f, 0f, 0f));
+            input.interact = true;
+            yield return Seconds(0.5f);
+            Assert.AreSame(cart, c.PushedCart);
+            input.move = new Vector2(1, 0);
+            yield return Seconds(0.5f);
+            Assert.AreEqual(CrewMemberInput.ActionState.Push, c.State);
+            Assert.IsTrue(InState(c.animator, "Push"));
+            float ahead = Vector3.Dot(Flat(cart.transform.position - c.transform.position), c.WorldFacing);
+            Assert.Greater(ahead, 0.5f, "Cart should be pushed in front of the crew member");
+            input.move = Vector2.zero;
+            input.interact = true;
+            yield return Frames(3);
+            Assert.IsNull(c.PushedCart);
+            Assert.IsNull(cart.holder);
+        }
+
+        [UnityTest]
+        public IEnumerator UseItem_ConsumesSlotAndPlaysAnimation()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            yield return Frames(2);
+            c.items[1] = Data<CharacterItemData>("Item_BeefJerky");
+            c.health.current = 5f;
+            input.item = 1;
+            yield return WaitForState(c.animator, "UseItem");
+            Assert.IsNull(c.items[1], "Used item must leave its slot");
+            Assert.AreEqual(9f, c.health.current, 0.01f, "Beef jerky heals 4");
+            Assert.AreEqual(CrewMemberInput.ActionState.UseItem, c.State);
+            Assert.IsTrue(c.rig.Part("Item").enabled, "Item should show in hand while used");
+            yield return Seconds(0.8f);
+            Assert.IsFalse(c.rig.Part("Item").enabled);
+            input.item = 2; // empty slot: nothing happens
+            yield return Frames(2);
+            Assert.AreNotEqual(CrewMemberInput.ActionState.UseItem, c.State);
+        }
+
+        // ---------------------------------------------------------------- appearance + CharacterEditor
+
+        [UnityTest]
+        public IEnumerator Appearance_ChangesOnlyChosenElements()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            yield return null;
+            Sprite shirt = c.rig.Part("Torso").sprite;
+            CharacterAppearance a = new CharacterAppearance
+            {
+                body = BodyType.Male, eyes = EyeColor.Blue, skin = SkinColor.Black, hairStyle = HairStyle.Mohawk,
+                hairColor = HairColor.Green, facialHair = FacialHairStyle.Imperial,
+            };
+            c.rig.ApplyAppearance(a);
+            CharacterPartLibrary lib = c.rig.library;
+            Assert.AreEqual("hair_mohawk", c.rig.Part("HairFront").sprite.name);
+            Assert.AreEqual("facial_imperial", c.rig.Part("FacialHair").sprite.name);
+            Assert.AreEqual(lib.Hair(HairColor.Green), c.rig.Part("HairFront").color);
+            Assert.AreEqual(lib.Eye(EyeColor.Blue), c.rig.Part("Eye_L").color);
+            Assert.AreEqual(lib.Skin(SkinColor.Black), c.rig.Part("Head").color);
+            Assert.AreSame(shirt, c.rig.Part("Torso").sprite, "Uniform must not change");
+        }
+
+        CharacterEditor SpawnEditor()
+        {
+            GameObject go = Track(Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(EditorPrefab)));
+            return go.GetComponent<CharacterEditor>();
+        }
+
+        [UnityTest]
+        public IEnumerator Editor_HasAllSubmenusAndPreviewButtons()
+        {
+            CharacterEditor e = SpawnEditor();
+            yield return null;
+            Assert.IsNotNull(e.GetComponent<Canvas>());
+            Dictionary<CharacterEditor.Category, Type> enums = new Dictionary<CharacterEditor.Category, Type>
+            {
+                { CharacterEditor.Category.EyeColor, typeof(EyeColor) }, { CharacterEditor.Category.SkinColor, typeof(SkinColor) },
+                { CharacterEditor.Category.HairStyle, typeof(HairStyle) }, { CharacterEditor.Category.HairColor, typeof(HairColor) },
+                { CharacterEditor.Category.FacialHair, typeof(FacialHairStyle) }, { CharacterEditor.Category.Body, typeof(BodyType) },
+            };
+            foreach (KeyValuePair<CharacterEditor.Category, Type> kv in enums)
+            {
+                Assert.IsTrue(e.submenus.Exists(s => s.category == kv.Key && s.panel != null && s.tab != null), "Missing submenu " + kv.Key);
+                List<CharacterEditor.OptionButton> opts = e.options.FindAll(o => o.category == kv.Key);
+                Assert.AreEqual(Enum.GetValues(kv.Value).Length, opts.Count, "Wrong option count in " + kv.Key);
+                foreach (CharacterEditor.OptionButton o in opts)
+                {
+                    Assert.IsNotNull(o.button);
+                    Assert.IsNotNull(o.baseImage.sprite, kv.Key + " option " + o.value + " has no preview image");
+                    Assert.IsTrue(o.baseImage.enabled);
+                    float shown = o.baseImage.rectTransform.rect.height * o.baseImage.rectTransform.lossyScale.y / e.transform.lossyScale.y;
+                    Assert.GreaterOrEqual(shown, kv.Key == CharacterEditor.Category.EyeColor ? 50f : 95f, kv.Key + " option " + o.value + " preview is too small (" + shown + " px)");
+                }
+            }
+            CharacterEditor.OptionButton blueEyes = e.options.Find(o => o.category == CharacterEditor.Category.EyeColor && o.value == (int)EyeColor.Blue);
+            Assert.AreEqual("iris_preview", blueEyes.front.sprite.name, "Blue eye button should preview a blue eye");
+            Assert.AreEqual(e.library.Eye(EyeColor.Blue), blueEyes.front.color);
+            Assert.IsFalse(e.submenus.Exists(s => s.panel.name.ToLower().Contains("uniform")), "The uniform must not be editable");
+        }
+
+        [UnityTest]
+        public IEnumerator Editor_ButtonsEditPreviewAndBoundCharacter()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            CharacterEditor e = SpawnEditor();
+            yield return null;
+            e.Bind(c.rig, 99);
+            Sprite shirt = c.rig.Part("Torso").sprite;
+
+            e.options.Find(o => o.category == CharacterEditor.Category.HairStyle && o.value == (int)HairStyle.Afro).button.onClick.Invoke();
+            e.options.Find(o => o.category == CharacterEditor.Category.HairColor && o.value == (int)HairColor.Pink).button.onClick.Invoke();
+            e.options.Find(o => o.category == CharacterEditor.Category.EyeColor && o.value == (int)EyeColor.Green).button.onClick.Invoke();
+            e.options.Find(o => o.category == CharacterEditor.Category.SkinColor && o.value == (int)SkinColor.LightYellow).button.onClick.Invoke();
+            e.options.Find(o => o.category == CharacterEditor.Category.FacialHair && o.value == (int)FacialHairStyle.LongBeard).button.onClick.Invoke();
+            e.submenus.Find(s => s.category == CharacterEditor.Category.HairColor).tab.onClick.Invoke();
+            yield return null;
+
+            Assert.AreEqual(CharacterEditor.Category.HairColor, e.ActiveCategory);
+            Assert.IsTrue(e.submenus.Find(s => s.category == CharacterEditor.Category.HairColor).panel.activeSelf);
+            Assert.IsFalse(e.submenus.Find(s => s.category == CharacterEditor.Category.EyeColor).panel.activeSelf);
+            foreach (CharacterEditor.Submenu s in e.submenus)
+            {
+                Text tabLabel = s.tab.GetComponentInChildren<Text>(true);
+                Color bg = ((Image)s.tab.targetGraphic).color;
+                float contrast = Mathf.Abs(tabLabel.color.grayscale - bg.grayscale);
+                Assert.Greater(contrast, 0.4f, "Tab " + s.category + " label is unreadable on its background (contrast " + contrast + ")");
+            }
+            Assert.AreEqual(HairStyle.Afro, c.rig.appearance.hairStyle);
+            Assert.AreEqual("hair_afro", c.rig.Part("HairFront").sprite.name);
+            Assert.AreEqual(e.library.Hair(HairColor.Pink), c.rig.Part("HairFront").color);
+            Assert.AreEqual(e.library.Eye(EyeColor.Green), c.rig.Part("Eye_R").color);
+            Assert.AreEqual("facial_longbeard", c.rig.Part("FacialHair").sprite.name);
+            Assert.AreEqual("hair_afro", e.preview.Part("HairFront").sprite.name, "Editor preview did not update");
+            Assert.AreSame(shirt, c.rig.Part("Torso").sprite);
+
+            e.SaveAndApply();
+            CharacterAppearance saved;
+            Assert.IsTrue(CharacterAppearance.TryLoad(99, out saved));
+            Assert.IsTrue(saved.SameAs(c.rig.appearance));
+        }
+
+        // ---------------------------------------------------------------- revision regression tests (CharacterRevisionLog.md)
+
+        static AnimationClip ClipAsset(string name) { return AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/ClosingCrew/Art/Characters/Animations/" + name + ".anim"); }
+
+        [Test]
+        public void D4_ClipLengths_MatchGameplayLocks()
+        {
+            Assert.AreEqual(ClipAsset("Attack").length, CrewMemberInput.AttackLockTime, 0.02f);
+            Assert.AreEqual(ClipAsset("Pickup").length, CrewMemberInput.PickupLockTime, 0.02f);
+            Assert.AreEqual(ClipAsset("UseItem").length, CrewMemberInput.UseItemLockTime, 0.02f);
+        }
+
+        [UnityTest]
+        public IEnumerator D2_PushIdleWhenCartIsStill_PushWhenMoving()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            yield return Frames(2);
+            MakePickup(PickupKind.Cart, new Vector3(0.8f, 0f, 0f));
+            input.interact = true;
+            yield return Seconds(0.8f);
+            Assert.IsTrue(InState(c.animator, "PushIdle"), "A still cart must not play the walking push cycle");
+            input.move = new Vector2(1, 0);
+            yield return WaitForState(c.animator, "Push");
+            input.move = Vector2.zero;
+            yield return WaitForState(c.animator, "PushIdle");
+        }
+
+        [UnityTest]
+        public IEnumerator D2_WalkPlaybackFollowsGroundSpeed()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            input.move = new Vector2(0.5f, 0f);
+            yield return WaitForState(c.animator, "Walk");
+            yield return Seconds(0.2f);
+            Assert.AreEqual(0.5f, c.animator.GetFloat(CrewMemberInput.MoveSpeedParam), 0.05f);
+            Assert.AreEqual(0.5f, c.animator.GetCurrentAnimatorStateInfo(0).speedMultiplier, 0.05f, "Walk cycle should slow down with the stick");
+        }
+
+        [UnityTest]
+        public IEnumerator D3_Damage_FlashesRedThenRestoresColours()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            yield return Frames(2);
+            Color skin = c.rig.Part("Head").color;
+            c.health.TakeDamage(1f, null);
+            yield return null;
+            Assert.IsTrue(c.rig.IsFlashing);
+            Assert.AreNotEqual(Color.white, c.rig.Part("Torso").color, "Hit should tint the sprite parts");
+            yield return Seconds(0.4f);
+            Assert.AreEqual(Color.white, c.rig.Part("Torso").color);
+            Assert.AreEqual(skin, c.rig.Part("Head").color, "Skin tint must come back after the flash");
+            Assert.Greater(c.rig.transform.localScale.x * c.rig.Facing, 0f, "Flash must not break mirroring");
+        }
+
+        [UnityTest]
+        public IEnumerator SN4_Death_PlaysDownedAndStopsControl()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            yield return Frames(2);
+            c.health.TakeDamage(999f, null);
+            yield return WaitForState(c.animator, "Downed");
+            Assert.AreEqual(CrewMemberInput.ActionState.Downed, c.State);
+            Vector3 p = c.transform.position;
+            input.move = new Vector2(1, 0);
+            yield return Seconds(0.3f);
+            Assert.Less(Flat(c.transform.position - p).magnitude, 0.01f, "A downed crew member must not move");
+        }
+
+        [UnityTest]
+        public IEnumerator D5_UsingAnItem_HidesTheWeaponUntilDone()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            yield return Frames(2);
+            c.items[0] = Data<CharacterItemData>("Item_EnergyDrink");
+            input.item = 0;
+            yield return Frames(2);
+            Assert.IsFalse(c.rig.Part("Weapon").enabled, "Weapon should leave the hand while the item is used");
+            Assert.IsTrue(c.rig.Part("Item").enabled);
+            yield return Seconds(0.8f);
+            Assert.IsTrue(c.rig.Part("Weapon").enabled, "Weapon should return after the item");
+            Assert.IsFalse(c.rig.Part("Item").enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator D11_DodgeCancelsAPendingSwing()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            input.move = new Vector2(1, 0);
+            yield return Frames(2);
+            input.move = Vector2.zero;
+            yield return Frames(2);
+            GameObject dummy = Track(new GameObject("Enemy Dummy"));
+            dummy.transform.position = c.transform.position + c.WorldFacing * 1f;
+            Health h = dummy.AddComponent<Health>();
+            h.team = Team.Enemy;
+            h.Init(10f);
+            input.attackHeld = true;
+            yield return null;
+            input.attackHeld = false;
+            input.move = new Vector2(-1, 0);
+            input.dodge = true;
+            yield return Seconds(0.4f);
+            Assert.AreEqual(10f, h.current, 0.001f, "The swing was cancelled by the dodge and must not land");
+        }
+
+        [UnityTest]
+        public IEnumerator D8_ZoneForgetsDestroyedCrew()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            GameObject zoneGo = Track(new GameObject("Zone"));
+            zoneGo.transform.position = new Vector3(0f, 1f, 0f);
+            BoxCollider bc = zoneGo.AddComponent<BoxCollider>();
+            bc.isTrigger = true;
+            bc.size = new Vector3(2f, 2f, 2f);
+            CharacterActionZone zone = zoneGo.AddComponent<CharacterActionZone>();
+            zone.duration = 99f;
+            yield return WaitForState(c.animator, "Action", 2f);
+            Assert.AreEqual(1, zone.Occupants);
+            Object.Destroy(c.gameObject);
+            yield return Frames(2);
+            Assert.AreEqual(0, zone.Occupants, "Destroyed crew must leave the zone");
+        }
+
+        [UnityTest]
+        public IEnumerator D9_OnlyOneCrewMemberTakesTheKeyboard()
+        {
+            GameObject a = Track(Object.Instantiate(Prefab(1), new Vector3(-2, 0, 0), Quaternion.identity));
+            GameObject b = Track(Object.Instantiate(Prefab(2), new Vector3(2, 0, 0), Quaternion.identity));
+            yield return null;
+            Assert.AreEqual(CrewMemberInput.InputMode.KeyboardMouse, a.GetComponent<CrewMemberInput>().inputMode);
+            Assert.AreEqual(CrewMemberInput.InputMode.None, b.GetComponent<CrewMemberInput>().inputMode, "A second prefab must not also follow WASD");
+            Assert.AreSame(a.GetComponent<CrewMemberInput>(), CrewMemberInput.KeyboardOwner);
+        }
+
+        [UnityTest]
+        public IEnumerator D6_EditorClose_RevertsUnsavedEdits_SaveKeepsThem()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            CharacterEditor e = SpawnEditor();
+            yield return null;
+            e.Bind(c.rig, 99);
+            HairStyle original = c.rig.appearance.hairStyle;
+            e.SelectHairStyle((int)HairStyle.Mohawk);
+            Assert.AreEqual(HairStyle.Mohawk, c.rig.appearance.hairStyle, "Edits preview live on the character");
+            e.Close();
+            Assert.AreEqual(original, c.rig.appearance.hairStyle, "Close without saving must revert");
+            e.gameObject.SetActive(true);
+            e.Bind(c.rig, 99);
+            e.SelectHairStyle((int)HairStyle.Afro);
+            e.SaveAndApply();
+            e.Close();
+            Assert.AreEqual(HairStyle.Afro, c.rig.appearance.hairStyle, "Saved edits survive Close");
+        }
+
+        [UnityTest]
+        public IEnumerator SC2_EveryEditorButtonPreviewsItsOwnElement()
+        {
+            CharacterEditor e = SpawnEditor();
+            yield return null;
+            CharacterPartLibrary lib = e.library;
+            foreach (CharacterEditor.OptionButton o in e.options)
+            {
+                string what = o.category + " " + CharacterEditor.LabelOf(o.category, o.value);
+                switch (o.category)
+                {
+                    case CharacterEditor.Category.Body:
+                        Assert.AreEqual(o.value == (int)BodyType.Female ? "torso_f" : "torso_m", o.baseImage.sprite.name, what); break;
+                    case CharacterEditor.Category.EyeColor:
+                        Assert.AreEqual(lib.Eye((EyeColor)o.value), o.front.color, what); break;
+                    case CharacterEditor.Category.SkinColor:
+                        Assert.AreEqual(lib.Skin((SkinColor)o.value), o.baseImage.color, what); break;
+                    case CharacterEditor.Category.HairStyle:
+                        Assert.AreEqual(CharacterPartLibrary.HairFrontSprite((HairStyle)o.value), o.front.sprite.name, what); break;
+                    case CharacterEditor.Category.HairColor:
+                        Assert.AreEqual(lib.Hair((HairColor)o.value), o.front.color, what); break;
+                    default:
+                        Assert.AreEqual(CharacterPartLibrary.FacialSprite((FacialHairStyle)o.value), o.front.sprite.name, what); break;
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SC1_RealKeyboardAndMouse_DriveEveryAction()
+        {
+            // Batch-mode test runs never give the Game view focus; without this the Input System resets
+            // keyboard state as "background" input (InputTestFixture does the same).
+            InputSettings.BackgroundBehavior oldBackground = InputSystem.settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode oldEditor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Keyboard kb = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            kb.MakeCurrent();
+            mouse.MakeCurrent();
+            try
+            {
+                ScriptedCharacterInput unused;
+                CrewMemberInput c = Spawn(1, Vector3.zero, out unused);
+                c.SetInput(new PlayerCharacterInput(PlayerInputSource.KeyboardMouse()), CrewMemberInput.InputMode.KeyboardMouse);
+                yield return Frames(2);
+
+                // W -> moves screen-up
+                Vector3 start = c.transform.position;
+                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.W));
+                yield return Seconds(0.3f);
+                InputSystem.QueueStateEvent(kb, new KeyboardState());
+                yield return Frames(2);
+                Vector3 moved = Flat(c.transform.position - start);
+                Assert.Greater(moved.magnitude, 0.5f, "W did not move the crew member");
+                Assert.Less(Vector3.Angle(moved, CrewMemberInput.ToWorld(Vector2.up)), 8f);
+
+                // Space -> dodge
+                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Space));
+                yield return Frames(2);
+                Assert.IsTrue(c.IsDodging, "Space did not dodge");
+                InputSystem.QueueStateEvent(kb, new KeyboardState());
+                yield return Seconds(1f);
+
+                // E -> pick up a weapon
+                MakePickup(PickupKind.Weapon, c.transform.position + Vector3.right * 0.5f);
+                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.E));
+                yield return Frames(2);
+                InputSystem.QueueStateEvent(kb, new KeyboardState());
+                yield return Seconds(0.6f);
+                Assert.AreEqual("Fire Axe", c.CurrentWeapon.displayName, "E did not equip the weapon");
+
+                // 1 -> use item
+                c.items[0] = Data<CharacterItemData>("Item_CandyBar");
+                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Digit1));
+                yield return Frames(2);
+                InputSystem.QueueStateEvent(kb, new KeyboardState());
+                Assert.IsNull(c.items[0], "1 did not use the item in slot 1");
+                yield return Seconds(0.8f);
+
+                // Left click -> attack toward the mouse
+                GameObject dummy = Track(new GameObject("Enemy Dummy"));
+                dummy.transform.position = c.transform.position + CrewMemberInput.ToWorld(Vector2.right) * 1.2f;
+                Health h = dummy.AddComponent<Health>();
+                h.team = Team.Enemy;
+                h.Init(10f);
+                Vector3 aimAt = Camera.main.WorldToScreenPoint(dummy.transform.position + Vector3.up * 1f);
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = aimAt, buttons = 1 });
+                yield return Seconds(0.3f);
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = aimAt });
+                yield return Seconds(0.2f);
+                Assert.Less(h.current, 10f, "Left click did not attack");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(kb);
+                InputSystem.RemoveDevice(mouse);
+                InputSystem.settings.backgroundBehavior = oldBackground;
+                InputSystem.settings.editorInputBehaviorInPlayMode = oldEditor;
+            }
+        }
+    }
+}
+#endif

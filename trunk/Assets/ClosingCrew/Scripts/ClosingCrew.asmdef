@@ -3,7 +3,8 @@
     "rootNamespace": "ClosingCrew",
     "references": [
         "Unity.InputSystem",
-        "Unity.AI.Navigation"
+        "Unity.AI.Navigation",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

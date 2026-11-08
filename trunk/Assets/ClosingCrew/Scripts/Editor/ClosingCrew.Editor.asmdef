@@ -2,7 +2,9 @@
     "name": "ClosingCrew.Editor",
     "rootNamespace": "ClosingCrew.EditorTools",
     "references": [
-        "ClosingCrew"
+        "ClosingCrew",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

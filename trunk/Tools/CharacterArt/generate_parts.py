@@ -1,0 +1,418 @@
+"""Closing Crew - Character Generation Agent: sprite part generator.
+
+Draws every crew-member body part in the Closing Crew art style (Darkest Dungeon direction: heavy jagged
+black ink, flat colour blocks, angular hatched shadow slabs) and renders each part to its own transparent
+PNG through headless Microsoft Edge.
+
+Parts whose colour the player chooses (skin, eyes, hair, facial hair) are drawn white/grey with black ink so
+Unity can tint them by multiplying SpriteRenderer.color. Uniform parts (red short-sleeved shirt, khaki pants,
+shoes) are drawn in their fixed colours.
+
+Every part is authored in its own frame with the joint/pivot at (0,0); SVG y points down. The manifest
+(parts.json) records pixel size and normalised Unity pivot for each sprite, plus the bone layout.
+
+usage: python generate_parts.py <output dir>        (needs Microsoft Edge)
+"""
+import json, os, subprocess, sys, concurrent.futures as cf
+
+EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+SCALE = 2            # px per art unit; the figure is ~400 art units tall -> 800 px
+PPU = 400            # Unity pixels per unit -> figure is ~2 world units tall
+INK = "#15110c"
+SW = 7               # heavy ink outline (art units); revised up from 5 so lines survive gameplay zoom (eval D1)
+
+# fixed uniform colours (deep red short-sleeved shirt, khakis, dark shoes)
+SHIRT, SHIRT_D, KHAKI, KHAKI_D, SHOE, BELT, TAG = "#8a1a14", "#5e1210", "#a89068", "#7a6446", "#2a1c12", "#1a120c", "#c8b890"
+WHITE, GREY = "#f4f2ee", "#000"
+
+def pts(p):
+    return " ".join(f"{x:.1f},{y:.1f}" for x, y in p)
+
+def P(p, fill, sw=SW, extra=""):
+    return f'<polygon points="{pts(p)}" fill="{fill}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="miter" stroke-miterlimit="3" {extra}/>'
+
+def slab(p, op=0.38, hatch=True):
+    o = f'<polygon points="{pts(p)}" fill="#000" opacity="{op}"/>'
+    if hatch:
+        o += f'<polygon points="{pts(p)}" fill="url(#hatch)"/>'
+    return o
+
+def line(d, w=3, op=1.0, col=INK):
+    return f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w}" opacity="{op}" stroke-linecap="square"/>'
+
+def stipple(p, op=0.9):
+    return f'<polygon points="{pts(p)}" fill="url(#stip)" opacity="{op}"/>'
+
+# ------------------------------------------------------------------ bone layout (art units, y down)
+# Offsets are child joint relative to parent joint. Female: narrower shoulders, shorter limbs (shorter body).
+BONES = {
+    "male": {
+        "Hips": (0, -196), "Torso": (0, 0), "Neck": (0, -122), "Head": (0, -8),
+        "UpperArm_R": (40, -102), "Forearm_R": (0, 64), "Hand_R": (0, 58),
+        "UpperArm_L": (-40, -102), "Forearm_L": (0, 64), "Hand_L": (0, 58),
+        "Thigh_R": (13, 2), "Shin_R": (0, 90), "Foot_R": (0, 88),
+        "Thigh_L": (-13, 2), "Shin_L": (0, 90), "Foot_L": (0, 88),
+        "limbScale": 1.0, "torso": "torso_m",
+    },
+    "female": {
+        "Hips": (0, -180), "Torso": (0, 0), "Neck": (0, -114), "Head": (0, -8),
+        "UpperArm_R": (34, -95), "Forearm_R": (0, 59), "Hand_R": (0, 53),
+        "UpperArm_L": (-34, -95), "Forearm_L": (0, 59), "Hand_L": (0, 53),
+        "Thigh_R": (12, 2), "Shin_R": (0, 82), "Foot_R": (0, 80),
+        "Thigh_L": (-12, 2), "Shin_L": (0, 82), "Foot_L": (0, 80),
+        "limbScale": 0.915, "torso": "torso_f",
+    },
+}
+EYES = {"Eye_L": (-10, -43.5), "Eye_R": (10, -43.5)}   # relative to Head joint
+
+PARTS = {}  # name -> (svg body, (minx, miny, maxx, maxy))
+
+def part(name, bbox):
+    def deco(fn):
+        PARTS[name] = (fn(), bbox)
+        return fn
+    return deco
+
+# ------------------------------------------------------------------ uniform: legs, hips, torso, sleeves, shoes
+@part("thigh", (-24, -10, 24, 100))
+def _():
+    return (P([(-18, -5), (18, -5), (14, 93), (-13, 93)], KHAKI) + slab([(4, -5), (18, -5), (14, 93), (6, 93)], 0.4)
+            + line("M-6,10 L-3,60", 3, 0.7) + line("M-12,-2 L-10,40", 3, 0.5, "#e0c890"))
+
+@part("shin", (-18, -8, 18, 96))
+def _():
+    return (P([(-14, -3), (14, -3), (11, 91), (-10, 91)], KHAKI) + slab([(3, -3), (14, -3), (11, 91), (4, 91)], 0.42)
+            + line("M-4,20 L-2,70", 3, 0.6) + P([(-12, 74), (11, 74), (11, 91), (-10, 91)], KHAKI_D, 4))
+
+@part("shoe", (-22, -12, 40, 24))
+def _():
+    return (P([(-13, -8), (11, -8), (17, 5), (34, 9), (35, 18), (-16, 18), (-16, 6)], SHOE)
+            + line("M-15,14 L34,14", 3, 0.9, "#4a3424") + slab([(10, -8), (17, 5), (34, 9), (35, 18), (12, 18)], 0.35, False))
+
+@part("hips", (-40, -24, 40, 26))
+def _():
+    return (P([(-33, -8), (33, -8), (36, 20), (-36, 20)], KHAKI) + slab([(8, -8), (33, -8), (36, 20), (12, 20)], 0.4)
+            + P([(-34, -18), (34, -18), (34, -6), (-34, -6)], BELT, 4) + f'<rect x="-6" y="-17" width="12" height="10" fill="#8a7a50" stroke="{INK}" stroke-width="2.5"/>'
+            + line("M2,-6 L4,18", 3))
+
+def torso(shw, wst, chest=False):
+    body = [(-wst, 4), (wst, 4), (wst + 2, -40), (shw - 4, -104), (shw, -114), (16, -124), (0, -116), (-16, -124), (-shw, -114), (-shw + 4, -104), (-wst - 2, -40)]
+    o = P(body, SHIRT)
+    o += slab([(8, -120), (shw, -114), (shw - 4, -104), (wst + 2, -40), (wst, 4), (12, 4), (18, -50), (10, -90)], 0.45)
+    o += P([(-16, -124), (0, -116), (16, -124), (10, -128), (0, -122), (-10, -128)], SHIRT_D, 3.5)      # collar
+    o += line("M0,-116 L-2,-80", 3.5)                                                                   # placket
+    o += f'<rect x="8" y="-106" width="16" height="9" fill="{TAG}" stroke="{INK}" stroke-width="2.5"/>'
+    o += line(f"M{-wst + 6},-70 L{-wst + 22},-70 L{-wst + 22},-56", 3, 0.8)                             # pocket
+    o += line(f"M{-shw + 2},-112 L{-wst - 1},-44 L{-wst + 1},0", 4, 0.75, "#e07a4a")                    # warm rim
+    o += line("M-12,-60 L-6,-20 M14,-80 L20,-40", 3, 0.6)
+    if chest:
+        o += line(f"M{-wst + 4},-78 Q-8,-66 0,-74 Q8,-66 {wst - 4},-78", 3, 0.7)
+    o += line(f"M{-wst},2 L{wst},2", 4)
+    return o
+
+@part("torso_m", (-54, -134, 54, 10))
+def _():
+    return torso(46, 34)
+
+@part("torso_f", (-48, -134, 48, 10))
+def _():
+    return torso(40, 28, chest=True)
+
+@part("sleeve", (-24, -16, 26, 44))
+def _():
+    return (P([(-17, -9), (15, -11), (20, 33), (-16, 37)], SHIRT) + slab([(2, -10), (15, -11), (20, 33), (6, 35)], 0.45)
+            + line("M-15,31 L19,27", 4) + line("M-15,-4 L-14,30", 3.5, 0.75, "#e07a4a"))
+
+# ------------------------------------------------------------------ skin parts (white base, tinted in Unity)
+@part("upperarm", (-16, -10, 16, 70))
+def _():
+    return P([(-10, -4), (10, -4), (9, 65), (-8, 65)], WHITE) + slab([(1, -4), (10, -4), (9, 65), (3, 65)], 0.4)
+
+@part("forearm", (-15, -8, 15, 64))
+def _():
+    return (P([(-9, -2), (9, -2), (7, 59), (-7, 59)], WHITE) + slab([(1, -2), (9, -2), (7, 59), (2, 59)], 0.4)
+            + line("M-4,14 L-2,36", 2.5, 0.6))
+
+@part("hand", (-17, -10, 18, 30))
+def _():
+    return (P([(-11, -3), (8, -5), (13, 9), (9, 23), (-6, 23), (-12, 12)], WHITE) + slab([(3, -4), (8, -5), (13, 9), (9, 23), (2, 23)], 0.4, False)
+            + line("M-8,10 L8,8 M-7,16 L8,15", 2.5, 0.8))
+
+@part("neck", (-16, -20, 16, 10))
+def _():
+    return P([(-11, 5), (11, 5), (10, -15), (-10, -15)], WHITE) + slab([(1, 5), (11, 5), (10, -15), (3, -15)], 0.45, False)
+
+HEAD = [(-24, -60), (-20, -74), (0, -79), (19, -74), (25, -60), (25, -40), (21, -20), (12, -6), (0, -1), (-12, -6), (-21, -20), (-25, -40)]
+
+@part("head", (-34, -88, 34, 6))
+def _():
+    o = P([(-25, -46), (-31, -44), (-30, -30), (-24, -28)], WHITE, 4) + P([(25, -46), (31, -44), (30, -30), (24, -28)], WHITE, 4)
+    o += P(HEAD, WHITE, 5.5)
+    o += slab([(5, -79), (19, -74), (25, -60), (25, -40), (21, -20), (12, -6), (0, -1), (8, -20), (6, -40), (9, -60)], 0.32)
+    o += f'<polygon points="{pts([(-22, -50), (22, -50), (21, -37), (6, -39), (0, -35), (-6, -39), (-21, -37)])}" fill="#000" opacity="0.42"/>'
+    o += f'<polygon points="{pts([(-15, -47), (-5, -48), (-4, -40), (-15, -40)])}" fill="#ece6d8"/>'
+    o += f'<polygon points="{pts([(5, -48), (15, -47), (15, -40), (4, -40)])}" fill="#e0d8c8"/>'
+    o += line("M-22,-56 L-4,-50 M22,-57 L4,-50", 5)
+    o += line("M-12,-66 L-4,-68 M4,-67 L12,-65 M-8,-62 L2,-63", 2.5, 0.75)
+    o += line("M0,-37 L5,-24 L-2,-22", 3.5)
+    o += line("M-10,-13 L-3,-15 L10,-12", 4)
+    o += line("M-17,-22 L-13,-10 M17,-22 L13,-10", 2.5, 0.7)
+    o += f'<polygon points="{pts([(-22, -34), (-12, -28), (-16, -18)])}" fill="#000" opacity="0.28"/>'
+    return o
+
+@part("iris", (-7, -7, 7, 7))
+def _():
+    return (f'<circle cx="0" cy="0" r="4.2" fill="{WHITE}" stroke="{INK}" stroke-width="1.4"/>'
+            f'<circle cx="0" cy="0" r="1.5" fill="{INK}"/><rect x="0.4" y="-2.2" width="1.2" height="1.2" fill="#fff"/>')
+
+# ------------------------------------------------------------------ hair styles (white base; pivot = head joint)
+SKULL_CAP = [(-25, -54), (-21, -75), (0, -81), (20, -75), (25, -54), (20, -63), (0, -68), (-20, -63)]
+
+@part("hair_bald", (-4, -4, 4, 4))
+def _():
+    return ""
+
+@part("hair_shaved", (-32, -90, 32, -46))
+def _():
+    return stipple(SKULL_CAP, 1.0) + line("M-25,-54 L-21,-75 L0,-81 L20,-75 L25,-54", 2.5, 0.8)
+
+@part("hair_mohawk", (-32, -112, 32, -46))
+def _():
+    return (stipple(SKULL_CAP, 0.9)
+            + P([(-7, -70), (-10, -98), (-3, -88), (1, -108), (6, -90), (13, -100), (10, -70), (0, -76)], WHITE)
+            + slab([(1, -108), (6, -90), (13, -100), (10, -70), (2, -74)], 0.35, False))
+
+@part("hair_crewcut", (-34, -92, 34, -46))
+def _():
+    return P([(-27, -52), (-26, -72), (-15, -84), (14, -84), (25, -73), (27, -52), (21, -64), (8, -68), (-8, -68), (-21, -64)], WHITE) + \
+        slab([(8, -84), (14, -84), (25, -73), (27, -52), (21, -64), (12, -68)], 0.35) + line("M-14,-80 L-10,-70 M-2,-82 L0,-70 M8,-82 L8,-70", 2.5, 0.7)
+
+@part("hair_long", (-36, -94, 38, 18))
+def _():
+    return (P([(-27, -52), (-25, -77), (0, -86), (25, -77), (29, -48), (31, 10), (18, 2), (20, -48), (11, -67), (-12, -67), (-20, -48), (-20, 8), (-33, 12)], WHITE)
+            + slab([(18, 2), (31, 10), (29, -48), (25, -77), (12, -84), (20, -48)], 0.38) + line("M-14,-74 L-24,-40 M6,-80 L14,-60", 2.5, 0.7))
+
+@part("hairback_long", (-40, -74, 40, 40))
+def _():
+    return P([(-31, -62), (31, -62), (37, 34), (-37, 34)], WHITE) + slab([(4, -62), (31, -62), (37, 34), (8, 34)], 0.5)
+
+@part("hair_cornrows", (-34, -90, 34, -40))
+def _():
+    # Five raised braids running front-to-back, separated by dark scalp partings (eval S-A3).
+    cap = [(-26, -46), (-24, -70), (-12, -80), (0, -82), (12, -80), (24, -70), (26, -46), (21, -56), (12, -62), (-12, -62), (-21, -56)]
+    o = f'<polygon points="{pts(cap)}" fill="#000" opacity="0.55" stroke="{INK}" stroke-width="4.5"/>'
+    for x in (-18, -9, 0, 9, 18):
+        x0, x1 = x * 1.2, x * 0.6
+        braid = [(x0 - 3.6, -50 if abs(x) > 12 else -61), (x1 - 3, -81), (x1 + 3, -81), (x0 + 3.6, -50 if abs(x) > 12 else -61)]
+        o += P(braid, WHITE, 3)
+        for k in range(4):
+            yy = -76 + k * (6 if abs(x) <= 12 else 7.5)
+            o += line(f"M{x1 + (x0 - x1) * (k + 0.5) / 4.5 - 3},{yy} L{x1 + (x0 - x1) * (k + 0.5) / 4.5 + 3},{yy + 3}", 2, 0.85)
+    return o
+
+def bumpy(cx, cy, rx, ry, n=22, amp=4):
+    import math
+    out = []
+    for i in range(n):
+        a = i / n * 2 * math.pi
+        r = 1 + (amp / rx if i % 2 == 0 else 0)
+        out.append((cx + rx * r * math.cos(a), cy + ry * r * math.sin(a)))
+    return out
+
+@part("hair_afro", (-36, -98, 36, -46))
+def _():
+    return (P([(-28, -50), (-27, -74), (-14, -88), (0, -92), (14, -88), (27, -74), (28, -50), (20, -64), (0, -70), (-20, -64)], WHITE)
+            + slab([(10, -90), (27, -74), (28, -50), (20, -64), (12, -68)], 0.35) + line("M-14,-82 L-10,-76 M2,-86 L4,-78 M14,-80 L12,-72", 3, 0.7))
+
+@part("hairback_afro", (-58, -120, 58, -4))
+def _():
+    b = bumpy(0, -62, 50, 50)
+    return P(b, WHITE) + slab([p for p in b if p[0] > 6] + [(6, -10), (6, -114)], 0.5)
+
+@part("hair_receding", (-34, -86, 34, -38))
+def _():
+    # Hair at the temples and a horseshoe band over the crown, with a bare, high forehead (eval S-A3).
+    return (P([(-27, -46), (-27, -66), (-21, -76), (-8, -82), (8, -82), (21, -76), (27, -66), (27, -46), (21, -48), (22, -64), (16, -72), (6, -76), (-6, -76), (-16, -72), (-22, -64), (-21, -48)], WHITE)
+            + slab([(8, -82), (21, -76), (27, -66), (27, -46), (21, -48), (22, -64), (16, -72), (8, -76)], 0.35, False)
+            + line("M-24,-58 L-22,-50 M24,-58 L22,-50 M-12,-80 L-10,-76 M10,-80 L10,-76", 2.5, 0.7))
+
+# ------------------------------------------------------------------ facial hair (white base; pivot = head joint)
+MUST = [(-13, -22), (0, -25), (13, -22), (14, -16), (0, -19), (-14, -16)]
+
+@part("facial_shaved", (-4, -4, 4, 4))
+def _():
+    return ""
+
+@part("facial_stubble", (-30, -44, 30, 6))
+def _():
+    return stipple([(-25, -38), (-21, -16), (-12, -4), (0, 0), (12, -4), (21, -16), (25, -38), (18, -26), (10, -20), (-10, -20), (-18, -26)], 1.0)
+
+@part("facial_shortbeard", (-32, -44, 32, 8))
+def _():
+    b = [(-26, -38), (-22, -15), (-12, -3), (0, 2), (12, -3), (22, -15), (26, -38), (18, -27), (10, -11), (-10, -11), (-18, -27)]
+    return P(b, WHITE) + P(MUST, WHITE, 4) + slab([(10, -11), (18, -27), (26, -38), (22, -15), (12, -3), (4, 0)], 0.35, False) + line("M-14,-14 L-10,-6 M0,-8 L0,0 M12,-14 L9,-6", 2.5, 0.7)
+
+@part("facial_longbeard", (-32, -44, 32, 36))
+def _():
+    b = [(-26, -38), (-23, -10), (-13, 14), (0, 30), (13, 14), (23, -10), (26, -38), (17, -25), (10, -11), (-10, -11), (-17, -25)]
+    return P(b, WHITE) + P(MUST, WHITE, 4) + slab([(10, -11), (17, -25), (26, -38), (23, -10), (13, 14), (0, 30), (6, 4)], 0.35) + line("M-10,-4 L-6,16 M0,-6 L0,22 M10,-4 L6,16", 2.5, 0.7)
+
+@part("facial_goatee", (-18, -30, 18, 10))
+def _():
+    return P([(-9, -13), (9, -13), (11, -3), (0, 6), (-11, -3)], WHITE) + P(MUST, WHITE, 4) + line("M-6,-20 L-8,-12 M6,-20 L8,-12", 3)
+
+@part("facial_mustache", (-20, -30, 20, -10))
+def _():
+    return P(MUST, WHITE, 4) + slab([(2, -24), (13, -22), (14, -16), (2, -19)], 0.3, False)
+
+@part("facial_hungarian", (-30, -32, 30, -8))
+def _():
+    m = [(-25, -19), (-13, -27), (0, -25), (13, -27), (25, -19), (21, -12), (8, -17), (0, -16), (-8, -17), (-21, -12)]
+    return P(m, WHITE, 4.5) + line("M-16,-22 L-12,-16 M-6,-24 L-4,-18 M6,-24 L4,-18 M16,-22 L12,-16", 2.5, 0.7)
+
+@part("facial_handlebar", (-32, -40, 32, -10))
+def _():
+    return (P(MUST, WHITE, 4)
+            + f'<path d="M-13,-19 Q-24,-18 -26,-28 Q-25,-34 -21,-32" fill="none" stroke="{INK}" stroke-width="7"/>'
+            + f'<path d="M-13,-19 Q-24,-18 -26,-28 Q-25,-34 -21,-32" fill="none" stroke="{WHITE}" stroke-width="3"/>'
+            + f'<path d="M13,-19 Q24,-18 26,-28 Q25,-34 21,-32" fill="none" stroke="{INK}" stroke-width="7"/>'
+            + f'<path d="M13,-19 Q24,-18 26,-28 Q25,-34 21,-32" fill="none" stroke="{WHITE}" stroke-width="3"/>')
+
+@part("facial_english", (-36, -30, 36, -12))
+def _():
+    return P([(-31, -21), (-11, -24), (0, -23), (11, -24), (31, -21), (11, -18), (0, -19), (-11, -18)], WHITE, 4)
+
+@part("facial_imperial", (-28, -40, 28, 12))
+def _():
+    m = [(-14, -21), (0, -25), (14, -21), (22, -30), (24, -34), (16, -18), (0, -18), (-16, -18), (-24, -34), (-22, -30)]
+    return P(m, WHITE, 4) + P([(-4, -11), (4, -11), (3, 8), (0, 11), (-3, 8)], WHITE, 4)
+
+# ------------------------------------------------------------------ gear: weapons, armour overlays, items, cart
+@part("weapon_boxcutter", (-10, -60, 12, 10))
+def _():
+    return P([(-5, 4), (5, 4), (5, -34), (-5, -34)], "#c8902a") + P([(-4, -34), (4, -34), (2, -54), (-4, -46)], "#9a9a96", 3.5) + slab([(1, 4), (5, 4), (5, -34), (1, -34)], 0.35, False)
+
+@part("weapon_bat", (-12, -150, 12, 14))
+def _():
+    return P([(-4, 10), (4, 10), (9, -110), (9, -140), (0, -146), (-9, -140), (-9, -110)], "#7a5232") + slab([(1, 10), (4, 10), (9, -110), (9, -140), (2, -144)], 0.4) + P([(-5, 10), (5, 10), (5, -6), (-5, -6)], "#1a120c", 3.5)
+
+@part("weapon_crowbar", (-26, -150, 12, 10))
+def _():
+    return (P([(-3.5, 6), (3.5, 6), (3.5, -130), (-3.5, -130)], "#2c2e34", 4.5) + P([(-3.5, -130), (3.5, -130), (-8, -146), (-20, -144), (-18, -138), (-8, -138)], "#2c2e34", 4.5)
+            + line("M-1,0 L-1,-124", 2.5, 0.8, "#8a8e98") + P([(-4, 6), (4, 6), (4, -10), (-4, -10)], "#7a1a12", 3))
+
+@part("weapon_fireaxe", (-14, -142, 46, 12))
+def _():
+    return (P([(-4, 8), (4, 8), (4, -126), (-4, -126)], "#4a2e1a") + P([(4, -136), (36, -142), (42, -110), (4, -112)], "#7a1a12")
+            + P([(30, -141), (40, -142), (44, -108), (36, -110)], "#8a8680", 3.5) + P([(-4, -132), (-14, -126), (-12, -118), (-4, -118)], "#7a1a12", 4)
+            + slab([(1, 8), (4, 8), (4, -126), (1, -126)], 0.35, False))
+
+@part("armor_vest", (-50, -134, 50, 10))
+def _():
+    v = [(-34, -6), (34, -6), (36, -40), (42, -104), (30, -118), (14, -110), (12, -60), (-12, -60), (-14, -110), (-30, -118), (-42, -104), (-36, -40)]
+    return (P(v, "#b8541c") + slab([(14, -110), (30, -118), (42, -104), (36, -40), (34, -6), (16, -6), (20, -50)], 0.4)
+            + f'<rect x="-36" y="-44" width="72" height="9" fill="#c8c0a8" stroke="{INK}" stroke-width="2.5"/>'
+            + f'<rect x="-36" y="-24" width="72" height="9" fill="#c8c0a8" stroke="{INK}" stroke-width="2.5"/>')
+
+@part("armor_riot", (-52, -136, 52, 10))
+def _():
+    return (P([(-36, -4), (36, -4), (40, -60), (46, -110), (16, -124), (-16, -124), (-46, -110), (-40, -60)], "#3a3c42")
+            + P([(-30, -110), (30, -110), (28, -64), (-28, -64)], "#4c4e56", 4) + P([(-28, -58), (28, -58), (26, -10), (-26, -10)], "#4c4e56", 4)
+            + slab([(10, -122), (46, -110), (40, -60), (36, -4), (14, -4), (18, -60)], 0.45) + line("M-20,-96 L20,-96 M-18,-40 L18,-40", 3, 0.7, "#8a8e98"))
+
+@part("item_energydrink", (-12, -24, 12, 24))
+def _():
+    return P([(-8, -18), (8, -18), (8, 18), (-8, 18)], "#24365a") + P([(-8, -6), (8, -10), (8, -2), (-8, 2)], "#c8a23c", 3) + f'<rect x="-6" y="-21" width="12" height="4" fill="#8a8e98" stroke="{INK}" stroke-width="2"/>'
+
+@part("item_candybar", (-22, -10, 22, 10))
+def _():
+    return P([(-18, -6), (18, -6), (18, 6), (-18, 6)], "#7a1e16") + P([(-6, -6), (6, -6), (6, 6), (-6, 6)], TAG, 3)
+
+@part("item_jerky", (-18, -16, 18, 18))
+def _():
+    return P([(-14, -12), (6, -14), (14, 0), (10, 14), (-10, 12), (-6, 0)], "#5e3a22") + line("M-6,-4 L6,6", 2.5, 0.7)
+
+@part("cart", (-70, -120, 84, 6))
+def _():
+    o = P([(-60, -96), (54, -96), (44, -44), (-50, -44)], "none", 7)
+    for i in range(1, 8):
+        x = -60 + i * 14
+        o += line(f"M{x},-96 L{x - i * 1.2 + 4},-44", 3, 0.9, "#6a6a6e")
+    o += line("M-56,-70 L50,-70", 3, 0.9, "#6a6a6e") + P([(-60, -96), (54, -96), (44, -44), (-50, -44)], "none", 4.5, 'stroke="#6a6a6e"')
+    o += P([(54, -96), (74, -114), (80, -110), (60, -92)], "#7a1a12", 4) + line("M-50,-44 L-44,-12 L40,-12 L44,-44", 5)
+    o += f'<circle cx="-38" cy="-6" r="8" fill="{INK}"/><circle cx="32" cy="-6" r="8" fill="{INK}"/>'
+    return o
+
+@part("shadow", (-60, -18, 60, 18))
+def _():
+    return f'<polygon points="{pts([(-54, -4), (-30, -14), (28, -14), (56, -2), (32, 12), (-30, 12)])}" fill="#000" opacity="0.6"/>'
+
+@part("eye_preview", (-60, -34, 60, 34))
+def _():
+    return (P([(-56, -10), (-30, -28), (12, -30), (54, -12), (56, 6), (30, 26), (-20, 28), (-52, 10)], "#c89a7a", 6)
+            + P([(-40, -6), (-16, -18), (18, -18), (40, -4), (20, 12), (-18, 12)], "#e8e0d0", 5)
+            + line("M-50,-20 L-20,-30 L20,-30 L52,-18", 6))
+
+@part("iris_preview", (-20, -20, 20, 20))
+def _():
+    return (f'<circle cx="0" cy="0" r="15" fill="{WHITE}" stroke="{INK}" stroke-width="4"/><circle cx="0" cy="0" r="6.5" fill="{INK}"/>'
+            f'<rect x="3" y="-9" width="5" height="5" fill="#fff"/>')
+
+@part("ui_lock", (-20, -26, 20, 22))
+def _():
+    return P([(-15, -4), (15, -4), (15, 20), (-15, 20)], "#c9a45a", 4) + f'<path d="M-9,-4 L-9,-14 Q0,-26 9,-14 L9,-4" fill="none" stroke="{INK}" stroke-width="9"/><path d="M-9,-4 L-9,-14 Q0,-26 9,-14 L9,-4" fill="none" stroke="#c9a45a" stroke-width="4"/>'
+
+# ------------------------------------------------------------------ render
+DEFS = f"""<defs>
+<filter id="jag" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+  <feTurbulence type="turbulence" baseFrequency="0.12" numOctaves="1" seed="2" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+  <line x1="0" y1="0" x2="0" y2="4.5" stroke="{INK}" stroke-width="1.1" opacity="0.55"/></pattern>
+<pattern id="stip" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+  <rect width="4" height="4" fill="{WHITE}" opacity="0.0"/><rect x="0.6" y="0.6" width="1.8" height="1.8" fill="{WHITE}" stroke="{INK}" stroke-width="0.6"/></pattern>
+</defs>"""
+
+def render(name, body, bbox, outdir):
+    minx, miny, maxx, maxy = bbox
+    w, h = maxx - minx, maxy - miny
+    pw, ph = int(round(w * SCALE)), int(round(h * SCALE))
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{pw}" height="{ph}" viewBox="{minx} {miny} {w} {h}">'
+           f'{DEFS}<g filter="url(#jag)">{body}</g></svg>')
+    html = os.path.join(outdir, "_" + name + ".html")
+    with open(html, "w", encoding="utf-8") as f:
+        f.write('<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}</style></head><body>' + svg + "</body></html>")
+    png = os.path.join(outdir, name + ".png")
+    subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--default-background-color=00000000",
+                    f"--user-data-dir={os.path.join(outdir, '_edge_' + name)}",
+                    f"--window-size={pw},{ph}", f"--screenshot={png}", "file:///" + html.replace("\\", "/")],
+                   capture_output=True, timeout=120)
+    os.remove(html)
+    import shutil
+    shutil.rmtree(os.path.join(outdir, "_edge_" + name), ignore_errors=True)
+    if not os.path.exists(png):
+        raise RuntimeError("render failed: " + name)
+    return name, {"file": name + ".png", "width": pw, "height": ph,
+                  "pivotX": round((0 - minx) / w, 5), "pivotY": round(1 - (0 - miny) / h, 5)}
+
+def main():
+    outdir = os.path.abspath(sys.argv[1])
+    os.makedirs(outdir, exist_ok=True)
+    sprites = {}
+    with cf.ThreadPoolExecutor(max_workers=6) as ex:
+        for name, meta in ex.map(lambda kv: render(kv[0], kv[1][0], kv[1][1], outdir), PARTS.items()):
+            sprites[name] = meta
+            print("rendered", name, meta["width"], "x", meta["height"])
+    unit = 1.0 / (PPU / SCALE)   # art units -> world units (0.005); Unity y is up, SVG y is down
+    def offsets(d):
+        return [{"name": k, "x": round(v[0] * unit, 5), "y": round(-v[1] * unit, 5)} for k, v in d.items() if isinstance(v, tuple)]
+    manifest = {"ppu": PPU, "scale": SCALE, "artUnit": unit,
+                "sprites": [dict(name=k, **v) for k, v in sorted(sprites.items())],
+                "bodies": [{"name": k, "limbScale": b["limbScale"], "torso": b["torso"], "bones": offsets(b)} for k, b in BONES.items()],
+                "eyes": offsets(EYES)}
+    with open(os.path.join(outdir, "parts.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=1, sort_keys=True)
+    print("wrote", len(sprites), "sprites + parts.json")
+
+if __name__ == "__main__":
+    main()
