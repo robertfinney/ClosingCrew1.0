@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1230" height="1195" viewBox="0 0 1230 1195" font-family="Calibri, 'Segoe UI', Arial, sans-serif" fill="#000">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs>
+<rect width="1230" height="1195" fill="#fff"/>
+<text x="20" y="32" font-size="22">Ticket Lifecycle</text>
+<rect x="20" y="420" width="200" height="90" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="120.0" y="455.5" text-anchor="middle" font-size="16" font-weight="bold">Goal</text>
+<text x="120.0" y="474.5" text-anchor="middle" font-size="12.5">Set by the human</text>
+<text x="120.0" y="489.5" text-anchor="middle" font-size="12.5">Studio Director</text>
+<rect x="20" y="545" width="200" height="90" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="120.0" y="580.5" text-anchor="middle" font-size="16" font-weight="bold">Orchestrator</text>
+<text x="120.0" y="599.5" text-anchor="middle" font-size="12.5">Writes the JSON ticket: owners,</text>
+<text x="120.0" y="614.5" text-anchor="middle" font-size="12.5">reviewers, acceptance test</text>
+<path d="M120,510 L120,545" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="250" y="545" width="200" height="90" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="350.0" y="573.0" text-anchor="middle" font-size="16" font-weight="bold">Triage</text>
+<text x="350.0" y="592.0" text-anchor="middle" font-size="12.5">Game Director: design scope</text>
+<text x="350.0" y="607.0" text-anchor="middle" font-size="12.5">Tech Director: technical scope</text>
+<text x="350.0" y="622.0" text-anchor="middle" font-size="12.5">Unclear: back to Orchestrator</text>
+<path d="M220,578 L250,578" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M250,608 L220,608" fill="none" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="250" y="420" width="200" height="90" fill="#fff" stroke="#000" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="350.0" y="455.5" text-anchor="middle" font-size="16" font-weight="bold">Timelapse Tracker</text>
+<text x="350.0" y="474.5" text-anchor="middle" font-size="12.5">Before/after capture hooks,</text>
+<text x="350.0" y="489.5" text-anchor="middle" font-size="12.5">never blocks the ticket</text>
+<text x="585.0" y="58" text-anchor="middle" font-size="12.5" font-style="italic">Only the owners named on the ticket</text>
+<rect x="485" y="70" width="200" height="78" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="585.0" y="99.5" text-anchor="middle" font-size="16" font-weight="bold">Gameplay Engineer</text>
+<text x="585.0" y="118.5" text-anchor="middle" font-size="12.5">Code plus unit tests</text>
+<text x="585.0" y="133.5" text-anchor="middle" font-size="12.5">own branch + worktree</text>
+<path d="M465,109.0 L485,109.0" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M685,109.0 L705,109.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<rect x="485" y="170" width="200" height="78" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="585.0" y="199.5" text-anchor="middle" font-size="16" font-weight="bold">Player Engineer</text>
+<text x="585.0" y="218.5" text-anchor="middle" font-size="12.5">Code plus unit tests</text>
+<text x="585.0" y="233.5" text-anchor="middle" font-size="12.5">own branch + worktree</text>
+<path d="M465,209.0 L485,209.0" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M685,209.0 L705,209.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<rect x="485" y="270" width="200" height="78" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="585.0" y="299.5" text-anchor="middle" font-size="16" font-weight="bold">Inventory Engineer</text>
+<text x="585.0" y="318.5" text-anchor="middle" font-size="12.5">Code plus unit tests</text>
+<text x="585.0" y="333.5" text-anchor="middle" font-size="12.5">own branch + worktree</text>
+<path d="M465,309.0 L485,309.0" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M685,309.0 L705,309.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<rect x="485" y="370" width="200" height="78" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="585.0" y="399.5" text-anchor="middle" font-size="16" font-weight="bold">Multiplayer Engineer</text>
+<text x="585.0" y="418.5" text-anchor="middle" font-size="12.5">Code plus unit tests</text>
+<text x="585.0" y="433.5" text-anchor="middle" font-size="12.5">own branch + worktree</text>
+<path d="M465,409.0 L485,409.0" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M685,409.0 L705,409.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<rect x="485" y="470" width="200" height="78" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="585.0" y="499.5" text-anchor="middle" font-size="16" font-weight="bold">UI/UX Designer</text>
+<text x="585.0" y="518.5" text-anchor="middle" font-size="12.5">Screen spec, builds UI</text>
+<text x="585.0" y="533.5" text-anchor="middle" font-size="12.5">own branch + worktree</text>
+<path d="M465,509.0 L485,509.0" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M685,509.0 L705,509.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<rect x="485" y="570" width="200" height="78" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="585.0" y="599.5" text-anchor="middle" font-size="16" font-weight="bold">Environment Artist</text>
+<text x="585.0" y="618.5" text-anchor="middle" font-size="12.5">Voxel map and store</text>
+<text x="585.0" y="633.5" text-anchor="middle" font-size="12.5">own branch + worktree</text>
+<path d="M465,609.0 L485,609.0" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M685,609.0 L705,609.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<rect x="485" y="670" width="200" height="78" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="585.0" y="699.5" text-anchor="middle" font-size="16" font-weight="bold">Lead Artist</text>
+<text x="585.0" y="718.5" text-anchor="middle" font-size="12.5">Sprites and style guide</text>
+<text x="585.0" y="733.5" text-anchor="middle" font-size="12.5">own branch + worktree</text>
+<path d="M465,709.0 L485,709.0" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M685,709.0 L705,709.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<rect x="485" y="770" width="200" height="78" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="585.0" y="799.5" text-anchor="middle" font-size="16" font-weight="bold">Technical Artist</text>
+<text x="585.0" y="818.5" text-anchor="middle" font-size="12.5">Shaders and final sprites</text>
+<text x="585.0" y="833.5" text-anchor="middle" font-size="12.5">own branch + worktree</text>
+<path d="M465,809.0 L485,809.0" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M685,809.0 L705,809.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<rect x="485" y="870" width="200" height="78" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="585.0" y="899.5" text-anchor="middle" font-size="16" font-weight="bold">Juice Artist</text>
+<text x="585.0" y="918.5" text-anchor="middle" font-size="12.5">Effects and feedback</text>
+<text x="585.0" y="933.5" text-anchor="middle" font-size="12.5">own branch + worktree</text>
+<path d="M465,909.0 L485,909.0" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M685,909.0 L705,909.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<rect x="485" y="970" width="200" height="78" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="585.0" y="999.5" text-anchor="middle" font-size="16" font-weight="bold">Audio Designer</text>
+<text x="585.0" y="1018.5" text-anchor="middle" font-size="12.5">Score, SFX and voiceover</text>
+<text x="585.0" y="1033.5" text-anchor="middle" font-size="12.5">own branch + worktree</text>
+<path d="M465,1009.0 L485,1009.0" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M685,1009.0 L705,1009.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<path d="M465,109.0 L465,1009.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<path d="M705,109.0 L705,1009.0" fill="none" stroke="#000" stroke-width="1.4"/>
+<path d="M450,590 L465,590" fill="none" stroke="#000" stroke-width="1.4"/>
+<path d="M465,465 L450,465" fill="none" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="730" y="330" width="210" height="360" fill="none" stroke="#000" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text x="835" y="350" text-anchor="middle" font-size="13">Review gates (in parallel)</text>
+<rect x="740" y="362" width="190" height="98" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="835.0" y="401.5" text-anchor="middle" font-size="16" font-weight="bold">Game Director</text>
+<text x="835.0" y="420.5" text-anchor="middle" font-size="12.5">Art, design and feel spec;</text>
+<text x="835.0" y="435.5" text-anchor="middle" font-size="12.5">EvalReport</text>
+<rect x="740" y="472" width="190" height="98" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="835.0" y="511.5" text-anchor="middle" font-size="16" font-weight="bold">Lead Artist</text>
+<text x="835.0" y="530.5" text-anchor="middle" font-size="12.5">StyleVerdict on art,</text>
+<text x="835.0" y="545.5" text-anchor="middle" font-size="12.5">UI and voiceover tickets</text>
+<rect x="740" y="582" width="190" height="98" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="835.0" y="629.0" text-anchor="middle" font-size="16" font-weight="bold">Tech Director</text>
+<text x="835.0" y="648.0" text-anchor="middle" font-size="12.5">MVVM and code audit</text>
+<path d="M705,510 L730,510" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="740" y="760" width="190" height="80" fill="#fff" stroke="#000" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="835.0" y="798.0" text-anchor="middle" font-size="16" font-weight="bold">Changes Requested</text>
+<text x="835.0" y="817.0" text-anchor="middle" font-size="12.5">Back to the owner</text>
+<rect x="740" y="900" width="190" height="80" fill="#fff" stroke="#000" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="835.0" y="930.5" text-anchor="middle" font-size="16" font-weight="bold">Escalate</text>
+<text x="835.0" y="949.5" text-anchor="middle" font-size="12.5">Orchestrator re-scopes or</text>
+<text x="835.0" y="964.5" text-anchor="middle" font-size="12.5">asks the Studio Director</text>
+<path d="M835,690 L835,760" fill="none" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="843" y="730" text-anchor="start" font-size="10.5" font-style="italic">fail</text>
+<path d="M835,840 L835,900" fill="none" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="843" y="875" text-anchor="start" font-size="10.5" font-style="italic">2nd failed loop</text>
+<path d="M740,820 L720,820 L720,1140 L465,1140 L465,1012.0" fill="none" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="592" y="1133" text-anchor="middle" font-size="10.5" font-style="italic">rework on the same branch</text>
+<path d="M740,960 L730,960 L730,1165 L120,1165 L120,635" fill="none" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="425" y="1158" text-anchor="middle" font-size="10.5" font-style="italic">escalation</text>
+<rect x="990" y="330" width="220" height="90" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="1100.0" y="365.5" text-anchor="middle" font-size="16" font-weight="bold">Automation Tester</text>
+<text x="1100.0" y="384.5" text-anchor="middle" font-size="12.5">Ticket acceptance test,</text>
+<text x="1100.0" y="399.5" text-anchor="middle" font-size="12.5">then regression tests</text>
+<rect x="990" y="470" width="220" height="90" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="1100.0" y="505.5" text-anchor="middle" font-size="16" font-weight="bold">Tech Director integrates</text>
+<text x="1100.0" y="524.5" text-anchor="middle" font-size="12.5">Rebases on main,</text>
+<text x="1100.0" y="539.5" text-anchor="middle" font-size="12.5">re-runs the tests</text>
+<rect x="990" y="610" width="220" height="90" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="1100.0" y="645.5" text-anchor="middle" font-size="16" font-weight="bold">Orchestrator</text>
+<text x="1100.0" y="664.5" text-anchor="middle" font-size="12.5">Sends the review packet:</text>
+<text x="1100.0" y="679.5" text-anchor="middle" font-size="12.5">diff, verdicts, tests, spend</text>
+<rect x="990" y="750" width="220" height="90" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="1100.0" y="785.5" text-anchor="middle" font-size="16" font-weight="bold">Studio Director</text>
+<text x="1100.0" y="804.5" text-anchor="middle" font-size="12.5">Approves or rejects</text>
+<text x="1100.0" y="819.5" text-anchor="middle" font-size="12.5">the review packet</text>
+<rect x="990" y="890" width="220" height="90" fill="#fff" stroke="#000" stroke-width="2.5"/>
+<text x="1100.0" y="925.5" text-anchor="middle" font-size="16" font-weight="bold">Merge to main</text>
+<text x="1100.0" y="944.5" text-anchor="middle" font-size="12.5">Studio Director merges</text>
+<text x="1100.0" y="959.5" text-anchor="middle" font-size="12.5">and pushes; next ticket</text>
+<rect x="990" y="1025" width="220" height="80" fill="#fff" stroke="#000" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="1100.0" y="1055.5" text-anchor="middle" font-size="16" font-weight="bold">Data Analyst</text>
+<text x="1100.0" y="1074.5" text-anchor="middle" font-size="12.5">Per build and playtest;</text>
+<text x="1100.0" y="1089.5" text-anchor="middle" font-size="12.5">AnalyticsReport to triage</text>
+<path d="M940,375 L990,375" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="965" y="368" text-anchor="middle" font-size="10.5" font-style="italic">pass</text>
+<path d="M1100,420 L1100,470" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="1108" y="450" text-anchor="start" font-size="10.5" font-style="italic">pass</text>
+<path d="M1100,560 L1100,610" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="1108" y="590" text-anchor="start" font-size="10.5" font-style="italic">green</text>
+<path d="M1100,700 L1100,750" fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M1100,840 L1100,890" fill="none" stroke="#000" stroke-width="3.2" marker-end="url(#ah)"/>
+<text x="1112" y="870" text-anchor="start" font-size="10.5" font-style="italic">approved</text>
+<path d="M1100,980 L1100,1025" fill="none" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1108" y="1007" text-anchor="start" font-size="10.5" font-style="italic">build</text>
+<path d="M990,405 L965,405" fill="none" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4"/>
+<path d="M990,545 L965,545" fill="none" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4"/>
+<path d="M990,815 L965,815" fill="none" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4"/>
+<path d="M965,405 L965,800 L930,800" fill="none" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="978" y="690" transform="rotate(-90 978 690)" text-anchor="middle" font-size="10.5" font-style="italic">fail, bug or rejected</text>
+<line x1="990" y1="1128" x2="1026" y2="1128" stroke="#000" stroke-width="1.4"/>
+<text x="1034" y="1132" text-anchor="start" font-size="11.5">Ticket handoff</text>
+<line x1="990" y1="1148" x2="1026" y2="1148" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="1034" y="1152" text-anchor="start" font-size="11.5">Fail path or side channel</text>
+<line x1="990" y1="1168" x2="1026" y2="1168" stroke="#000" stroke-width="3.2"/>
+<text x="1034" y="1172" text-anchor="start" font-size="11.5">Studio Director approval</text>
+</svg>
