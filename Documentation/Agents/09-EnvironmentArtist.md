@@ -26,6 +26,7 @@ A map brief from the Lead Artist.
 
 ## Connections and handoffs
 - Gets style from the **Lead Artist**; gives store damage hooks to the **Gameplay Engineer**.
+- Works on its own branch and worktree per ticket (`ticket/<id>-<slug>`); never shares a worktree. Rework comes back as *Changes Requested*. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Studio rules (from the GDD)
 - The Studio Director (solo developer) owns the design, the UI/UX and the final call. Nothing merges or goes public without the Studio Director's approval.

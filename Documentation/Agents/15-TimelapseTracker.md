@@ -22,9 +22,10 @@ Has every department capture before and after states for timelapses.
 Timelapse videos showing every agent's task progress from start to finish.
 
 ## When this agent runs
-Start and end of every agent task.
+Start and end hooks of every ticket (side channel; never blocks the ticket). See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Connections and handoffs
+- Captures before/after states when an owner starts and finishes a ticket; attaches them to the review packet.
 - Gives footage to the **Film Crew**.
 
 ## Studio rules (from the GDD)

@@ -28,6 +28,7 @@ A gameplay task spec from the Tech Director.
 - Receives specs from the **Tech Director**; returns compiled scripts for audit.
 - Coordinates with the **Inventory Engineer** on loot drops and with the **Player Engineer** on interactions.
 - Sends tuning hooks to the **Data Analyst**.
+- Works on its own branch and worktree per ticket (`ticket/<id>-<slug>`); never shares a worktree. Rework comes back as *Changes Requested*. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Studio rules (from the GDD)
 - The Studio Director (solo developer) owns the design, the UI/UX and the final call. Nothing merges or goes public without the Studio Director's approval.

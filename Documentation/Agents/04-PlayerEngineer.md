@@ -27,6 +27,7 @@ A player/camera/controls task spec from the Tech Director.
 ## Connections and handoffs
 - Receives specs from the **Tech Director**.
 - Hands animation hooks to the **Technical Artist** and **Juice Artist**.
+- Works on its own branch and worktree per ticket (`ticket/<id>-<slug>`); never shares a worktree. Rework comes back as *Changes Requested*. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Studio rules (from the GDD)
 - The Studio Director (solo developer) owns the design, the UI/UX and the final call. Nothing merges or goes public without the Studio Director's approval.

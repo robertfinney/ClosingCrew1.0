@@ -22,11 +22,13 @@ Runs Closing Crew: breaks the GDD into game mechanics, ranks and briefs them, tr
 Summary briefs of all game mechanics, all task and issue progress, token spend tracked. A coherent build.
 
 ## When this agent runs
-After every Art or Code commit, to review correctness against the GDD.
+Ticket triage (design scope), and the review gate for every ticket in *In Review*. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Connections and handoffs
-- Takes mechanic briefs from the **Orchestrator**, ranks them and assigns them to specialists.
-- Reviews every Art/Code commit and returns an EvalReport to the Orchestrator.
+- Triages tickets from the **Orchestrator** with the **Tech Director**: ranks them and confirms owners and the acceptance test.
+- Reviews each ticket against the GDD art, design and feel spec and returns an EvalReport {pass, failedSpec}. A fail sends the ticket back to its owner as *Changes Requested*.
+- Collects the **Lead Artist**'s StyleVerdict for art, UI and VO tickets.
+- Uses AnalyticsReports from the **Data Analyst** (per build/playtest) when ranking tuning tickets.
 - Owns the feel spec: work day pacing (1:00 day / 3:00 night / last-minute closing), event mix, economy tuning.
 
 ## Studio rules (from the GDD)

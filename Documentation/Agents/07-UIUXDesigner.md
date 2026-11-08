@@ -27,6 +27,7 @@ A screen or HUD brief from the Game Director.
 ## Connections and handoffs
 - Gets the style guide from the **Lead Artist**; gets item data from the **Inventory Engineer**.
 - Delivers to the **Game Director** for review.
+- Works on its own branch and worktree per ticket (`ticket/<id>-<slug>`); never shares a worktree. Rework comes back as *Changes Requested*. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Studio rules (from the GDD)
 - The Studio Director (solo developer) owns the design, the UI/UX and the final call. Nothing merges or goes public without the Studio Director's approval.

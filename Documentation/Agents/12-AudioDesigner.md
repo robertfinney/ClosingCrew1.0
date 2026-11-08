@@ -26,6 +26,7 @@ An audio brief from the Game Director.
 
 ## Connections and handoffs
 - Gets VO tone notes from the **Lead Artist**; delivers .wav lists to the **Juice Artist** for cue hookup.
+- Works on its own branch and worktree per ticket (`ticket/<id>-<slug>`); never shares a worktree. Rework comes back as *Changes Requested*. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Studio rules (from the GDD)
 - The Studio Director (solo developer) owns the design, the UI/UX and the final call. Nothing merges or goes public without the Studio Director's approval.

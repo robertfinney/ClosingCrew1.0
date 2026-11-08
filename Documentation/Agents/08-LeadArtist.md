@@ -22,11 +22,11 @@ Sets and evaluates the art style of art assets, voiceover, text and user interfa
 A consistent look and readable tooltips.
 
 ## When this agent runs
-Any new art, UI or VO asset; style review requests from the Game Director.
+Any new art, UI or VO asset; and as a review gate (StyleVerdict) on every art, UI or VO ticket. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Connections and handoffs
 - Sets the style guide for the **UI/UX Designer**, **Environment Artist**, **Technical Artist**, **Juice Artist** and **Audio Designer** (VO tone).
-- Returns a StyleVerdict to the **Game Director**.
+- Returns a StyleVerdict {pass, issues} to the **Game Director** in the review gate. Issues send the ticket back as *Changes Requested*.
 - Per the GDD risk table, owns the budget for generating any assets missing from the asset search.
 
 ## Studio rules (from the GDD)

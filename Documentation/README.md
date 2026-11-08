@@ -9,6 +9,7 @@ This folder documents the **Paperclip agent crew** that builds Closing Crew: who
 |---|---|
 | [`Closing Crew Final GDD v1.4 Finney Robert.pdf`](Closing%20Crew%20Final%20GDD%20v1.4%20Finney%20Robert.pdf) | The game design document. It is the source of truth for every agent. |
 | [`AgentCrewDiagram.md`](AgentCrewDiagram.md) | Mermaid diagram of agent roles, reporting lines, data flow and approval gates, plus the token budget. |
+| [`TicketLifecycle.md`](TicketLifecycle.md) | How one ticket moves through the crew: states, review gates, fail loops and the Studio Director's merge gate. |
 | [`Agents/`](Agents/) | One Paperclip role file per agent, starting with [`00-Orchestrator.md`](Agents/00-Orchestrator.md). |
 
 ## What this crew produces

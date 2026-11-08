@@ -22,11 +22,13 @@ Keeps the game technically correct: sets the preferred Unity patterns (MVVM) and
 All C# scripts follow MVVM. Unity plugins are present and configured properly.
 
 ## When this agent runs
-After every Art or Code commit, to review correctness. Also before any package or ProjectSettings change.
+Ticket triage (technical scope), the code-audit review gate for every code ticket, integration once QA passes, and before any package or ProjectSettings change. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Connections and handoffs
-- Gets technical task specs from the **Orchestrator**; hands implementation to the engineers.
-- Audits engineer output for compile cleanliness, patterns and project setup before the Game Director's review.
+- Triages tickets from the **Orchestrator** with the **Game Director** and confirms the engineering owners and target files.
+- Audits code in the review gate (MVVM, compile cleanliness, project setup). A fail sends the ticket back as *Changes Requested*.
+- After the **Automation Tester** passes a ticket, rebases its branch on `main`, re-runs the tests and marks it *Approved*. Conflicts or red tests go back to the owner.
+- Does not merge to `main`. The Studio Director approves and merges.
 - Approves packages/plugins (e.g. Unity Coherence for the Multiplayer Engineer).
 
 ## Studio rules (from the GDD)

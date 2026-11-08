@@ -22,10 +22,10 @@ Measures run time, time per match, heatmaps of player movement, player deaths pe
 An analytics report with breakdowns of tracked statistics, heatmaps and metrics.
 
 ## When this agent runs
-After each playtest (GDD weeks 3 and 5) or a batch of automated runs.
+After each playtest (GDD weeks 3 and 5), each build on `main`, or a batch of automated runs. Never blocks a ticket. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Connections and handoffs
-- Gets runs from the **Automation Tester**; gives balance recommendations to the **Game Director** (GDD risk: build a simple simulator early).
+- Gets runs from the **Automation Tester**; gives AnalyticsReports and balance recommendations to the **Game Director** for triage (GDD risk: build a simple simulator early).
 
 ## Studio rules (from the GDD)
 - The Studio Director (solo developer) owns the design, the UI/UX and the final call. Nothing merges or goes public without the Studio Director's approval.

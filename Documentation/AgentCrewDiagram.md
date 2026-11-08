@@ -1,7 +1,7 @@
 # Closing Crew: Agent Crew Diagram
 
 Agent roles, reporting lines and data flow for the Paperclip crew that builds **Closing Crew**.
-Source: *Closing Crew Final GDD v1.4*, AI Architecture. Each role is defined in [`Agents/`](Agents/).
+Source: *Closing Crew Final GDD v1.4*, AI Architecture. Each role is defined in [`Agents/`](Agents/). For how a single ticket moves through the crew, see [`TicketLifecycle.md`](TicketLifecycle.md).
 
 - **Solid arrows:** task briefs and reporting lines.
 - **Dotted arrows:** artifacts and data passed between agents. Labels name the artifact.

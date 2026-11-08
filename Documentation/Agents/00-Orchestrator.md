@@ -22,13 +22,14 @@ Runs the studio and is the Studio Director's single link. Staffs the team from t
 A summary brief with status updates. The game is ready for the Studio Director to make error-free Unity builds in the Editor.
 
 ## When this agent runs
-A new request from the Studio Director, a finished task from any agent, or a failed review from the Game Director / Tech Director.
+A new goal from the Studio Director, a ticket that reaches *Approved* or *Escalated*, or a batch of approved tickets ready for a review packet. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Connections and handoffs
-- Receives requests from the **Studio Director** and turns them into JSON task specs.
-- Sends design and content work to the **Game Director** and technical work to the **Tech Director**.
-- Gathers EvalReports, StyleVerdicts and BugReports and sums them up in one status brief for the Studio Director.
-- Never merges, builds a release or publishes without the Studio Director's approval.
+- Turns Studio Director goals into JSON tickets (owners, reviewers, target files, acceptance test, branch, budget) and sends them to triage by the **Game Director** and **Tech Director**.
+- Staffs only the agents a ticket needs; never fans a ticket out to the whole roster.
+- Handles escalations: any ticket that fails 2 review/QA loops comes back here to be re-scoped or raised with the Studio Director.
+- Batches *Approved* tickets into one review packet (diff summary, verdicts, test results, spend, captures) for the Studio Director.
+- Never merges, builds a release or publishes. The Studio Director approves and merges every ticket.
 
 ## Studio rules (from the GDD)
 - The Studio Director (solo developer) owns the design, the UI/UX and the final call. Nothing merges or goes public without the Studio Director's approval.

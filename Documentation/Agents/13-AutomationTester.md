@@ -22,10 +22,12 @@ Runs unit tests, play tests and regression checks on every build, reports errors
 Prioritized issue reports for every build.
 
 ## When this agent runs
-Every build (after the Tech Director's audit).
+Every ticket that passes review, and every build. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Connections and handoffs
-- Sends BugReports to the **Orchestrator** and the owning engineer; play data to the **Data Analyst**.
+- Runs the ticket's acceptance test first, then regression tests and fuzzing, on the ticket branch.
+- Pass: hands the ticket to the **Tech Director** for integration. Fail: sends a BugReport to the owning agent (*Changes Requested*) and copies the **Orchestrator**.
+- Sends play data to the **Data Analyst**.
 
 ## Studio rules (from the GDD)
 - The Studio Director (solo developer) owns the design, the UI/UX and the final call. Nothing merges or goes public without the Studio Director's approval.

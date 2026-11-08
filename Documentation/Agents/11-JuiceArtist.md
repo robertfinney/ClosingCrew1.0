@@ -26,6 +26,7 @@ A polish pass request from the Lead Artist or Game Director.
 
 ## Connections and handoffs
 - Pairs with the **Audio Designer** on stings and with the **UI/UX Designer** on feedback.
+- Works on its own branch and worktree per ticket (`ticket/<id>-<slug>`); never shares a worktree. Rework comes back as *Changes Requested*. See [`TicketLifecycle.md`](../TicketLifecycle.md).
 
 ## Studio rules (from the GDD)
 - The Studio Director (solo developer) owns the design, the UI/UX and the final call. Nothing merges or goes public without the Studio Director's approval.
