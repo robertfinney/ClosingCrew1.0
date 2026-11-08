@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Images outside the Unity project (Documentation mockups, diagrams) go to LFS.
+*.png filter=lfs diff=lfs merge=lfs -text
