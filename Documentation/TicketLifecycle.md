@@ -3,6 +3,10 @@
 How a single ticket moves through the Paperclip crew, from the Studio Director's goal to a merge on `main`.
 This document refines the "raw orchestration for each ticket" in *Closing Crew Final GDD v1.4* (page 9), and replaces it where they differ. Each role is defined in [`Agents/`](Agents/).
 
+![Ticket lifecycle diagram: Goal and Orchestrator, triage, owner agents on their own branches, parallel review gates, QA, integration, and the Studio Director's merge gate, with fail paths back to the owner](TicketLifecycle.png)
+
+This diagram is the redrawn GDD page 9 artwork. A scalable version is in [`TicketLifecycle.svg`](TicketLifecycle.svg).
+
 ## Rules
 1. **The Studio Director is the only one who merges.** Agents stage work on a ticket branch. Nothing reaches `main` or goes public without the Studio Director's approval (GDD, AI Architecture).
 2. **Only the agents a ticket needs work on it.** Each ticket names its owner(s) and reviewers. The crew is never fanned out to every specialist.
