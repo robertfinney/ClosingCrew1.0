@@ -364,6 +364,119 @@ namespace ClosingCrew.Tests
             Assert.Less(Order(rig, "Thigh_L"), Order(rig, "Hips"));
         }
 
+        // ---------------------------------------------------------------- sprites vs environment geometry
+
+        BoxCollider Block(string name, Vector3 center, Vector3 size)
+        {
+            GameObject go = Track(GameObject.CreatePrimitive(PrimitiveType.Cube));
+            go.name = name;
+            go.transform.position = center;
+            go.transform.localScale = size;
+            Physics.SyncTransforms(); // raycasts see the block before the next physics step
+            return go.GetComponent<BoxCollider>();
+        }
+
+        /// <summary>Sample points of every visible sprite part: its joint and the centre of its art.</summary>
+        static List<KeyValuePair<string, Vector3>> SpritePoints(CharacterRig rig)
+        {
+            List<KeyValuePair<string, Vector3>> pts = new List<KeyValuePair<string, Vector3>>();
+            foreach (SpriteRenderer r in rig.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (!r.enabled || r.sprite == null) continue;
+                pts.Add(new KeyValuePair<string, Vector3>(r.name + " joint", r.transform.position));
+                pts.Add(new KeyValuePair<string, Vector3>(r.name + " art", r.transform.TransformPoint(r.sprite.bounds.center)));
+            }
+            return pts;
+        }
+
+        /// <summary>What the camera sees: a point is hidden by a box when it is inside it or the box is between it and the camera.</summary>
+        static bool HiddenBy(Vector3 p, BoxCollider box)
+        {
+            if (box.bounds.Contains(p)) return true;
+            RaycastHit hit;
+            return box.Raycast(new Ray(p, -Camera.main.transform.forward), out hit, 200f);
+        }
+
+        static void AssertNothingHiddenBy(CharacterRig rig, BoxCollider box, string ctx)
+        {
+            foreach (KeyValuePair<string, Vector3> p in SpritePoints(rig))
+                Assert.IsFalse(HiddenBy(p.Value, box), ctx + ": " + p.Key + " is drawn behind / inside the " + box.name);
+        }
+
+        [UnityTest]
+        public IEnumerator Sprites_DoNotSinkIntoShelfTheyStandAgainst()
+        {
+            // Shelves the character presses against on its far side (north, east) and on a far diagonal corner.
+            foreach (int index in new[] { 1, 3 }) // Character3 has the widest silhouette (afro)
+            {
+                ScriptedCharacterInput input;
+                CrewMemberInput c = Spawn(index, Vector3.zero, out input);
+                BoxCollider north = Block("ShelfNorth", new Vector3(0f, 0.8f, 0.3f + 0.6f + 0.05f), new Vector3(6f, 1.6f, 1.2f));
+                yield return Frames(3);
+                AssertNothingHiddenBy(c.rig, north, "Character" + index + " idle in front of shelf");
+
+                // Walk up into it (back of head to the camera) and keep pushing so the collider is in contact.
+                input.move = new Vector2(0f, 1f);
+                yield return Seconds(0.6f);
+                Assert.Less(c.transform.position.z, north.bounds.min.z, "Collider kept the character out of the shelf");
+                AssertNothingHiddenBy(c.rig, north, "Character" + index + " walking into shelf");
+
+                // Swing a weapon while pressed against it.
+                input.move = new Vector2(1f, 1f);
+                yield return Seconds(0.3f);
+                input.attackHeld = true;
+                yield return Seconds(0.12f);
+                AssertNothingHiddenBy(c.rig, north, "Character" + index + " attacking against shelf");
+                input.attackHeld = false;
+                input.move = Vector2.zero;
+                Object.Destroy(north.gameObject);
+                Object.Destroy(c.gameObject);
+                yield return Frames(2);
+
+                c = Spawn(index, Vector3.zero, out input);
+                BoxCollider east = Block("ShelfEast", new Vector3(0.3f + 0.6f + 0.05f, 0.8f, 0f), new Vector3(1.2f, 1.6f, 6f));
+                input.move = new Vector2(1f, 0f);
+                yield return Seconds(0.6f);
+                AssertNothingHiddenBy(c.rig, east, "Character" + index + " walking right into shelf");
+                input.move = Vector2.zero;
+                Object.Destroy(east.gameObject);
+                Object.Destroy(c.gameObject);
+                yield return Frames(2);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Sprites_StillHiddenByGeometryInFrontOfThem()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            // A store wall (3 high, 0.4 thick) right in front of the character (south, toward the camera).
+            BoxCollider wall = Block("WallSouth", new Vector3(0f, 1.5f, -(0.3f + 0.2f + 0.05f)), new Vector3(6f, 3f, 0.4f));
+            yield return Frames(3);
+            foreach (string part in new[] { "Torso_Sprite", "Hips_Sprite", "Hand_L", "Hand_R", "UpperArm_L", "UpperArm_R" })
+            {
+                Transform t = FindDeep(c.rig.transform, part);
+                Assert.IsNotNull(t, part);
+                Assert.IsTrue(HiddenBy(t.position, wall), part + " should be hidden by the wall in front of the character");
+            }
+            input.move = new Vector2(0f, -1f); // walk into the wall
+            yield return Seconds(0.5f);
+            foreach (string part in new[] { "Torso_Sprite", "Hips_Sprite", "Hand_L", "Hand_R" })
+                Assert.IsTrue(HiddenBy(FindDeep(c.rig.transform, part).position, wall), part + " should stay hidden while pressing into the wall");
+            Assert.Less(c.rig.GetComponent<CharacterBillboard>().CurrentBias, 0.1f, "Depth bias backs off when geometry is in front");
+        }
+
+        static Transform FindDeep(Transform root, string name)
+        {
+            if (root.name == name) return root;
+            foreach (Transform child in root)
+            {
+                Transform t = FindDeep(child, name);
+                if (t != null) return t;
+            }
+            return null;
+        }
+
         [Test]
         public void Direction_FromScreenVectorCoversAllEight()
         {

@@ -75,7 +75,7 @@ namespace ClosingCrew.EditorTools
             GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             go.transform.position = cam.transform.right * x + cam.transform.up * y;
             CharacterRig rig = go.GetComponentInChildren<CharacterRig>();
-            rig.transform.rotation = cam.transform.rotation;
+            rig.GetComponent<CharacterBillboard>().Apply(cam); // the in-game upright, depth-biased card
             rig.ApplyAppearance(rig.appearance);
             return go;
         }

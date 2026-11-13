@@ -2643,6 +2643,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: ClosingCrew::ClosingCrew.CharacterBillboard
   targetCamera: {fileID: 0}
   fallbackEuler: {x: 40, y: 45, z: 0}
+  upright: 1
+  depthBias: 0.5
+  frontClearance: 0.2
+  probeHalfWidth: 0.45
 --- !u!210 &5240691679422566487
 SortingGroup:
   m_ObjectHideFlags: 0
