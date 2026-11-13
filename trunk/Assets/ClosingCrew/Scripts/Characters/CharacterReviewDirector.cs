@@ -7,6 +7,7 @@ namespace ClosingCrew
     /// <summary>
     /// Human-review harness for the CharacterReview scene: Tab cycles which generated character the
     /// keyboard/mouse controls, C opens the CharacterEditor bound to that character, and the camera follows.
+    /// Mouse wheel zooms the camera (up = in, down = out) between <see cref="minOrthoSize"/> and <see cref="maxOrthoSize"/>.
     /// </summary>
     public class CharacterReviewDirector : MonoBehaviour
     {
@@ -15,9 +16,20 @@ namespace ClosingCrew
         public Camera reviewCamera;
         public float cameraDistance = 30f;
         public float reviewOrthoSize = 5.5f;
-        [Tooltip("The prototype's in-game camera zoom; Z toggles it so art is judged at play scale (eval D1).")]
-        public float gameplayOrthoSize = 12f;
-        bool gameplayZoom;
+        [Tooltip("Zoom the Z key resets the camera to (orthographic size, within the wheel zoom limits).")]
+        public float gameplayOrthoSize = 5.5f;
+
+        [Header("Mouse wheel zoom (orthographic size)")]
+        [Tooltip("Most zoomed in.")]
+        public float minOrthoSize = 3f;
+        [Tooltip("Most zoomed out.")]
+        public float maxOrthoSize = 7f;
+        [Tooltip("Fraction the view shrinks (wheel up) or grows (wheel down) per wheel notch.")]
+        [Range(0.01f, 0.5f)] public float zoomPerNotch = 0.12f;
+        float targetOrthoSize = -1f;
+
+        /// <summary>The orthographic size the camera is easing toward (always within min..max).</summary>
+        public float TargetOrthoSize { get { return targetOrthoSize > 0f ? targetOrthoSize : ClampZoom(reviewOrthoSize); } }
 
         int current;
         readonly List<string> log = new List<string>();
@@ -31,6 +43,7 @@ namespace ClosingCrew
                 if (characters[i] != null) characters[i].Message += OnMessage;
             Control(0);
             if (editor != null) editor.gameObject.SetActive(false);
+            targetOrthoSize = ClampZoom(reviewOrthoSize);
         }
 
         void OnMessage(CrewMemberInput c, string msg)
@@ -59,7 +72,13 @@ namespace ClosingCrew
             {
                 if (k.tabKey.wasPressedThisFrame && !editing) Control(current + 1);
                 if (k.cKey.wasPressedThisFrame || (editing && k.escapeKey.wasPressedThisFrame)) ToggleEditor();
-                if (k.zKey.wasPressedThisFrame && !editing) gameplayZoom = !gameplayZoom;
+                if (k.zKey.wasPressedThisFrame && !editing) targetOrthoSize = ClampZoom(gameplayOrthoSize); // Z resets zoom
+            }
+            Mouse m = Mouse.current;
+            if (m != null && !editing)
+            {
+                float scroll = m.scroll.ReadValue().y;
+                if (Mathf.Abs(scroll) > 0.001f) targetOrthoSize = ZoomStep(TargetOrthoSize, scroll, zoomPerNotch, minOrthoSize, maxOrthoSize);
             }
             // While the editor is open the character stands still.
             if (Current != null)
@@ -88,7 +107,20 @@ namespace ClosingCrew
             Vector3 focus = Current.transform.position + Vector3.up * 0.8f;
             Vector3 want = focus - cam.transform.forward * cameraDistance;
             cam.transform.position = Vector3.Lerp(cam.transform.position, want, 1f - Mathf.Exp(-6f * Time.deltaTime));
-            if (cam.orthographic) cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, gameplayZoom ? gameplayOrthoSize : reviewOrthoSize, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            if (cam.orthographic)
+                cam.orthographicSize = ClampZoom(Mathf.Lerp(cam.orthographicSize, TargetOrthoSize, 1f - Mathf.Exp(-10f * Time.deltaTime)));
+        }
+
+        float ClampZoom(float size) { return Mathf.Clamp(size, minOrthoSize, maxOrthoSize); }
+
+        /// <summary>
+        /// One mouse-wheel event: positive scroll (wheel up) zooms in (smaller orthographic size), negative zooms out.
+        /// Accepts both raw Windows deltas (120 per notch) and normalised ones (1 per notch); result clamped to min..max.
+        /// </summary>
+        public static float ZoomStep(float size, float scrollY, float perNotch, float min, float max)
+        {
+            float notches = Mathf.Abs(scrollY) >= 10f ? scrollY / 120f : scrollY;
+            return Mathf.Clamp(size * Mathf.Pow(1f - perNotch, notches), min, max);
         }
 
         void OnGUI()
@@ -107,7 +139,7 @@ namespace ClosingCrew
             GUI.Label(new Rect(16, 12, 900, 200),
                 "<b>CHARACTER REVIEW</b> — controlling <b>" + c.name + "</b> (" + c.rig.appearance.body + ")   State: <b>" + c.State + "</b>" + zone +
                 "\nWASD move · Left click attack · Space dodge · E pick up / equip / cart · 1-3 use item · stand at the shelf to work it" +
-                "\nTab next character · C character editor · Z gameplay zoom (" + (gameplayZoom ? "on" : "off") + ")" +
+                "\nTab next character · C character editor · Mouse wheel zoom · Z reset zoom" +
                 "\nWeapon: " + (c.CurrentWeapon != null ? c.CurrentWeapon.displayName : "-") + "   Armor: " + (c.armor != null ? c.armor.displayName : "-") +
                 "   Health: " + (c.health != null ? c.health.current.ToString("0") : "-") + "\n" + items, style);
             for (int i = 0; i < log.Count; i++) GUI.Label(new Rect(16, Screen.height - 30 - (log.Count - i) * 22, 900, 24), log[i], style);

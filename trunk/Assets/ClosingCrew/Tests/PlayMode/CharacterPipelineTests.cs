@@ -1029,6 +1029,153 @@ namespace ClosingCrew.Tests
                 InputSystem.settings.editorInputBehaviorInPlayMode = oldEditor;
             }
         }
+
+        // ---------------------------------------------------------------- CharacterReview camera zoom
+
+        [Test]
+        public void ReviewZoom_WheelUpZoomsInWheelDownZoomsOutClamped()
+        {
+            float inStep = CharacterReviewDirector.ZoomStep(5f, 120f, 0.12f, 3f, 7f);
+            float outStep = CharacterReviewDirector.ZoomStep(5f, -120f, 0.12f, 3f, 7f);
+            Assert.Less(inStep, 5f, "Wheel up must zoom in (smaller orthographic size)");
+            Assert.Greater(outStep, 5f, "Wheel down must zoom out");
+            Assert.AreEqual(inStep, CharacterReviewDirector.ZoomStep(5f, 1f, 0.12f, 3f, 7f), 1e-4f, "Normalised (1 per notch) deltas zoom the same as raw 120 deltas");
+            Assert.AreEqual(3f, CharacterReviewDirector.ZoomStep(3.1f, 1200f, 0.12f, 3f, 7f), 1e-5f, "Clamped at the minimum zoom");
+            Assert.AreEqual(7f, CharacterReviewDirector.ZoomStep(6.9f, -1200f, 0.12f, 3f, 7f), 1e-5f, "Clamped at the maximum zoom");
+        }
+
+        [UnityTest]
+        public IEnumerator ReviewZoom_MouseWheelDrivesReviewCamera()
+        {
+            InputSettings.BackgroundBehavior oldBackground = InputSystem.settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode oldEditor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            mouse.MakeCurrent();
+            try
+            {
+                ScriptedCharacterInput unused;
+                CrewMemberInput c = Spawn(1, Vector3.zero, out unused);
+                Camera cam = Camera.main;
+                CharacterReviewDirector d = Track(new GameObject("Director")).AddComponent<CharacterReviewDirector>();
+                d.reviewCamera = cam;
+                d.characters.Add(c);
+                yield return Seconds(1f);
+                Assert.AreEqual(d.reviewOrthoSize, cam.orthographicSize, 0.05f, "Starts at the review zoom");
+
+                float before = cam.orthographicSize;
+                yield return Wheel(mouse, 120f, 3);
+                yield return Seconds(0.6f);
+                Assert.Less(cam.orthographicSize, before - 0.5f, "Mouse wheel up did not zoom in");
+
+                before = cam.orthographicSize;
+                yield return Wheel(mouse, -120f, 3);
+                yield return Seconds(0.6f);
+                Assert.Greater(cam.orthographicSize, before + 0.5f, "Mouse wheel down did not zoom out");
+
+                yield return Wheel(mouse, 120f, 40);
+                yield return Seconds(1f);
+                Assert.AreEqual(3f, d.TargetOrthoSize, 1e-4f, "Zoom-in limit");
+                Assert.AreEqual(3f, cam.orthographicSize, 0.02f, "Camera stops at the zoom-in limit");
+
+                yield return Wheel(mouse, -120f, 60);
+                yield return Seconds(1f);
+                Assert.AreEqual(7f, d.TargetOrthoSize, 1e-4f, "Zoom-out limit");
+                Assert.AreEqual(7f, cam.orthographicSize, 0.02f, "Camera stops at the zoom-out limit");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                InputSystem.settings.backgroundBehavior = oldBackground;
+                InputSystem.settings.editorInputBehaviorInPlayMode = oldEditor;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ReviewZoom_CharacterReviewSceneStopsAtSeven()
+        {
+            // The real scene, as built by the pipeline: its saved zoom limits and its own camera.
+            const string scenePath = "Assets/ClosingCrew/Scenes/CharacterReview.unity";
+            AsyncOperation load = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(scenePath,
+                new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Additive));
+            while (!load.isDone) yield return null;
+            UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(scenePath);
+
+            InputSettings.BackgroundBehavior oldBackground = InputSystem.settings.backgroundBehavior;
+            InputSettings.EditorInputBehaviorInPlayMode oldEditor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            Keyboard kb = InputSystem.AddDevice<Keyboard>();
+            mouse.MakeCurrent();
+            kb.MakeCurrent();
+            try
+            {
+                CharacterReviewDirector d = null;
+                foreach (GameObject root in scene.GetRootGameObjects())
+                    if (d == null) d = root.GetComponentInChildren<CharacterReviewDirector>();
+                Assert.IsNotNull(d, "CharacterReview scene has no CharacterReviewDirector");
+                Assert.AreEqual(3f, d.minOrthoSize, "Scene zoom-in limit");
+                Assert.AreEqual(7f, d.maxOrthoSize, "Scene zoom-out limit");
+                Camera cam = d.reviewCamera;
+                Assert.IsNotNull(cam);
+                yield return Seconds(1f);
+                Assert.LessOrEqual(cam.orthographicSize, 7f + 1e-3f, "Starting zoom is past the limit");
+
+                // Scroll far out: stops exactly at 7 and stays there.
+                yield return Wheel(mouse, -120f, 30);
+                yield return Seconds(1f);
+                Assert.AreEqual(7f, d.TargetOrthoSize, 1e-4f);
+                Assert.AreEqual(7f, cam.orthographicSize, 0.02f, "Camera did not stop at the zoom-out limit");
+                yield return Wheel(mouse, -120f, 10);
+                yield return Seconds(0.3f);
+                Assert.AreEqual(7f, cam.orthographicSize, 0.02f, "More wheel-down went past the zoom-out limit");
+
+                // One notch back in moves off the limit immediately (no dead zone from scrolling past it).
+                yield return Wheel(mouse, 120f, 1);
+                yield return Seconds(1f);
+                Assert.Less(cam.orthographicSize, 6.5f, "Wheel up did not zoom back in from the limit");
+
+                // Z resets the zoom to its preset (5.5, the review zoom) from wherever the wheel left it.
+                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Z));
+                yield return null;
+                InputSystem.QueueStateEvent(kb, new KeyboardState());
+                for (float t = 0f; t < 1f; t += Time.deltaTime)
+                {
+                    Assert.LessOrEqual(cam.orthographicSize, 7f + 1e-3f, "Z reset zoom went past the zoom-out limit");
+                    yield return null;
+                }
+                Assert.AreEqual(5.5f, d.gameplayOrthoSize, "Scene Z reset zoom");
+                Assert.AreEqual(5.5f, cam.orthographicSize, 0.02f, "Z should reset the zoom to its preset");
+                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Z));
+                yield return null;
+                InputSystem.QueueStateEvent(kb, new KeyboardState());
+                yield return Seconds(1f);
+                Assert.AreEqual(d.reviewOrthoSize, cam.orthographicSize, 0.02f, "Z again keeps the reset zoom");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                InputSystem.RemoveDevice(kb);
+                InputSystem.settings.backgroundBehavior = oldBackground;
+                InputSystem.settings.editorInputBehaviorInPlayMode = oldEditor;
+                UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(scene);
+            }
+            yield return Frames(2);
+        }
+
+        /// <summary>One wheel event per frame (the Input System resets the scroll delta every frame).</summary>
+        static IEnumerator Wheel(Mouse mouse, float delta, int notches)
+        {
+            for (int i = 0; i < notches; i++)
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState { scroll = new Vector2(0f, delta) });
+                yield return null;
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                yield return null;
+            }
+        }
     }
 }
 #endif

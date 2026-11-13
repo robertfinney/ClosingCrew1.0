@@ -15,7 +15,7 @@ The [Character Generator Pipeline](Character%20Generator%20Pipeline.docx) ran en
 | **`CrewMemberInput.cs`** with every GDD action: idle, 8-way WASD movement, left-click attack, space dodge, proximity-triggered action, E to pick up or equip weapons, armor and carts, and 1–3 to use items | `Scripts/Characters/` |
 | Gear: 4 weapons, 2 armors, 3 items, a shopping cart | `Data/Characters/` |
 | **CharacterEditor** Canvas UI with Body, Eye, Skin, Hair Style, Hair Colour and Facial Hair submenus. Every button previews its element, and the uniform is locked. | `trunk/Assets/Prefabs/UI/CharacterEditor.prefab` |
-| **Review scene**: Tab switches character, C opens the editor, Z toggles gameplay zoom. It also has a shelf action zone, every pickup and a training dummy. | `Assets/ClosingCrew/Scenes/CharacterReview.unity` |
+| **Review scene**: Tab switches character, C opens the editor, the mouse wheel zooms (3-7) and Z resets the zoom. It also has a shelf action zone, every pickup and a training dummy. | `Assets/ClosingCrew/Scenes/CharacterReview.unity` |
 | **35 PlayMode tests** (all passing), a one-click builder, and review captures | `Tests/PlayMode/CharacterPipelineTests.cs`, **Closing Crew › Character Pipeline**, `Captures/` |
 
 ## Does it sound like your game?
