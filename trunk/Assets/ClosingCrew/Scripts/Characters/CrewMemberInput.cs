@@ -108,7 +108,7 @@ namespace ClosingCrew
                 health.Damaged += OnDamaged;
                 health.Died += OnDied;
             }
-            WorldFacing = Flat(transform.forward, Vector3.forward);
+            WorldFacing = -CameraForward; // spawn facing the camera (Down) so the face shows, not the back of the head
             CreateInput();
             RefreshGear();
         }
@@ -231,6 +231,7 @@ namespace ClosingCrew
             UpdateFacingVisual();
             UpdateAnimator(speedNow);
             UpdateState(moving);
+            if (rig != null) rig.limbSwing = State == ActionState.Walk ? CharacterLook.WalkSwingFor(rig.Direction) : 1f;
 
             ScriptedCharacterInput s = input as ScriptedCharacterInput;
             if (s != null) s.ConsumePresses();
@@ -264,12 +265,20 @@ namespace ClosingCrew
         /// <summary>Screen-right on the ground; the same camera source as movement (eval D11).</summary>
         static Vector3 CameraRight { get { return Flat(ToWorld(Vector2.right), Vector3.right); } }
 
+        /// <summary>Screen-up on the ground (away from the camera).</summary>
+        static Vector3 CameraForward { get { return Flat(ToWorld(Vector2.up), Vector3.forward); } }
+
+        /// <summary>WorldFacing as a screen vector (x right, y up).</summary>
+        public Vector2 ScreenFacing { get { return new Vector2(Vector3.Dot(WorldFacing, CameraRight), Vector3.Dot(WorldFacing, CameraForward)); } }
+
         void UpdateFacingVisual()
         {
             if (rig == null) return;
-            float side = Vector3.Dot(WorldFacing, CameraRight);
-            if (side > 0.05f) rig.Facing = 1;
-            else if (side < -0.05f) rig.Facing = -1;
+            Vector2 screen = ScreenFacing;
+            if (screen.x > 0.05f) rig.Facing = 1;
+            else if (screen.x < -0.05f) rig.Facing = -1;
+            // 8-way: face / side profile / back of head, with limbs layered for the direction of travel.
+            rig.Direction = CharacterLook.DirectionFromScreen(screen);
         }
 
         // ---------------------------------------------------------------- dodge / attack

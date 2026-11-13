@@ -26,6 +26,7 @@ namespace ClosingCrew.EditorTools
             WarmUp();
             Sheet(1);
             Sheet(2);
+            Directions();
             Lineup();
             GameplayZoom();
             EditorShots();
@@ -159,6 +160,45 @@ namespace ClosingCrew.EditorTools
                 }
             }
             Save(cam, w, h, "AnimationSheet_Character" + index + ".png");
+            foreach (GameObject g in made) Object.DestroyImmediate(g);
+            Object.DestroyImmediate(cam.gameObject);
+        }
+
+        /// <summary>Every crew member in all 8 facing directions (walk pose, two frames per direction): face, side
+        /// profile and back of head, with the near arm/leg in front of the body and the far ones behind it.</summary>
+        static void Directions()
+        {
+            const float ppu = 160f, cellW = 260f, cellH = 400f;
+            CharacterDirection[] dirs =
+            {
+                CharacterDirection.Down, CharacterDirection.DownRight, CharacterDirection.Right, CharacterDirection.UpRight,
+                CharacterDirection.Up, CharacterDirection.UpLeft, CharacterDirection.Left, CharacterDirection.DownLeft,
+            };
+            int cols = dirs.Length * 2, rows = 5;
+            int w = (int)(cols * cellW), h = (int)(rows * cellH);
+            Camera cam = MakeCamera(h / 2f / ppu, new Color(0.11f, 0.09f, 0.07f));
+            AnimationClip walk = AssetDatabase.LoadAssetAtPath<AnimationClip>(CharacterPipelineBuilder.AnimDir + "/Walk.anim");
+            List<GameObject> made = new List<GameObject>();
+            for (int r = 0; r < rows; r++)
+            {
+                GameObject prefab = LoadPrefab(r + 1);
+                for (int c = 0; c < cols; c++)
+                {
+                    CharacterDirection d = dirs[c / 2];
+                    float x = (c - (cols - 1) / 2f) * cellW / ppu;
+                    float y = h / 2f / ppu - (r + 1) * cellH / ppu + 0.2f;
+                    GameObject go = Place(prefab, cam, x, y);
+                    go.transform.Find("Shadow").gameObject.SetActive(false);
+                    CharacterRig rig = go.GetComponentInChildren<CharacterRig>();
+                    rig.GetComponent<Animator>().enabled = false;
+                    rig.Facing = d == CharacterDirection.Left || d == CharacterDirection.UpLeft || d == CharacterDirection.DownLeft ? -1 : 1;
+                    rig.Direction = d;
+                    walk.SampleAnimation(rig.gameObject, walk.length * (c % 2 == 0 ? 0f : 0.5f));
+                    rig.DampLimbSwing(CharacterLook.WalkSwingFor(d)); // what CrewMemberInput applies while walking
+                    made.Add(go);
+                }
+            }
+            Save(cam, w, h, "Directions_AllCharacters.png");
             foreach (GameObject g in made) Object.DestroyImmediate(g);
             Object.DestroyImmediate(cam.gameObject);
         }

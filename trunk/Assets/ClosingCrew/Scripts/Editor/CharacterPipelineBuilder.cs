@@ -155,6 +155,7 @@ namespace ClosingCrew.EditorTools
             {
                 if (e.name == "Eye_L") lib.eyeLeft = new Vector2(e.x, e.y);
                 if (e.name == "Eye_R") lib.eyeRight = new Vector2(e.x, e.y);
+                if (e.name == "Eye_Side") lib.eyeSide = new Vector2(e.x, e.y);
             }
             EditorUtility.SetDirty(lib);
             return lib;

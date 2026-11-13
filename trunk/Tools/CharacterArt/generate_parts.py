@@ -63,7 +63,7 @@ BONES = {
         "limbScale": 0.915, "torso": "torso_f",
     },
 }
-EYES = {"Eye_L": (-10, -43.5), "Eye_R": (10, -43.5)}   # relative to Head joint
+EYES = {"Eye_L": (-10, -43.5), "Eye_R": (10, -43.5), "Eye_Side": (16.5, -43.5)}   # relative to Head joint; Eye_Side = profile eye
 
 PARTS = {}  # name -> (svg body, (minx, miny, maxx, maxy))
 
@@ -95,17 +95,23 @@ def _():
             + P([(-34, -18), (34, -18), (34, -6), (-34, -6)], BELT, 4) + f'<rect x="-6" y="-17" width="12" height="10" fill="#8a7a50" stroke="{INK}" stroke-width="2.5"/>'
             + line("M2,-6 L4,18", 3))
 
-def torso(shw, wst, chest=False):
+def torso(shw, wst, chest=False, back=False):
     body = [(-wst, 4), (wst, 4), (wst + 2, -40), (shw - 4, -104), (shw, -114), (16, -124), (0, -116), (-16, -124), (-shw, -114), (-shw + 4, -104), (-wst - 2, -40)]
     o = P(body, SHIRT)
     o += slab([(8, -120), (shw, -114), (shw - 4, -104), (wst + 2, -40), (wst, 4), (12, 4), (18, -50), (10, -90)], 0.45)
-    o += P([(-16, -124), (0, -116), (16, -124), (10, -128), (0, -122), (-10, -128)], SHIRT_D, 3.5)      # collar
-    o += line("M0,-116 L-2,-80", 3.5)                                                                   # placket
-    o += f'<rect x="8" y="-106" width="16" height="9" fill="{TAG}" stroke="{INK}" stroke-width="2.5"/>'
-    o += line(f"M{-wst + 6},-70 L{-wst + 22},-70 L{-wst + 22},-56", 3, 0.8)                             # pocket
+    if back:
+        # Seen from behind: a collar band across the nape, a centre back seam, no placket, name tag or pocket.
+        o += P([(-16, -124), (16, -124), (14, -116), (-14, -116)], SHIRT_D, 3.5)
+        o += line("M0,-114 L1,-6", 3, 0.6)
+        o += line(f"M{-shw + 8},-104 L{-wst + 4},-60 M{shw - 8},-104 L{wst - 4},-60", 3, 0.5)            # shoulder blades
+    else:
+        o += P([(-16, -124), (0, -116), (16, -124), (10, -128), (0, -122), (-10, -128)], SHIRT_D, 3.5)  # collar
+        o += line("M0,-116 L-2,-80", 3.5)                                                               # placket
+        o += f'<rect x="8" y="-106" width="16" height="9" fill="{TAG}" stroke="{INK}" stroke-width="2.5"/>'
+        o += line(f"M{-wst + 6},-70 L{-wst + 22},-70 L{-wst + 22},-56", 3, 0.8)                         # pocket
     o += line(f"M{-shw + 2},-112 L{-wst - 1},-44 L{-wst + 1},0", 4, 0.75, "#e07a4a")                    # warm rim
     o += line("M-12,-60 L-6,-20 M14,-80 L20,-40", 3, 0.6)
-    if chest:
+    if chest and not back:
         o += line(f"M{-wst + 4},-78 Q-8,-66 0,-74 Q8,-66 {wst - 4},-78", 3, 0.7)
     o += line(f"M{-wst},2 L{wst},2", 4)
     return o
@@ -117,6 +123,14 @@ def _():
 @part("torso_f", (-48, -134, 48, 10))
 def _():
     return torso(40, 28, chest=True)
+
+@part("torso_m_back", (-54, -134, 54, 10))
+def _():
+    return torso(46, 34, back=True)
+
+@part("torso_f_back", (-48, -134, 48, 10))
+def _():
+    return torso(40, 28, chest=True, back=True)
 
 @part("sleeve", (-24, -16, 26, 44))
 def _():
@@ -286,6 +300,189 @@ def _():
 def _():
     m = [(-14, -21), (0, -25), (14, -21), (22, -30), (24, -34), (16, -18), (0, -18), (-16, -18), (-24, -34), (-22, -30)]
     return P(m, WHITE, 4) + P([(-4, -11), (4, -11), (3, 8), (0, 11), (-3, 8)], WHITE, 4)
+
+# ------------------------------------------------------------------ head views: side profile and back of head
+# Side parts face screen-right (+x); the rig mirrors them for screen-left. Back parts are the back of the skull.
+# Hair/facial names: <front sprite>_side and <front sprite>_back (pivot = head joint, like the front parts).
+HEAD_SIDE = [(-22, -72), (-6, -80), (12, -77), (21, -67), (23, -52), (25, -46), (32, -33), (31, -29), (25, -28), (26, -22),
+             (23, -18), (24, -11), (17, -3), (5, 0), (-6, -6), (-14, -15), (-24, -30), (-27, -50)]
+HEAD_BACK = [(-24, -60), (-20, -74), (0, -79), (19, -74), (25, -60), (25, -40), (22, -22), (12, -10), (0, -6), (-12, -10), (-22, -22), (-25, -40)]
+
+@part("head_side", (-36, -88, 40, 8))
+def _():
+    o = P(HEAD_SIDE, WHITE, 5.5)
+    o += slab([(-22, -72), (-6, -80), (-8, -60), (-12, -36), (-10, -16), (-14, -15), (-24, -30), (-27, -50)], 0.32)
+    o += f'<polygon points="{pts([(8, -50), (24, -49), (25, -38), (12, -37), (6, -42)])}" fill="#000" opacity="0.42"/>'   # eye socket
+    o += f'<polygon points="{pts([(12, -47), (21, -47), (22, -40), (13, -40)])}" fill="#ece6d8"/>'                      # eye white
+    o += line("M8,-52 L25,-49", 5)                                                                                    # brow
+    o += line("M25,-46 L32,-33 L25,-29", 3.5)                                                                         # nose
+    o += line("M17,-19 L25,-20", 4)                                                                                   # mouth
+    o += line("M4,-26 L10,-12 M10,-66 L18,-63", 2.5, 0.7)                                                             # cheek, forehead
+    o += P([(-10, -47), (-1, -49), (3, -39), (0, -28), (-9, -30)], WHITE, 4)                                          # ear
+    o += line("M-5,-43 L-2,-37 L-5,-33", 2.5, 0.8)
+    return o
+
+@part("head_back", (-34, -88, 34, 6))
+def _():
+    o = P([(-25, -46), (-31, -44), (-30, -30), (-24, -28)], WHITE, 4) + P([(25, -46), (31, -44), (30, -30), (24, -28)], WHITE, 4)
+    o += P(HEAD_BACK, WHITE, 5.5)
+    o += slab([(5, -79), (19, -74), (25, -60), (25, -40), (22, -22), (12, -10), (0, -6), (8, -24), (6, -44), (9, -62)], 0.32)
+    o += line("M-12,-14 L-4,-10 L4,-10 L12,-14", 3, 0.7)                                                              # nape
+    return o
+
+# side-view hair: front edge is the hairline above the brow, the rest wraps the back of the skull
+SIDE_CAP = [(-29, -48), (-24, -72), (-6, -82), (12, -79), (22, -68), (24, -58), (16, -64), (2, -68), (-10, -62), (-18, -44)]
+BACK_CAP = [(-27, -34), (-27, -62), (-21, -76), (0, -82), (20, -76), (27, -62), (27, -34), (16, -26), (0, -22), (-16, -26)]
+
+@part("hair_bald_side", (-4, -4, 4, 4))
+def _():
+    return ""
+
+@part("hair_bald_back", (-4, -4, 4, 4))
+def _():
+    return ""
+
+@part("hair_shaved_side", (-36, -90, 32, -36))
+def _():
+    return stipple(SIDE_CAP, 1.0) + line("M-29,-48 L-24,-72 L-6,-82 L12,-79 L22,-68 L24,-58", 2.5, 0.8)
+
+@part("hair_shaved_back", (-34, -90, 34, -14))
+def _():
+    return stipple(BACK_CAP, 1.0) + line("M-27,-34 L-27,-62 L-21,-76 L0,-82 L20,-76 L27,-62 L27,-34", 2.5, 0.8)
+
+@part("hair_mohawk_side", (-40, -116, 32, -36))
+def _():
+    crest = [(20, -70), (16, -94), (6, -84), (-2, -106), (-10, -86), (-22, -100), (-22, -80), (-34, -86), (-26, -64), (-6, -78)]  # swept back
+    return stipple(SIDE_CAP, 0.9) + P(crest, WHITE) + slab([(-22, -100), (-22, -80), (-34, -86), (-26, -64), (-12, -76)], 0.35, False)
+
+@part("hair_mohawk_back", (-34, -112, 34, -14))
+def _():
+    strip = [(-7, -70), (-10, -98), (-3, -88), (1, -108), (6, -90), (13, -100), (10, -70), (7, -24), (-7, -24)]
+    return stipple(BACK_CAP, 0.9) + P(strip, WHITE) + slab([(1, -108), (6, -90), (13, -100), (10, -70), (7, -24), (2, -24)], 0.35, False)
+
+@part("hair_crewcut_side", (-38, -92, 34, -34))
+def _():
+    c = [(-30, -44), (-27, -70), (-10, -85), (12, -84), (24, -72), (27, -56), (20, -62), (8, -70), (-6, -68), (-14, -58), (-20, -40)]
+    return P(c, WHITE) + slab([(-30, -44), (-27, -70), (-14, -82), (-16, -62), (-20, -40)], 0.35) + line("M-14,-80 L-10,-70 M0,-83 L2,-72 M12,-82 L12,-72", 2.5, 0.7)
+
+@part("hair_crewcut_back", (-36, -94, 36, -14))
+def _():
+    c = [(-29, -32), (-28, -64), (-18, -82), (0, -86), (18, -82), (28, -64), (29, -32), (16, -24), (0, -20), (-16, -24)]
+    return P(c, WHITE) + slab([(6, -86), (18, -82), (28, -64), (29, -32), (16, -24), (10, -24), (14, -60)], 0.35) + line("M-14,-74 L-12,-36 M0,-80 L0,-30 M14,-74 L12,-36", 2.5, 0.7)
+
+@part("hair_long_side", (-38, -96, 34, -30))
+def _():
+    c = [(-30, -44), (-28, -72), (-8, -88), (14, -84), (26, -70), (28, -52), (20, -62), (6, -70), (-8, -64), (-14, -52), (-18, -38)]
+    return P(c, WHITE) + slab([(-30, -44), (-28, -72), (-14, -84), (-16, -60), (-18, -38)], 0.38) + line("M8,-80 L-10,-66 M-4,-84 L-20,-60", 2.5, 0.7)
+
+@part("hairback_long_side", (-46, -80, 4, 40))
+def _():
+    b = [(-14, -70), (-4, -66), (-6, -20), (-12, 30), (-40, 34), (-36, -20), (-32, -56)]
+    return P(b, WHITE) + slab([(-24, -66), (-14, -70), (-4, -66), (-6, -20), (-12, 30), (-24, 32)], 0.5) + line("M-22,-40 L-26,20 M-14,-30 L-18,24", 2.5, 0.7)
+
+@part("hair_long_back", (-42, -96, 42, 44))
+def _():
+    c = [(-29, -52), (-25, -78), (0, -88), (25, -78), (29, -52), (33, 2), (36, 36), (12, 30), (0, 38), (-12, 30), (-36, 36), (-33, 2)]
+    return (P(c, WHITE) + slab([(4, -88), (25, -78), (29, -52), (33, 2), (36, 36), (12, 30), (8, -20)], 0.42)
+            + line("M-18,-70 L-22,24 M-6,-80 L-6,28 M8,-78 L10,26 M20,-66 L24,24", 2.5, 0.7))
+
+@part("hair_cornrows_side", (-36, -90, 32, -34))
+def _():
+    o = f'<polygon points="{pts(SIDE_CAP)}" fill="#000" opacity="0.55" stroke="{INK}" stroke-width="4.5"/>'
+    # braids run front to back along the skull, so in profile they are long arcs from hairline to nape
+    for k, (y0, y1) in enumerate(((-80, -66), (-74, -58), (-67, -50), (-61, -44))):
+        x0 = 16 - k * 5
+        o += f'<path d="M{x0},{y0 + 2} Q-6,{y0 - 4} {-26 + k * 2},{y1 + 14}" fill="none" stroke="{INK}" stroke-width="8"/>'
+        o += f'<path d="M{x0},{y0 + 2} Q-6,{y0 - 4} {-26 + k * 2},{y1 + 14}" fill="none" stroke="{WHITE}" stroke-width="4"/>'
+    return o
+
+@part("hair_cornrows_back", (-34, -90, 34, -14))
+def _():
+    o = f'<polygon points="{pts(BACK_CAP)}" fill="#000" opacity="0.55" stroke="{INK}" stroke-width="4.5"/>'
+    for x in (-18, -9, 0, 9, 18):
+        top, bot = x * 0.6, x * 0.9
+        braid = [(top - 3, -80 + abs(x) * 0.3), (top + 3, -80 + abs(x) * 0.3), (bot + 3.6, -28), (bot - 3.6, -28)]
+        o += P(braid, WHITE, 3)
+        for k in range(6):
+            yy = -72 + k * 8
+            xx = top + (bot - top) * (k + 0.5) / 6
+            o += line(f"M{xx - 3},{yy} L{xx + 3},{yy + 3}", 2, 0.85)
+    return o
+
+@part("hair_afro_side", (-36, -98, 34, -40))
+def _():
+    c = [(-28, -48), (-26, -76), (-8, -92), (12, -88), (26, -74), (28, -54), (20, -64), (4, -70), (-10, -62), (-16, -46)]
+    return P(c, WHITE) + slab([(-28, -48), (-26, -76), (-14, -88), (-14, -60), (-16, -46)], 0.35) + line("M-6,-84 L-2,-76 M10,-82 L10,-74", 3, 0.7)
+
+@part("hairback_afro_side", (-70, -120, 40, -4))
+def _():
+    b = bumpy(-14, -62, 50, 50)
+    return P(b, WHITE) + slab([p for p in b if p[0] < -24] + [(-24, -112), (-24, -12)], 0.5)
+
+@part("hair_afro_back", (-58, -120, 58, -4))
+def _():
+    b = bumpy(0, -62, 50, 50)
+    return P(b, WHITE) + slab([p for p in b if p[0] > 6] + [(6, -10), (6, -114)], 0.45) + line("M-24,-80 L-18,-72 M-6,-96 L-2,-88 M-30,-50 L-24,-44 M-12,-34 L-8,-26", 3, 0.7)
+
+@part("hair_receding_side", (-36, -86, 10, -34))
+def _():
+    c = [(-30, -42), (-27, -66), (-18, -76), (-6, -78), (-10, -70), (-14, -62), (-14, -50), (-16, -40)]
+    return P(c, WHITE) + slab([(-30, -42), (-27, -66), (-20, -74), (-20, -56), (-16, -40)], 0.35, False) + line("M-24,-62 L-22,-50", 2.5, 0.7)
+
+@part("hair_receding_back", (-36, -82, 36, -14))
+def _():
+    c = [(-29, -32), (-28, -60), (-18, -70), (0, -72), (18, -70), (28, -60), (29, -32), (16, -24), (0, -20), (-16, -24)]
+    return (P(c, WHITE) + slab([(6, -72), (18, -70), (28, -60), (29, -32), (16, -24), (10, -24), (14, -56)], 0.35)
+            + line("M-14,-64 L-12,-36 M0,-66 L0,-30 M14,-64 L12,-36", 2.5, 0.7))
+
+# side-view facial hair (profile mouth ~(24,-20), chin ~(20,-6))
+MUST_SIDE = [(15, -27), (28, -28), (29, -22), (17, -21)]
+
+@part("facial_shaved_side", (-4, -4, 4, 4))
+def _():
+    return ""
+
+@part("facial_stubble_side", (-14, -44, 32, 6))
+def _():
+    return stipple([(-8, -38), (-6, -20), (4, -4), (16, -3), (23, -12), (22, -17), (14, -22), (6, -30), (-2, -38)], 1.0)
+
+@part("facial_shortbeard_side", (-14, -44, 34, 8))
+def _():
+    b = [(-8, -38), (-6, -18), (4, -2), (18, 1), (26, -10), (25, -17), (15, -16), (6, -26), (-2, -38)]
+    return P(b, WHITE) + P(MUST_SIDE, WHITE, 4) + slab([(-8, -38), (-6, -18), (4, -2), (6, -26), (-2, -38)], 0.35, False) + line("M8,-12 L12,-4 M16,-12 L18,-4", 2.5, 0.7)
+
+@part("facial_longbeard_side", (-14, -44, 34, 38))
+def _():
+    b = [(-8, -38), (-6, -14), (4, 14), (14, 32), (22, 10), (27, -10), (25, -17), (15, -16), (6, -26), (-2, -38)]
+    return P(b, WHITE) + P(MUST_SIDE, WHITE, 4) + slab([(-8, -38), (-6, -14), (4, 14), (14, 32), (8, 0), (4, -24)], 0.35) + line("M8,-6 L12,18 M16,-8 L18,16", 2.5, 0.7)
+
+@part("facial_goatee_side", (6, -34, 32, 10))
+def _():
+    return P([(14, -15), (26, -15), (26, -6), (19, 5), (13, -4)], WHITE) + P(MUST_SIDE, WHITE, 4)
+
+@part("facial_mustache_side", (8, -34, 34, -14))
+def _():
+    return P(MUST_SIDE, WHITE, 4) + slab([(22, -28), (28, -28), (29, -22), (22, -21)], 0.3, False)
+
+@part("facial_hungarian_side", (8, -34, 42, -12))
+def _():
+    m = [(14, -28), (29, -29), (37, -21), (33, -17), (27, -22), (16, -21)]
+    return P(m, WHITE, 4.5) + line("M20,-26 L22,-22 M27,-26 L28,-22", 2.5, 0.7)
+
+@part("facial_handlebar_side", (8, -42, 44, -14))
+def _():
+    return (P(MUST_SIDE, WHITE, 4)
+            + f'<path d="M27,-23 Q37,-22 38,-31 Q37,-37 33,-35" fill="none" stroke="{INK}" stroke-width="7"/>'
+            + f'<path d="M27,-23 Q37,-22 38,-31 Q37,-37 33,-35" fill="none" stroke="{WHITE}" stroke-width="3"/>')
+
+@part("facial_english_side", (8, -32, 48, -16))
+def _():
+    return P([(15, -26), (28, -28), (42, -25), (28, -22), (16, -22)], WHITE, 4)
+
+@part("facial_imperial_side", (8, -44, 40, 14))
+def _():
+    m = [(15, -27), (28, -28), (34, -36), (36, -34), (30, -22), (17, -21)]
+    return P(m, WHITE, 4) + P([(19, -12), (25, -12), (24, 8), (21, 11), (18, 8)], WHITE, 4)
 
 # ------------------------------------------------------------------ gear: weapons, armour overlays, items, cart
 @part("weapon_boxcutter", (-10, -60, 12, 10))

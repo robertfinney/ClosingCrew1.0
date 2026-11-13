@@ -242,6 +242,118 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(1, c.rig.Facing);
         }
 
+        static string SpriteOf(CharacterRig rig, string slot)
+        {
+            SpriteRenderer r = rig.Part(slot);
+            return r != null && r.enabled && r.sprite != null ? r.sprite.name : null;
+        }
+
+        static int Order(CharacterRig rig, string slot) { return rig.Part(slot).sortingOrder; }
+
+        [UnityTest]
+        public IEnumerator Direction_ShowsFaceProfileOrBackOfHead()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(2, Vector3.zero, out input); // long hair: has front, hanging-back and back-view hair
+            yield return Frames(2);
+            Assert.AreEqual(CharacterDirection.Down, c.rig.Direction, "Spawns facing the camera");
+            Assert.AreEqual("head", SpriteOf(c.rig, "Head"));
+
+            input.move = new Vector2(0, 1);
+            yield return Seconds(0.15f);
+            Assert.AreEqual(CharacterDirection.Up, c.rig.Direction);
+            Assert.AreEqual(HeadView.Back, c.rig.View);
+            Assert.AreEqual("head_back", SpriteOf(c.rig, "Head"));
+            Assert.AreEqual("hair_long_back", SpriteOf(c.rig, "HairFront"));
+            Assert.IsNull(SpriteOf(c.rig, "Eye_L"), "No eyes on the back of the head");
+            Assert.IsNull(SpriteOf(c.rig, "Eye_R"), "No eyes on the back of the head");
+            Assert.AreEqual("torso_f_back", SpriteOf(c.rig, "Torso"));
+
+            input.move = new Vector2(-1, 0);
+            yield return Seconds(0.15f);
+            Assert.AreEqual(CharacterDirection.Left, c.rig.Direction);
+            Assert.AreEqual(-1, c.rig.Facing, "Left profile is the right profile mirrored");
+            Assert.AreEqual("head_side", SpriteOf(c.rig, "Head"));
+            Assert.AreEqual("hair_long_side", SpriteOf(c.rig, "HairFront"));
+            Assert.AreEqual("hairback_long_side", SpriteOf(c.rig, "HairBack"));
+            Assert.IsNull(SpriteOf(c.rig, "Eye_L"), "Profile shows one eye");
+            Assert.AreEqual("iris", SpriteOf(c.rig, "Eye_R"));
+
+            input.move = new Vector2(1, 0);
+            yield return Seconds(0.15f);
+            Assert.AreEqual(CharacterDirection.Right, c.rig.Direction);
+            Assert.AreEqual(1, c.rig.Facing);
+            Assert.AreEqual("head_side", SpriteOf(c.rig, "Head"));
+
+            input.move = new Vector2(0, -1);
+            yield return Seconds(0.15f);
+            Assert.AreEqual(CharacterDirection.Down, c.rig.Direction);
+            Assert.AreEqual("head", SpriteOf(c.rig, "Head"));
+            Assert.AreEqual("hair_long", SpriteOf(c.rig, "HairFront"));
+            Assert.AreEqual("iris", SpriteOf(c.rig, "Eye_L"));
+            Assert.AreEqual("torso_f", SpriteOf(c.rig, "Torso"));
+        }
+
+        [UnityTest]
+        public IEnumerator Direction_LayersNearLimbsInFrontOfBody()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            yield return Frames(2);
+            CharacterRig rig = c.rig;
+
+            // Down: both arms over the torso, both legs over the hips.
+            input.move = new Vector2(0, -1);
+            yield return Seconds(0.15f);
+            foreach (string s in new[] { "_L", "_R" })
+            {
+                Assert.Greater(Order(rig, "UpperArm" + s), Order(rig, "Torso"), "Down: arm" + s);
+                Assert.Greater(Order(rig, "Thigh" + s), Order(rig, "Hips"), "Down: leg" + s);
+            }
+
+            // Down-right / down-left: the near (trailing, rig _L) arm and leg in front, the far (leading, rig _R) behind.
+            foreach (Vector2 move in new[] { new Vector2(1, -1), new Vector2(-1, -1) })
+            {
+                input.move = move;
+                yield return Seconds(0.15f);
+                Assert.AreEqual(move.x > 0 ? CharacterDirection.DownRight : CharacterDirection.DownLeft, rig.Direction);
+                Assert.AreEqual(move.x > 0 ? 1 : -1, rig.Facing);
+                Assert.AreEqual(HeadView.Front, rig.View);
+                foreach (string p in new[] { "UpperArm_L", "Forearm_L", "Sleeve_L", "Hand_L" })
+                    Assert.Greater(Order(rig, p), Order(rig, "Torso"), move + ": near " + p + " in front of torso");
+                foreach (string p in new[] { "UpperArm_R", "Forearm_R", "Sleeve_R", "Hand_R", "Weapon" })
+                    Assert.Less(Order(rig, p), Order(rig, "Torso"), move + ": far " + p + " behind torso");
+                foreach (string p in new[] { "Thigh_L", "Shin_L", "Foot_L" })
+                    Assert.Greater(Order(rig, p), Order(rig, "Hips"), move + ": near " + p + " in front of hips");
+                foreach (string p in new[] { "Thigh_R", "Shin_R", "Foot_R" })
+                    Assert.Less(Order(rig, p), Order(rig, "Hips"), move + ": far " + p + " behind hips");
+                Assert.Less(rig.Part("UpperArm_R").color.r, rig.Part("UpperArm_L").color.r, "Far arm is shaded");
+            }
+
+            // Up-right: seen from behind, so the leading-side (rig _R) arm and leg are the near ones.
+            input.move = new Vector2(1, 1);
+            yield return Seconds(0.15f);
+            Assert.AreEqual(CharacterDirection.UpRight, rig.Direction);
+            Assert.AreEqual(HeadView.Back, rig.View);
+            Assert.Greater(Order(rig, "UpperArm_R"), Order(rig, "Torso"));
+            Assert.Less(Order(rig, "UpperArm_L"), Order(rig, "Torso"));
+            Assert.Greater(Order(rig, "Thigh_R"), Order(rig, "Hips"));
+            Assert.Less(Order(rig, "Thigh_L"), Order(rig, "Hips"));
+        }
+
+        [Test]
+        public void Direction_FromScreenVectorCoversAllEight()
+        {
+            Assert.AreEqual(CharacterDirection.Down, CharacterLook.DirectionFromScreen(new Vector2(0, -1)));
+            Assert.AreEqual(CharacterDirection.DownRight, CharacterLook.DirectionFromScreen(new Vector2(1, -1)));
+            Assert.AreEqual(CharacterDirection.Right, CharacterLook.DirectionFromScreen(new Vector2(1, 0)));
+            Assert.AreEqual(CharacterDirection.UpRight, CharacterLook.DirectionFromScreen(new Vector2(1, 1)));
+            Assert.AreEqual(CharacterDirection.Up, CharacterLook.DirectionFromScreen(new Vector2(0, 1)));
+            Assert.AreEqual(CharacterDirection.UpLeft, CharacterLook.DirectionFromScreen(new Vector2(-1, 1)));
+            Assert.AreEqual(CharacterDirection.Left, CharacterLook.DirectionFromScreen(new Vector2(-1, 0)));
+            Assert.AreEqual(CharacterDirection.DownLeft, CharacterLook.DirectionFromScreen(new Vector2(-1, -1)));
+        }
+
         [UnityTest]
         public IEnumerator Attack_SwingsAndDamagesEnemyInFront()
         {

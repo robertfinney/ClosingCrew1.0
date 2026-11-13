@@ -16,6 +16,12 @@ namespace ClosingCrew
         void SetPart(string slot, Sprite sprite, Color color);
     }
 
+    /// <summary>The 8 screen directions a crew member can face (screen-relative, not world).</summary>
+    public enum CharacterDirection { Down, DownRight, Right, UpRight, Up, UpLeft, Left, DownLeft }
+
+    /// <summary>Which head art a direction shows: the face, the side profile, or the back of the head.</summary>
+    public enum HeadView { Front, Side, Back }
+
     /// <summary>
     /// Applies a CharacterAppearance to a view. Owns the rig definition: which slot sits on which bone,
     /// its draw order, and whether it is tinted by skin / eye / hair colour or drawn in fixed uniform colours.
@@ -58,36 +64,207 @@ namespace ClosingCrew
         public const float HeadScale = 1.18f;
         public const float HandScale = 1.2f;
 
-        /// <summary>Back-to-front draw order inside the character's SortingGroup.</summary>
+        /// <summary>Back-to-front draw order inside the character's SortingGroup for the default (Down, facing the
+        /// camera) view: both arms and both legs in front of the torso and hips. Other directions re-layer the
+        /// limbs at runtime, see <see cref="OrderFor"/>.</summary>
         public static readonly SlotDef[] Slots =
         {
             new SlotDef("HairBack", "Head", null, 0, Tint.Hair),
-            new SlotDef("UpperArm_L", "UpperArm_L", "upperarm", 1, Tint.Skin, BackShade),
-            new SlotDef("Forearm_L", "Forearm_L", "forearm", 1, Tint.Skin, BackShade),
-            new SlotDef("Hand_L", "Hand_L", "hand", 2, Tint.Skin, BackShade),
-            new SlotDef("Sleeve_L", "UpperArm_L", "sleeve", 2, Tint.None, BackShade),
-            new SlotDef("Thigh_L", "Thigh_L", "thigh", 3, Tint.None, BackShade),
-            new SlotDef("Shin_L", "Shin_L", "shin", 3, Tint.None, BackShade),
-            new SlotDef("Foot_L", "Foot_L", "shoe", 4, Tint.None, BackShade),
-            new SlotDef("Hips", "Hips", "hips", 5, Tint.None),
-            new SlotDef("Thigh_R", "Thigh_R", "thigh", 6, Tint.None),
-            new SlotDef("Shin_R", "Shin_R", "shin", 6, Tint.None),
-            new SlotDef("Foot_R", "Foot_R", "shoe", 7, Tint.None),
-            new SlotDef("Neck", "Neck", "neck", 8, Tint.Skin),
-            new SlotDef("Torso", "Torso", null, 9, Tint.None),
-            new SlotDef("Armor", "Torso", null, 10, Tint.None),
-            new SlotDef("Head", "Head", "head", 11, Tint.Skin),
-            new SlotDef("Eye_L", "Head", "iris", 12, Tint.Eye),
-            new SlotDef("Eye_R", "Head", "iris", 12, Tint.Eye),
-            new SlotDef("FacialHair", "Head", null, 13, Tint.Hair),
-            new SlotDef("HairFront", "Head", null, 14, Tint.Hair),
+            new SlotDef("Hips", "Hips", "hips", 8, Tint.None),
+            new SlotDef("Thigh_R", "Thigh_R", "thigh", 9, Tint.None),
+            new SlotDef("Shin_R", "Shin_R", "shin", 9, Tint.None),
+            new SlotDef("Foot_R", "Foot_R", "shoe", 10, Tint.None),
+            new SlotDef("Thigh_L", "Thigh_L", "thigh", 11, Tint.None),
+            new SlotDef("Shin_L", "Shin_L", "shin", 11, Tint.None),
+            new SlotDef("Foot_L", "Foot_L", "shoe", 12, Tint.None),
+            new SlotDef("Neck", "Neck", "neck", 13, Tint.Skin),
+            new SlotDef("Torso", "Torso", null, 14, Tint.None),
+            new SlotDef("Armor", "Torso", null, 15, Tint.None),
+            new SlotDef("Head", "Head", "head", 16, Tint.Skin),
+            new SlotDef("Eye_L", "Head", "iris", 17, Tint.Eye),
+            new SlotDef("Eye_R", "Head", "iris", 17, Tint.Eye),
+            new SlotDef("FacialHair", "Head", null, 18, Tint.Hair),
+            new SlotDef("HairFront", "Head", null, 19, Tint.Hair),
             new SlotDef("UpperArm_R", "UpperArm_R", "upperarm", 20, Tint.Skin),
-            new SlotDef("Sleeve_R", "UpperArm_R", "sleeve", 21, Tint.None),
             new SlotDef("Forearm_R", "Forearm_R", "forearm", 20, Tint.Skin),
+            new SlotDef("Sleeve_R", "UpperArm_R", "sleeve", 21, Tint.None),
             new SlotDef("Weapon", "Hand_R", null, 22, Tint.None),
             new SlotDef("Item", "Hand_R", null, 23, Tint.None),
             new SlotDef("Hand_R", "Hand_R", "hand", 24, Tint.Skin),
+            new SlotDef("UpperArm_L", "UpperArm_L", "upperarm", 25, Tint.Skin),
+            new SlotDef("Forearm_L", "Forearm_L", "forearm", 25, Tint.Skin),
+            new SlotDef("Sleeve_L", "UpperArm_L", "sleeve", 26, Tint.None),
+            new SlotDef("Hand_L", "Hand_L", "hand", 29, Tint.Skin),
         };
+
+        // ---------------------------------------------------------------- 8-way facing
+
+        /// <summary>
+        /// Rig-space facts per screen direction. The rig is drawn facing screen-right and mirrored (CharacterRig.Facing)
+        /// for screen-left, so in rig space the leading side is always +x (the "_R" bones).
+        ///   Down / Up:            front / back view, both arms and both legs in front of the torso and hips.
+        ///   Down-diagonal, side:  the character's near shoulder and hip (rig "_L", on the trailing side) are in front of
+        ///                         the torso and hips, the far ones (rig "_R", leading side) behind. E.g. moving down-right
+        ///                         the character's right arm and right leg are in front, the left arm and left leg behind.
+        ///   Up-diagonal:          seen from behind, so the near side flips to the leading side (rig "_R").
+        /// </summary>
+        public static HeadView ViewOf(CharacterDirection d)
+        {
+            switch (d)
+            {
+                case CharacterDirection.Right:
+                case CharacterDirection.Left: return HeadView.Side;
+                case CharacterDirection.Up:
+                case CharacterDirection.UpRight:
+                case CharacterDirection.UpLeft: return HeadView.Back;
+                default: return HeadView.Front;
+            }
+        }
+
+        /// <summary>Screen vector (x right, y up) to the nearest of the 8 directions.</summary>
+        public static CharacterDirection DirectionFromScreen(Vector2 v)
+        {
+            if (v.sqrMagnitude < 1e-6f) return CharacterDirection.Down;
+            float a = Mathf.Repeat(Mathf.Atan2(v.x, -v.y) * Mathf.Rad2Deg, 360f); // 0 = down, 90 = right
+            return (CharacterDirection)(Mathf.RoundToInt(a / 45f) % 8);
+        }
+
+        /// <summary>Limb bones whose walk swing is damped when the stride points at / away from the camera.</summary>
+        public static readonly string[] SwingBones = { "UpperArm_L", "Forearm_L", "UpperArm_R", "Forearm_R", "Thigh_L", "Shin_L", "Foot_L", "Thigh_R", "Shin_R", "Foot_R" };
+
+        /// <summary>How much of the (side-on) walk cycle's limb rotation to keep: the stride swings in the picture
+        /// plane only when walking sideways; toward / away from the camera it is mostly foreshortened.</summary>
+        public static float WalkSwingFor(CharacterDirection d)
+        {
+            switch (ViewOf(d))
+            {
+                case HeadView.Side: return 1f;
+                default: return HasFarSide(d) ? 0.7f : 0.35f;
+            }
+        }
+
+        /// <summary>True when the far-side limbs (one arm, one leg) are drawn behind the torso / hips.</summary>
+        public static bool HasFarSide(CharacterDirection d) { return d != CharacterDirection.Down && d != CharacterDirection.Up; }
+
+        /// <summary>The rig side ("_L" or "_R") nearest the camera.</summary>
+        public static string NearSide(CharacterDirection d)
+        {
+            return d == CharacterDirection.UpRight || d == CharacterDirection.UpLeft ? "_R" : "_L";
+        }
+
+        static string SideOf(string slot)
+        {
+            if (slot == "Weapon" || slot == "Item") return "_R"; // held in Hand_R
+            if (slot.EndsWith("_L")) return "_L";
+            if (slot.EndsWith("_R")) return "_R";
+            return null;
+        }
+
+        static bool IsLeg(string slot) { return slot.StartsWith("Thigh") || slot.StartsWith("Shin") || slot.StartsWith("Foot"); }
+
+        /// <summary>
+        /// Draw order of a slot when facing direction d:
+        ///   0 HairBack | 1-5 far arm (behind torso) | 6-7 far leg (behind hips) | 8 Hips | 9-12 legs in front of the hips
+        ///   | 13 Neck, 14 Torso, 15 Armor, 16-19 head | 20-24 / 25-29 arms in front of the torso (near arm on top).
+        /// Inside an arm block: upper arm & forearm, sleeve, weapon, item, hand.
+        /// </summary>
+        public static int OrderFor(string slot, CharacterDirection d)
+        {
+            string side = SideOf(slot);
+            if (side == null) return OrderOf(slot); // head, torso, hips, neck: fixed
+            bool near = side == NearSide(d);
+            bool behind = !near && HasFarSide(d);
+            if (IsLeg(slot))
+            {
+                int b = behind ? 6 : near ? 11 : 9;
+                return b + (slot.StartsWith("Foot") ? 1 : 0);
+            }
+            int arm = behind ? 1 : near ? 25 : 20;
+            if (slot.StartsWith("Sleeve")) return arm + 1;
+            if (slot == "Weapon") return arm + 2;
+            if (slot == "Item") return arm + 3;
+            if (slot.StartsWith("Hand")) return arm + 4;
+            return arm; // upper arm, forearm
+        }
+
+        /// <summary>Head/hair/facial sprite names for a view ("&lt;front name&gt;_side" / "_back").</summary>
+        static Sprite ViewSprite(CharacterPartLibrary lib, string front, HeadView v)
+        {
+            if (string.IsNullOrEmpty(front)) return null;
+            if (v == HeadView.Front) return lib.Get(front);
+            Sprite s = lib.Get(front + (v == HeadView.Side ? "_side" : "_back"));
+            return s != null ? s : lib.Get(front); // library built before the head views existed
+        }
+
+        /// <summary>
+        /// Turns a sprite rig to one of 8 screen directions: swaps the head, hair, facial hair, eyes and torso to the
+        /// front / side-profile / back-of-head art, re-layers arms and legs so the near limbs overlap the body and the
+        /// far limbs tuck behind it, shades the far limbs, and narrows the body in profile.
+        /// Mirroring for screen-left directions is CharacterRig.Facing's job.
+        /// </summary>
+        public static void ApplyDirection(CharacterRig rig, CharacterAppearance a, CharacterPartLibrary lib, CharacterDirection d)
+        {
+            if (rig == null || a == null || lib == null) return;
+            HeadView v = ViewOf(d);
+            if (lib.Get("head_side") == null) v = HeadView.Front; // library predates head views
+
+            CharacterPartLibrary.BodyLayout layout = lib.Layout(a.body);
+            string torso = layout != null ? layout.torsoSprite : "torso_m";
+            string hairFront = CharacterPartLibrary.HairFrontSprite(a.hairStyle);
+            string hairBack = CharacterPartLibrary.HairBackSprite(a.hairStyle);
+            string facial = CharacterPartLibrary.FacialSprite(a.facialHair);
+            Color hair = TintColor(Tint.Hair, a, lib), skin = TintColor(Tint.Skin, a, lib), eye = TintColor(Tint.Eye, a, lib);
+
+            rig.SetPart("Head", v == HeadView.Front ? lib.Get("head") : lib.Get(v == HeadView.Side ? "head_side" : "head_back"), skin);
+            rig.SetPart("HairFront", ViewSprite(lib, hairFront, v), hair);
+            // Side: the hanging long hair / afro mass sits behind the head. Back: the back-of-head hair already covers it.
+            rig.SetPart("HairBack", v == HeadView.Back ? null : ViewSprite(lib, hairBack, v), hair);
+            rig.SetPart("FacialHair", v == HeadView.Back ? null : ViewSprite(lib, facial, v), hair);
+            rig.SetPart("Eye_L", v == HeadView.Front ? lib.Get("iris") : null, eye);
+            rig.SetPart("Eye_R", v == HeadView.Back ? null : lib.Get("iris"), eye);
+            Transform eyeR = rig.PartTransform("Eye_R");
+            if (eyeR != null) eyeR.localPosition = v == HeadView.Side ? (Vector3)lib.eyeSide : (Vector3)lib.eyeRight;
+            Sprite torsoSprite = v == HeadView.Back ? lib.Get(torso + "_back") : null;
+            rig.SetPart("Torso", torsoSprite != null ? torsoSprite : lib.Get(torso), Color.white);
+
+            // Layering + far-limb shading.
+            string nearSide = NearSide(d);
+            bool farSide = HasFarSide(d);
+            for (int i = 0; i < Slots.Length; i++)
+            {
+                SlotDef s = Slots[i];
+                SpriteRenderer r = rig.Part(s.slot);
+                if (r == null) continue;
+                r.sortingOrder = OrderFor(s.slot, d);
+                string side = SideOf(s.slot);
+                if (side == null || s.slot == "Weapon" || s.slot == "Item") continue;
+                float shade = farSide && side != nearSide ? BackShade : 1f;
+                Color c = TintColor(s.tint, a, lib) * shade;
+                c.a = 1f;
+                rig.SetPart(s.slot, r.sprite, c);
+            }
+
+            // Body width: a profile is narrow (shoulders and hips stack), a 3/4 diagonal is slightly narrower.
+            float bodyX = v == HeadView.Side ? 0.62f : farSide ? 0.9f : 1f;
+            float shoulderX = v == HeadView.Side ? 0.2f : farSide ? 0.85f : 1f;
+            float hipX = v == HeadView.Side ? 0.35f : farSide ? 0.9f : 1f;
+            foreach (string part in new[] { "Torso", "Armor", "Hips" })
+            {
+                Transform t = rig.PartTransform(part);
+                if (t != null) t.localScale = new Vector3(part == "Hips" ? Mathf.Max(bodyX, 0.7f) : bodyX, 1f, 1f);
+            }
+            if (layout != null)
+            {
+                foreach (string bone in new[] { "UpperArm_L", "UpperArm_R", "Thigh_L", "Thigh_R" })
+                {
+                    Transform b = rig.Bone(bone);
+                    Vector2 o;
+                    if (b == null || !layout.TryGet(bone, out o)) continue;
+                    float k = bone.StartsWith("Upper") ? shoulderX : hipX;
+                    b.localPosition = new Vector3(o.x * k, o.y, b.localPosition.z);
+                }
+            }
+        }
 
         public static void Apply(ICharacterPartView view, CharacterAppearance a, CharacterPartLibrary lib)
         {

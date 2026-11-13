@@ -23,50 +23,110 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: cf05008c23f15f74083a62981f67adb6, type: 3}
   - name: facial_english
     sprite: {fileID: 21300000, guid: aa36d3a71ec2d20498ff4cbf79738ef7, type: 3}
+  - name: facial_english_side
+    sprite: {fileID: 21300000, guid: 8532e300f2d83b64188f5593f21e8b8f, type: 3}
   - name: facial_goatee
     sprite: {fileID: 21300000, guid: e16c751c95a412d4d92d42e3a818c0ee, type: 3}
+  - name: facial_goatee_side
+    sprite: {fileID: 21300000, guid: 3b720f6d1995c1648b779f836bef8fde, type: 3}
   - name: facial_handlebar
     sprite: {fileID: 21300000, guid: 3efce57e9d4d4d84ba4b8e2e9ef65da9, type: 3}
+  - name: facial_handlebar_side
+    sprite: {fileID: 21300000, guid: d45dd42aaea2c2546bfe4ca2d1cec70d, type: 3}
   - name: facial_hungarian
     sprite: {fileID: 21300000, guid: aec36928829133645a5f30d7a4e7f739, type: 3}
+  - name: facial_hungarian_side
+    sprite: {fileID: 21300000, guid: 3d559cfce98f7db4298b056e18908616, type: 3}
   - name: facial_imperial
     sprite: {fileID: 21300000, guid: e607e570c01ff5f4c8ea69d8b470f8ff, type: 3}
+  - name: facial_imperial_side
+    sprite: {fileID: 21300000, guid: 3a1536e2671409c4b8ab529bf8455246, type: 3}
   - name: facial_longbeard
     sprite: {fileID: 21300000, guid: eb0a232e3df1d2142af34dffa9a5fc39, type: 3}
+  - name: facial_longbeard_side
+    sprite: {fileID: 21300000, guid: d16c170c31badb1458cb75da986bc8d0, type: 3}
   - name: facial_mustache
     sprite: {fileID: 21300000, guid: 7a1a2085163682c4b8c11978f2f6fe45, type: 3}
+  - name: facial_mustache_side
+    sprite: {fileID: 21300000, guid: 630ff8298cf92ec47980e417ac45931a, type: 3}
   - name: facial_shaved
     sprite: {fileID: 21300000, guid: 39e40ac0d8f05d74c893284d4aa3d948, type: 3}
+  - name: facial_shaved_side
+    sprite: {fileID: 21300000, guid: 3886f4c5c13f0034b9508a7b0c22bce5, type: 3}
   - name: facial_shortbeard
     sprite: {fileID: 21300000, guid: 4fa2c4114ad425e4c808374a6ae6882d, type: 3}
+  - name: facial_shortbeard_side
+    sprite: {fileID: 21300000, guid: 47555337479f1ee49a9a1f2c59959460, type: 3}
   - name: facial_stubble
     sprite: {fileID: 21300000, guid: c9c59985dfb9411468bc3f4bc82f1fd5, type: 3}
+  - name: facial_stubble_side
+    sprite: {fileID: 21300000, guid: 16cedfc2597e1b24380ffde046581bac, type: 3}
   - name: forearm
     sprite: {fileID: 21300000, guid: f428abbb46544c74e8e5d3f5aa0c7548, type: 3}
   - name: hair_afro
     sprite: {fileID: 21300000, guid: 2af9c43ccaa662848a71a6110568b700, type: 3}
+  - name: hair_afro_back
+    sprite: {fileID: 21300000, guid: 6918a170b4281064aad205c3337c7b47, type: 3}
+  - name: hair_afro_side
+    sprite: {fileID: 21300000, guid: 3522b4ef63b51b94590f8cd663c1a577, type: 3}
   - name: hair_bald
     sprite: {fileID: 21300000, guid: 97f3ad1cdd44a4142a68f1d96f6a16b8, type: 3}
+  - name: hair_bald_back
+    sprite: {fileID: 21300000, guid: 03591116f1a55bd478fa1216081209f2, type: 3}
+  - name: hair_bald_side
+    sprite: {fileID: 21300000, guid: e71c066fb8aaf0f4fbf44d81ff56fe9d, type: 3}
   - name: hair_cornrows
     sprite: {fileID: 21300000, guid: 2ea599bb06fd8e141888c5b9d38ae0c2, type: 3}
+  - name: hair_cornrows_back
+    sprite: {fileID: 21300000, guid: 1ba5c52d6cc5b914a974cc2c3ab9dc08, type: 3}
+  - name: hair_cornrows_side
+    sprite: {fileID: 21300000, guid: f64ac68041d2f154c9bb25d6b41db526, type: 3}
   - name: hair_crewcut
     sprite: {fileID: 21300000, guid: c72b0c1c8f1acec4289e8d11df967a1b, type: 3}
+  - name: hair_crewcut_back
+    sprite: {fileID: 21300000, guid: fc2bcf68f653aa6429a4689aa8556a35, type: 3}
+  - name: hair_crewcut_side
+    sprite: {fileID: 21300000, guid: a23d20738c084af479b868f255d2e1c9, type: 3}
   - name: hair_long
     sprite: {fileID: 21300000, guid: 8d292b69114b11f42b53ba6c337760aa, type: 3}
+  - name: hair_long_back
+    sprite: {fileID: 21300000, guid: b6e2a7c9cf6e38641a1b534266ef4bb9, type: 3}
+  - name: hair_long_side
+    sprite: {fileID: 21300000, guid: 4bcf6697ca9a6424cb5606927f1722ef, type: 3}
   - name: hair_mohawk
     sprite: {fileID: 21300000, guid: b176e1d44304e7a4999c43e0e9ba3e45, type: 3}
+  - name: hair_mohawk_back
+    sprite: {fileID: 21300000, guid: dfd16e51c10a1d54ca8ac7c25403bbf1, type: 3}
+  - name: hair_mohawk_side
+    sprite: {fileID: 21300000, guid: 88079fdd11d53ce42af09766f9ceae0d, type: 3}
   - name: hair_receding
     sprite: {fileID: 21300000, guid: dd4083f100249bd4e866e15a3819f9a0, type: 3}
+  - name: hair_receding_back
+    sprite: {fileID: 21300000, guid: cba416397bde4c145b7cd32c3bda08cc, type: 3}
+  - name: hair_receding_side
+    sprite: {fileID: 21300000, guid: 9585415e6fa719b4b8b33a37ca7c5511, type: 3}
   - name: hair_shaved
     sprite: {fileID: 21300000, guid: 467d89009ad3bc64ba8f0d009eb2bbec, type: 3}
+  - name: hair_shaved_back
+    sprite: {fileID: 21300000, guid: bb5e4b48a348f6e47a899b902bbccc4d, type: 3}
+  - name: hair_shaved_side
+    sprite: {fileID: 21300000, guid: 26cbf7e34192da847856cd8e45c85f3a, type: 3}
   - name: hairback_afro
     sprite: {fileID: 21300000, guid: 631b0b5721b70fd47bc3bf425c839ca4, type: 3}
+  - name: hairback_afro_side
+    sprite: {fileID: 21300000, guid: f22adfec5cc0e2747ab87aa7d09b4db5, type: 3}
   - name: hairback_long
     sprite: {fileID: 21300000, guid: 5c14548abdf2b47498b6b737285a2593, type: 3}
+  - name: hairback_long_side
+    sprite: {fileID: 21300000, guid: d61e5481f7616674e9748c323709856c, type: 3}
   - name: hand
     sprite: {fileID: 21300000, guid: 720cde5ba67500e44a43580fbaf983bd, type: 3}
   - name: head
     sprite: {fileID: 21300000, guid: d3e627e57f630984abcd9203c4f8f161, type: 3}
+  - name: head_back
+    sprite: {fileID: 21300000, guid: 27d1af6cd8329af4a9be37ba4f179f1a, type: 3}
+  - name: head_side
+    sprite: {fileID: 21300000, guid: 25355dd7b4461564c890ddfd49cebcfb, type: 3}
   - name: hips
     sprite: {fileID: 21300000, guid: e58e9e8b40469d14a991d4fe115b0f06, type: 3}
   - name: iris
@@ -93,8 +153,12 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 56a6b768dfc1d834cb1f28ec2b10a7ad, type: 3}
   - name: torso_f
     sprite: {fileID: 21300000, guid: 060e08668af1a044a94af52a0774e0b1, type: 3}
+  - name: torso_f_back
+    sprite: {fileID: 21300000, guid: c8838a6f79c4f9d499053383e1294762, type: 3}
   - name: torso_m
     sprite: {fileID: 21300000, guid: 3ee5fe3741da4c648bb288ba5e60bda3, type: 3}
+  - name: torso_m_back
+    sprite: {fileID: 21300000, guid: f5dacb11efc6ec442add6374fb1a8c5a, type: 3}
   - name: ui_lock
     sprite: {fileID: 21300000, guid: 02078fc90001b564e9e24898d2432a39, type: 3}
   - name: upperarm
@@ -182,6 +246,7 @@ MonoBehaviour:
       offset: {x: 0, y: -0.4}
   eyeLeft: {x: -0.05, y: 0.2175}
   eyeRight: {x: 0.05, y: 0.2175}
+  eyeSide: {x: 0.0825, y: 0.2175}
   eyeColors:
   - {r: 0.22745098, g: 0.41568628, b: 0.65882355, a: 1}
   - {r: 0.3529412, g: 0.20392157, b: 0.09411765, a: 1}

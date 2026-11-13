@@ -39,6 +39,8 @@ namespace ClosingCrew
         public List<BodyLayout> bodies = new List<BodyLayout>();
         public Vector2 eyeLeft = new Vector2(-0.05f, 0.2175f);
         public Vector2 eyeRight = new Vector2(0.05f, 0.2175f);
+        /// <summary>The one visible eye of the side-profile head (Eye_R moves here in profile).</summary>
+        public Vector2 eyeSide = new Vector2(0.0825f, 0.2175f);
 
         public Color[] eyeColors =
         {

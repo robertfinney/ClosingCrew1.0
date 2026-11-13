@@ -44,6 +44,46 @@ namespace ClosingCrew
             }
         }
 
+        [SerializeField] CharacterDirection direction = CharacterDirection.Down;
+
+        /// <summary>Which of the 8 screen directions the character faces. Setting it swaps the head between face,
+        /// side profile and back of head and re-layers the limbs (see CharacterLook.ApplyDirection). Set Facing
+        /// too so left/right directions are mirrored.</summary>
+        public CharacterDirection Direction
+        {
+            get { return direction; }
+            set
+            {
+                if (value == direction) return;
+                direction = value;
+                CharacterLook.ApplyDirection(this, appearance, library, direction);
+            }
+        }
+
+        public HeadView View { get { return CharacterLook.ViewOf(direction); } }
+
+        /// <summary>Fraction of the animated limb rotation kept after the Animator runs (1 = untouched). The driver
+        /// sets it while walking so the side-on stride does not swing arms across the chest in front/back views.</summary>
+        [NonSerialized] public float limbSwing = 1f;
+
+        void LateUpdate()
+        {
+            if (limbSwing < 0.999f) DampLimbSwing(limbSwing);
+        }
+
+        /// <summary>Scales the current z rotation of every arm/leg bone by k (call after the pose is evaluated).</summary>
+        public void DampLimbSwing(float k)
+        {
+            for (int i = 0; i < CharacterLook.SwingBones.Length; i++)
+            {
+                Transform b = Bone(CharacterLook.SwingBones[i]);
+                if (b == null) continue;
+                Vector3 e = b.localEulerAngles;
+                e.z = Mathf.DeltaAngle(0f, e.z) * k;
+                b.localEulerAngles = e;
+            }
+        }
+
         void Awake()
         {
             if (library != null) ApplyAppearance(appearance);
@@ -113,6 +153,7 @@ namespace ClosingCrew
             if (a == null) return;
             appearance = a.Clone();
             CharacterLook.Apply(this, appearance, library);
+            CharacterLook.ApplyDirection(this, appearance, library, direction);
         }
 
         /// <summary>Shows a gear sprite (Weapon, Armor, Item) or hides it when sprite is null.</summary>
