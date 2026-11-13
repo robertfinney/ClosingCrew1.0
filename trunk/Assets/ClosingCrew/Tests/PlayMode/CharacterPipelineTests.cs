@@ -302,13 +302,31 @@ namespace ClosingCrew.Tests
             yield return Frames(2);
             CharacterRig rig = c.rig;
 
-            // Down: both arms over the torso, both legs over the hips.
-            input.move = new Vector2(0, -1);
-            yield return Seconds(0.15f);
-            foreach (string s in new[] { "_L", "_R" })
+            // Straight up / down: the far arm and shoulder go behind the torso, picked by which way the feet face
+            // (moving up, feet right -> screen-left arm behind; feet left -> screen-right arm behind; moving down it is
+            // the arm on the feet's side). Both legs stay in front of the hips.
+            foreach (int feet in new[] { 1, -1 })
             {
-                Assert.Greater(Order(rig, "UpperArm" + s), Order(rig, "Torso"), "Down: arm" + s);
-                Assert.Greater(Order(rig, "Thigh" + s), Order(rig, "Hips"), "Down: leg" + s);
+                foreach (Vector2 move in new[] { new Vector2(0, 1), new Vector2(0, -1) })
+                {
+                    input.move = new Vector2(feet, 0); // set the way the feet point
+                    yield return Seconds(0.1f);
+                    input.move = move;
+                    yield return Seconds(0.15f);
+                    string ctx = (move.y > 0 ? "Up" : "Down") + ", feet " + (feet > 0 ? "right" : "left") + ": ";
+                    Assert.AreEqual(feet, rig.Facing, ctx + "facing is kept when moving straight up/down");
+                    // Screen side of a rig bone: rig _R is screen-right unless mirrored.
+                    string screenLeft = feet > 0 ? "_L" : "_R", screenRight = feet > 0 ? "_R" : "_L";
+                    string behindSide = move.y > 0 ? (feet > 0 ? screenLeft : screenRight) : (feet > 0 ? screenRight : screenLeft);
+                    string frontSide = behindSide == "_L" ? "_R" : "_L";
+                    foreach (string p in new[] { "UpperArm", "Forearm", "Sleeve", "Hand" })
+                    {
+                        Assert.Less(Order(rig, p + behindSide), Order(rig, "Torso"), ctx + p + behindSide + " behind torso");
+                        Assert.Greater(Order(rig, p + frontSide), Order(rig, "Torso"), ctx + p + frontSide + " in front of torso");
+                    }
+                    foreach (string s in new[] { "_L", "_R" })
+                        Assert.Greater(Order(rig, "Thigh" + s), Order(rig, "Hips"), ctx + "leg" + s + " in front of hips");
+                }
             }
 
             // Down-right / down-left: the near (trailing, rig _L) arm and leg in front, the far (leading, rig _R) behind.
@@ -328,6 +346,11 @@ namespace ClosingCrew.Tests
                 foreach (string p in new[] { "Thigh_R", "Shin_R", "Foot_R" })
                     Assert.Less(Order(rig, p), Order(rig, "Hips"), move + ": far " + p + " behind hips");
                 Assert.Less(rig.Part("UpperArm_R").color.r, rig.Part("UpperArm_L").color.r, "Far arm is shaded");
+                foreach (string eye in new[] { "Eye_L", "Eye_R" })
+                {
+                    Assert.Greater(Order(rig, eye), Order(rig, "Head"), move + ": " + eye + " drawn over the face");
+                    Assert.AreEqual(rig.Part("Eye_L").color, rig.Part(eye).color, move + ": " + eye + " not shaded");
+                }
             }
 
             // Up-right: seen from behind, so the leading-side (rig _R) arm and leg are the near ones.

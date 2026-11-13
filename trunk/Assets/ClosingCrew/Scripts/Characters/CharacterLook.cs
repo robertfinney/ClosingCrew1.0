@@ -65,11 +65,18 @@ namespace ClosingCrew
         public const float HandScale = 1.2f;
 
         /// <summary>Back-to-front draw order inside the character's SortingGroup for the default (Down, facing the
-        /// camera) view: both arms and both legs in front of the torso and hips. Other directions re-layer the
+        /// camera, feet to the right) view: the far (rig "_R") arm and shoulder behind the torso, the near arm and both legs
+        /// in front of the torso and hips. Other directions re-layer the
         /// limbs at runtime, see <see cref="OrderFor"/>.</summary>
         public static readonly SlotDef[] Slots =
         {
             new SlotDef("HairBack", "Head", null, 0, Tint.Hair),
+            new SlotDef("UpperArm_R", "UpperArm_R", "upperarm", 1, Tint.Skin, BackShade),
+            new SlotDef("Forearm_R", "Forearm_R", "forearm", 1, Tint.Skin, BackShade),
+            new SlotDef("Sleeve_R", "UpperArm_R", "sleeve", 2, Tint.None, BackShade),
+            new SlotDef("Weapon", "Hand_R", null, 3, Tint.None),
+            new SlotDef("Item", "Hand_R", null, 4, Tint.None),
+            new SlotDef("Hand_R", "Hand_R", "hand", 5, Tint.Skin, BackShade),
             new SlotDef("Hips", "Hips", "hips", 8, Tint.None),
             new SlotDef("Thigh_R", "Thigh_R", "thigh", 9, Tint.None),
             new SlotDef("Shin_R", "Shin_R", "shin", 9, Tint.None),
@@ -85,12 +92,6 @@ namespace ClosingCrew
             new SlotDef("Eye_R", "Head", "iris", 17, Tint.Eye),
             new SlotDef("FacialHair", "Head", null, 18, Tint.Hair),
             new SlotDef("HairFront", "Head", null, 19, Tint.Hair),
-            new SlotDef("UpperArm_R", "UpperArm_R", "upperarm", 20, Tint.Skin),
-            new SlotDef("Forearm_R", "Forearm_R", "forearm", 20, Tint.Skin),
-            new SlotDef("Sleeve_R", "UpperArm_R", "sleeve", 21, Tint.None),
-            new SlotDef("Weapon", "Hand_R", null, 22, Tint.None),
-            new SlotDef("Item", "Hand_R", null, 23, Tint.None),
-            new SlotDef("Hand_R", "Hand_R", "hand", 24, Tint.Skin),
             new SlotDef("UpperArm_L", "UpperArm_L", "upperarm", 25, Tint.Skin),
             new SlotDef("Forearm_L", "Forearm_L", "forearm", 25, Tint.Skin),
             new SlotDef("Sleeve_L", "UpperArm_L", "sleeve", 26, Tint.None),
@@ -102,11 +103,14 @@ namespace ClosingCrew
         /// <summary>
         /// Rig-space facts per screen direction. The rig is drawn facing screen-right and mirrored (CharacterRig.Facing)
         /// for screen-left, so in rig space the leading side is always +x (the "_R" bones).
-        ///   Down / Up:            front / back view, both arms and both legs in front of the torso and hips.
+        ///   Down / Up:            front / back view turned toward the feet's side (Facing): the far arm and shoulder
+        ///                         are behind the torso exactly as on the matching diagonal; both legs stay in front of the hips.
         ///   Down-diagonal, side:  the character's near shoulder and hip (rig "_L", on the trailing side) are in front of
         ///                         the torso and hips, the far ones (rig "_R", leading side) behind. E.g. moving down-right
         ///                         the character's right arm and right leg are in front, the left arm and left leg behind.
-        ///   Up-diagonal:          seen from behind, so the near side flips to the leading side (rig "_R").
+        ///   Up-diagonal, Up:      seen from behind, so the near side flips to the leading side (rig "_R").
+        /// Mirrored for feet facing left, e.g. moving up with feet facing right the left arm is behind the torso,
+        /// with feet facing left the right arm is.
         /// </summary>
         public static HeadView ViewOf(CharacterDirection d)
         {
@@ -139,22 +143,24 @@ namespace ClosingCrew
             switch (ViewOf(d))
             {
                 case HeadView.Side: return 1f;
-                default: return HasFarSide(d) ? 0.7f : 0.35f;
+                default: return HasFarLeg(d) ? 0.7f : 0.35f;
             }
         }
 
-        /// <summary>True when the far-side limbs (one arm, one leg) are drawn behind the torso / hips.</summary>
-        public static bool HasFarSide(CharacterDirection d) { return d != CharacterDirection.Down && d != CharacterDirection.Up; }
+        /// <summary>True when the far-side leg is drawn behind the hips (every direction but straight Up / Down).
+        /// The far arm and shoulder are behind the torso in every direction.</summary>
+        public static bool HasFarLeg(CharacterDirection d) { return d != CharacterDirection.Down && d != CharacterDirection.Up; }
 
         /// <summary>The rig side ("_L" or "_R") nearest the camera.</summary>
         public static string NearSide(CharacterDirection d)
         {
-            return d == CharacterDirection.UpRight || d == CharacterDirection.UpLeft ? "_R" : "_L";
+            return ViewOf(d) == HeadView.Back ? "_R" : "_L";
         }
 
         static string SideOf(string slot)
         {
             if (slot == "Weapon" || slot == "Item") return "_R"; // held in Hand_R
+            if (slot.StartsWith("Eye")) return null;             // eyes are head parts, not limbs
             if (slot.EndsWith("_L")) return "_L";
             if (slot.EndsWith("_R")) return "_R";
             return null;
@@ -173,7 +179,7 @@ namespace ClosingCrew
             string side = SideOf(slot);
             if (side == null) return OrderOf(slot); // head, torso, hips, neck: fixed
             bool near = side == NearSide(d);
-            bool behind = !near && HasFarSide(d);
+            bool behind = !near && (!IsLeg(slot) || HasFarLeg(d));
             if (IsLeg(slot))
             {
                 int b = behind ? 6 : near ? 11 : 9;
@@ -229,7 +235,7 @@ namespace ClosingCrew
 
             // Layering + far-limb shading.
             string nearSide = NearSide(d);
-            bool farSide = HasFarSide(d);
+            bool farSide = HasFarLeg(d); // diagonal / side: 3/4-turned body
             for (int i = 0; i < Slots.Length; i++)
             {
                 SlotDef s = Slots[i];
@@ -238,7 +244,7 @@ namespace ClosingCrew
                 r.sortingOrder = OrderFor(s.slot, d);
                 string side = SideOf(s.slot);
                 if (side == null || s.slot == "Weapon" || s.slot == "Item") continue;
-                float shade = farSide && side != nearSide ? BackShade : 1f;
+                float shade = side != nearSide && (!IsLeg(s.slot) || farSide) ? BackShade : 1f;
                 Color c = TintColor(s.tint, a, lib) * shade;
                 c.a = 1f;
                 rig.SetPart(s.slot, r.sprite, c);

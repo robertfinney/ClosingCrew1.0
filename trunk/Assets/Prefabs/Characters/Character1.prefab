@@ -152,7 +152,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 25
+  m_SortingOrder: 17
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: bdcb1502bb627454bb3a451d4feafb57, type: 3}
   m_Color: {r: 0.3529412, g: 0.20392157, b: 0.09411765, a: 1}
@@ -612,10 +612,10 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 20
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 5719ca772dc38084dad6b4a81acb40eb, type: 3}
-  m_Color: {r: 0.78431374, g: 0.6039216, b: 0.41568628, a: 1}
+  m_Color: {r: 0.5647059, g: 0.43482357, b: 0.29929414, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -704,7 +704,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 23
+  m_SortingOrder: 4
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -892,6 +892,18 @@ MonoBehaviour:
   parts:
   - slot: HairBack
     renderer: {fileID: 3511912386043143714}
+  - slot: UpperArm_R
+    renderer: {fileID: 6284944901857879233}
+  - slot: Forearm_R
+    renderer: {fileID: 7937574229816980272}
+  - slot: Sleeve_R
+    renderer: {fileID: 413799024371841282}
+  - slot: Weapon
+    renderer: {fileID: 1930162211513318655}
+  - slot: Item
+    renderer: {fileID: 6598969835955371040}
+  - slot: Hand_R
+    renderer: {fileID: 2938238737274187394}
   - slot: Hips
     renderer: {fileID: 1876090847799590511}
   - slot: Thigh_R
@@ -922,18 +934,6 @@ MonoBehaviour:
     renderer: {fileID: 4154304026020007531}
   - slot: HairFront
     renderer: {fileID: 5975505478426092389}
-  - slot: UpperArm_R
-    renderer: {fileID: 6284944901857879233}
-  - slot: Forearm_R
-    renderer: {fileID: 7937574229816980272}
-  - slot: Sleeve_R
-    renderer: {fileID: 413799024371841282}
-  - slot: Weapon
-    renderer: {fileID: 1930162211513318655}
-  - slot: Item
-    renderer: {fileID: 6598969835955371040}
-  - slot: Hand_R
-    renderer: {fileID: 2938238737274187394}
   - slot: UpperArm_L
     renderer: {fileID: 7986294984522287046}
   - slot: Forearm_L
@@ -1614,10 +1614,10 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 20
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: f428abbb46544c74e8e5d3f5aa0c7548, type: 3}
-  m_Color: {r: 0.78431374, g: 0.6039216, b: 0.41568628, a: 1}
+  m_Color: {r: 0.5647059, g: 0.43482357, b: 0.29929414, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -2081,7 +2081,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 20
+  m_SortingOrder: 17
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: bdcb1502bb627454bb3a451d4feafb57, type: 3}
   m_Color: {r: 0.3529412, g: 0.20392157, b: 0.09411765, a: 1}
@@ -2500,10 +2500,10 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 24
+  m_SortingOrder: 5
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 720cde5ba67500e44a43580fbaf983bd, type: 3}
-  m_Color: {r: 0.78431374, g: 0.6039216, b: 0.41568628, a: 1}
+  m_Color: {r: 0.5647059, g: 0.43482357, b: 0.29929414, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -2877,10 +2877,10 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 21
+  m_SortingOrder: 2
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 4e675d2732bbe1d41aac9f1dbb48b981, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.72, g: 0.72, b: 0.72, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -3218,7 +3218,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 22
+  m_SortingOrder: 3
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 37ce1e1ec60a21845866dace73210722, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
