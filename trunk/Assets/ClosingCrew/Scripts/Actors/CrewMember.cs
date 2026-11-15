@@ -40,6 +40,10 @@ namespace ClosingCrew
         public TaskZone currentTask;
 
         CharacterController cc;
+        /// <summary>The generated crew sprite body (null on the prototype's primitive look).</summary>
+        public CrewBody Body { get; private set; }
+        /// <summary>Raised for one-shot actions the body animates ("Pickup", "UseItem").</summary>
+        public event System.Action<CrewMember, string> Acted;
         Transform visual;
         Transform weaponPivot;
         Transform carryPoint;
@@ -59,6 +63,7 @@ namespace ClosingCrew
         public Vector3 Facing { get { return facing; } }
         /// <summary>True during a melee swing (enemies read it to evade follow-up swings).</summary>
         public bool IsSwinging { get { return swingTimer > 0f; } }
+        public bool IsDodging { get { return dodgeTimer > 0f; } }
         public bool IsAlive { get { return health != null && !health.IsDead; } }
         public string DisplayName { get { return "P" + (slot + 1); } }
         public WeaponDef CurrentWeapon { get { return weapons.Count == 0 ? GameConfig.BoxCutter : weapons[Mathf.Clamp(weaponIndex, 0, weapons.Count - 1)]; } }
@@ -82,7 +87,10 @@ namespace ClosingCrew
             c.slot = slot;
             c.input = input;
             CrewDetails details = SaveData.LoadDetails(slot);
-            c.visual = CrewLook.Build(go.transform, details, Art.SlotColors[slot % Art.SlotColors.Length], out c.weaponPivot, out c.carryPoint);
+            // The generated crew sprite (Character Generator Pipeline); the primitive look is the fallback.
+            c.Body = CrewBody.Attach(c, slot, details);
+            if (c.Body != null) c.carryPoint = Art.Empty("CarryPoint", go.transform, position + Vector3.up * 2.3f).transform;
+            else c.visual = CrewLook.Build(go.transform, details, Art.SlotColors[slot % Art.SlotColors.Length], out c.weaponPivot, out c.carryPoint);
             c.cc = go.AddComponent<CharacterController>();
             c.cc.center = new Vector3(0f, 1f, 0f);
             c.cc.height = 2f;
@@ -155,8 +163,12 @@ namespace ClosingCrew
             else if (move.sqrMagnitude > 0.01f) facing = move.normalized;
             if (visual != null) visual.rotation = Quaternion.Slerp(visual.rotation, Quaternion.LookRotation(facing), 1f - Mathf.Exp(-20f * dt));
 
-            // Weapon scrolling
+            // Weapon cycling: Q on keyboard (the mouse wheel zooms the camera), shoulder buttons on a gamepad.
+            // At the service desk Q cycles the shop instead.
+            PurchaseCounter counter = PurchaseCounter.Instance;
+            bool atCounter = counter != null && counter.InRange(transform.position);
             int scroll = input.WeaponScroll;
+            if (scroll == 0 && input.IsKeyboardMouse && !atCounter && input.ShopCyclePressed) scroll = 1;
             if (scroll != 0 && weapons.Count > 1)
             {
                 weaponIndex = (weaponIndex + scroll + weapons.Count) % weapons.Count;
@@ -173,8 +185,6 @@ namespace ClosingCrew
             for (int i = 0; i < items.Length; i++)
                 if (input.ItemPressed(i)) UseItem(i);
 
-            PurchaseCounter counter = PurchaseCounter.Instance;
-            bool atCounter = counter != null && counter.InRange(transform.position);
             if (atCounter && input.ShopCyclePressed) shopIndex = (shopIndex + 1) % GameConfig.AllProducts.Length;
             if (input.InteractPressed)
             {
@@ -318,6 +328,7 @@ namespace ClosingCrew
             ProductDef p = items[i];
             items[i] = null;
             Consume(p);
+            if (Acted != null) Acted(this, "UseItem");
         }
 
         void Consume(ProductDef p)
@@ -378,6 +389,7 @@ namespace ClosingCrew
 
         void PickUpLoot(LootDrop l)
         {
+            if (Acted != null) Acted(this, "Pickup");
             switch (l.kind)
             {
                 case LootKind.Weapon:
@@ -426,6 +438,7 @@ namespace ClosingCrew
                     {
                         carriedBox = b;
                         b.PickUp(carryPoint);
+                        if (Acted != null) Acted(this, "Pickup");
                         Sfx.Play(SfxId.Pickup, 0.6f);
                         break;
                     }
@@ -532,11 +545,14 @@ namespace ClosingCrew
         void RefreshEquipmentVisuals()
         {
             if (health != null) health.damageReduction = armor != null ? armor.reduction : 0f;
-            if (weaponPivot == null) return;
-            if (weaponModel != null) Destroy(weaponModel);
-            WeaponDef w = CurrentWeapon;
-            float len = w.ranged ? 0.8f : Mathf.Clamp(w.range * 0.45f, 0.3f, 1.1f);
-            weaponModel = Art.Box("Weapon", weaponPivot, new Vector3(0.45f, 0f, 0.3f + len * 0.5f), new Vector3(w.ranged ? 0.15f : 0.08f, w.ranged ? 0.15f : 0.08f, len), w.color, false);
+            if (Body != null) Body.SetGear(CurrentWeapon, armor);
+            if (weaponPivot != null)
+            {
+                if (weaponModel != null) Destroy(weaponModel);
+                WeaponDef w = CurrentWeapon;
+                float len = w.ranged ? 0.8f : Mathf.Clamp(w.range * 0.45f, 0.3f, 1.1f);
+                weaponModel = Art.Box("Weapon", weaponPivot, new Vector3(0.45f, 0f, 0.3f + len * 0.5f), new Vector3(w.ranged ? 0.15f : 0.08f, w.ranged ? 0.15f : 0.08f, len), w.color, false);
+            }
 
             if (armorModel != null) Destroy(armorModel);
             if (armor != null && visual != null)

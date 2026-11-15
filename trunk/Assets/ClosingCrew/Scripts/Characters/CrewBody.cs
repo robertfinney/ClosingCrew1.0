@@ -1,0 +1,162 @@
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>
+    /// The generated crew sprite body (Character Generator Pipeline) on a game <see cref="CrewMember"/>. The prototype
+    /// CrewMember stays the brain: input, movement, tasks, carrying, carts, shop, combat and progression. The body is
+    /// the prefab's rigged "Visual" (CharacterRig, Animator, SortingGroup, CharacterBillboard) and shadow, re-parented
+    /// onto the crew member; the prefab's own CrewMemberInput, CharacterController and Health are never woken.
+    /// Each frame it turns the crew member's state into animation: idle / walk at ground speed, attack, dodge,
+    /// working a task (Action), pushing a cart, pickup, use item and downed, plus the 8-way face / profile /
+    /// back-of-head views, hit flash, and the equipped weapon and armour sprites.
+    /// </summary>
+    public class CrewBody : MonoBehaviour
+    {
+        public CharacterRig rig;
+        public Animator animator;
+        public CrewMember crew;
+
+        Vector3 lastPosition;
+        bool wasSwinging, wasDodging;
+        float hitFlash;
+
+        /// <summary>The look a player slot gets: the appearance saved by the CharacterEditor if there is one, otherwise
+        /// the slot's details from the game's own character creator, mapped onto the generated crew elements.</summary>
+        public static CharacterAppearance AppearanceFor(int slot, CrewDetails d)
+        {
+            CharacterAppearance saved;
+            if (CharacterAppearance.TryLoad(slot, out saved)) return saved;
+            CharacterAppearance a = CharacterAppearance.Presets[slot % CharacterAppearance.Presets.Length].Clone();
+            if (d == null) return a;
+            EyeColor[] eyes = { EyeColor.Brown, EyeColor.Blue, EyeColor.Green, EyeColor.Hazel, EyeColor.Grey };
+            SkinColor[] skins = { SkinColor.White, SkinColor.LightPink, SkinColor.Tan, SkinColor.LightBrown, SkinColor.DarkBrown, SkinColor.Black };
+            HairStyle[] styles = { HairStyle.Bald, HairStyle.Shaved, HairStyle.Mohawk, HairStyle.LongHair, HairStyle.CornRows };
+            HairColor[] hairs = { HairColor.Black, HairColor.Brown, HairColor.Blonde, HairColor.Red, HairColor.Grey, HairColor.Blue };
+            FacialHairStyle[] facial = { FacialHairStyle.Shaved, FacialHairStyle.Mustache, FacialHairStyle.Goatee, FacialHairStyle.ShortBeard };
+            a.eyes = eyes[Mathf.Clamp(d.eye, 0, eyes.Length - 1)];
+            a.skin = skins[Mathf.Clamp(d.skin, 0, skins.Length - 1)];
+            a.hairStyle = styles[Mathf.Clamp(d.hairStyle, 0, styles.Length - 1)];
+            a.hairColor = hairs[Mathf.Clamp(d.hairColor, 0, hairs.Length - 1)];
+            a.facialHair = a.body == BodyType.Female ? FacialHairStyle.Shaved : facial[Mathf.Clamp(d.facialHair, 0, facial.Length - 1)];
+            return a;
+        }
+
+        /// <summary>Gives a crew member a generated sprite body (null when no CrewPrefabSet is available).</summary>
+        public static CrewBody Attach(CrewMember crew, int slot, CrewDetails details)
+        {
+            CrewPrefabSet set = CrewPrefabSet.Load();
+            if (set == null || set.characters == null || set.characters.Length == 0) return null;
+            GameObject prefab = set.characters[slot % set.characters.Length];
+            if (prefab == null) return null;
+
+            // Instantiate under an inactive holder so the prefab's own CrewMemberInput / Health never wake up.
+            GameObject holder = new GameObject("Crew Body Holder");
+            holder.SetActive(false);
+            GameObject inst = Instantiate(prefab, holder.transform);
+            Transform visual = inst.transform.Find("Visual");
+            Transform shadow = inst.transform.Find("Shadow");
+            if (visual == null) { DestroyImmediate(holder); return null; }
+            if (shadow != null) shadow.SetParent(crew.transform, false);
+            visual.SetParent(crew.transform, false);
+            DestroyImmediate(holder);
+
+            CrewBody b = crew.gameObject.AddComponent<CrewBody>();
+            b.crew = crew;
+            b.rig = visual.GetComponent<CharacterRig>();
+            b.animator = visual.GetComponent<Animator>();
+            b.rig.ApplyAppearance(AppearanceFor(slot, details));
+            b.lastPosition = crew.transform.position;
+            return b;
+        }
+
+        void Start()
+        {
+            if (crew != null && crew.health != null) crew.health.Damaged += OnDamaged;
+            if (crew != null) crew.Acted += OnActed;
+        }
+
+        void OnDestroy()
+        {
+            if (crew != null && crew.health != null) crew.health.Damaged -= OnDamaged;
+            if (crew != null) crew.Acted -= OnActed;
+        }
+
+        void OnDamaged(Health h, float amount) { hitFlash = CrewMemberInput.HitFlashTime; }
+
+        void OnActed(CrewMember c, string action)
+        {
+            if (action == "Pickup") Trigger(CrewMemberInput.PickupParam);
+            else if (action == "UseItem") Trigger(CrewMemberInput.UseItemParam);
+        }
+
+        /// <summary>Shows the equipped weapon and armour as the crew rig's gear sprites.</summary>
+        public void SetGear(WeaponDef weapon, ArmorDef armor)
+        {
+            if (rig == null || rig.library == null) return;
+            string w = weapon == null ? null : weapon.name;
+            string sprite = null;
+            float hold = -30f;
+            if (w != null)
+            {
+                if (w.Contains("Cutter")) sprite = "weapon_boxcutter";
+                else if (w.Contains("Bat")) { sprite = "weapon_bat"; hold = -35f; }
+                else if (w.Contains("Crowbar")) { sprite = "weapon_crowbar"; hold = -35f; }
+                else if (w.Contains("Axe")) sprite = "weapon_fireaxe";
+                else if (!weapon.ranged) { sprite = "weapon_crowbar"; hold = -35f; }   // other melee loot
+            }
+            rig.SetGear("Weapon", sprite != null ? rig.library.Get(sprite) : null, hold);
+            string a = armor == null ? null : armor.name.Contains("Vest") ? "armor_vest" : "armor_riot";
+            rig.SetGear("Armor", a != null ? rig.library.Get(a) : null);
+        }
+
+        void Trigger(int id)
+        {
+            if (animator == null || !animator.isActiveAndEnabled) return;
+            animator.ResetTrigger(CrewMemberInput.AttackParam);
+            animator.ResetTrigger(CrewMemberInput.DodgeParam);
+            animator.ResetTrigger(CrewMemberInput.PickupParam);
+            animator.ResetTrigger(CrewMemberInput.UseItemParam);
+            animator.SetTrigger(id);
+        }
+
+        void LateUpdate()
+        {
+            if (crew == null || rig == null) return;
+            float dt = Mathf.Max(Time.deltaTime, 1e-5f);
+            Vector3 delta = crew.transform.position - lastPosition;
+            delta.y = 0f;
+            lastPosition = crew.transform.position;
+            float speed = Time.deltaTime > 0f ? delta.magnitude / dt : 0f;
+            bool alive = crew.IsAlive;
+            bool dodging = crew.IsDodging;
+
+            if (crew.IsSwinging && !wasSwinging && alive) Trigger(CrewMemberInput.AttackParam);
+            if (dodging && !wasDodging && alive) Trigger(CrewMemberInput.DodgeParam);
+            wasSwinging = crew.IsSwinging;
+            wasDodging = dodging;
+
+            // 8-way facing: face, side profile or back of head, mirrored for screen-left.
+            Vector3 f = crew.Facing;
+            Vector2 screen = new Vector2(Vector3.Dot(f, CameraRig.FlatRight), Vector3.Dot(f, CameraRig.FlatForward));
+            if (screen.x > 0.05f) rig.Facing = 1;
+            else if (screen.x < -0.05f) rig.Facing = -1;
+            rig.Direction = CharacterLook.DirectionFromScreen(screen);
+
+            bool working = alive && crew.currentTask != null && speed < 0.2f;
+            bool walking = alive && !dodging && speed > 0.2f;
+            if (animator != null && animator.isActiveAndEnabled)
+            {
+                animator.SetFloat(CrewMemberInput.SpeedParam, dodging ? 0f : speed);
+                animator.SetFloat(CrewMemberInput.MoveSpeedParam, crew.baseSpeed > 0f ? Mathf.Clamp(speed / crew.baseSpeed, 0.3f, 2f) : 1f);
+                animator.SetBool(CrewMemberInput.ActionParam, working);
+                animator.SetBool(CrewMemberInput.PushingParam, crew.pushedCart != null);
+                animator.SetBool(CrewMemberInput.DownedParam, !alive);
+            }
+            rig.limbSwing = walking && crew.pushedCart == null ? CharacterLook.WalkSwingFor(rig.Direction) : 1f;
+
+            if (hitFlash > 0f) hitFlash -= Time.deltaTime;
+            rig.Flash(hitFlash > 0f ? hitFlash / CrewMemberInput.HitFlashTime : 0f);
+        }
+    }
+}

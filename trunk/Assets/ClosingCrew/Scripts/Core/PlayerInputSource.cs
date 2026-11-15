@@ -113,19 +113,14 @@ namespace ClosingCrew
         }
 
         /// <summary>-1, 0 or +1: scroll through the weapon list.</summary>
+        public bool IsKeyboardMouse { get { return keyboardMouse; } }
+
         public int WeaponScroll
         {
             get
             {
-                if (keyboardMouse)
-                {
-                    Mouse m = Mouse.current;
-                    if (m == null) return 0;
-                    float y = m.scroll.ReadValue().y;
-                    if (y > 0.01f) return 1;
-                    if (y < -0.01f) return -1;
-                    return 0;
-                }
+                // Keyboard + mouse: the wheel zooms the camera (CameraRig) and Q cycles weapons (CrewMember).
+                if (keyboardMouse) return 0;
                 Gamepad p = Pad;
                 if (p == null) return 0;
                 if (p.rightShoulder.wasPressedThisFrame) return 1;

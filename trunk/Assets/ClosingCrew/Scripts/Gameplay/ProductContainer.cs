@@ -17,6 +17,15 @@ namespace ClosingCrew
         public bool everFilled;
         public int unloadedUnits; // lifetime units unloaded (customers taking stock does not undo this)
         public Vector3[] stageSlots = new Vector3[2];
+        [Tooltip("Direction the shelf (and its aisle) runs. Customers browse along it.")]
+        public Vector3 aisleAxis = Vector3.forward;
+
+        /// <summary>A spot in the aisle beside this shelf where a customer browses.</summary>
+        public Vector3 BrowseSpot()
+        {
+            Vector3 side = Vector3.Cross(Vector3.up, aisleAxis).normalized;
+            return Anchor + side * Random.Range(-0.5f, 0.5f) + aisleAxis.normalized * Random.Range(-2f, 2f);
+        }
         public readonly List<ProductBox> staged = new List<ProductBox>();
 
         readonly List<GameObject> stockVisuals = new List<GameObject>();

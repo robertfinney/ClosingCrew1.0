@@ -1,0 +1,207 @@
+using System.Collections.Generic;
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace ClosingCrew
+{
+    /// <summary>
+    /// Builds the work-day world on a generated map (Map Generator Pipeline) instead of the prototype's primitive store.
+    /// The map supplies the geometry, lights and destructible voxel buildings; this lays the prototype's gameplay onto it
+    /// at the map's marked rooms, producing the same <see cref="StoreLayout"/> contract StoreBuilder does: product
+    /// shelves customers shop from, every checkout lane, the service desk, the baler, restrooms, spill and pallet spots,
+    /// the truck route along the back road, spawn and ambush points, the cart corral, the store's damage states (which
+    /// now blast the voxel walls) and a NavMesh baked over the store and its parking lot.
+    /// </summary>
+    public static class MapStoreBuilder
+    {
+        /// <summary>Instantiates a map and lays the gameplay out on it. mapIndex &lt; 0 picks a random map.</summary>
+        public static StoreLayout Build(Transform root, MapPrefabSet set, int mapIndex = -1)
+        {
+            int i = mapIndex >= 0 ? Mathf.Clamp(mapIndex, 0, set.maps.Length - 1) : Random.Range(0, set.maps.Length);
+            GameObject map = Object.Instantiate(set.maps[i], root);
+            map.name = set.maps[i].name;
+            MapInfo info = map.GetComponent<MapInfo>();
+
+            StoreLayout L = new StoreLayout();
+            L.root = root;
+            L.staticRoot = Art.Empty("Static", root, Vector3.zero).transform;
+            L.map = map;
+            L.mapInfo = info;
+
+            // The game owns the sun and the sky; the map only switches its street lights with the night.
+            MapDayNight dn = map.GetComponent<MapDayNight>();
+            if (dn != null)
+            {
+                if (dn.sun != null) Object.DestroyImmediate(dn.sun.gameObject);
+                dn.sun = null;
+                dn.controlEnvironment = false;
+                dn.SetNight(false);
+            }
+            L.mapDayNight = dn;
+            // The review map's parked delivery truck would block the game's own freight truck.
+            foreach (Transform t in map.GetComponentsInChildren<Transform>(true))
+                if (t != null && t.name == "Delivery Truck") Object.DestroyImmediate(t.gameObject);
+
+            MapRoom storeRoom = info.Rooms(MapRoomKind.GroceryStore)[0];
+            Transform storePivot = storeRoom.transform.parent; // "Grocery Store Building": local (0,0,0) = store centre
+            Bounds sb = storeRoom.WorldBounds;
+            System.Func<float, float, Vector3> SL = (x, z) =>
+            {
+                Vector3 p = storePivot.TransformPoint(new Vector3(x - sb.size.x * 0.5f, 0f, z - sb.size.z * 0.5f)); // store-local metres from its south-west corner
+                p.y = 0f;
+                return p;
+            };
+
+            // ---- the store building: health, damage states, attack points
+            GameObject storeGo = Art.Empty("GroceryStore", root, Vector3.zero);
+            StoreStructure store = storeGo.AddComponent<StoreStructure>();
+            store.bounds = new Bounds(new Vector3(sb.center.x, 2.25f, sb.center.z), new Vector3(sb.size.x, 4.5f, sb.size.z));
+            foreach (DestructibleBuilding d in map.GetComponentsInChildren<DestructibleBuilding>())
+                if (d.buildingName == "Grocery Store") store.voxelBuilding = d;
+            if (store.voxelBuilding != null) store.voxelBuilding.collapseIntegrity = 0f; // only the game's health brings it down
+            L.store = store;
+            for (float x = -24f; x <= 24f; x += 12f)
+            {
+                store.attackPoints.Add(new Vector3(sb.center.x + x, 0f, sb.min.z - 1.5f));
+                store.attackPoints.Add(new Vector3(sb.center.x + x, 0f, sb.max.z + 1.5f));
+            }
+            for (float z = -15f; z <= 15f; z += 15f)
+            {
+                store.attackPoints.Add(new Vector3(sb.min.x - 1.5f, 0f, sb.center.z + z));
+                store.attackPoints.Add(new Vector3(sb.max.x + 1.5f, 0f, sb.center.z + z));
+            }
+
+            // ---- product shelves (on the map's own shelves) and expired-product tasks
+            bool eastWest = info.aislesEastWest;
+            if (eastWest)
+            {
+                AddContainer(L, "Snacks Aisle", SL(11, 19.5f), 90f, Vector3.back, new[] { GameConfig.CandyBar, GameConfig.BeefJerky });
+                AddContainer(L, "Deli & Drinks", SL(34, 24.5f), 90f, Vector3.back, new[] { GameConfig.TeriyakiBowl, GameConfig.Lasagna, GameConfig.EnergyDrink });
+            }
+            else
+            {
+                AddContainer(L, "Snacks Aisle", SL(9, 22), 0f, Vector3.right, new[] { GameConfig.CandyBar, GameConfig.BeefJerky });
+                AddContainer(L, "Deli & Drinks", SL(24, 22), 0f, Vector3.right, new[] { GameConfig.TeriyakiBowl, GameConfig.Lasagna, GameConfig.EnergyDrink });
+            }
+            // the liquor shop's back-wall bottle shelves
+            AddContainer(L, "Liquor Aisle", SL(56.5f, 15.65f), 90f, Vector3.back, new[] { GameConfig.Vodka, GameConfig.Wine, GameConfig.Beer });
+            for (int k = 0; k < 2; k++)
+            {
+                ProductContainer c = L.containers[k];
+                GameObject go = Art.Empty("ExpiredProducts", root, c.Anchor + c.aisleAxis * 2.6f);
+                ExpiredProductTask t = go.AddComponent<ExpiredProductTask>();
+                t.label = "Share expired products";
+                t.kind = "expired";
+                t.duration = 2f;
+                t.radius = 1.3f;
+                t.dirtVisual = Art.Box("ExpiredStock", go.transform, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.4f, 0.5f), new Color(0.4f, 0.5f, 0.2f), false);
+            }
+
+            // ---- every checkout lane on the map (crew register on -x, customer queue on +x along the belt)
+            int laneNo = 0;
+            foreach (MapRoom lane in info.Rooms(MapRoomKind.Checkout))
+            {
+                Vector3 c = lane.transform.position; c.y = 0f;
+                GameObject laneGo = Art.Empty("CheckoutLane" + (++laneNo), root, c + new Vector3(-1.1f, 0f, -0.9f));
+                CheckoutLane cl = laneGo.AddComponent<CheckoutLane>();
+                cl.label = "Register " + laneNo;
+                cl.kind = "checkout";
+                cl.duration = 1.5f;
+                cl.radius = 1.3f;
+                cl.repeatable = true;
+                cl.queueStart = c + new Vector3(1.1f, 0f, -0.8f);
+                cl.queueStep = new Vector3(0f, 0f, 1.2f);
+            }
+
+            // ---- customer service desk (crew purchases) and cardboard baler
+            List<MapRoom> desk = info.Rooms(MapRoomKind.ServiceDesk);
+            Vector3 deskPos = desk.Count > 0 ? desk[0].transform.position : SL(40.5f, 9.5f);
+            deskPos.y = 0f;
+            Art.Empty("PurchaseCounter", root, deskPos + new Vector3(0f, 0f, -1.0f)).AddComponent<PurchaseCounter>();
+            List<MapRoom> balerRoom = info.Rooms(MapRoomKind.Baler);
+            Vector3 balerPos = balerRoom.Count > 0 ? balerRoom[0].transform.position : SL(62, 37);
+            balerPos.y = 0f;
+            GameObject balerGo = Art.Empty("BalerTask", root, balerPos + new Vector3(-1.9f, 0f, 0f));
+            Baler baler = balerGo.AddComponent<Baler>();
+            baler.label = "Cardboard Baler";
+            baler.kind = "baler";
+            baler.duration = 3f;
+            baler.radius = 1.6f;
+            baler.repeatable = true;
+            baler.baleStack = Art.Empty("BaleStack", root, balerPos + new Vector3(-0.5f, 0f, 2.6f)).transform;
+
+            // ---- restrooms, spills, pallets, truck
+            List<Vector3> baths = new List<Vector3>();
+            foreach (MapRoom r in info.Rooms(MapRoomKind.Bathroom)) { Vector3 p = r.transform.position; p.y = 0f; baths.Add(p); }
+            L.bathroomPoints = baths.ToArray();
+            L.spillPoints = eastWest
+                ? new[] { SL(10, 17), SL(30, 27), SL(36, 11) }
+                : new[] { SL(6.5f, 20), SL(26.5f, 26), SL(36, 11) };
+            L.palletPoints = new Vector3[GameConfig.PalletCount];
+            for (int k = 0; k < L.palletPoints.Length; k++) L.palletPoints[k] = SL(52f + k * 2.2f, 41.2f);
+            Vector3 dockOut = SL(54, 48); // the back road behind the dock door
+            L.truckStart = new Vector3(75f, 0f, dockOut.z);
+            L.truckStop = new Vector3(dockOut.x, 0f, dockOut.z);
+            L.truckExit = new Vector3(-75f, 0f, dockOut.z);
+
+            // ---- people: huddle, entrance, spawns, ambushes, carts
+            L.huddlePoint = SL(32, 12);
+            L.frontDoorInside = SL(47, 2.5f);
+            L.customerSpawns.Add(new Vector3(-24f, 0f, -52f));
+            L.customerSpawns.Add(new Vector3(24f, 0f, -52f));
+            L.customerSpawns.Add(new Vector3(0f, 0f, -54f));
+            // event enemies arrive along the roads, from the edges of the NavMesh area (far off-screen at gameplay zoom)
+            foreach (Vector3 p in new[] { new Vector3(-90f, 0f, -63f), new Vector3(90f, 0f, -63f), new Vector3(-66f, 0f, 60f), new Vector3(66f, 0f, 60f),
+                                         new Vector3(-66f, 0f, -40f), new Vector3(66f, 0f, -40f), new Vector3(0f, 0f, 48f) })
+                L.edgeSpawnPoints.Add(p);
+            foreach (Vector3 p in new[] { new Vector3(-30f, 0f, -44f), new Vector3(30f, 0f, -44f), new Vector3(-46f, 0f, 0f), new Vector3(46f, 0f, 0f), new Vector3(0f, 0f, 32f), new Vector3(-20f, 0f, 30f) })
+                L.ambushPoints.Add(p);
+            L.cartCorral = new Vector3(20f, 0f, -44f);
+            foreach (Transform t in map.GetComponentsInChildren<Transform>(true))
+                if (t.name == "Cart Corral" && t.position.x > 0f) { L.cartCorral = new Vector3(t.position.x, 0f, t.position.z); break; }
+            ShoppingCart.CorralPoint = L.cartCorral;
+
+            store.Init();
+            BakeNavMesh(map);
+            return L;
+        }
+
+        static void AddContainer(StoreLayout L, string name, Vector3 centre, float yaw, Vector3 access, ProductDef[] products)
+        {
+            GameObject go = Art.Empty(name, L.root, centre);
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            ProductContainer c = go.AddComponent<ProductContainer>();
+            c.displayName = name;
+            c.label = name;
+            c.kind = "container";
+            c.products = products;
+            c.duration = 3f;
+            c.radius = 2.2f;
+            c.repeatable = true;
+            c.aisleAxis = go.transform.forward;                  // the shelf runs along its local z
+            c.anchorOffset = access * 1.6f;                      // crew and customers stand in the aisle beside it
+            c.stageSlots = new[] { access * 1.1f - c.aisleAxis * 1.2f, access * 1.1f + c.aisleAxis * 1.2f };
+            c.BuildStockVisuals(new Vector3(1f, 1.75f, 6f));    // stock sits on top of the map's 1.75 m shelves
+            L.containers.Add(c);
+        }
+
+        /// <summary>Bakes a NavMesh over the store, the lot and the roads around them (the map's voxel and prop colliders).</summary>
+        static void BakeNavMesh(GameObject map)
+        {
+            try
+            {
+                NavMeshSurface surface = map.AddComponent<NavMeshSurface>();
+                surface.collectObjects = CollectObjects.Volume;
+                surface.center = new Vector3(0f, 2f, -10f);
+                surface.size = new Vector3(190f, 12f, 150f);
+                surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+                surface.BuildNavMesh();
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[ClosingCrew] Runtime NavMesh bake on the map failed; NPCs will use straight-line movement. " + e.Message);
+            }
+        }
+    }
+}

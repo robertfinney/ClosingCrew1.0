@@ -22,6 +22,10 @@ namespace ClosingCrew
         public readonly List<ProductContainer> containers = new List<ProductContainer>();
         public StoreStructure store;
         public Vector3 cartCorral;
+        /// <summary>The generated map the day is played on (null on the prototype store).</summary>
+        public GameObject map;
+        public MapInfo mapInfo;
+        public MapDayNight mapDayNight;
     }
 
     /// <summary>
@@ -37,7 +41,20 @@ namespace ClosingCrew
         const float WallH = 3f;
         const float WallT = 0.4f;
 
+        /// <summary>Play on the generated maps (Map Generator Pipeline) when Resources/MapPrefabSet exists.</summary>
+        public static bool UseGeneratedMaps = true;
+        /// <summary>Which generated map to play (-1 = a random one each work day).</summary>
+        public static int MapIndex = -1;
+
         public static StoreLayout Build(Transform root)
+        {
+            MapPrefabSet set = UseGeneratedMaps ? MapPrefabSet.Load() : null;
+            if (set != null && set.maps != null && set.maps.Length > 0) return MapStoreBuilder.Build(root, set, MapIndex);
+            return BuildPrototype(root);
+        }
+
+        /// <summary>The prototype's primitive store (fallback when no generated maps are available).</summary>
+        public static StoreLayout BuildPrototype(Transform root)
         {
             StoreLayout L = new StoreLayout();
             L.root = root;

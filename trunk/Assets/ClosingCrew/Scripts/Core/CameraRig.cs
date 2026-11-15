@@ -3,11 +3,32 @@ using UnityEngine;
 namespace ClosingCrew
 {
     /// <summary>
-    /// Isometric orthographic camera that frames every living crew member.
+    /// Isometric orthographic camera that follows the centre of every living crew member. The mouse wheel zooms it
+    /// between <see cref="MinOrthoSize"/> and <see cref="MaxOrthoSize"/> and Z resets the zoom, exactly as in the
+    /// CharacterReview scene (CharacterReviewDirector.ZoomStep).
     /// </summary>
     public class CameraRig : MonoBehaviour
     {
         public static CameraRig Instance;
+
+        /// <summary>Most zoomed in (orthographic size), as in CharacterReview.</summary>
+        public const float MinOrthoSize = 3f;
+        /// <summary>Most zoomed out.</summary>
+        public const float MaxOrthoSize = 7f;
+        /// <summary>The zoom Z resets to.</summary>
+        public const float DefaultOrthoSize = 5.5f;
+        /// <summary>Fraction the view shrinks (wheel up) or grows (wheel down) per wheel notch.</summary>
+        public const float ZoomPerNotch = 0.12f;
+
+        float targetSize = DefaultOrthoSize;
+
+        /// <summary>The orthographic size the camera is easing toward (always within min..max).</summary>
+        public float TargetOrthoSize { get { return targetSize; } }
+
+        /// <summary>One mouse-wheel event (positive = wheel up = zoom in).</summary>
+        public void Zoom(float scrollY) { targetSize = CharacterReviewDirector.ZoomStep(targetSize, scrollY, ZoomPerNotch, MinOrthoSize, MaxOrthoSize); }
+
+        public void ResetZoom() { targetSize = DefaultOrthoSize; }
 
         public Camera Cam { get; private set; }
 
@@ -40,7 +61,7 @@ namespace ClosingCrew
             Instance = this;
             Cam = GetComponent<Camera>();
             Cam.orthographic = true;
-            Cam.orthographicSize = 12f;
+            Cam.orthographicSize = DefaultOrthoSize;
             Cam.nearClipPlane = 0.3f;
             Cam.farClipPlane = 150f;
             Cam.clearFlags = CameraClearFlags.SolidColor;
@@ -61,7 +82,15 @@ namespace ClosingCrew
         {
             GameManager gm = GameManager.Instance;
             Vector3 target = new Vector3(0f, 0f, -4f);
-            float size = 13f;
+            UnityEngine.InputSystem.Mouse m = UnityEngine.InputSystem.Mouse.current;
+            if (m != null)
+            {
+                float scroll = m.scroll.ReadValue().y;
+                if (Mathf.Abs(scroll) > 0.001f) Zoom(scroll);
+            }
+            UnityEngine.InputSystem.Keyboard k = UnityEngine.InputSystem.Keyboard.current;
+            if (k != null && k.zKey.wasPressedThisFrame) ResetZoom();
+            float size = targetSize;
             if (gm != null && gm.Crew.Count > 0)
             {
                 Bounds b = new Bounds();
@@ -82,17 +111,13 @@ namespace ClosingCrew
                         else b.Encapsulate(gm.Crew[i].transform.position);
                     }
                 }
-                if (any)
-                {
-                    target = b.center;
-                    size = Mathf.Clamp(Mathf.Max(b.size.x, b.size.z) * 0.6f + 9f, 11f, 22f);
-                }
+                if (any) target = b.center;
             }
             target.y = 0f;
             float t = 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime);
             focus = Vector3.Lerp(focus, target, t);
             transform.position = focus - transform.forward * Distance;
-            Cam.orthographicSize = Mathf.Lerp(Cam.orthographicSize, size, t);
+            Cam.orthographicSize = Mathf.Clamp(Mathf.Lerp(Cam.orthographicSize, size, 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime)), MinOrthoSize, MaxOrthoSize); // as CharacterReviewDirector
         }
 
         public static Vector3 FlatForward

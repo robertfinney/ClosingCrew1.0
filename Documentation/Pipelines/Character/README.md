@@ -28,6 +28,17 @@ The [Character Generator Pipeline](Character%20Generator%20Pipeline.docx) ran en
 - **No back view.** Walking up-screen still shows the face. Back-facing parts are deferred.
 - These are procedurally drawn placeholders in the target style, not final hand-painted art.
 
+## In the game
+
+The generated crew are now the playable crew. Every player's crew member in `ClosingCrew.unity` wears a generated crew prefab (`CrewPrefabSet` in Resources, written by **Build All** or **Closing Crew › Character Pipeline › Register Crew For Game**).
+
+- **How it works.** `CrewBody` re-parents the prefab's rigged sprite and shadow onto the game's `CrewMember`, which still does the gameplay: input, tasks, carrying, carts, the shop, combat and progression. The prefab's own `CrewMemberInput`, `CharacterController` and `Health` never run. The body plays every crew animation, shows the face, side profile or back of head across the 8 directions, flashes red when hit, and shows the equipped weapon and armour sprites.
+- **Your look.** A look saved in the CharacterEditor wins. Otherwise each slot's choices from the game's own character creator map onto the generated options. Body type follows the slot's preset (Character1–5).
+- **Camera.** The game camera zooms like the CharacterReview scene: the mouse wheel zooms between orthographic size 3 and 7, and **Z** resets to 5.5. Because the wheel now zooms, **Q** cycles weapons. At the service desk, Q still browses the shop. Gamepads still switch weapons with LB/RB.
+- **Tests.** `CrewGameTests` plays a real work day and drives it with a virtual keyboard and mouse. It checks the crew bodies, animation and views, the hit flash, gear sprites, the Downed state, the 3–7 zoom with Z reset, and Q cycling.
+
+![The generated crew in the game](Captures/Game_Crew.png)
+
 ## What did the review catch?
 
 The **Evaluator** found the problems, and the **Revisor** fixed them. The Evaluator reported 2 Major and 9 Minor defects plus ranked suggestions. The most important:

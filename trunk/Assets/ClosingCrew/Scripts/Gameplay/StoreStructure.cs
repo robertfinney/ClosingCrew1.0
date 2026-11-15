@@ -16,6 +16,11 @@ namespace ClosingCrew
         public readonly List<Transform> wallVisuals = new List<Transform>();
         public readonly List<Vector3> attackPoints = new List<Vector3>();
 
+        /// <summary>On a generated map: the store's voxel building. Damage states then blast its real walls
+        /// instead of tilting primitive wall boxes, and state 10 brings it down.</summary>
+        public DestructibleBuilding voxelBuilding;
+        int blastedStates;
+
         Material wallMaterial;
         Color pristine = new Color(0.55f, 0.52f, 0.48f);
         Color ruined = new Color(0.12f, 0.05f, 0.04f);
@@ -79,6 +84,16 @@ namespace ClosingCrew
 
         void ApplyState(int s)
         {
+            if (voxelBuilding != null)
+            {
+                while (blastedStates < s && blastedStates < 10)
+                {
+                    blastedStates++;
+                    for (int k = 0; k < 3; k++) voxelBuilding.DamageAt(RandomWallPoint(), 1.6f);
+                }
+                if (s >= 10 && !voxelBuilding.Collapsed) voxelBuilding.Collapse();
+                return;
+            }
             float t = s / 10f;
             Art.SetColor(WallMaterial, Color.Lerp(pristine, ruined, t));
             for (int i = 0; i < wallVisuals.Count; i++)
@@ -100,6 +115,19 @@ namespace ClosingCrew
                 float sz = Random.Range(0.3f, 0.9f);
                 GameObject r = Art.Box("Rubble", rubbleRoot, rubbleRoot.InverseTransformPoint(p + Vector3.up * sz * 0.4f), Vector3.one * sz, Color.Lerp(Art.DarkGray, Art.Brown, Random.value), false);
                 r.transform.rotation = Random.rotation;
+            }
+        }
+
+        /// <summary>A random point on the outer walls (for voxel damage).</summary>
+        Vector3 RandomWallPoint()
+        {
+            float y = Random.Range(0.4f, 3.6f);
+            switch (Random.Range(0, 4))
+            {
+                case 0: return new Vector3(Random.Range(bounds.min.x, bounds.max.x), y, bounds.min.z + 0.25f);
+                case 1: return new Vector3(Random.Range(bounds.min.x, bounds.max.x), y, bounds.max.z - 0.25f);
+                case 2: return new Vector3(bounds.min.x + 0.25f, y, Random.Range(bounds.min.z, bounds.max.z));
+                default: return new Vector3(bounds.max.x - 0.25f, y, Random.Range(bounds.min.z, bounds.max.z));
             }
         }
 

@@ -98,7 +98,7 @@ namespace ClosingCrew
                 if (c != null && c.stock > 0) { target = c; break; }
             }
             if (target == null) target = list[start];
-            shelfSpot = target.Anchor + new Vector3(Random.Range(-0.5f, 0.5f), 0f, Random.Range(-2f, 2f));
+            shelfSpot = target.BrowseSpot();
             state = State.ToShelf;
         }
 

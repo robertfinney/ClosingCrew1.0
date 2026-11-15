@@ -1,0 +1,90 @@
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>The 48 tiles of Art/Maps/Textures/voxel_atlas.png, in atlas order (Tools/MapArt/generate_textures.py).</summary>
+    public enum VoxelTile
+    {
+        Asphalt, AsphaltStripeZ, AsphaltStripeX, RoadDashX, RoadDashZ, Concrete, Curb, Grass,
+        Dirt, Brick, Checker, Drywall, BathTile, Carpet, WoodFloor, SidingBlue,
+        SidingTan, SidingGray, RoofDark, RoofRed, CorpPanel, Glass, Metal, Frost,
+        GarageDoor, Door, Wood, PlasticWhite, PlasticBlack, Cubicle, Locker, Counter,
+        Caution, ProductsA, ProductsB, Bottles, SignRed, Lamp, PalletWood, Cardboard,
+        Crosswalk, Driveway, Hedge, Leaves, Bark, Bedding, FreezerGlass, Elevator,
+    }
+
+    /// <summary>
+    /// Voxel materials (byte values stored in a <see cref="VoxelVolume"/>; 0 = empty). Material m draws tile m-1 on every
+    /// face unless <see cref="Faces"/> gives it different top / side / bottom tiles (e.g. grass on top, dirt on the sides).
+    /// UVs come from the atlas layout: 8 x 6 cells of 144 px, each holding a 128 px tile with an 8 px gutter.
+    /// </summary>
+    public static class VoxelPalette
+    {
+        public const byte Empty = 0;
+        public const int Columns = 8, Rows = 6, CellPx = 144, TilePx = 128, PadPx = 8;
+        public const int TileCount = 48;
+
+        public static byte M(VoxelTile t) { return (byte)((int)t + 1); }
+
+        public static VoxelTile TileOf(byte material) { return (VoxelTile)Mathf.Clamp(material - 1, 0, TileCount - 1); }
+
+        /// <summary>Tiles drawn on the top, the sides and the bottom of a voxel of this material.</summary>
+        public static void Faces(byte material, out VoxelTile top, out VoxelTile side, out VoxelTile bottom)
+        {
+            VoxelTile t = TileOf(material);
+            top = side = bottom = t;
+            switch (t)
+            {
+                case VoxelTile.Grass: side = bottom = VoxelTile.Dirt; break;
+                case VoxelTile.Asphalt: case VoxelTile.AsphaltStripeX: case VoxelTile.AsphaltStripeZ:
+                case VoxelTile.RoadDashX: case VoxelTile.RoadDashZ: case VoxelTile.Crosswalk:
+                    side = bottom = VoxelTile.Asphalt; break;
+                case VoxelTile.Concrete: side = VoxelTile.Curb; break;
+                case VoxelTile.Checker: case VoxelTile.BathTile: case VoxelTile.Carpet: case VoxelTile.WoodFloor: side = bottom = VoxelTile.Concrete; break;
+                case VoxelTile.Hedge: case VoxelTile.Leaves: bottom = VoxelTile.Dirt; break;
+                case VoxelTile.ProductsA: case VoxelTile.ProductsB: case VoxelTile.Bottles: top = bottom = VoxelTile.Metal; break;
+                case VoxelTile.FreezerGlass: top = bottom = VoxelTile.Metal; break;
+                case VoxelTile.Locker: top = bottom = VoxelTile.Metal; break;
+                case VoxelTile.Counter: side = VoxelTile.Wood; break;
+                case VoxelTile.Bedding: side = VoxelTile.Bedding; bottom = VoxelTile.Wood; break;
+                case VoxelTile.GarageDoor: case VoxelTile.Door: case VoxelTile.Elevator: top = bottom = VoxelTile.Metal; break;
+                case VoxelTile.Glass: top = bottom = VoxelTile.Metal; break;
+                case VoxelTile.SignRed: top = bottom = VoxelTile.Metal; break;
+                case VoxelTile.Cardboard: top = VoxelTile.Cardboard; break;
+            }
+        }
+
+        /// <summary>Metres one copy of a tile covers on a side face (width, height). Zero = one tile per voxel face
+        /// (bricks, siding, glass panes: every block keeps its own inked outline). Pictures that must read as one image
+        /// - stocked shelves, bottle racks, doors, lockers - stretch across the face instead of repeating per voxel
+        /// (eval D5).</summary>
+        public static Vector2 SideTileMetres(VoxelTile t)
+        {
+            switch (t)
+            {
+                case VoxelTile.ProductsA: case VoxelTile.ProductsB: return new Vector2(1f, 1.5f);
+                case VoxelTile.Bottles: return new Vector2(1f, 1.5f);
+                case VoxelTile.FreezerGlass: return new Vector2(1f, 1.75f);
+                case VoxelTile.Locker: return new Vector2(0.6f, 1.9f);
+                case VoxelTile.Door: return new Vector2(1f, 2.2f);
+                case VoxelTile.GarageDoor: return new Vector2(5f, 2.5f);
+                case VoxelTile.Elevator: return new Vector2(2f, 2.4f);
+                case VoxelTile.Cubicle: return new Vector2(1.2f, 1.5f);
+                case VoxelTile.Bedding: return new Vector2(1.5f, 0.3f);
+                case VoxelTile.SignRed: return new Vector2(4f, 1.5f);
+                default: return Vector2.zero;
+            }
+        }
+
+        /// <summary>UV rectangle (min, max) of a tile's inner 128 px, origin bottom-left.</summary>
+        public static Rect TileUV(VoxelTile t)
+        {
+            int i = (int)t;
+            int col = i % Columns, row = i / Columns;
+            float w = Columns * CellPx, h = Rows * CellPx;
+            float u0 = (col * CellPx + PadPx) / w, u1 = (col * CellPx + PadPx + TilePx) / w;
+            float v1 = 1f - (row * CellPx + PadPx) / h, v0 = 1f - (row * CellPx + PadPx + TilePx) / h;
+            return Rect.MinMaxRect(u0, v0, u1, v1);
+        }
+    }
+}

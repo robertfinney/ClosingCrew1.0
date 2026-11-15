@@ -214,7 +214,7 @@ namespace ClosingCrew
                 "Kill enemies for XP and loot (weapons, armor, products). Protect customers and the store (10,000 HP).\n\n" +
                 "CLOSING (last minute): Mop spills, clean the bathrooms, face products, return carts, check out every customer.\n\n" +
                 "KEYBOARD + MOUSE (P1): WASD move | Mouse aim | Left click attack (drops a carried box) | Space dodge | " +
-                "E pick up / equip / grab cart | 1-3 use item | Mouse wheel switch weapon | Q / E at the service desk: browse / buy | Esc pause\n" +
+                "E pick up / equip / grab cart | 1-3 use item | Q switch weapon (at the service desk: Q browse / E buy) | Mouse wheel zoom, Z reset zoom | Esc pause\n" +
                 "GAMEPAD (P2-P4): Left stick move | Right stick aim | X or RT attack | A dodge | Y interact | D-pad left/up/right items | " +
                 "D-pad down browse shop | LB/RB switch weapon | Start pause";
             GUI.Label(new Rect(cx - 760, 140, 1520, 760), text, body);

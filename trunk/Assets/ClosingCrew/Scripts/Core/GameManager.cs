@@ -469,6 +469,8 @@ namespace ClosingCrew
                 if (sun != null) { sun.intensity = 0.3f; sun.color = new Color(0.7f, 0.25f, 0.2f); }
             }
             if (CameraRig.Instance != null) CameraRig.Instance.SetBackground(bg);
+            // On a generated map the street lights come on with the night.
+            if (Layout != null && Layout.mapDayNight != null) Layout.mapDayNight.SetNight(State == GameState.Playing && Phase != DayPhase.Daytime);
         }
     }
 }

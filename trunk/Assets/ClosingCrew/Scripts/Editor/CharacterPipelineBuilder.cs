@@ -56,6 +56,7 @@ namespace ClosingCrew.EditorTools
             for (int i = 0; i < presets.Length; i++) prefabs.Add(BuildCharacterPrefab(i + 1, presets[i], lib, controller, gear));
             GameObject editorPrefab = BuildEditorPrefab(lib);
             BuildReviewScene(prefabs, editorPrefab, gear, lib);
+            CrewPrefabSetBuilder.Register(prefabs); // the game's player crew use these prefabs (CrewBody)
             AssetDatabase.SaveAssets();
             Debug.Log("[CharacterPipeline] Built " + prefabs.Count + " character prefabs, " + EditorPrefabPath + " and " + ScenePath);
         }
