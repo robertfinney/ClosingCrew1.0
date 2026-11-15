@@ -1,0 +1,561 @@
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>Per-type combat tuning. Lock times equal the type's Attack / Dodge clip lengths (asserted by tests).</summary>
+    [System.Serializable]
+    public struct EnemyStats
+    {
+        public float maxHealth, moveSpeed, damage, attackRange, attackCooldown, attackLockTime, hitDelay;
+        public float dodgeDuration, dodgeSpeedMultiplier, dodgeCooldown, dodgeChance, aggroRange, attackArc;
+
+        public static EnemyStats For(EnemyType t)
+        {
+            switch (t)
+            {
+                case EnemyType.Zombie:
+                    return new EnemyStats { maxHealth = 5f, moveSpeed = 2.6f, damage = 1f, attackRange = 1.25f, attackCooldown = 1.2f, attackLockTime = 0.6f, hitDelay = 0.3f,
+                        dodgeDuration = 0.4f, dodgeSpeedMultiplier = 2f, dodgeCooldown = 3f, dodgeChance = 0.15f, aggroRange = 11f, attackArc = 110f };
+                case EnemyType.Alien:
+                    return new EnemyStats { maxHealth = 5f, moveSpeed = 4.2f, damage = 2f, attackRange = 1.5f, attackCooldown = 1.1f, attackLockTime = 0.45f, hitDelay = 0.18f,
+                        dodgeDuration = 0.3f, dodgeSpeedMultiplier = 3.2f, dodgeCooldown = 1.6f, dodgeChance = 0.55f, aggroRange = 14f, attackArc = 100f };
+                case EnemyType.Demon:
+                    return new EnemyStats { maxHealth = 12f, moveSpeed = 3.6f, damage = 3f, attackRange = 1.65f, attackCooldown = 1.3f, attackLockTime = 0.6f, hitDelay = 0.28f,
+                        dodgeDuration = 0.35f, dodgeSpeedMultiplier = 2.6f, dodgeCooldown = 2.2f, dodgeChance = 0.3f, aggroRange = 13f, attackArc = 140f };
+                case EnemyType.TentacleBeast:
+                    return new EnemyStats { maxHealth = 10f, moveSpeed = 3f, damage = 2f, attackRange = 2.1f, attackCooldown = 1.2f, attackLockTime = 0.6f, hitDelay = 0.3f,
+                        dodgeDuration = 0.4f, dodgeSpeedMultiplier = 2.2f, dodgeCooldown = 2.6f, dodgeChance = 0.2f, aggroRange = 9f, attackArc = 160f };
+                default:
+                    return new EnemyStats { maxHealth = 6f, moveSpeed = 3.8f, damage = 1.5f, attackRange = 1.4f, attackCooldown = 1f, attackLockTime = 0.45f, hitDelay = 0.15f,
+                        dodgeDuration = 0.35f, dodgeSpeedMultiplier = 3f, dodgeCooldown = 2f, dodgeChance = 0.35f, aggroRange = 12f, attackArc = 120f };
+            }
+        }
+    }
+
+    /// <summary>
+    /// Agency for a generated enemy prefab (Enemy Generator Pipeline):
+    ///   Idle            nothing to do (or Hold mode)
+    ///   8-axis movement camera-relative on the isometric ground; in AI mode it chases the nearest crew / customer
+    ///   Attack          a melee strike (weapon, claws, talons or tentacles) that hits Crew and Customer Health in an arc
+    ///   Dodge           a short invulnerable dash; AI dodges a crew member's swing aimed at it (chance per type)
+    /// Control modes: AI (the game), Player (keyboard + mouse, for human review: WASD, left click, space), Scripted
+    /// (tests and the Enemy Evaluator Agent, through ScriptedCharacterInput), Hold (stand still for review), Puppet (the
+    /// game's night events: the prototype <see cref="Enemy"/> paths, targets and deals damage, this body animates,
+    /// faces, flashes, dodges away from crew swings and dies; see EnemyPrefabSet).
+    /// Drives the Animator parameters Speed, MoveSpeed, Dead and the Attack / Dodge triggers, and turns the rig to the 8
+    /// screen directions (face, side profile, back of head) exactly like CrewMemberInput. Never uses CrewMemberInput.
+    /// </summary>
+    [RequireComponent(typeof(CharacterController))]
+    [DisallowMultipleComponent]
+    public class EnemyController : MonoBehaviour
+    {
+        public enum ControlMode { AI, Player, Scripted, Hold, Puppet }
+        public enum EnemyState { Idle, Walk, Attack, Dodge, Dead }
+
+        public static readonly int SpeedParam = Animator.StringToHash("Speed");
+        public static readonly int MoveSpeedParam = Animator.StringToHash("MoveSpeed");
+        public static readonly int AttackParam = Animator.StringToHash("Attack");
+        public static readonly int DodgeParam = Animator.StringToHash("Dodge");
+        public static readonly int DeadParam = Animator.StringToHash("Dead");
+        public const float HitFlashTime = 0.18f;
+
+        [Header("Control")]
+        public ControlMode mode = ControlMode.AI;
+
+        [Header("Rig")]
+        public EnemyRig rig;
+        public Animator animator;
+        public Health health;
+
+        [Header("Type")]
+        public EnemyType enemyType;
+        public EnemyStats stats = EnemyStats.For(EnemyType.Human);
+        [Tooltip("Seconds after death before the enemy is destroyed (0 = stays down, e.g. in the review scene).")]
+        public float despawnDelay = 5f;
+        [Tooltip("Max degrees per second the AI may turn while an attack winds up (the swing is telegraphed and dodgeable).")]
+        public float windUpTurnRate = 90f;
+
+        public EnemyState State { get; private set; }
+        public Vector3 WorldFacing { get; private set; }
+        public bool IsDodging { get { return dodgeTimer > 0f; } }
+        public bool IsDead { get { return health != null && health.IsDead; } }
+        public Health Target { get; private set; }
+        public int HitsLanded { get; private set; }
+        public int DodgesStarted { get; private set; }
+
+        public event System.Action<EnemyController, string> Message;
+
+        ICharacterInput input;
+        CharacterController cc;
+        float verticalVelocity;
+        float dodgeTimer, dodgeCooldownTimer;
+        Vector3 dodgeDir;
+        float attackCooldownTimer, attackLock, pendingHitTimer;
+        float hitFlash, retargetTimer, deadTimer;
+        // Crew attackers per Health: the sprite crew (CrewMemberInput) or the prototype game's CrewMember.
+        readonly System.Collections.Generic.Dictionary<Health, Component> crewCache = new System.Collections.Generic.Dictionary<Health, Component>();
+        readonly System.Collections.Generic.HashSet<Component> swingsSeen = new System.Collections.Generic.HashSet<Component>();
+        Vector3 lastPosition;
+        UnityEngine.AI.NavMeshAgent agent;
+        System.Random rng;
+
+        public ScriptedCharacterInput Scripted { get { return input as ScriptedCharacterInput; } }
+
+        void Awake()
+        {
+            cc = GetComponent<CharacterController>();
+            cc.minMoveDistance = 0f;
+            if (rig == null) rig = GetComponentInChildren<EnemyRig>();
+            if (animator == null && rig != null) animator = rig.GetComponent<Animator>();
+            if (health == null) health = GetComponent<Health>();
+            if (health != null)
+            {
+                health.team = Team.Enemy;
+                health.Init(stats.maxHealth);
+                health.Damaged += OnDamaged;
+                health.Died += OnDied;
+            }
+            rng = new System.Random(name.GetHashCode() ^ UnityEngine.Random.Range(int.MinValue, int.MaxValue));
+            WorldFacing = -Flat(CrewMemberInput.ToWorld(Vector2.up), Vector3.forward); // spawn facing the camera
+            SetMode(mode);
+        }
+
+        /// <summary>Switches who drives the enemy. Player takes the keyboard + mouse (one enemy at a time).</summary>
+        public void SetMode(ControlMode m)
+        {
+            mode = m;
+            switch (m)
+            {
+                case ControlMode.Player: input = new PlayerCharacterInput(PlayerInputSource.KeyboardMouse()); break;
+                case ControlMode.Scripted: input = new ScriptedCharacterInput(); break;
+                default: input = null; break;
+            }
+            if (m == ControlMode.Puppet)
+            {
+                // The brain moves the transform (NavMeshAgent or straight line) and destroys the corpse itself.
+                if (cc != null) cc.enabled = false;
+                despawnDelay = 0f;
+                lastPosition = transform.position;
+                agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
+            }
+        }
+
+        /// <summary>Puppet: the brain swings at a point (the prototype Enemy applies the damage itself).</summary>
+        public void PuppetAttack(Vector3 targetPoint)
+        {
+            if (IsDead || dodgeTimer > 0f) return;
+            Face(targetPoint - transform.position);
+            attackLock = stats.attackLockTime;
+            Trigger(AttackParam);
+            State = EnemyState.Attack;
+        }
+
+        /// <summary>Puppet: turn toward a point (standing at a wall or a target).</summary>
+        public void PuppetFace(Vector3 point)
+        {
+            if (attackLock <= 0f && dodgeTimer <= 0f) Face(point - transform.position);
+        }
+
+        void PuppetUpdate(float dt)
+        {
+            if (agent == null) agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
+            Vector3 delta = transform.position - lastPosition;
+            delta.y = 0f;
+            float speedNow = dt > 0f ? delta.magnitude / dt : 0f;
+            if (dodgeTimer > 0f)
+            {
+                dodgeTimer -= dt;
+                Displace(dodgeDir * stats.moveSpeed * stats.dodgeSpeedMultiplier * dt);
+                if (dodgeTimer <= 0f && health != null) health.invulnerable = false;
+                speedNow = 0f;
+            }
+            else
+            {
+                if (speedNow > 0.2f && attackLock <= 0f) WorldFacing = delta.normalized;
+                Vector3 away;
+                // The prototype crew's hit lands as the swing starts, so the body evades the follow-up swings instead.
+                if (NewSwingAimedAtMe(out away) && dodgeCooldownTimer <= 0f && attackLock <= 0f)
+                {
+                    Vector3 a = away.sqrMagnitude > 0.0001f ? away.normalized : -WorldFacing;
+                    Vector3 side = Vector3.Cross(Vector3.up, a) * (rng.NextDouble() < 0.5 ? 1f : -1f);
+                    StartDodge((side + a * 0.6f).normalized);
+                    WorldFacing = -a; // keep facing the attacker while hopping away
+                }
+            }
+            lastPosition = transform.position;
+            UpdateFacingVisual();
+            UpdateAnimator(speedNow);
+            UpdateState(speedNow > 0.2f);
+            if (rig != null) rig.limbSwing = LimbSwingFor(enemyType, State, rig.Direction);
+        }
+
+        void Displace(Vector3 offset)
+        {
+            if (agent != null && agent.enabled && agent.isOnNavMesh) agent.Move(offset);
+            else transform.position += offset;
+        }
+
+        public ScriptedCharacterInput UseScriptedInput()
+        {
+            SetMode(ControlMode.Scripted);
+            return Scripted;
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            dodgeCooldownTimer -= dt;
+            attackCooldownTimer -= dt;
+            attackLock -= dt;
+            UpdateHitFlash(dt);
+            UpdatePendingHit(dt);
+
+            if (IsDead)
+            {
+                Move(Vector3.zero);
+                State = EnemyState.Dead;
+                UpdateAnimator(0f);
+                if (despawnDelay > 0f && (deadTimer += dt) >= despawnDelay) Destroy(gameObject);
+                return;
+            }
+
+            if (mode == ControlMode.Puppet)
+            {
+                PuppetUpdate(dt);
+                return;
+            }
+
+            Vector3 move = Vector3.zero;
+            bool wantAttack = false, wantDodge = false;
+            GameManager gm = GameManager.Instance;
+            bool paused = gm != null && gm.State != GameState.Playing; // like the prototype Enemy: only act during play
+            if (mode == ControlMode.AI && !paused) Think(dt, out move, out wantAttack, out wantDodge);
+            else if (input != null)
+            {
+                move = CrewMemberInput.ToWorld(Vector2.ClampMagnitude(input.Move, 1f));
+                wantAttack = input.AttackHeld;
+                wantDodge = input.DodgePressed;
+            }
+
+            float speedNow = 0f;
+            if (dodgeTimer > 0f)
+            {
+                dodgeTimer -= dt;
+                speedNow = stats.moveSpeed * stats.dodgeSpeedMultiplier;
+                Move(dodgeDir * speedNow);
+                if (dodgeTimer <= 0f && health != null) health.invulnerable = false;
+            }
+            else
+            {
+                float factor = attackLock > 0f ? 0.25f : 1f;
+                speedNow = stats.moveSpeed * factor * move.magnitude;
+                Move(move * stats.moveSpeed * factor);
+                if (move.sqrMagnitude > 0.0001f && attackLock <= 0f) WorldFacing = move.normalized;
+                if (wantDodge && dodgeCooldownTimer <= 0f) StartDodge(move);
+                else if (wantAttack && attackCooldownTimer <= 0f && attackLock <= 0f) StartAttack();
+            }
+
+            UpdateFacingVisual();
+            UpdateAnimator(speedNow);
+            UpdateState(move.sqrMagnitude > 0.0001f);
+            if (rig != null) rig.limbSwing = LimbSwingFor(enemyType, State, rig.Direction);
+
+            ScriptedCharacterInput s = input as ScriptedCharacterInput;
+            if (s != null) s.ConsumePresses();
+        }
+
+        /// <summary>How much animated limb rotation survives for a state and view. Walk is damped toward / away from the
+        /// camera like the crew. A zombie's forward reach is a profile pose, so facing / backing the camera its arms are
+        /// foreshortened in every state, not only while walking (eval D3).</summary>
+        public static float LimbSwingFor(EnemyType type, EnemyState state, CharacterDirection d)
+        {
+            if (type == EnemyType.TentacleBeast || state == EnemyState.Dead || state == EnemyState.Dodge) return 1f;
+            if (state == EnemyState.Walk || type == EnemyType.Zombie) return CharacterLook.WalkSwingFor(d);
+            return 1f;
+        }
+
+        // ---------------------------------------------------------------- AI
+
+        void Think(float dt, out Vector3 move, out bool attack, out bool dodge)
+        {
+            move = Vector3.zero;
+            attack = false;
+            dodge = false;
+            retargetTimer -= dt;
+            if (retargetTimer <= 0f || Target == null || Target.IsDead || !Target.isActiveAndEnabled)
+            {
+                retargetTimer = 0.5f;
+                Target = FindTarget();
+            }
+            if (Target == null) return;
+
+            Vector3 to = Target.transform.position - transform.position;
+            to.y = 0f;
+            float d = to.magnitude;
+
+            // Dodge any crew member's swing aimed at us as it starts (once per swing; eval D6: not only the target's).
+            Vector3 threat;
+            // Swings seen while committed to our own attack are consumed, never dodged late (after they already landed).
+            if (NewSwingAimedAtMe(out threat) && dodgeCooldownTimer <= 0f && attackLock <= 0f)
+            {
+                dodge = true;
+                Vector3 away = threat.sqrMagnitude > 0.0001f ? threat.normalized : -WorldFacing;
+                Vector3 side = Vector3.Cross(Vector3.up, away) * (rng.NextDouble() < 0.5 ? 1f : -1f);
+                move = (side + away * 0.6f).normalized; // sidestep and back off
+                return;
+            }
+
+            if (attackLock > 0f)
+            {
+                // Winding up / recovering: feet planted (no slide) and the swing only turns slowly (eval D5).
+                if (d > 0.01f) WorldFacing = Vector3.RotateTowards(WorldFacing, to / d, windUpTurnRate * Mathf.Deg2Rad * dt, 0f);
+                return;
+            }
+            if (d > stats.attackRange * 0.85f) move = to / Mathf.Max(d, 0.001f);
+            else
+            {
+                if (d > 0.01f) WorldFacing = to / d;
+                attack = true;
+            }
+        }
+
+        /// <summary>True once per crew swing that starts within reach and faces us; away = direction away from it.</summary>
+        bool NewSwingAimedAtMe(out Vector3 away)
+        {
+            away = Vector3.zero;
+            bool found = false;
+            for (int i = 0; i < Hittable.All.Count; i++)
+            {
+                Health h = Hittable.All[i] as Health;
+                if (h == null || h.team != Team.Crew || h.IsDead) continue;
+                Component crew;
+                if (!crewCache.TryGetValue(h, out crew))
+                {
+                    crew = h.GetComponent<CrewMemberInput>();
+                    if (crew == null) crew = h.GetComponent<CrewMember>();
+                    crewCache[h] = crew;
+                }
+                if (crew == null) continue;
+                Vector3 facing;
+                if (!Swinging(crew, out facing)) { swingsSeen.Remove(crew); continue; }
+                if (!swingsSeen.Add(crew)) continue; // already judged this swing
+                Vector3 to = transform.position - crew.transform.position;
+                to.y = 0f;
+                if (to.magnitude > 2.6f || Vector3.Angle(facing, to) > 70f) continue;
+                if (rng.NextDouble() >= stats.dodgeChance) continue;
+                away = to;
+                found = true;
+            }
+            return found;
+        }
+
+        static bool Swinging(Component crew, out Vector3 facing)
+        {
+            CrewMemberInput sprite = crew as CrewMemberInput;
+            if (sprite != null) { facing = sprite.WorldFacing; return sprite.State == CrewMemberInput.ActionState.Attack; }
+            CrewMember proto = crew as CrewMember;
+            if (proto != null) { facing = proto.Facing; return proto.IsSwinging; }
+            facing = Vector3.zero;
+            return false;
+        }
+
+        Health FindTarget()
+        {
+            Health best = null;
+            float bestD = stats.aggroRange;
+            for (int i = 0; i < Hittable.All.Count; i++)
+            {
+                Health h = Hittable.All[i] as Health;
+                if (h == null || h.IsDead || h == health) continue;
+                if (h.team != Team.Crew && h.team != Team.Customer) continue;
+                Vector3 to = h.transform.position - transform.position;
+                to.y = 0f;
+                float d = to.magnitude - (h.team == Team.Crew ? 1.5f : 0f); // prefer crew, like the prototype's enemies
+                if (d < bestD) { bestD = d; best = h; }
+            }
+            return best;
+        }
+
+        // ---------------------------------------------------------------- movement
+
+        void Move(Vector3 horizontal)
+        {
+            if (cc == null || !cc.enabled) return;
+            verticalVelocity = cc.isGrounded ? -1f : verticalVelocity - 20f * Time.deltaTime;
+            cc.Move(horizontal * Time.deltaTime + Vector3.up * verticalVelocity * Time.deltaTime);
+        }
+
+        static Vector3 Flat(Vector3 v, Vector3 fallback)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude < 0.0001f ? fallback : v.normalized;
+        }
+
+        static Vector3 CameraRight { get { return Flat(CrewMemberInput.ToWorld(Vector2.right), Vector3.right); } }
+        static Vector3 CameraForward { get { return Flat(CrewMemberInput.ToWorld(Vector2.up), Vector3.forward); } }
+
+        /// <summary>WorldFacing as a screen vector (x right, y up).</summary>
+        public Vector2 ScreenFacing { get { return new Vector2(Vector3.Dot(WorldFacing, CameraRight), Vector3.Dot(WorldFacing, CameraForward)); } }
+
+        void UpdateFacingVisual()
+        {
+            if (rig == null) return;
+            Vector2 screen = ScreenFacing;
+            if (screen.x > 0.05f) rig.Facing = 1;
+            else if (screen.x < -0.05f) rig.Facing = -1;
+            rig.Direction = CharacterLook.DirectionFromScreen(screen);
+        }
+
+        /// <summary>Faces a world direction now (review / tests).</summary>
+        public void Face(Vector3 worldDir)
+        {
+            worldDir.y = 0f;
+            if (worldDir.sqrMagnitude < 0.0001f) return;
+            WorldFacing = worldDir.normalized;
+            UpdateFacingVisual();
+        }
+
+        // ---------------------------------------------------------------- attack / dodge
+
+        void StartDodge(Vector3 move)
+        {
+            dodgeDir = move.sqrMagnitude > 0.0001f ? move.normalized : -WorldFacing; // no direction: hop back
+            dodgeTimer = stats.dodgeDuration;
+            dodgeCooldownTimer = stats.dodgeCooldown;
+            pendingHitTimer = 0f;
+            attackLock = 0f;
+            if (health != null) health.invulnerable = true;
+            Trigger(DodgeParam);
+            State = EnemyState.Dodge;
+            DodgesStarted++;
+            Say("Dodge");
+        }
+
+        void StartAttack()
+        {
+            Vector3 aim;
+            if (input != null && input.TryGetAim(transform.position, out aim)) WorldFacing = aim;
+            attackCooldownTimer = stats.attackCooldown;
+            attackLock = stats.attackLockTime;
+            pendingHitTimer = stats.hitDelay;
+            Trigger(AttackParam);
+            State = EnemyState.Attack;
+        }
+
+        void UpdatePendingHit(float dt)
+        {
+            if (pendingHitTimer <= 0f) return;
+            pendingHitTimer -= dt;
+            if (pendingHitTimer > 0f || IsDead) return;
+            float halfArc = stats.attackArc * 0.5f;
+            for (int i = Hittable.All.Count - 1; i >= 0; i--)
+            {
+                if (i >= Hittable.All.Count) continue;
+                Hittable h = Hittable.All[i];
+                if (h == null || h == health || !h.Targetable || h.transform.IsChildOf(transform)) continue;
+                if (!GameConfig.CanHit(Team.Enemy, h.team)) continue;
+                Vector3 to = h.transform.position - transform.position;
+                to.y = 0f;
+                float d = to.magnitude;
+                if (d > stats.attackRange + h.HitRadius) continue;
+                if (d > 0.3f && Vector3.Angle(WorldFacing, to) > halfArc) continue;
+                h.ReceiveHit(stats.damage, Team.Enemy, null);
+                HitsLanded++;
+            }
+        }
+
+        void OnDamaged(Health h, float amount) { hitFlash = HitFlashTime; }
+
+        void UpdateHitFlash(float dt)
+        {
+            if (rig == null) return;
+            if (hitFlash > 0f) hitFlash -= dt;
+            rig.Flash(hitFlash > 0f ? hitFlash / HitFlashTime : 0f);
+        }
+
+        void OnDied(Health h, CrewMember killer)
+        {
+            if (cc != null) cc.enabled = false; // a corpse is not an obstacle (eval D4)
+            SetAura(false); // the aura marks a living threat
+            dodgeTimer = 0f;
+            pendingHitTimer = 0f;
+            attackLock = 0f;
+            deadTimer = 0f;
+            if (health != null) health.invulnerable = false;
+            State = EnemyState.Dead;
+            Say("Down");
+        }
+
+        /// <summary>Back to full health and standing (review scene reset).</summary>
+        public void Revive()
+        {
+            if (health != null) { health.Init(stats.maxHealth); health.invulnerable = false; }
+            if (cc != null) cc.enabled = true;
+            SetAura(true);
+            dodgeTimer = 0f;
+            dodgeCooldownTimer = 0f;
+            attackLock = 0f;
+            attackCooldownTimer = 0f;
+            pendingHitTimer = 0f;
+            hitFlash = 0f;
+            deadTimer = 0f;
+            retargetTimer = 0f;
+            verticalVelocity = 0f;
+            Target = null;
+            swingsSeen.Clear();
+            if (rig != null) rig.Flash(0f);
+            State = EnemyState.Idle;
+            if (animator != null && animator.isActiveAndEnabled) { animator.SetBool(DeadParam, false); animator.Play("Idle", 0, 0f); }
+        }
+
+        void SetAura(bool on)
+        {
+            SpriteRenderer aura = rig != null ? rig.Part("Backlight") : null;
+            if (aura != null) aura.gameObject.SetActive(on);
+        }
+
+        void Trigger(int id)
+        {
+            if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            animator.ResetTrigger(AttackParam);
+            animator.ResetTrigger(DodgeParam);
+            animator.SetTrigger(id);
+        }
+
+        void UpdateAnimator(float speedNow)
+        {
+            if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            animator.SetFloat(SpeedParam, dodgeTimer > 0f ? 0f : speedNow);
+            animator.SetFloat(MoveSpeedParam, stats.moveSpeed > 0f ? Mathf.Clamp(speedNow / stats.moveSpeed, 0.3f, 2f) : 1f);
+            animator.SetBool(DeadParam, IsDead);
+        }
+
+        void UpdateState(bool moving)
+        {
+            if (IsDead) { State = EnemyState.Dead; return; }
+            if (dodgeTimer > 0f) { State = EnemyState.Dodge; return; }
+            if (attackLock > 0f) { State = EnemyState.Attack; return; }
+            State = moving ? EnemyState.Walk : EnemyState.Idle;
+        }
+
+        void Say(string msg)
+        {
+            if (Message != null) Message(this, msg);
+        }
+
+        void OnDisable()
+        {
+            if (health != null) health.invulnerable = false;
+            if (rig != null) rig.Flash(0f);
+        }
+
+        void OnDestroy()
+        {
+            if (health != null)
+            {
+                health.Damaged -= OnDamaged;
+                health.Died -= OnDied;
+            }
+        }
+    }
+}

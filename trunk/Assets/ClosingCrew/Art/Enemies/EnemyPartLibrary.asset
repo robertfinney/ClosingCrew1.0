@@ -1,0 +1,509 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3be16265513d9bc449d28e8e8b990ff1, type: 3}
+  m_Name: EnemyPartLibrary
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.EnemyPartLibrary
+  crewParts: {fileID: 11400000, guid: 3f926e1347b4f2141bfe8a2be62b7dc6, type: 2}
+  sprites:
+  - name: armor_bandolier
+    sprite: {fileID: 21300000, guid: ea94c6274a32d4042bad57b877f98b41, type: 3}
+  - name: armor_bandolier_back
+    sprite: {fileID: 21300000, guid: 26c6572807850114e8a4a79b5367e19c, type: 3}
+  - name: armor_obsidian
+    sprite: {fileID: 21300000, guid: 4428cd8f20415ff4a8829ffffffaa32c, type: 3}
+  - name: armor_obsidian_back
+    sprite: {fileID: 21300000, guid: 6d546eb3995a7e14b9fa5a222d21e752, type: 3}
+  - name: backlight
+    sprite: {fileID: 21300000, guid: 2db79b022d2044c49b25734e6a78b903, type: 3}
+  - name: beast_body
+    sprite: {fileID: 21300000, guid: 7c00401a5b98b804a99686ba299048cb, type: 3}
+  - name: beast_body_back
+    sprite: {fileID: 21300000, guid: 8f1f94ff6ef01d54fbb00bf9c95ce225, type: 3}
+  - name: beast_body_side
+    sprite: {fileID: 21300000, guid: d623f3a21645bf84c8cf5489bad36a50, type: 3}
+  - name: beast_eye
+    sprite: {fileID: 21300000, guid: b468cb1df08937647b431372731c986a, type: 3}
+  - name: beast_mouth
+    sprite: {fileID: 21300000, guid: 7410be00c88ea35479fc7c75165b0c7c, type: 3}
+  - name: bracer_raider
+    sprite: {fileID: 21300000, guid: 626057d2edfa651478f22fcfae4294f9, type: 3}
+  - name: enemy_shadow
+    sprite: {fileID: 21300000, guid: 61c5d4dd4ff55404cb6dbbe293eee406, type: 3}
+  - name: eye_alien
+    sprite: {fileID: 21300000, guid: 6eb958007617ad6479fdfcadcecb1490, type: 3}
+  - name: eye_alien_side
+    sprite: {fileID: 21300000, guid: 710ed95e946f62d46a00f9eca12b8e27, type: 3}
+  - name: eye_demon
+    sprite: {fileID: 21300000, guid: 2f5a21fe3af03a74b8181cb90e9350c8, type: 3}
+  - name: eye_zombie
+    sprite: {fileID: 21300000, guid: 36c273723d4f2f84bb0adfb9e2cbf800, type: 3}
+  - name: foot_alien
+    sprite: {fileID: 21300000, guid: 4c1a28be8fe68114293a1fb18660d9c0, type: 3}
+  - name: foot_talon
+    sprite: {fileID: 21300000, guid: 8fbc5d5fe49d2af40ba0c74c358a1912, type: 3}
+  - name: forearmsleeve_hoodie
+    sprite: {fileID: 21300000, guid: 5ea424b811fd44e44b665d6fe1436b2d, type: 3}
+  - name: forearmsleeve_hoodie_torn
+    sprite: {fileID: 21300000, guid: 73a74e43f20cb2d479690057c03f82d3, type: 3}
+  - name: forearmsleeve_longsleeve
+    sprite: {fileID: 21300000, guid: e8dfac61c59d67040bb4953e5cad4cff, type: 3}
+  - name: forearmsleeve_longsleeve_torn
+    sprite: {fileID: 21300000, guid: 4835d57a89282ca4eb74180bc1d8b4e5, type: 3}
+  - name: forearmsleeve_suit
+    sprite: {fileID: 21300000, guid: a4ba4626b2545134a9755e985ad6264d, type: 3}
+  - name: glasses_agent
+    sprite: {fileID: 21300000, guid: 5ef8e68e6cb293144a670f2ef03218d9, type: 3}
+  - name: glasses_agent_side
+    sprite: {fileID: 21300000, guid: d5c77877ffe726b419f1876802a594dc, type: 3}
+  - name: goggles_raider
+    sprite: {fileID: 21300000, guid: 9be1cf244e72b6141af9f95a7c024160, type: 3}
+  - name: goggles_raider_back
+    sprite: {fileID: 21300000, guid: 6f3c71ef20e65bd4ab00dd10a5436851, type: 3}
+  - name: goggles_raider_side
+    sprite: {fileID: 21300000, guid: 2bc040cee6768574ea1ba93399e43033, type: 3}
+  - name: hair_baldingspiky
+    sprite: {fileID: 21300000, guid: c5a5ce6ab60eb3747a84dfd71707fbb8, type: 3}
+  - name: hair_baldingspiky_back
+    sprite: {fileID: 21300000, guid: 1d37c954eb742c242b784ffc902b08ed, type: 3}
+  - name: hair_baldingspiky_side
+    sprite: {fileID: 21300000, guid: f40c8b44cf09fbd40b8e0c62e43bb59e, type: 3}
+  - name: hair_caterpillar
+    sprite: {fileID: 21300000, guid: ce86244b2feed9b40ad4824f7969d17a, type: 3}
+  - name: hair_caterpillar_back
+    sprite: {fileID: 21300000, guid: 53c5ad2009df012469389dddcacba9aa, type: 3}
+  - name: hair_caterpillar_side
+    sprite: {fileID: 21300000, guid: c4c66d3e16d30de45b7528fcce481e2e, type: 3}
+  - name: hand_alien
+    sprite: {fileID: 21300000, guid: dfeb05ee4995847438738fec2c9a6d9a, type: 3}
+  - name: hand_talon
+    sprite: {fileID: 21300000, guid: 4afd139208756cb4f8aa45567d0d5bc0, type: 3}
+  - name: head_alien_dome
+    sprite: {fileID: 21300000, guid: d408e76e873b8e648be418154e0b724e, type: 3}
+  - name: head_alien_dome_back
+    sprite: {fileID: 21300000, guid: c071f94dfa47ac64cb6b2c169ef3d482, type: 3}
+  - name: head_alien_dome_side
+    sprite: {fileID: 21300000, guid: 07ea9df3a1f7e99458c7eb6f861f50b1, type: 3}
+  - name: head_alien_elongated
+    sprite: {fileID: 21300000, guid: ab53249c96878464493f832f5dec5084, type: 3}
+  - name: head_alien_elongated_back
+    sprite: {fileID: 21300000, guid: 5b9c3db382210ae4297b4cdf21a8358e, type: 3}
+  - name: head_alien_elongated_side
+    sprite: {fileID: 21300000, guid: aa8ad9f9f53267b41bde1dbd200d9bbe, type: 3}
+  - name: head_alien_ridged
+    sprite: {fileID: 21300000, guid: 2287cc09696b86240913ff8b0e3acc6b, type: 3}
+  - name: head_alien_ridged_back
+    sprite: {fileID: 21300000, guid: 392f69f61cb881249835fa5cccd33d93, type: 3}
+  - name: head_alien_ridged_side
+    sprite: {fileID: 21300000, guid: 6db892a051ce456419ab51ca298e57b0, type: 3}
+  - name: head_demon
+    sprite: {fileID: 21300000, guid: 1c1e522351dbe10419f7b66f4b3e8627, type: 3}
+  - name: head_demon_back
+    sprite: {fileID: 21300000, guid: eb60f2fe554198246913a79b3447d1bb, type: 3}
+  - name: head_demon_side
+    sprite: {fileID: 21300000, guid: 46cf1fdfd627f4447b91fdbe0259a7cb, type: 3}
+  - name: head_zombie
+    sprite: {fileID: 21300000, guid: 777831b28df10a549b3a60d481717626, type: 3}
+  - name: head_zombie_side
+    sprite: {fileID: 21300000, guid: 1fdf74503282f7d478ddc327b6e8de17, type: 3}
+  - name: hips_alien
+    sprite: {fileID: 21300000, guid: d413f0155eaba5c428e87a8b002c913d, type: 3}
+  - name: hips_bare
+    sprite: {fileID: 21300000, guid: 96f11b2a3d3a97a4a9077341a3749efc, type: 3}
+  - name: hips_jeans
+    sprite: {fileID: 21300000, guid: d08a95e270648c449b74e0b686646698, type: 3}
+  - name: hips_jeans_torn
+    sprite: {fileID: 21300000, guid: c2493c594a238cc4bb3378d12f5c783d, type: 3}
+  - name: hips_khakis
+    sprite: {fileID: 21300000, guid: a36b9060059bb85419e826e7d2926c67, type: 3}
+  - name: hips_khakis_torn
+    sprite: {fileID: 21300000, guid: e6d47245eb1b9554aa4e7c2ee97fbfec, type: 3}
+  - name: hips_obsidian
+    sprite: {fileID: 21300000, guid: c1769fed5ff26bc4084c91340c509d89, type: 3}
+  - name: hips_raider
+    sprite: {fileID: 21300000, guid: 7564b0f5187d68f4daeaac8ba8eeb5a0, type: 3}
+  - name: hips_suit
+    sprite: {fileID: 21300000, guid: 9dc372ba3062c7547bd168181e2a5cf9, type: 3}
+  - name: horns_bull
+    sprite: {fileID: 21300000, guid: ffcb3af5213601c43b197ad2d4e029b2, type: 3}
+  - name: horns_bull_back
+    sprite: {fileID: 21300000, guid: 1966221de7ba3734eb535032859dfcbd, type: 3}
+  - name: horns_bull_side
+    sprite: {fileID: 21300000, guid: 9d514e9425364c5438b9ed1d4bfec2b4, type: 3}
+  - name: horns_gazelle
+    sprite: {fileID: 21300000, guid: 89c69779e55e247448672d5ae4cf98c8, type: 3}
+  - name: horns_gazelle_back
+    sprite: {fileID: 21300000, guid: 2e39d89e40274d64f8a560cdeb94c74a, type: 3}
+  - name: horns_gazelle_side
+    sprite: {fileID: 21300000, guid: f23e83d1fef4ef44d8a8437e0ecd0288, type: 3}
+  - name: horns_ram
+    sprite: {fileID: 21300000, guid: f8d68e6a85708cf42a839654502dd39b, type: 3}
+  - name: horns_ram_back
+    sprite: {fileID: 21300000, guid: 0907d13a41ec57e48ab753d3b7c5965b, type: 3}
+  - name: horns_ram_side
+    sprite: {fileID: 21300000, guid: 53ea9375dc94d73448af4c50946f0ba5, type: 3}
+  - name: neck_alien
+    sprite: {fileID: 21300000, guid: 28c4121881b1903459bb95a2c0388282, type: 3}
+  - name: neck_demon
+    sprite: {fileID: 21300000, guid: cde74b040946c1d4d8f3251186ba9f67, type: 3}
+  - name: shin_bare
+    sprite: {fileID: 21300000, guid: 18f5ec641b2381e43a6d2c95806d34cc, type: 3}
+  - name: shin_jeans
+    sprite: {fileID: 21300000, guid: 4f4e21feb5481be4fbb676e278d59088, type: 3}
+  - name: shin_jeans_torn
+    sprite: {fileID: 21300000, guid: 8b22fa850b09af540a6313831d76b1d9, type: 3}
+  - name: shin_khakis
+    sprite: {fileID: 21300000, guid: 4126eee08f643df4d826aeed0ebcb6e8, type: 3}
+  - name: shin_khakis_torn
+    sprite: {fileID: 21300000, guid: 540c3094c7f21684d842e085e660950f, type: 3}
+  - name: shin_raider
+    sprite: {fileID: 21300000, guid: 30d3561b6d03b6c4e9493318f18c8661, type: 3}
+  - name: shin_suit
+    sprite: {fileID: 21300000, guid: bcf10f91c328ba44ea7aa73e71ca41d9, type: 3}
+  - name: shoe_boots
+    sprite: {fileID: 21300000, guid: 2ae4298c074ba34439b2d0380344578a, type: 3}
+  - name: shoe_dress
+    sprite: {fileID: 21300000, guid: 46a41b9c3eea4984688914c67be7ebba, type: 3}
+  - name: shoe_loafers
+    sprite: {fileID: 21300000, guid: ebe0d623d9ad9ec429845ab551f89ba4, type: 3}
+  - name: shoe_raiderboots
+    sprite: {fileID: 21300000, guid: d7e342bfa6dcf3e43bf97fa7dad187e4, type: 3}
+  - name: shoe_sneakers
+    sprite: {fileID: 21300000, guid: 0855205573768dc45ae7d48694693e9f, type: 3}
+  - name: sleeve_hoodie
+    sprite: {fileID: 21300000, guid: 3a74a05fc99cae348afdb8b579c3d332, type: 3}
+  - name: sleeve_hoodie_torn
+    sprite: {fileID: 21300000, guid: 8356b5b43592e2c41aae67546deaaa46, type: 3}
+  - name: sleeve_longsleeve
+    sprite: {fileID: 21300000, guid: af7f13ede4ec6114a86e02e77f718a52, type: 3}
+  - name: sleeve_longsleeve_torn
+    sprite: {fileID: 21300000, guid: 1bdc9d62c2e1fd1429806a7cc22fc277, type: 3}
+  - name: sleeve_obsidian
+    sprite: {fileID: 21300000, guid: 8b3a15f8e5ab5a84cb9887da3e16d3d9, type: 3}
+  - name: sleeve_raider
+    sprite: {fileID: 21300000, guid: 3a454a8d7f3b46146824876d6354c0b6, type: 3}
+  - name: sleeve_suit
+    sprite: {fileID: 21300000, guid: ba9243aaca0647e478e759c6c451fa66, type: 3}
+  - name: sleeve_tshirt
+    sprite: {fileID: 21300000, guid: 27b3e470deb4c7d42930716f570ae3bc, type: 3}
+  - name: sleeve_tshirt_torn
+    sprite: {fileID: 21300000, guid: 50bddff6fe4c7ce41846ee637297b312, type: 3}
+  - name: spikes_arm
+    sprite: {fileID: 21300000, guid: 6198bc4e0082ec942bdf8aad1b27c0e2, type: 3}
+  - name: spikes_torso
+    sprite: {fileID: 21300000, guid: c2a1764eab91a7c4e89e8723c8c75979, type: 3}
+  - name: spikes_torso_back
+    sprite: {fileID: 21300000, guid: b5191dee405708140bfb57988a0823f0, type: 3}
+  - name: teeth_demon
+    sprite: {fileID: 21300000, guid: b425bb7970a5d5442b8f7aa1f78adb30, type: 3}
+  - name: teeth_demon_side
+    sprite: {fileID: 21300000, guid: fcbd7474129aa1543ba2932a1148ed63, type: 3}
+  - name: teeth_zombie
+    sprite: {fileID: 21300000, guid: 50a6f94c756fbee4eb98fbd4ec52a3f6, type: 3}
+  - name: teeth_zombie_side
+    sprite: {fileID: 21300000, guid: 51e7483463b518746bdf5714be3613d3, type: 3}
+  - name: tentacle_a
+    sprite: {fileID: 21300000, guid: c14c80d13b8e8fa4f892ed96af40f847, type: 3}
+  - name: tentacle_b
+    sprite: {fileID: 21300000, guid: bb3e601a17ffd4a449dffec13e2da067, type: 3}
+  - name: tentacle_c
+    sprite: {fileID: 21300000, guid: 3a0210e5fc8ca4746a95316727ef4fae, type: 3}
+  - name: thigh_bare
+    sprite: {fileID: 21300000, guid: e0f71b0a57e0a1843a4d8271600f60be, type: 3}
+  - name: thigh_jeans
+    sprite: {fileID: 21300000, guid: 3e8428f50a9c3cc44aa71c2dc6108a18, type: 3}
+  - name: thigh_jeans_torn
+    sprite: {fileID: 21300000, guid: 03b5a105ff042704596f000886d65ea7, type: 3}
+  - name: thigh_khakis
+    sprite: {fileID: 21300000, guid: f727bda043feae241bfc20ad41361ee3, type: 3}
+  - name: thigh_khakis_torn
+    sprite: {fileID: 21300000, guid: ef96bd69d76b8154d9ce27152ee30398, type: 3}
+  - name: thigh_raider
+    sprite: {fileID: 21300000, guid: 1fc9307c940024241ba5afdbbdb14b90, type: 3}
+  - name: thigh_suit
+    sprite: {fileID: 21300000, guid: 79ca498aa8d885643a9eef40ee6465c4, type: 3}
+  - name: torso_alien
+    sprite: {fileID: 21300000, guid: db41c2c571097404698a0bc0bed2628e, type: 3}
+  - name: torso_alien_back
+    sprite: {fileID: 21300000, guid: 438a46f7622bca148abe987e829d3848, type: 3}
+  - name: torso_demon
+    sprite: {fileID: 21300000, guid: 7d93b44298a2fc54f8cf4a8345605e33, type: 3}
+  - name: torso_demon_back
+    sprite: {fileID: 21300000, guid: a1d6eb71ad218854e9c40c5b2772014c, type: 3}
+  - name: torso_hoodie_f
+    sprite: {fileID: 21300000, guid: 3808364411de69848a88ff87fd927eee, type: 3}
+  - name: torso_hoodie_f_back
+    sprite: {fileID: 21300000, guid: a2c3a8484f7a4114ebe6ac728ccfcd69, type: 3}
+  - name: torso_hoodie_f_torn
+    sprite: {fileID: 21300000, guid: 26f60d6c48f76ba43acdddd212640eb5, type: 3}
+  - name: torso_hoodie_f_torn_back
+    sprite: {fileID: 21300000, guid: fbbe1b0e8d715634b8cfe60ed3cb71cc, type: 3}
+  - name: torso_hoodie_m
+    sprite: {fileID: 21300000, guid: 1fee986437723d94189ca212ff89dbee, type: 3}
+  - name: torso_hoodie_m_back
+    sprite: {fileID: 21300000, guid: 914c63991c06c474cbdc02cf10a656a1, type: 3}
+  - name: torso_hoodie_m_torn
+    sprite: {fileID: 21300000, guid: 3c4647ae7355d604bbb14d2a5cc8cc66, type: 3}
+  - name: torso_hoodie_m_torn_back
+    sprite: {fileID: 21300000, guid: 170b194afd4424c4a8cb2e5683fddbac, type: 3}
+  - name: torso_longsleeve_f
+    sprite: {fileID: 21300000, guid: 409f967c6a67f2e46b7cb21020a21a99, type: 3}
+  - name: torso_longsleeve_f_back
+    sprite: {fileID: 21300000, guid: 7bf9d0bb211e090428e0210e2fb1c074, type: 3}
+  - name: torso_longsleeve_f_torn
+    sprite: {fileID: 21300000, guid: 623db18ff39bed7438a5d347c4d09eed, type: 3}
+  - name: torso_longsleeve_f_torn_back
+    sprite: {fileID: 21300000, guid: db8652e6590acbe49924957eb7d581ec, type: 3}
+  - name: torso_longsleeve_m
+    sprite: {fileID: 21300000, guid: 2dce428600c138b47909e4765b8197a7, type: 3}
+  - name: torso_longsleeve_m_back
+    sprite: {fileID: 21300000, guid: 3d760a874e7c7af4c9d8b2d0106f5fc7, type: 3}
+  - name: torso_longsleeve_m_torn
+    sprite: {fileID: 21300000, guid: f1008c4e7c8a914409de9907134625d2, type: 3}
+  - name: torso_longsleeve_m_torn_back
+    sprite: {fileID: 21300000, guid: af103278fccdba042b65a8853c5c8965, type: 3}
+  - name: torso_raider_f
+    sprite: {fileID: 21300000, guid: 9355ea815753da44c88b7f457f925287, type: 3}
+  - name: torso_raider_f_back
+    sprite: {fileID: 21300000, guid: e9044e2405479f847a4caa912a8a5c78, type: 3}
+  - name: torso_raider_m
+    sprite: {fileID: 21300000, guid: 11c411586b8728d4681f3b650b586e48, type: 3}
+  - name: torso_raider_m_back
+    sprite: {fileID: 21300000, guid: b7e9b8562eb52504399c3c1959f98b42, type: 3}
+  - name: torso_suit_f
+    sprite: {fileID: 21300000, guid: 55f52b72e518c51408d1ef558638eae1, type: 3}
+  - name: torso_suit_f_back
+    sprite: {fileID: 21300000, guid: 1053ce1a5443b7049bf09b3c5289136a, type: 3}
+  - name: torso_suit_m
+    sprite: {fileID: 21300000, guid: 415c73a12c5b53f49aca41bf8e3b71d9, type: 3}
+  - name: torso_suit_m_back
+    sprite: {fileID: 21300000, guid: c1373c5b85539bd458c799ebbd158809, type: 3}
+  - name: torso_tshirt_f
+    sprite: {fileID: 21300000, guid: 2e01fee4b3474ff45927fc1dac18c5a7, type: 3}
+  - name: torso_tshirt_f_back
+    sprite: {fileID: 21300000, guid: 8c8bdc185ec96f342babee7c98c69d33, type: 3}
+  - name: torso_tshirt_f_torn
+    sprite: {fileID: 21300000, guid: 335cd2105881d934fa55b3595b42a97f, type: 3}
+  - name: torso_tshirt_f_torn_back
+    sprite: {fileID: 21300000, guid: 437a2fceb09365345bccf648cb280bad, type: 3}
+  - name: torso_tshirt_m
+    sprite: {fileID: 21300000, guid: 9760c851c5498e5408712b5bfbcda239, type: 3}
+  - name: torso_tshirt_m_back
+    sprite: {fileID: 21300000, guid: b7e631e6445eda04fb62f07459c01381, type: 3}
+  - name: torso_tshirt_m_torn
+    sprite: {fileID: 21300000, guid: e213cd537e1fd8c468023f2d0344b51c, type: 3}
+  - name: torso_tshirt_m_torn_back
+    sprite: {fileID: 21300000, guid: cfec22a00b2feb24c947a612c724341a, type: 3}
+  - name: weapon_baton
+    sprite: {fileID: 21300000, guid: 722b6b102c361be49b16851677cdd426, type: 3}
+  - name: weapon_spikedpipe
+    sprite: {fileID: 21300000, guid: 83c85e5cc37b25a4fa9853008ba92f9c, type: 3}
+  layouts:
+  - name: alien
+    limbScale: 1.27
+    limbWidth: 0.62
+    headScale: 1
+    torsoSprite: torso_alien
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 1.19}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 0.63}
+    - name: Head
+      offset: {x: 0, y: 0.14}
+    - name: UpperArm_R
+      offset: {x: 0.13, y: 0.56}
+    - name: Forearm_R
+      offset: {x: 0, y: -0.42}
+    - name: Hand_R
+      offset: {x: 0, y: -0.38}
+    - name: UpperArm_L
+      offset: {x: -0.13, y: 0.56}
+    - name: Forearm_L
+      offset: {x: 0, y: -0.42}
+    - name: Hand_L
+      offset: {x: 0, y: -0.38}
+    - name: Thigh_R
+      offset: {x: 0.05, y: -0.01}
+    - name: Shin_R
+      offset: {x: 0, y: -0.58}
+    - name: Foot_R
+      offset: {x: 0, y: -0.57}
+    - name: Thigh_L
+      offset: {x: -0.05, y: -0.01}
+    - name: Shin_L
+      offset: {x: 0, y: -0.58}
+    - name: Foot_L
+      offset: {x: 0, y: -0.57}
+  - name: demon
+    limbScale: 1.04
+    limbWidth: 1.35
+    headScale: 1.12
+    torsoSprite: torso_demon
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 1.02}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 0.66}
+    - name: Head
+      offset: {x: 0, y: 0.05}
+    - name: UpperArm_R
+      offset: {x: 0.27, y: 0.56}
+    - name: Forearm_R
+      offset: {x: 0, y: -0.34}
+    - name: Hand_R
+      offset: {x: 0, y: -0.31}
+    - name: UpperArm_L
+      offset: {x: -0.27, y: 0.56}
+    - name: Forearm_L
+      offset: {x: 0, y: -0.34}
+    - name: Hand_L
+      offset: {x: 0, y: -0.31}
+    - name: Thigh_R
+      offset: {x: 0.085, y: -0.01}
+    - name: Shin_R
+      offset: {x: 0, y: -0.46}
+    - name: Foot_R
+      offset: {x: 0, y: -0.46}
+    - name: Thigh_L
+      offset: {x: -0.085, y: -0.01}
+    - name: Shin_L
+      offset: {x: 0, y: -0.46}
+    - name: Foot_L
+      offset: {x: 0, y: -0.46}
+  - name: beast
+    limbScale: 1
+    limbWidth: 1
+    headScale: 1
+    torsoSprite: beast_body
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 0.75}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 0.75}
+    - name: Head
+      offset: {x: 0, y: 0.2}
+    - name: TLegA_L_1
+      offset: {x: -0.27, y: 0.03}
+    - name: TLegB_L_1
+      offset: {x: -0.1, y: -0.01}
+    - name: TLegB_R_1
+      offset: {x: 0.1, y: -0.01}
+    - name: TLegA_R_1
+      offset: {x: 0.27, y: 0.03}
+    - name: TArmA_L_1
+      offset: {x: -0.31, y: 0.59}
+    - name: TArmB_L_1
+      offset: {x: -0.37, y: 0.35}
+    - name: TArmB_R_1
+      offset: {x: 0.37, y: 0.35}
+    - name: TArmA_R_1
+      offset: {x: 0.31, y: 0.59}
+    - name: TLegA_L_2
+      offset: {x: 0, y: -0.29}
+    - name: TLegA_L_3
+      offset: {x: 0, y: -0.26}
+    - name: TLegB_L_2
+      offset: {x: 0, y: -0.29}
+    - name: TLegB_L_3
+      offset: {x: 0, y: -0.26}
+    - name: TLegB_R_2
+      offset: {x: 0, y: -0.29}
+    - name: TLegB_R_3
+      offset: {x: 0, y: -0.26}
+    - name: TLegA_R_2
+      offset: {x: 0, y: -0.29}
+    - name: TLegA_R_3
+      offset: {x: 0, y: -0.26}
+    - name: TArmA_L_2
+      offset: {x: 0, y: -0.29}
+    - name: TArmA_L_3
+      offset: {x: 0, y: -0.26}
+    - name: TArmB_L_2
+      offset: {x: 0, y: -0.29}
+    - name: TArmB_L_3
+      offset: {x: 0, y: -0.26}
+    - name: TArmB_R_2
+      offset: {x: 0, y: -0.29}
+    - name: TArmB_R_3
+      offset: {x: 0, y: -0.26}
+    - name: TArmA_R_2
+      offset: {x: 0, y: -0.29}
+    - name: TArmA_R_3
+      offset: {x: 0, y: -0.26}
+  eyes:
+  - name: human.L
+    point: {x: -0.05, y: 0.2175}
+  - name: human.R
+    point: {x: 0.05, y: 0.2175}
+  - name: human.Side
+    point: {x: 0.0825, y: 0.2175}
+  - name: demon.L
+    point: {x: -0.05, y: 0.22}
+  - name: demon.R
+    point: {x: 0.05, y: 0.22}
+  - name: demon.Side
+    point: {x: 0.0825, y: 0.22}
+  - name: alien.L
+    point: {x: -0.075, y: 0.25}
+  - name: alien.R
+    point: {x: 0.075, y: 0.25}
+  - name: alien.Side
+    point: {x: 0.07, y: 0.25}
+  beastEyes:
+  - {x: -0.11, y: 0.74}
+  - {x: 0.12, y: 0.75}
+  - {x: -0.27, y: 0.59}
+  - {x: 0.26, y: 0.6}
+  - {x: 0, y: 0.88}
+  - {x: -0.16, y: 0.86}
+  - {x: 0.16, y: 0.85}
+  - {x: -0.01, y: 0.6}
+  beastMouths:
+  - {x: 0, y: 0.38}
+  - {x: -0.23, y: 0.23}
+  - {x: 0.23, y: 0.24}
+  - {x: 0.01, y: 0.15}
+  eyeColors:
+  - {r: 0.22745098, g: 0.41568628, b: 0.65882355, a: 1}
+  - {r: 0.3529412, g: 0.20392157, b: 0.09411765, a: 1}
+  - {r: 0.47843137, g: 0.4392157, b: 0.20392157, a: 1}
+  - {r: 0.24313726, g: 0.47843137, b: 0.22745098, a: 1}
+  - {r: 0.47843137, g: 0.5019608, b: 0.53333336, a: 1}
+  - {r: 0.0627451, g: 0.0627451, b: 0.078431375, a: 1}
+  - {r: 0.84705883, g: 0.13333334, b: 0.101960786, a: 1}
+  - {r: 0.9098039, g: 0.5019608, b: 0.10980392, a: 1}
+  - {r: 0.9254902, g: 0.8156863, b: 0.16470589, a: 1}
+  - {r: 0.5411765, g: 0.22745098, b: 0.7529412, a: 1}
+  skinColors:
+  - {r: 0.9098039, g: 0.78431374, b: 0.6901961, a: 1}
+  - {r: 0.2901961, g: 0.1882353, b: 0.13333334, a: 1}
+  - {r: 0.6901961, g: 0.5019608, b: 0.3529412, a: 1}
+  - {r: 0.43137255, g: 0.27450982, b: 0.1882353, a: 1}
+  - {r: 0.78431374, g: 0.6039216, b: 0.41568628, a: 1}
+  - {r: 0.9098039, g: 0.8, b: 0.59607846, a: 1}
+  - {r: 0.9411765, g: 0.7372549, b: 0.6901961, a: 1}
+  - {r: 0.5568628, g: 0.6039216, b: 0.5254902, a: 1}
+  - {r: 0.6431373, g: 0.6666667, b: 0.6901961, a: 1}
+  - {r: 0.9254902, g: 0.9098039, b: 0.8862745, a: 1}
+  - {r: 0.6431373, g: 0.14117648, b: 0.09411765, a: 1}
+  - {r: 0.41568628, g: 0.24313726, b: 0.14117648, a: 1}
+  - {r: 0.30588236, g: 0.22745098, b: 0.21176471, a: 1}
+  - {r: 0.7058824, g: 0.69803923, b: 0.6745098, a: 1}
+  - {r: 0.42352942, g: 0.43137255, b: 0.44705883, a: 1}
+  - {r: 0.3137255, g: 0.32156864, b: 0.34509805, a: 1}
+  - {r: 0.5803922, g: 0.3137255, b: 0.17254902, a: 1}

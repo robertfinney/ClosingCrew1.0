@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: TentacleBeast
+  m_Controller: {fileID: 9100000, guid: 07ac9fb314eae9541bdb889711185b19, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: ad56dde2e767c944087cbe90daf51028, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 9d5560e46a23e434caae9bef63de3d49, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 97da3417f62ef2c44a19305e2de17994, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: f7875ee5890fdad40924317996756c28, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 36d8ffedaa770184fbd30cab309855e7, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: cfde4711d7f573945a67979e10f3a9b2, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 846cbafc4cd75b94d8a84557360ac813, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: e983a3b1627518c44b2456cc1a5b9c56, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 29293a95db182e64e823c0a89c8a5027, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: f0b9f38532315ff42ac793f108268554, type: 2}

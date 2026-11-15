@@ -80,3 +80,6 @@ crashlytics-build.properties
 !.vscode/settings.json
 !.vscode/extensions.json
 !.vscode/launch.json
+
+# Python bytecode from the art generators (Tools/*Art)
+__pycache__/

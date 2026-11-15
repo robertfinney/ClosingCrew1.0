@@ -57,6 +57,8 @@ namespace ClosingCrew
         float speedBonusUntil;
 
         public Vector3 Facing { get { return facing; } }
+        /// <summary>True during a melee swing (enemies read it to evade follow-up swings).</summary>
+        public bool IsSwinging { get { return swingTimer > 0f; } }
         public bool IsAlive { get { return health != null && !health.IsDead; } }
         public string DisplayName { get { return "P" + (slot + 1); } }
         public WeaponDef CurrentWeapon { get { return weapons.Count == 0 ? GameConfig.BoxCutter : weapons[Mathf.Clamp(weaponIndex, 0, weapons.Count - 1)]; } }

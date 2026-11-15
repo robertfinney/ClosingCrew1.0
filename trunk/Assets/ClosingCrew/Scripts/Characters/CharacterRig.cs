@@ -56,8 +56,15 @@ namespace ClosingCrew
             {
                 if (value == direction) return;
                 direction = value;
-                CharacterLook.ApplyDirection(this, appearance, library, direction);
+                OnDirectionChanged();
             }
+        }
+
+        /// <summary>Re-dresses the rig for the current <see cref="Direction"/>. Crew use CharacterLook; EnemyRig
+        /// overrides this with EnemyLook (enemy-pipeline clothing, heads and anatomy on the same bones).</summary>
+        protected virtual void OnDirectionChanged()
+        {
+            CharacterLook.ApplyDirection(this, appearance, library, direction);
         }
 
         public HeadView View { get { return CharacterLook.ViewOf(direction); } }
@@ -84,7 +91,7 @@ namespace ClosingCrew
             }
         }
 
-        void Awake()
+        protected virtual void Awake()
         {
             if (library != null) ApplyAppearance(appearance);
         }
@@ -141,14 +148,16 @@ namespace ClosingCrew
                 if (r == null) continue;
                 Color c;
                 if (!baseColors.TryGetValue(r, out c)) { c = r.color; baseColors[r] = c; }
-                r.color = Color.Lerp(c, hit, amount);
+                Color f = Color.Lerp(c, hit, amount);
+                f.a = c.a; // translucent parts (an enemy's aura) stay translucent while flashing
+                r.color = f;
             }
         }
 
         public bool IsFlashing { get { return flash > 0f; } }
 
         /// <summary>Applies eye/skin/hair/facial hair/body. The red shirt and khakis never change.</summary>
-        public void ApplyAppearance(CharacterAppearance a)
+        public virtual void ApplyAppearance(CharacterAppearance a)
         {
             if (a == null) return;
             appearance = a.Clone();

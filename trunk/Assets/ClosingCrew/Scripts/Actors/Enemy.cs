@@ -6,12 +6,16 @@ namespace ClosingCrew
     /// <summary>
     /// Generic event enemy: hunts nearby crew and customers, otherwise assaults the store walls.
     /// Ambushers (mist tentacle beasts) wait at their post until prey comes close.
+    /// Its body is a generated enemy prefab (Enemy Generator Pipeline, via <see cref="EnemyPrefabSet"/>) driven as an
+    /// <see cref="EnemyController"/> puppet; without the prefab set it falls back to the prototype's primitive look.
     /// </summary>
     public class Enemy : MonoBehaviour
     {
         public static readonly List<Enemy> All = new List<Enemy>();
 
         public EnemyDef def;
+        /// <summary>The generated sprite body (null when the primitive fallback is used).</summary>
+        public EnemyController Body { get; private set; }
         Health health;
         NavMover mover;
         Health target;
@@ -26,25 +30,65 @@ namespace ClosingCrew
 
         public bool IsAlive { get { return !dead; } }
 
+        static System.Random lookRng;
+
         public static Enemy Spawn(Transform parent, Vector3 position, EnemyDef def, bool ambusher)
         {
             position.y = 0f;
-            GameObject go = Art.Empty(def.name, parent, position);
-            Transform visual = Art.Empty("Visual", go.transform, position).transform;
-            BuildLook(visual, def);
+            GameObject go;
+            EnemyController body = SpawnBody(parent, position, def);
+            Transform visual = null;
+            if (body != null)
+            {
+                go = body.gameObject;
+                go.name = def.name + " (" + body.name.Replace("(Clone)", "").Trim() + ")";
+            }
+            else
+            {
+                go = Art.Empty(def.name, parent, position);
+                visual = Art.Empty("Visual", go.transform, position).transform;
+                BuildLook(visual, def);
+            }
             Enemy e = go.AddComponent<Enemy>();
             e.def = def;
             e.ambusher = ambusher;
             e.post = position;
-            e.health = go.AddComponent<Health>();
+            e.Body = body;
+            e.health = go.GetComponent<Health>();
+            if (e.health == null) e.health = go.AddComponent<Health>();
             e.health.team = Team.Enemy;
-            e.health.visual = visual;
+            e.health.visual = visual; // the sprite body flashes red instead of the primitive scale-punch
             e.health.Init(def.health);
             e.health.Died += e.OnDied;
             e.mover = go.AddComponent<NavMover>();
             e.mover.Init(def.speed * Random.Range(0.9f, 1.1f));
+            if (body != null)
+            {
+                UnityEngine.AI.NavMeshAgent agent = go.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                if (agent != null) agent.updateRotation = false; // the sprite body faces by itself; keep the root upright
+                body.SetMode(EnemyController.ControlMode.Puppet);
+            }
             e.attackTimer = Random.Range(0f, def.attackInterval);
             return e;
+        }
+
+        /// <summary>Instantiates a generated enemy prefab for this definition (random variant; hordes get a random look).</summary>
+        static EnemyController SpawnBody(Transform parent, Vector3 position, EnemyDef def)
+        {
+            EnemyPrefabSet set = EnemyPrefabSet.Load();
+            GameObject[] options = set != null ? set.For(def) : null;
+            if (options == null || options.Length == 0) return null;
+            GameObject prefab = options[Random.Range(0, options.Length)];
+            if (prefab == null) return null;
+            GameObject go = Instantiate(prefab, position, Quaternion.identity, parent);
+            EnemyController body = go.GetComponent<EnemyController>();
+            if (body == null) { Destroy(go); return null; }
+            if (EnemyPrefabSet.RandomizesLook(def) && body.rig != null)
+            {
+                if (lookRng == null) lookRng = new System.Random(Random.Range(int.MinValue, int.MaxValue));
+                body.rig.ApplyLook(EnemyAppearance.RandomNpc(body.enemyType, lookRng));
+            }
+            return body;
         }
 
         static void BuildLook(Transform v, EnemyDef def)
@@ -107,10 +151,11 @@ namespace ClosingCrew
                 if (Art.FlatDistance(transform.position, target.transform.position) <= reach)
                 {
                     mover.Stop();
-                    mover.Face(target.transform.position);
+                    Face(target.transform.position);
                     if (attackTimer <= 0f)
                     {
                         attackTimer = def.attackInterval;
+                        if (Body != null) Body.PuppetAttack(target.transform.position);
                         target.ReceiveHit(def.damage, Team.Enemy, null);
                     }
                 }
@@ -130,14 +175,21 @@ namespace ClosingCrew
             if (mover.Near(p, 1.6f))
             {
                 mover.Stop();
-                mover.Face(store.bounds.center);
+                Face(store.bounds.center);
                 if (attackTimer <= 0f)
                 {
                     attackTimer = def.attackInterval;
+                    if (Body != null) Body.PuppetAttack(store.bounds.center);
                     store.Damage(def.storeDamage);
                 }
             }
             else mover.MoveTo(p);
+        }
+
+        void Face(Vector3 point)
+        {
+            if (Body != null) Body.PuppetFace(point);
+            else mover.Face(point);
         }
 
         Health FindTarget()

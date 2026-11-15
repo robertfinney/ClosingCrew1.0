@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4030d4b4c00bbb9428857d600a1f90bd, type: 3}
+  m_Name: EnemyPrefabSet
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.EnemyPrefabSet
+  mob:
+  - {fileID: 8284866962328684122, guid: 716098ddb2175884c8818e62f816f814, type: 3}
+  rivals:
+  - {fileID: 6138193969137052693, guid: 55aa81b2a188ed544bf741be448dd94f, type: 3}
+  - {fileID: 9020586539901286989, guid: f6e18ced13c6cf54999ab556b8bc82b0, type: 3}
+  zombies:
+  - {fileID: 3462924030471136225, guid: 41bbd043b6c7b014fb18c4ce3214da1e, type: 3}
+  - {fileID: 5245541257073594790, guid: 8275f277ac72961488ac2cbdde86dff3, type: 3}
+  - {fileID: 5617965554488761935, guid: 57ccf25a292356343b44e49449a8a4df, type: 3}
+  aliens:
+  - {fileID: 6672935145749676415, guid: 396ae6609d9f07a4e931afa25af800ed, type: 3}
+  - {fileID: 1271540785299470217, guid: 3d980c45e48cc3841937d0238c62df38, type: 3}
+  - {fileID: 3381791475087643406, guid: 7fab93b2f68bff04c8b3a40c5b43abeb, type: 3}
+  beasts:
+  - {fileID: 5848305850749195486, guid: 800f399dd9b8b424abb174cd853fb798, type: 3}
+  - {fileID: 1807959283964858480, guid: 70d81624fe45f5849aec127bf877a1be, type: 3}
+  - {fileID: 4666090775647448472, guid: f478f4c8d910e44458e8a0d19095f893, type: 3}
+  demons:
+  - {fileID: 127485299471883919, guid: ac12373712415c943b9955f543c3a5a9, type: 3}
+  - {fileID: 3448156736848329870, guid: bf6ed860f6f203047b7b5479e92cfbc3, type: 3}
+  - {fileID: 4123139218789577508, guid: 58b9bd7338299f843a216fac67c9a3d5, type: 3}
