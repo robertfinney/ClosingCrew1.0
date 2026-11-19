@@ -5,7 +5,8 @@ namespace ClosingCrew
 {
     /// <summary>
     /// A playable crew member. GDD agency: idle, 8-axis movement, attack, dodge, proximity-triggered
-    /// actions, pickup/equip (E), use item (1-3). Gains XP from kills and levels up (Health, Movement Speed).
+    /// actions, pickup/equip (E), use item (1-3; hold to throw a throwable product). Gains XP from kills and
+    /// levels up (Health, Movement Speed).
     /// </summary>
     public class CrewMember : MonoBehaviour
     {
@@ -59,6 +60,7 @@ namespace ClosingCrew
         Vector3 dodgeDir;
         float speedBonus;
         float speedBonusUntil;
+        readonly float[] itemHold = { -1f, -1f, -1f }; // seconds an item key has been held; -1 = not holding
 
         public Vector3 Facing { get { return facing; } }
         /// <summary>True during a melee swing (enemies read it to evade follow-up swings).</summary>
@@ -183,7 +185,7 @@ namespace ClosingCrew
             }
 
             for (int i = 0; i < items.Length; i++)
-                if (input.ItemPressed(i)) UseItem(i);
+                UpdateItemKey(i, input.ItemPressed(i), input.ItemHeld(i), dt);
 
             if (atCounter && input.ShopCyclePressed) shopIndex = (shopIndex + 1) % GameConfig.AllProducts.Length;
             if (input.InteractPressed)
@@ -295,6 +297,7 @@ namespace ClosingCrew
             DropCardboard();
             ReleaseCart();
             ResetGear(); // GDD: die and lose all gear
+            for (int i = 0; i < itemHold.Length; i++) itemHold[i] = -1f;
             if (cc != null) cc.enabled = false; // the body no longer blocks corridors
             if (visual != null)
             {
@@ -322,13 +325,79 @@ namespace ClosingCrew
             Consume(p); // no empty slot: consumed immediately
         }
 
-        void UseItem(int i)
+        /// <summary>
+        /// One item key, one frame. Most products are used the moment the key goes down. A throwable product
+        /// (Vodka) is drunk on a tap, and thrown at the aim point once the key is held for ThrowHoldTime.
+        /// </summary>
+        public void UpdateItemKey(int i, bool pressed, bool held, float dt)
+        {
+            if (i < 0 || i >= items.Length) return;
+            if (pressed)
+            {
+                if (items[i] != null && items[i].throwable) itemHold[i] = 0f;
+                else { UseItem(i); return; }
+            }
+            if (itemHold[i] < 0f) return;
+            if (items[i] == null) { itemHold[i] = -1f; return; }
+            if (held)
+            {
+                itemHold[i] += dt;
+                if (itemHold[i] >= GameConfig.ThrowHoldTime)
+                {
+                    itemHold[i] = -1f;
+                    ThrowItem(i, ThrowTarget());
+                }
+            }
+            else
+            {
+                itemHold[i] = -1f;
+                UseItem(i);
+            }
+        }
+
+        /// <summary>0-1 while a throwable item key is held (the HUD fills the slot with it).</summary>
+        public float ThrowCharge(int i)
+        {
+            if (i < 0 || i >= items.Length || itemHold[i] < 0f) return 0f;
+            return Mathf.Clamp01(itemHold[i] / GameConfig.ThrowHoldTime);
+        }
+
+        public void UseItem(int i)
         {
             if (items[i] == null) return;
             ProductDef p = items[i];
             items[i] = null;
+            itemHold[i] = -1f;
             Consume(p);
             if (Acted != null) Acted(this, "UseItem");
+        }
+
+        /// <summary>The mouse cursor's ground point, or straight ahead on a gamepad, kept within throwing range.</summary>
+        Vector3 ThrowTarget()
+        {
+            Vector3 point;
+            Vector3 to = facing * GameConfig.ThrowRange * 0.75f;
+            if (input != null && input.TryGetAimPoint(transform.position, out point)) to = Art.Flat(point - transform.position);
+            float d = Mathf.Clamp(to.magnitude, GameConfig.ThrowMinRange, GameConfig.ThrowRange);
+            Vector3 dir = to.sqrMagnitude > 0.01f ? to.normalized : facing;
+            return transform.position + dir * d;
+        }
+
+        /// <summary>Throws a throwable product from slot i at a ground point. False if the slot can't be thrown.</summary>
+        public bool ThrowItem(int i, Vector3 target)
+        {
+            if (i < 0 || i >= items.Length || items[i] == null || !items[i].throwable) return false;
+            ProductDef p = items[i];
+            items[i] = null;
+            itemHold[i] = -1f;
+            Vector3 to = Art.Flat(target - transform.position);
+            if (to.sqrMagnitude > 0.01f) facing = to.normalized;
+            GameManager gm = GameManager.Instance;
+            ThrownBottle.Throw(gm != null ? gm.WorldRoot : null, transform.position + facing * 0.6f, target, p, this);
+            Sfx.Play(SfxId.Swing, 0.8f);
+            if (Acted != null) Acted(this, "UseItem");
+            GameManager.Post(DisplayName + " threw " + p.name + "!");
+            return true;
         }
 
         void Consume(ProductDef p)
@@ -460,6 +529,29 @@ namespace ClosingCrew
                         Sfx.Play(SfxId.Pickup, 0.6f);
                         break;
                     }
+                }
+            }
+
+            // Put a carried box on a nearby cart (GDD: moving near a cart while carrying a box loads it).
+            // A shelf with room wins, so the box goes straight where it is needed.
+            if (carriedBox != null)
+            {
+                ShoppingCart bestCart = null;
+                float bestD = ShoppingCart.LoadRadius;
+                for (int i = 0; i < ShoppingCart.All.Count; i++)
+                {
+                    ShoppingCart c = ShoppingCart.All[i];
+                    if (c == null || !c.CanLoad) continue;
+                    float d = Art.FlatDistance(c.transform.position, transform.position);
+                    if (d <= bestD) { bestD = d; bestCart = c; }
+                }
+                if (pushedCart != null && pushedCart.CanLoad) bestCart = pushedCart; // your own cart first
+                if (bestCart != null)
+                {
+                    ProductBox b = carriedBox;
+                    carriedBox = null;
+                    bestCart.Load(b);
+                    Sfx.Play(SfxId.Pickup, 0.6f);
                 }
             }
 

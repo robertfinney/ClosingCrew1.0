@@ -11,6 +11,7 @@ This folder documents the **Paperclip agent crew** that builds Closing Crew: who
 | [`AgentCrewDiagram.md`](AgentCrewDiagram.md) | Mermaid diagram of agent roles, reporting lines, data flow and approval gates, plus the token budget. |
 | [`TicketLifecycle.md`](TicketLifecycle.md) | How one ticket moves through the crew: states, review gates, fail loops and the Studio Director's merge gate. |
 | [`Agents/`](Agents/) | One Paperclip role file per agent, starting with [`00-Orchestrator.md`](Agents/00-Orchestrator.md). |
+| [`GoalAgent/`](GoalAgent/) | Output of the [Goal Agent](Agents/27-GoalAgent.md) (role 27). It compares the GDD with the game, scores the confirmed gaps with `priority_score()`, and builds the one the Studio Director approves. Holds the [gap report](GoalAgent/GapReport.md) and one build report per gap. |
 | [`Pipelines/`](Pipelines/) | Production pipelines. [`Character Generator Pipeline.docx`](Pipelines/Character%20Generator%20Pipeline.docx) is run by the Character Generation, Evaluator and Revisor agents (roles 18-20); its evaluation report, revision log and review captures live here too. |
 
 ## What this crew produces
@@ -55,6 +56,7 @@ Main Menu -> Team Huddle (lobby inside the store; gamepads press A to join, up t
 ### Store loop
 1. Attack a pallet to break it into boxes.
 2. Walk into a box to carry it, then walk up to a shelf to set it on the edge.
+   Or walk the box into a shopping cart to load it (up to 4 boxes), then push the cart (E) up to a shelf to unload the boxes onto its edge. A loaded cart can't be returned to the corral.
 3. Attack the box to open it, then stand by the shelf to unload it. Two boxes fill a shelf.
 4. Attack the empty box to flatten it, carry the cardboard (up to 3) to the baler, and stand there to bale it.
 
@@ -75,6 +77,7 @@ Alongside that:
 - Every crew member starts with a box cutter.
 - Killed enemies drop weapons (bat, crowbar, fire axe, shock rifle), armor (safety vest, riot armor, alien plating) and products.
 - Products follow the GDD table: Candy Bar, Beef Jerky, Teriyaki Bowl, Energy Drink, Lasagna, Vodka, Wine, Beer.
+- Vodka is flammable: tap its item key to drink it, or hold the key to throw the bottle at the cursor. It bursts into a fire that burns enemies for 6 seconds. Crew members and customers don't burn.
 - Crew members earn XP for kills. Each level-up shows a popup with the Health and Movement Speed increase.
 - When a crew member dies, they lose all their gear.
 
@@ -90,6 +93,7 @@ The store has 10,000 HP and 10 damage states. Walls darken and tilt and rubble p
 | Dodge | Space | A |
 | Pick up / equip / grab cart / buy | E | Y |
 | Use item 1-3 | 1 / 2 / 3 | D-pad left / up / right |
+| Throw Vodka | Hold 1 / 2 / 3 (aims at the cursor) | Hold the d-pad direction (throws straight ahead) |
 | Switch weapon | Mouse wheel | LB / RB |
 | Next product at the service desk | Q | D-pad down |
 | Pause | Esc | Start |
@@ -100,7 +104,7 @@ The store has 10,000 HP and 10 damage states. Walls darken and tilt and rubble p
 - Canvas UI and drag-and-drop inventory (UI/UX Designer, Inventory Engineer). The prototype uses IMGUI placeholders.
 - 2.5D illustrated sprites, shaders and post-processing (Lead, Technical and Juice Artists).
 - Score, VO and ambience (Audio Designer). SFX are procedural placeholders.
-- Throwing flammable Vodka. Loading boxes onto carts.
+- Loading flattened cardboard onto carts.
 - Automated tests and analytics (Automation Tester, Data Analyst).
 
 ## Code layout (`trunk/Assets/ClosingCrew/`)

@@ -1,0 +1,127 @@
+{
+  "source": "Closing Crew Final GDD v1.5 vs Assets/ClosingCrew/Scenes/ClosingCrew.unity (ClosingCrewBootstrap builds the scene at runtime)",
+  "scanned": "2026-11-15",
+  "gaps": [
+    {
+      "id": "G1",
+      "title": "LAN multiplayer: host/join lobby, public/private with password",
+      "gdd": "Procedures: create or join a public or private multiplayer lobby (password); Technical Strategy: Unity Coherence, client-hosted listen server",
+      "evidence": "GameHUD.DrawMainMenu shows a disabled 'MULTIPLAYER (LAN) - coming soon' button; no Coherence package in Packages/manifest.json; GDD Progress lists it as still to do",
+      "status": "confirmed-missing",
+      "depends_on": [
+        "EXT-coherence-sdk"
+      ],
+      "scores": {
+        "impact": 9,
+        "urgency": 8,
+        "confidence": 9,
+        "risk": 9
+      }
+    },
+    {
+      "id": "G2",
+      "title": "Load carried product boxes onto shopping carts",
+      "gdd": "Procedures: 'If the crew member moves near a cart while carrying a product box, they will put the box on the cart.'",
+      "evidence": "ShoppingCart.cs only supports grab/push/park; CrewMember.AutoInteractions stages boxes on containers only; README lists 'Loading boxes onto carts' as not in the prototype",
+      "status": "done",
+      "depends_on": [],
+      "scores": {
+        "impact": 6,
+        "urgency": 6,
+        "confidence": 9,
+        "risk": 3
+      },
+      "built": "2026-11-15",
+      "acceptance": [
+        "A crew member carrying a product box who moves within 1.6 m of a cart puts the box on it (a shelf with room takes the box first)",
+        "A cart holds up to 4 boxes; a full or parked cart takes no more and the crew member keeps carrying",
+        "Pushing a loaded cart to a shelf with room stages its boxes on the shelf edge, ready to attack open",
+        "A loaded cart can't be returned to the corral, so no box gets stranded and the day can still be closed"
+      ],
+      "tests": "Tests/PlayMode/CartLoadingTests.cs"
+    },
+    {
+      "id": "G3",
+      "title": "Vodka is throwable and flammable",
+      "gdd": "Products table: Vodka 'Flammable', target 'Self or throwable'; Resources 6: liquor is flammable",
+      "evidence": "CrewMember.UseItem always calls Consume(); no throw or fire code anywhere in Scripts/; README lists 'Throwing flammable Vodka' as not in the prototype",
+      "status": "done",
+      "depends_on": [],
+      "scores": {
+        "impact": 5,
+        "urgency": 6,
+        "confidence": 9,
+        "risk": 3
+      },
+      "built": "2026-11-18",
+      "acceptance": [
+        "Tapping Vodka's item key (1-3 / d-pad) drinks it: +10 temporary health for 2 minutes, as before",
+        "Holding the key for 0.35 s throws the bottle at the mouse cursor (or straight ahead on a gamepad), 2-9 m away",
+        "The bottle shatters at the target, on the first enemy in its path, or on a wall, and leaves a fire patch (2.2 m radius, 6 s)",
+        "The fire burns enemies (1.2 damage/s) and credits kills to the thrower for XP; crew members and customers don't burn",
+        "No other product can be thrown; they are still used the moment the key goes down"
+      ],
+      "tests": "Tests/PlayMode/VodkaThrowTests.cs"
+    },
+    {
+      "id": "G4",
+      "title": "Flattened cardboard loads onto the closest cart's lower shelf",
+      "gdd": "Procedures: 'The empty cardboard product box will immediately be loaded on the lower shelf of the closest product cart, or the nearby ground.'",
+      "evidence": "ProductBox.ReceiveHit always spawns Cardboard on the ground; carts hold nothing",
+      "status": "confirmed-missing",
+      "depends_on": [
+        "G2"
+      ],
+      "scores": {
+        "impact": 4,
+        "urgency": 5,
+        "confidence": 8,
+        "risk": 2
+      }
+    },
+    {
+      "id": "G5",
+      "title": "Soundtrack, narrator voiceover and ambient audio",
+      "gdd": "Sound: dark synthwave soundtrack, gruff narrator VO, eerie ambient cues",
+      "evidence": "Sfx.cs is procedural one-shot SFX only; no music, VO or ambience code or clips; README lists them as not in the prototype",
+      "status": "confirmed-missing",
+      "depends_on": [],
+      "scores": {
+        "impact": 6,
+        "urgency": 4,
+        "confidence": 8,
+        "risk": 5
+      }
+    },
+    {
+      "id": "G6",
+      "title": "Pick one of several saved crew members (or be prompted to create one)",
+      "gdd": "Procedures: 'If a player has an existing crew member, they may choose which crew member they want to play as... If a player doesn't have a crew member, they are prompted to create a new character'",
+      "evidence": "SaveData stores exactly one CrewDetails per player slot with defaults, so there is no roster to choose from and no create prompt",
+      "status": "confirmed-missing",
+      "depends_on": [],
+      "scores": {
+        "impact": 4,
+        "urgency": 4,
+        "confidence": 6,
+        "risk": 3
+      }
+    },
+    {
+      "id": "U1",
+      "title": "Level-ups grant new abilities",
+      "gdd": "Procedures: 'level up, and gain new abilities'; Pillar 2",
+      "evidence": "Level-ups raise Health and Movement Speed, which is all the level-up menu spec lists. The GDD never defines an ability, so this cannot be confirmed as missing.",
+      "status": "unverified",
+      "depends_on": []
+    },
+    {
+      "id": "U2",
+      "title": "Events beyond the six in the Events table (virus, hurricane, fanatics, skin walkers, cryptids)",
+      "gdd": "Procedures: events 'can range from ... etc.'",
+      "evidence": "The Events table specifies six events and all six are in EventDirector. The others are examples, and the Demon type is explicitly 'Built; no event yet'.",
+      "status": "unverified",
+      "depends_on": []
+    }
+  ]
+}

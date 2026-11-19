@@ -20,6 +20,10 @@ namespace ClosingCrew
         public float speedBonus;
         public float speedDuration;
         public bool liquor;
+        /// <summary>Hold the item key to throw it instead of drinking it (GDD target "Self or throwable").</summary>
+        public bool throwable;
+        /// <summary>A thrown bottle bursts into a fire patch.</summary>
+        public bool flammable;
         public Color color;
 
         public string EffectText
@@ -32,6 +36,12 @@ namespace ClosingCrew
                 if (speedBonus > 0) s += "+" + Mathf.RoundToInt(speedBonus * 100f) + "% speed (" + speedDuration + "s)";
                 return s.Trim();
             }
+        }
+
+        /// <summary>The service desk line: the effect, plus how a flammable product can be thrown.</summary>
+        public string ShopText
+        {
+            get { return EffectText + (flammable ? ". Flammable" : "") + (throwable ? " - hold its item key to throw it" : ""); }
         }
     }
 
@@ -98,12 +108,24 @@ namespace ClosingCrew
         public const float CrewBaseSpeed = 5f;
         public const int MaxPlayers = 4;
 
+        // Throwing flammable products (GDD Products: Vodka "Flammable", "Self or throwable").
+        // Tap the item key to drink; hold it this long to throw at the aim point instead.
+        public const float ThrowHoldTime = 0.35f;
+        public const float ThrowRange = 9f;
+        public const float ThrowMinRange = 2f;
+        public const float ThrowSpeed = 14f;
+        public const float ThrowArcHeight = 1.5f;
+        public const float FireRadius = 2.2f;
+        public const float FireDuration = 6f;
+        public const float FireDamagePerSecond = 1.2f; // 6 s of fire is 7.2 damage: enough for any one enemy that stays in it
+        public const float FireTick = 0.5f;
+
         public static readonly ProductDef CandyBar = new ProductDef { name = "Candy Bar", price = 2, heal = 1, speedBonus = 0.10f, speedDuration = 60, color = new Color(0.55f, 0.27f, 0.12f) };
         public static readonly ProductDef BeefJerky = new ProductDef { name = "Beef Jerky", price = 2, heal = 1, color = new Color(0.45f, 0.2f, 0.12f) };
         public static readonly ProductDef TeriyakiBowl = new ProductDef { name = "Teriyaki Bowl", price = 6, heal = 3, color = new Color(0.75f, 0.45f, 0.15f) };
         public static readonly ProductDef EnergyDrink = new ProductDef { name = "Energy Drink", price = 4, heal = 1, speedBonus = 0.20f, speedDuration = 60, color = new Color(0.2f, 0.7f, 0.3f) };
         public static readonly ProductDef Lasagna = new ProductDef { name = "Lasagna", price = 10, heal = 5, color = new Color(0.7f, 0.2f, 0.12f) };
-        public static readonly ProductDef Vodka = new ProductDef { name = "Vodka", price = 15, tempHealth = 10, tempDuration = 120, liquor = true, color = new Color(0.8f, 0.85f, 0.9f) };
+        public static readonly ProductDef Vodka = new ProductDef { name = "Vodka", price = 15, tempHealth = 10, tempDuration = 120, liquor = true, throwable = true, flammable = true, color = new Color(0.8f, 0.85f, 0.9f) };
         public static readonly ProductDef Wine = new ProductDef { name = "Wine", price = 10, tempHealth = 5, tempDuration = 60, liquor = true, color = new Color(0.45f, 0.05f, 0.12f) };
         public static readonly ProductDef Beer = new ProductDef { name = "Beer", price = 8, tempHealth = 4, tempDuration = 30, liquor = true, color = new Color(0.85f, 0.6f, 0.1f) };
 

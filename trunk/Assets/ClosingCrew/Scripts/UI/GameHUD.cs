@@ -208,14 +208,14 @@ namespace ClosingCrew
             string text =
                 "GOAL: Survive the 4-minute work day and CLOSE THE STORE during the final minute. At least one crew member must be alive.\n\n" +
                 "DAYTIME (1:00): The freight truck drops product pallets at the back door. Attack pallets to break them into boxes. " +
-                "Walk into a box to carry it, walk up to a shelf to set it on the edge, attack it to open it, stand by the shelf to unload it, " +
+                "Walk into a box to carry it, walk up to a shelf to set it on the edge (or load up to 4 boxes on a cart and push it to a shelf), attack it to open it, stand by the shelf to unload it, " +
                 "attack the empty box to flatten it, carry the cardboard to the baler and stand there to bale it. Ring up customers at a register.\n\n" +
                 "NIGHTTIME (3:00): Events hit the store - mobs, zombies, aliens, the mist, tornadoes, rival grocery crews. " +
                 "Kill enemies for XP and loot (weapons, armor, products). Protect customers and the store (10,000 HP).\n\n" +
                 "CLOSING (last minute): Mop spills, clean the bathrooms, face products, return carts, check out every customer.\n\n" +
                 "KEYBOARD + MOUSE (P1): WASD move | Mouse aim | Left click attack (drops a carried box) | Space dodge | " +
-                "E pick up / equip / grab cart | 1-3 use item | Q switch weapon (at the service desk: Q browse / E buy) | Mouse wheel zoom, Z reset zoom | Esc pause\n" +
-                "GAMEPAD (P2-P4): Left stick move | Right stick aim | X or RT attack | A dodge | Y interact | D-pad left/up/right items | " +
+                "E pick up / equip / grab cart | 1-3 use item (hold to throw Vodka: it bursts into flames) | Q switch weapon (at the service desk: Q browse / E buy) | Mouse wheel zoom, Z reset zoom | Esc pause\n" +
+                "GAMEPAD (P2-P4): Left stick move | Right stick aim | X or RT attack | A dodge | Y interact | D-pad left/up/right items (hold to throw Vodka) | " +
                 "D-pad down browse shop | LB/RB switch weapon | Start pause";
             GUI.Label(new Rect(cx - 760, 140, 1520, 760), text, body);
             if (GUI.Button(new Rect(cx - 200, vh - 120, 400, 70), "BACK", button)) gm.OpenMainMenu();
@@ -357,6 +357,8 @@ namespace ClosingCrew
                     Fill(slot, new Color(0.15f, 0.15f, 0.17f));
                     ProductDef p = c.items[s];
                     if (p != null) Fill(new Rect(slot.x, slot.y, 6, slot.height), p.color);
+                    float charge = c.ThrowCharge(s);
+                    if (charge > 0f) Fill(new Rect(slot.x + 6, slot.y + slot.height - 4, (slot.width - 6) * charge, 4), new Color(1f, 0.55f, 0.1f));
                     Label(new Rect(slot.x + 8, slot.y + 2, 122, 24), (s + 1) + ": " + (p != null ? p.name : "-"), small, Color.white);
                 }
                 string status = c.carriedBox != null ? "Carrying a product box" : c.carriedCardboard > 0 ? "Carrying cardboard x" + c.carriedCardboard : c.pushedCart != null ? "Pushing a cart" : "";
@@ -371,7 +373,7 @@ namespace ClosingCrew
                     Fill(sr, new Color(0.05f, 0.1f, 0.25f, 0.9f));
                     string keys = c.input != null && c.input.keyboardMouse ? "[Q] next  [E] buy" : "[D-pad down] next  [Y] buy";
                     Label(new Rect(sr.x + 10, sr.y + 2, w - 20, 26), "SERVICE DESK  " + keys, small, new Color(0.7f, 0.85f, 1f));
-                    Label(new Rect(sr.x + 10, sr.y + 26, w - 20, 26), p.name + "  $" + p.price + "  - " + p.EffectText, small, Color.white);
+                    Label(new Rect(sr.x + 10, sr.y + 26, w - 20, 26), p.name + "  $" + p.price + "  - " + p.ShopText, small, Color.white);
                 }
                 if (Time.time < c.errorUntil)
                 {
@@ -437,8 +439,10 @@ namespace ClosingCrew
             for (int i = 0; i < ShoppingCart.All.Count; i++)
             {
                 ShoppingCart c = ShoppingCart.All[i];
-                if (c != null && !c.parked && c.pusher == null && WorldToGui(c.transform.position + Vector3.up * 1.4f, out g))
-                    Label(new Rect(g.x - 100, g.y - 12, 200, 24), "Stray cart [E]", centerSmall, new Color(0.8f, 0.8f, 0.9f));
+                if (c == null || c.parked || !WorldToGui(c.transform.position + Vector3.up * 1.4f, out g)) continue;
+                string boxes = c.load.Count > 0 ? "  " + c.load.Count + "/" + ShoppingCart.Capacity + " boxes" : "";
+                if (c.pusher == null) Label(new Rect(g.x - 120, g.y - 12, 240, 24), "Stray cart [E]" + boxes, centerSmall, new Color(0.8f, 0.8f, 0.9f));
+                else if (boxes.Length > 0) Label(new Rect(g.x - 120, g.y - 12, 240, 24), "Cart" + boxes + " - push to a shelf", centerSmall, new Color(1f, 0.75f, 0.4f));
             }
             if (WorldToGui(ShoppingCart.CorralPoint + Vector3.up * 1.5f, out g))
                 Label(new Rect(g.x - 100, g.y - 12, 200, 24), "Cart Corral", centerSmall, new Color(1f, 0.6f, 0.3f));

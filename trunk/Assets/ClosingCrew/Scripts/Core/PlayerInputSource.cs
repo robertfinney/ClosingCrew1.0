@@ -112,6 +112,42 @@ namespace ClosingCrew
             return false;
         }
 
+        /// <summary>True while item key 1-3 (or its d-pad direction) is held down.</summary>
+        public bool ItemHeld(int index)
+        {
+            if (keyboardMouse)
+            {
+                Keyboard k = Keyboard.current;
+                if (k == null) return false;
+                if (index == 0) return k.digit1Key.isPressed;
+                if (index == 1) return k.digit2Key.isPressed;
+                if (index == 2) return k.digit3Key.isPressed;
+                return false;
+            }
+            Gamepad p = Pad;
+            if (p == null) return false;
+            if (index == 0) return p.dpad.left.isPressed;
+            if (index == 1) return p.dpad.up.isPressed;
+            if (index == 2) return p.dpad.right.isPressed;
+            return false;
+        }
+
+        /// <summary>The mouse cursor's point on the ground. Gamepads have no aim point (false).</summary>
+        public bool TryGetAimPoint(Vector3 origin, out Vector3 point)
+        {
+            point = Vector3.zero;
+            if (!keyboardMouse) return false;
+            Mouse m = Mouse.current;
+            Camera cam = CameraRig.Instance != null ? CameraRig.Instance.Cam : Camera.main;
+            if (m == null || cam == null) return false;
+            Ray ray = cam.ScreenPointToRay(m.position.ReadValue());
+            Plane ground = new Plane(Vector3.up, new Vector3(0f, origin.y, 0f));
+            float enter;
+            if (!ground.Raycast(ray, out enter)) return false;
+            point = ray.GetPoint(enter);
+            return true;
+        }
+
         /// <summary>-1, 0 or +1: scroll through the weapon list.</summary>
         public bool IsKeyboardMouse { get { return keyboardMouse; } }
 

@@ -3,11 +3,12 @@ using UnityEngine;
 
 namespace ClosingCrew
 {
-    public enum BoxState { Loose, Carried, StagedSealed, StagedOpen, StagedEmpty }
+    public enum BoxState { Loose, Carried, OnCart, StagedSealed, StagedOpen, StagedEmpty }
 
     /// <summary>
     /// Product box broken off a pallet. Picked up by walking into it, placed on a container's edge,
     /// opened by attacking it, unloaded, then flattened into cardboard by attacking it again.
+    /// A carried box can also ride on a shopping cart, which unloads it onto a shelf's edge.
     /// </summary>
     public class ProductBox : Hittable
     {
@@ -15,6 +16,7 @@ namespace ClosingCrew
 
         public BoxState state = BoxState.Loose;
         public ProductContainer container;
+        public ShoppingCart cart;
         public int slotIndex;
 
         GameObject lid;
@@ -39,15 +41,19 @@ namespace ClosingCrew
         public void PickUp(Transform carryPoint)
         {
             state = BoxState.Carried;
+            cart = null;
             transform.SetParent(carryPoint, false);
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
+            transform.localScale = Vector3.one;
         }
 
         public void Drop(Transform worldParent, Vector3 position)
         {
             state = BoxState.Loose;
+            cart = null;
             transform.SetParent(worldParent, true);
+            transform.localScale = Vector3.one;
             position.y = 0f;
             transform.position = position;
             transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
@@ -56,11 +62,24 @@ namespace ClosingCrew
         public void PlaceOnContainer(ProductContainer c, Vector3 position)
         {
             container = c;
+            cart = null;
             state = BoxState.StagedSealed;
             transform.SetParent(c.transform.parent, true);
+            transform.localScale = Vector3.one;
             position.y = 0f;
             transform.position = position;
             transform.rotation = Quaternion.identity;
+        }
+
+        /// <summary>Rides in a cart's basket (scaled down to fit) until the cart unloads it at a shelf.</summary>
+        public void LoadOnCart(ShoppingCart c, Vector3 localPosition, float scale)
+        {
+            cart = c;
+            state = BoxState.OnCart;
+            transform.SetParent(c.transform, false);
+            transform.localPosition = localPosition;
+            transform.localRotation = Quaternion.identity;
+            transform.localScale = Vector3.one * scale;
         }
 
         public void SetEmpty()
