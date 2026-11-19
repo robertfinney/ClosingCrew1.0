@@ -68,7 +68,7 @@
       "title": "Flattened cardboard loads onto the closest cart's lower shelf",
       "gdd": "Procedures: 'The empty cardboard product box will immediately be loaded on the lower shelf of the closest product cart, or the nearby ground.'",
       "evidence": "ProductBox.ReceiveHit always spawns Cardboard on the ground; carts hold nothing",
-      "status": "confirmed-missing",
+      "status": "done",
       "depends_on": [
         "G2"
       ],
@@ -77,7 +77,16 @@
         "urgency": 5,
         "confidence": 8,
         "risk": 2
-      }
+      },
+      "built": "2026-11-18",
+      "acceptance": [
+        "Flattening an empty box puts its cardboard on the lower shelf of the closest unparked cart within 6 m that has room (6 sheets per cart)",
+        "With no such cart, the cardboard lands on the ground next to the box, as before",
+        "Cardboard on a cart rides with it; pushing the cart to the baler deposits every sheet into the baler",
+        "Cardboard a crew member carries lands on the lower shelf of their own cart, or the closest cart with room, within 6 m (Studio Director request, 2026-11-19); cardboard on a cart is never picked up, it leaves only at the baler",
+        "A cart with cardboard can't be returned to the corral, so the closing checklist can always be finished"
+      ],
+      "tests": "Tests/PlayMode/CardboardCartTests.cs"
     },
     {
       "id": "G5",

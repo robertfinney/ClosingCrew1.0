@@ -101,8 +101,7 @@ namespace ClosingCrew
             {
                 flattened = true;
                 if (container != null) container.Unstage(this);
-                Vector3 p = transform.position + new Vector3(Random.Range(-0.6f, 0.6f), 0f, Random.Range(-0.6f, 0.6f));
-                Cardboard.Spawn(transform.parent, p);
+                Cardboard.Flatten(transform.parent, transform.position); // the closest cart's lower shelf, or the ground
                 Sfx.Play(SfxId.Swing, 0.8f);
                 Destroy(gameObject);
             }

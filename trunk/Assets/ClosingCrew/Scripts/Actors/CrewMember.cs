@@ -562,6 +562,7 @@ namespace ClosingCrew
                 {
                     Cardboard cb = Cardboard.All[i];
                     if (cb == null || !cb.enabled) continue;
+                    if (cb.cart != null) continue; // cardboard on a cart stays there until the cart reaches the baler
                     if (Art.FlatDistance(cb.transform.position, transform.position) <= 1.1f)
                     {
                         carriedCardboard++;
@@ -582,6 +583,38 @@ namespace ClosingCrew
                 carriedCardboard = 0;
                 RefreshEquipmentVisuals();
             }
+
+            // Carried cardboard lands on the lower shelf of a cart within reach: your own cart first, then the
+            // closest one with room. The baler (above) takes it first when both are in reach.
+            if (carriedCardboard > 0) LoadCardboardOnCart();
+        }
+
+        void LoadCardboardOnCart()
+        {
+            ShoppingCart cart = pushedCart != null && pushedCart.CanTakeCardboard ? pushedCart : null;
+            if (cart == null)
+            {
+                float bestD = ShoppingCart.CardboardReach;
+                for (int i = 0; i < ShoppingCart.All.Count; i++)
+                {
+                    ShoppingCart c = ShoppingCart.All[i];
+                    if (c == null || !c.CanTakeCardboard) continue;
+                    float d = Art.FlatDistance(c.transform.position, transform.position);
+                    if (d <= bestD) { bestD = d; cart = c; }
+                }
+            }
+            if (cart == null) return;
+            GameManager gm = GameManager.Instance;
+            int moved = 0;
+            while (carriedCardboard > 0 && cart.CanTakeCardboard)
+            {
+                cart.LoadCardboard(Cardboard.Spawn(gm != null ? gm.WorldRoot : null, cart.transform.position));
+                carriedCardboard--;
+                moved++;
+            }
+            if (moved == 0) return;
+            Sfx.Play(SfxId.Pickup, 0.5f);
+            RefreshEquipmentVisuals();
         }
 
         void DropBox()

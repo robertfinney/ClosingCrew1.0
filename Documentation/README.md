@@ -58,7 +58,7 @@ Main Menu -> Team Huddle (lobby inside the store; gamepads press A to join, up t
 2. Walk into a box to carry it, then walk up to a shelf to set it on the edge.
    Or walk the box into a shopping cart to load it (up to 4 boxes), then push the cart (E) up to a shelf to unload the boxes onto its edge. A loaded cart can't be returned to the corral.
 3. Attack the box to open it, then stand by the shelf to unload it. Two boxes fill a shelf.
-4. Attack the empty box to flatten it, carry the cardboard (up to 3) to the baler, and stand there to bale it.
+4. Attack the empty box to flatten it. The cardboard lands on the lower shelf of the closest cart within 6 m (up to 6 sheets), or on the floor if no cart has room. Cardboard you carry (up to 3) also lands on a cart's lower shelf as soon as you're within 6 m of a cart with room. Carry the cardboard to the baler, or push the cart there to hand over its whole shelf, and stand there to bale it. Cardboard on a cart stays there until the cart reaches the baler, and a cart with cardboard can't be returned to the corral.
 
 Alongside that:
 - Ring up customers at a register. Liquor sales need an ID check and take longer.
@@ -104,7 +104,6 @@ The store has 10,000 HP and 10 damage states. Walls darken and tilt and rubble p
 - Canvas UI and drag-and-drop inventory (UI/UX Designer, Inventory Engineer). The prototype uses IMGUI placeholders.
 - 2.5D illustrated sprites, shaders and post-processing (Lead, Technical and Juice Artists).
 - Score, VO and ambience (Audio Designer). SFX are procedural placeholders.
-- Loading flattened cardboard onto carts.
 - Automated tests and analytics (Automation Tester, Data Analyst).
 
 ## Code layout (`trunk/Assets/ClosingCrew/`)
@@ -112,7 +111,7 @@ The store has 10,000 HP and 10 damage states. Walls darken and tilt and rubble p
 |---|---|
 | `Scenes/ClosingCrew.unity` | Prototype scene: one GameObject with `ClosingCrewBootstrap`. Listed first in Build Settings. |
 | `Scripts/Core` | `GameManager` (flow, timer, checklist, economy), `GameConfig` (all GDD numbers), `CameraRig`, `PlayerInputSource`, `SaveData`, `Art`, `Sfx`, bootstrap |
-| `Scripts/Gameplay` | Store loop: `StoreBuilder`, `TaskZone`, `ProductContainer`, `ProductPallet`, `ProductBox`, `Cardboard`, `Baler`, `CheckoutLane`, `PurchaseCounter`, `ShoppingCart`, `Truck`, `StoreStructure`, `LootDrop`, `Projectile`, `Health` |
+| `Scripts/Gameplay` | Store loop: `StoreBuilder`, `TaskZone`, `ProductContainer`, `ProductPallet`, `ProductBox`, `Cardboard`, `Baler`, `CheckoutLane`, `PurchaseCounter`, `ShoppingCart`, `Truck`, `StoreStructure`, `LootDrop`, `Projectile`, `Firebomb` (thrown Vodka and fire), `Health` |
 | `Scripts/Actors` | `CrewMember`, `CrewLook`, `Customer`, `Enemy`, `NavMover` |
 | `Scripts/Events` | `EventDirector`, `Tornado`, `AlienShip` |
 | `Scripts/UI` | `GameHUD` (all screens) |

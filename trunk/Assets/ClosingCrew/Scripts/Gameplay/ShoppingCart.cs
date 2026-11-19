@@ -7,7 +7,8 @@ namespace ClosingCrew
     /// "Collect Carts": push stray carts (E to grab) into the cart corral in the parking lot.
     /// Carts also haul product boxes (GDD Procedures): a crew member who moves near a cart while carrying
     /// a product box puts the box on the cart. Pushing a loaded cart up to a shelf unloads the boxes onto
-    /// the shelf's edge, one at a time. A loaded cart can't be returned to the corral.
+    /// the shelf's edge, one at a time. Flattened cardboard lands on the lower shelf of the closest cart, and
+    /// pushing the cart to the baler hands it over. A loaded cart can't be returned to the corral.
     /// </summary>
     public class ShoppingCart : MonoBehaviour
     {
@@ -19,12 +20,18 @@ namespace ClosingCrew
         /// <summary>How close a crew member carrying a box must be to the cart to load it.</summary>
         public const float LoadRadius = 1.6f;
         const float BoxScale = 0.65f;
+        /// <summary>Flattened cardboard sheets the lower shelf holds.</summary>
+        public const int CardboardCapacity = 6;
+        /// <summary>How far a flattened box, or a crew member carrying cardboard, reaches for a cart's lower shelf.</summary>
+        public const float CardboardReach = 6f;
+        const float CardboardScale = 0.5f;
         const float UnloadInterval = 0.25f;
         static int parkedCount;
 
         public bool parked;
         public CrewMember pusher;
         public readonly List<ProductBox> load = new List<ProductBox>();
+        public readonly List<Cardboard> cardboard = new List<Cardboard>();
 
         float unloadTimer;
 
@@ -34,6 +41,7 @@ namespace ClosingCrew
         public static void ResetStatics() { parkedCount = 0; }
 
         public bool CanLoad { get { return !parked && load.Count < Capacity; } }
+        public bool CanTakeCardboard { get { return !parked && cardboard.Count < CardboardCapacity; } }
 
         public static ShoppingCart Spawn(Transform parent, Vector3 position)
         {
@@ -69,6 +77,16 @@ namespace ClosingCrew
             return true;
         }
 
+        /// <summary>Lays a flattened cardboard sheet on the lower shelf. False if the shelf is full or the cart is parked.</summary>
+        public bool LoadCardboard(Cardboard cb)
+        {
+            if (cb == null || !CanTakeCardboard) return false;
+            int i = cardboard.Count;
+            cardboard.Add(cb);
+            cb.LoadOnCart(this, new Vector3(0f, 0.3f + i * 0.035f, 0f), CardboardScale);
+            return true;
+        }
+
         /// <summary>Takes the top box off the cart (null when empty). The caller places it.</summary>
         public ProductBox Unload()
         {
@@ -91,12 +109,18 @@ namespace ClosingCrew
             transform.rotation = Quaternion.LookRotation(pusher.Facing, Vector3.up);
 
             if (load.Count > 0) UnloadAtShelf();
+            if (cardboard.Count > 0) UnloadAtBaler();
 
             if (Art.FlatDistance(transform.position, CorralPoint) <= CorralRadius)
             {
                 if (load.Count > 0)
                 {
                     pusher.FlashError("Unload the cart's " + load.Count + (load.Count == 1 ? " box" : " boxes") + " at a shelf first");
+                    return;
+                }
+                if (cardboard.Count > 0)
+                {
+                    pusher.FlashError("Take the cart's cardboard (" + cardboard.Count + ") to the baler first");
                     return;
                 }
                 CrewMember c = pusher;
@@ -123,6 +147,25 @@ namespace ClosingCrew
                 Sfx.Play(SfxId.Pickup, 0.6f);
                 return;
             }
+        }
+
+        /// <summary>At the baler, every cardboard sheet on the lower shelf goes into the baler at once.</summary>
+        void UnloadAtBaler()
+        {
+            Baler baler = Baler.Instance;
+            if (baler == null || Art.FlatDistance(baler.Anchor, pusher.transform.position) > baler.radius + 0.5f) return;
+            Cardboard[] sheets = cardboard.ToArray();
+            cardboard.Clear();
+            int n = 0;
+            for (int i = 0; i < sheets.Length; i++)
+            {
+                if (sheets[i] == null) continue;
+                sheets[i].cart = null;
+                sheets[i].enabled = false; // leaves the registry immediately
+                Destroy(sheets[i].gameObject);
+                n++;
+            }
+            if (n > 0) baler.Deposit(n);
         }
 
         void Park()

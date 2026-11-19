@@ -209,7 +209,7 @@ namespace ClosingCrew
                 "GOAL: Survive the 4-minute work day and CLOSE THE STORE during the final minute. At least one crew member must be alive.\n\n" +
                 "DAYTIME (1:00): The freight truck drops product pallets at the back door. Attack pallets to break them into boxes. " +
                 "Walk into a box to carry it, walk up to a shelf to set it on the edge (or load up to 4 boxes on a cart and push it to a shelf), attack it to open it, stand by the shelf to unload it, " +
-                "attack the empty box to flatten it, carry the cardboard to the baler and stand there to bale it. Ring up customers at a register.\n\n" +
+                "attack the empty box to flatten it (the cardboard lands on the nearest cart's lower shelf, or the floor). Cardboard you carry within 6 m of a cart goes on its shelf too. Carry the cardboard or push the cart to the baler, and stand there to bale it. Ring up customers at a register.\n\n" +
                 "NIGHTTIME (3:00): Events hit the store - mobs, zombies, aliens, the mist, tornadoes, rival grocery crews. " +
                 "Kill enemies for XP and loot (weapons, armor, products). Protect customers and the store (10,000 HP).\n\n" +
                 "CLOSING (last minute): Mop spills, clean the bathrooms, face products, return carts, check out every customer.\n\n" +
@@ -441,8 +441,9 @@ namespace ClosingCrew
                 ShoppingCart c = ShoppingCart.All[i];
                 if (c == null || c.parked || !WorldToGui(c.transform.position + Vector3.up * 1.4f, out g)) continue;
                 string boxes = c.load.Count > 0 ? "  " + c.load.Count + "/" + ShoppingCart.Capacity + " boxes" : "";
-                if (c.pusher == null) Label(new Rect(g.x - 120, g.y - 12, 240, 24), "Stray cart [E]" + boxes, centerSmall, new Color(0.8f, 0.8f, 0.9f));
-                else if (boxes.Length > 0) Label(new Rect(g.x - 120, g.y - 12, 240, 24), "Cart" + boxes + " - push to a shelf", centerSmall, new Color(1f, 0.75f, 0.4f));
+                if (c.cardboard.Count > 0) boxes += "  " + c.cardboard.Count + " cardboard";
+                if (c.pusher == null) Label(new Rect(g.x - 140, g.y - 12, 280, 24), "Stray cart [E]" + boxes, centerSmall, new Color(0.8f, 0.8f, 0.9f));
+                else if (boxes.Length > 0) Label(new Rect(g.x - 160, g.y - 12, 320, 24), "Cart" + boxes + (c.load.Count > 0 ? " - push to a shelf" : " - push to the baler"), centerSmall, new Color(1f, 0.75f, 0.4f));
             }
             if (WorldToGui(ShoppingCart.CorralPoint + Vector3.up * 1.5f, out g))
                 Label(new Rect(g.x - 100, g.y - 12, 200, 24), "Cart Corral", centerSmall, new Color(1f, 0.6f, 0.3f));
