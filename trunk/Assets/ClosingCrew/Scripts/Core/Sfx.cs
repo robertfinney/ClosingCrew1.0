@@ -44,7 +44,7 @@ namespace ClosingCrew
             if (Net.IsHost) NetFx.Sound(id, volume); // LAN clients hear the host's sounds too
             if (source == null) return;
             AudioClip clip;
-            if (clips.TryGetValue(id, out clip) && clip != null) source.PlayOneShot(clip, volume);
+            if (clips.TryGetValue(id, out clip) && clip != null) source.PlayOneShot(clip, volume * GameSettings.SfxVolume); // OPTIONS: sound effects volume
         }
 
         static float phase;

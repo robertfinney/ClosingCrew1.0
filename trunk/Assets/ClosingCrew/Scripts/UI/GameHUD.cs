@@ -69,6 +69,7 @@ namespace ClosingCrew
                 case GameState.Multiplayer: DrawMultiplayer(gm); break;
                 case GameState.CharacterCreator: DrawCharacterEditorFallback(gm); break;
                 case GameState.HowToPlay: DrawHowToPlay(gm); break;
+                case GameState.Options: DrawOptions(gm); break;
                 case GameState.Huddle: DrawWorldOverlays(gm); DrawHuddle(gm); break;
                 case GameState.Playing:
                     DrawWorldOverlays(gm);
@@ -165,13 +166,15 @@ namespace ClosingCrew
 
             float y = 340f;
             float w = 520f;
-            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "START WORK DAY  (Enter)", button)) gm.GoToHuddle();
+            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "SINGLEPLAYER", button)) gm.GoToHuddle();
             y += 85;
             if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "MULTIPLAYER (LAN)", button)) gm.OpenMultiplayer();
             y += 85;
             if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "CHARACTER EDITOR", button)) gm.OpenCharacterCreator();
             y += 85;
             if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "HOW TO PLAY", button)) gm.OpenHowToPlay();
+            y += 85;
+            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "OPTIONS", button)) gm.OpenOptions();
             y += 85;
             if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "QUIT", button)) gm.Quit();
 
@@ -337,6 +340,58 @@ namespace ClosingCrew
             GUI.Label(new Rect(cx - 600, 300, 1200, 70), "CHARACTER EDITOR", h1);
             GUI.Label(new Rect(cx - 600, 390, 1200, 80), "The Character Editor prefab isn't registered. Run Closing Crew > Character Pipeline > Register Crew For Game.", center);
             if (GUI.Button(new Rect(cx - 200, 520, 400, 70), "BACK", button)) gm.OpenMainMenu();
+        }
+
+        GUIStyle slider, sliderThumb;
+        float nextTestSound;
+
+        /// <summary>OPTIONS: master volume (everything the game plays) and sound effects volume. Saved on BACK / Esc.</summary>
+        void DrawOptions(GameManager gm)
+        {
+            if (slider == null)
+            {
+                // The track is drawn by VolumeRow; the slider itself only places the handle, centred on the track.
+                slider = new GUIStyle();
+                Texture2D thumbTex = new Texture2D(1, 1);
+                thumbTex.SetPixel(0, 0, new Color(0.93f, 0.88f, 0.76f));
+                thumbTex.Apply();
+                sliderThumb = new GUIStyle { fixedWidth = 22, fixedHeight = 34 };
+                sliderThumb.normal.background = thumbTex;
+                sliderThumb.hover.background = thumbTex;
+                sliderThumb.active.background = thumbTex;
+            }
+            Fill(new Rect(0, 0, vw, vh), new Color(0.05f, 0.04f, 0.06f, 1f));
+            float cx = vw * 0.5f;
+            GUI.Label(new Rect(cx - 600, 90, 1200, 70), "OPTIONS", h1);
+
+            float y = 280f;
+            float master = VolumeRow(cx, y, "MASTER VOLUME", GameSettings.MasterVolume);
+            if (master != GameSettings.MasterVolume) GameSettings.MasterVolume = master;
+            Label(new Rect(cx - 420, y + 56, 840, 28), "Everything the game plays.", centerSmall, new Color(0.7f, 0.7f, 0.7f));
+            y += 160f;
+            float before = GameSettings.SfxVolume;
+            float effects = VolumeRow(cx, y, "SOUND EFFECTS", before);
+            if (effects != before) GameSettings.SfxVolume = effects;
+            Label(new Rect(cx - 420, y + 56, 840, 28), "Hits, pickups, registers, alarms and other sound effects only.", centerSmall, new Color(0.7f, 0.7f, 0.7f));
+            if (!Mathf.Approximately(before, GameSettings.SfxVolume) && Time.unscaledTime >= nextTestSound)
+            {
+                nextTestSound = Time.unscaledTime + 0.25f;
+                Sfx.Play(SfxId.Pickup); // hear the new level
+            }
+
+            if (GUI.Button(new Rect(cx - 200, vh - 200, 400, 70), "BACK", button)) gm.CloseOptions();
+        }
+
+        float VolumeRow(float cx, float y, string name, float value)
+        {
+            GUI.Label(new Rect(cx - 420, y, 300, 50), name, h2);
+            Rect track = new Rect(cx - 100, y + 18, 420, 14);
+            Fill(new Rect(track.x - 2, track.y - 2, track.width + 4, track.height + 4), new Color(0.36f, 0.27f, 0.15f)); // frame
+            Fill(track, new Color(0.16f, 0.13f, 0.11f));
+            Fill(new Rect(track.x, track.y, track.width * Mathf.Clamp01(value), track.height), new Color(0.89f, 0.64f, 0.27f)); // level
+            float v = GUI.HorizontalSlider(new Rect(track.x - 11, track.y + track.height * 0.5f - 17, track.width + 22, 34), value, 0f, 1f, slider, sliderThumb);
+            GUI.Label(new Rect(cx + 340, y, 100, 50), Mathf.RoundToInt(v * 100f) + "%", body);
+            return v;
         }
 
         void DrawHowToPlay(GameManager gm)

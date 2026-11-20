@@ -60,6 +60,7 @@ namespace ClosingCrew
             NetReplication.ResetStatics();
             NetEntities.ResetStatics();
             NetFx.ResetStatics();
+            GameSettings.ResetStatics();
             Projectile.All.Clear();
             Truck.All.Clear();
             AlienShip.All.Clear();

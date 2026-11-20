@@ -29,7 +29,8 @@ namespace ClosingCrew
         string shotPath;    // -ccShot file.png: a screenshot just before quitting (needs a window, not -nographics)
         float leaveAt;      // -ccLeaveAt 3: this many seconds into the day, do what the pause menu's QUIT TO MAIN MENU does
         string crewName;    // -ccName "Dana Ruiz": name this PC's first player for this run only (nothing is saved)
-        string editorShot;  // -ccEditorShot file.png: open the main menu's Character Editor, screenshot it, quit
+        string editorShot;  // -ccEditorShot / -ccMenuShot / -ccOptionsShot file.png: open that screen, screenshot it, quit
+        GameState shotScreen = GameState.CharacterCreator;
         HairStyle hair;     // -ccHair Afro: this PC's first player wears that hairstyle for this run (nothing is saved)
         bool hairSet, hairApplied;
         bool left;
@@ -48,7 +49,7 @@ namespace ClosingCrew
         {
             string[] args = Environment.GetCommandLineArgs();
             bool any = false;
-            for (int i = 0; i < args.Length; i++) if (args[i] == "-ccHost" || args[i] == "-ccJoin" || args[i] == "-ccEditorShot") any = true;
+            for (int i = 0; i < args.Length; i++) if (args[i] == "-ccHost" || args[i] == "-ccJoin" || args[i] == "-ccEditorShot" || args[i] == "-ccMenuShot" || args[i] == "-ccOptionsShot") any = true;
             if (!any) return;
             Application.targetFrameRate = 60; // a headless player otherwise runs thousands of frames a second
             Application.runInBackground = true; // two windowed copies on one PC: the unfocused one must keep running
@@ -74,7 +75,9 @@ namespace ClosingCrew
                     case "-ccEvent": eventName = next; break;
                     case "-ccShot": shotPath = next; break;
                     case "-ccName": crewName = next; break;
-                    case "-ccEditorShot": editorShot = next; break;
+                    case "-ccEditorShot": editorShot = next; shotScreen = GameState.CharacterCreator; break;
+                    case "-ccMenuShot": editorShot = next; shotScreen = GameState.MainMenu; break;
+                    case "-ccOptionsShot": editorShot = next; shotScreen = GameState.Options; break;
                     case "-ccHair": System.Enum.TryParse(next, true, out hair); hairSet = true; break;
                     case "-ccLeaveAt": float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out leaveAt); break;
                 }
@@ -89,12 +92,14 @@ namespace ClosingCrew
             GameManager gm = GameManager.Instance;
             if (!string.IsNullOrEmpty(editorShot))
             {
-                gm.OpenCharacterCreator();
+                if (shotScreen == GameState.CharacterCreator) gm.OpenCharacterCreator();
+                else if (shotScreen == GameState.Options) gm.OpenOptions();
                 yield return new WaitForSecondsRealtime(1.5f);
                 yield return new WaitForEndOfFrame();
                 ScreenCapture.CaptureScreenshot(editorShot);
                 yield return new WaitForSecondsRealtime(1f);
-                Application.Quit(gm.MenuEditor != null && gm.MenuEditor.gameObject.activeInHierarchy ? 0 : 1);
+                bool shown = shotScreen != GameState.CharacterCreator || (gm.MenuEditor != null && gm.MenuEditor.gameObject.activeInHierarchy);
+                Application.Quit(shown && gm.State == shotScreen ? 0 : 1);
                 yield break;
             }
             gm.OpenMultiplayer();

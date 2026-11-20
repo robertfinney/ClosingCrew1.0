@@ -81,6 +81,7 @@ namespace ClosingCrew
 
             CameraRig.Create();
             Sfx.Init(gameObject);
+            GameSettings.Apply(); // the saved master volume
             if (GetComponent<GameHUD>() == null) gameObject.AddComponent<GameHUD>();
 
             sun = FindDirectionalLight();
@@ -161,6 +162,16 @@ namespace ClosingCrew
             }
         }
         public void OpenHowToPlay() { State = GameState.HowToPlay; }
+
+        /// <summary>The main menu's OPTIONS: master volume and sound effects volume.</summary>
+        public void OpenOptions() { State = GameState.Options; ApplyLighting(); }
+
+        /// <summary>Leaves OPTIONS for the main menu, saving the volumes.</summary>
+        public void CloseOptions()
+        {
+            GameSettings.Save();
+            OpenMainMenu();
+        }
 
         /// <summary>GDD Procedures: the multiplayer button. Shows this PC's IP and host / browse / join by IP.</summary>
         public void OpenMultiplayer()
@@ -551,6 +562,10 @@ namespace ClosingCrew
 
             switch (State)
             {
+                case GameState.Options:
+                    Keyboard ok = Keyboard.current;
+                    if (ok != null && ok.escapeKey.wasPressedThisFrame) CloseOptions();
+                    break;
                 case GameState.CharacterCreator:
                     Keyboard ek = Keyboard.current;
                     if (ek != null && ek.escapeKey.wasPressedThisFrame)
@@ -817,7 +832,7 @@ namespace ClosingCrew
         void ApplyLighting()
         {
             Color bg;
-            if (State == GameState.MainMenu || State == GameState.CharacterCreator || State == GameState.HowToPlay || State == GameState.Multiplayer || WorldRoot == null)
+            if (State == GameState.MainMenu || State == GameState.CharacterCreator || State == GameState.HowToPlay || State == GameState.Multiplayer || State == GameState.Options || WorldRoot == null)
             {
                 bg = Art.Black;
                 if (sun != null) { sun.intensity = 0.6f; sun.color = new Color(0.8f, 0.6f, 0.5f); }
