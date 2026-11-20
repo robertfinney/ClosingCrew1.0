@@ -119,14 +119,23 @@
       "title": "Pick one of several saved crew members (or be prompted to create one)",
       "gdd": "Procedures: 'If a player has an existing crew member, they may choose which crew member they want to play as... If a player doesn't have a crew member, they are prompted to create a new character'",
       "evidence": "SaveData stores exactly one CrewDetails per player slot with defaults, so there is no roster to choose from and no create prompt",
-      "status": "confirmed-missing",
+      "status": "done",
       "depends_on": [],
       "scores": {
         "impact": 4,
         "urgency": 4,
         "confidence": 6,
         "risk": 3
-      }
+      },
+      "built": "2026-11-20",
+      "acceptance": [
+        "SINGLEPLAYER and MULTIPLAYER (LAN) open a character roster: saved crew members in a vertical scroll list (headshot + name), the selected one previewed, the first selected on opening",
+        "PROCEED plays as the selected crew member (look and name); singleplayer and local co-op go to the team huddle, MULTIPLAYER (LAN) to the LAN menu",
+        "The chosen crew member starts with default statistics and inventory",
+        "With no crew members the roster prompts to CREATE NEW and PROCEED is disabled",
+        "Character Editor EXPORT adds a new selectable crew member; DELETE removes one after a confirm click"
+      ],
+      "tests": "Tests/PlayMode/RosterTests.cs"
     },
     {
       "id": "U1",

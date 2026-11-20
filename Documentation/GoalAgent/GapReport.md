@@ -14,8 +14,8 @@ The register is [`trunk/Tools/GoalAgent/gaps.json`](../../trunk/Tools/GoalAgent/
 | G2 | Load carried product boxes onto shopping carts | 6 | 6 | 9 | 3 | **5.40** | **Done** ([build report](BuildReport-G2-CartLoading.md)) |
 | G3 | Vodka is throwable and flammable | 5 | 6 | 9 | 3 | **5.05** | **Done** ([build report](BuildReport-G3-VodkaThrow.md)) |
 | G4 | Flattened cardboard loads onto the closest cart's lower shelf | 4 | 5 | 8 | 2 | **4.35** | **Done** ([build report](BuildReport-G4-CardboardOnCarts.md)) |
-| G5 | Soundtrack, narrator voiceover and ambient audio | 6 | 4 | 8 | 5 | **4.35** | Ready, next pick (needs audio assets) |
-| G6 | Pick one of several saved crew members, or be prompted to create one | 4 | 4 | 6 | 3 | **3.45** | Ready |
+| G5 | Soundtrack, narrator voiceover and ambient audio | 6 | 4 | 8 | 5 | **4.35** | Ready, the only open gap (needs audio assets) |
+| G6 | Pick one of several saved crew members, or be prompted to create one | 4 | 4 | 6 | 3 | **3.45** | **Done** ([build report](BuildReport-G6-CharacterRoster.md)) |
 
 ## Evidence
 
