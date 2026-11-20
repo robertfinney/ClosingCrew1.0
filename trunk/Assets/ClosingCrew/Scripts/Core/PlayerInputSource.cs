@@ -17,6 +17,15 @@ namespace ClosingCrew
         public readonly string remoteName;
         /// <summary>A LAN player's money, as their own PC sent it (shown in the huddle).</summary>
         public int remoteMoney;
+        /// <summary>The LAN player's join request (look and money), host only.</summary>
+        public JoinRequest remoteRequest;
+
+        // A LAN player's latest controls (host only). Presses arrive as counters and are replayed one per frame.
+        InputFrame remoteFrame;
+        readonly byte[] consumed = new byte[InputFrame.Presses];
+        readonly bool[] pressedNow = new bool[InputFrame.Presses];
+        bool hasRemoteFrame;
+        int evalFrame = -1;
 
         PlayerInputSource(bool km, Gamepad pad, bool isRemote = false, string name = null)
         {
@@ -30,6 +39,60 @@ namespace ClosingCrew
         public static PlayerInputSource ForGamepad(Gamepad pad) { return new PlayerInputSource(false, pad); }
         public static PlayerInputSource Remote(string name, int money) { return new PlayerInputSource(false, null, true, name) { remoteMoney = money }; }
 
+        /// <summary>Host: the newest controls a LAN player sent.</summary>
+        public void ApplyRemote(InputFrame f)
+        {
+            if (f.counters == null || f.counters.Length < InputFrame.Presses) return;
+            if (!hasRemoteFrame) System.Array.Copy(f.counters, consumed, InputFrame.Presses); // presses made before joining don't count
+            hasRemoteFrame = true;
+            remoteFrame = f;
+        }
+
+        /// <summary>Host: forget a LAN player's held controls (they left or their menu is open).</summary>
+        public void ClearRemote()
+        {
+            remoteFrame.move = Vector2.zero;
+            remoteFrame.attackHeld = remoteFrame.item0Held = remoteFrame.item1Held = remoteFrame.item2Held = false;
+            remoteFrame.hasAim = remoteFrame.hasAimPoint = false;
+        }
+
+        bool RemotePressed(int button)
+        {
+            if (evalFrame != Time.frameCount)
+            {
+                evalFrame = Time.frameCount;
+                for (int i = 0; i < InputFrame.Presses; i++)
+                {
+                    pressedNow[i] = hasRemoteFrame && remoteFrame.counters[i] != consumed[i];
+                    if (pressedNow[i]) consumed[i]++;
+                }
+            }
+            return pressedNow[button];
+        }
+
+        /// <summary>
+        /// Client: this frame's controls as an <see cref="InputFrame"/> for the host. Presses bump the counters.
+        /// Aim is worked out here, against this PC's camera and the player's crew member at <paramref name="origin"/>.
+        /// </summary>
+        public InputFrame Sample(Vector3 origin, byte[] counters, bool idle)
+        {
+            InputFrame f = new InputFrame { counters = counters, keyboardMouse = keyboardMouse };
+            if (idle) return f;
+            f.move = Move;
+            f.attackHeld = AttackHeld;
+            f.item0Held = ItemHeld(0); f.item1Held = ItemHeld(1); f.item2Held = ItemHeld(2);
+            f.hasAim = TryGetAim(origin, out f.aimDir);
+            f.hasAimPoint = TryGetAimPoint(origin, out f.aimPoint);
+            if (DodgePressed) counters[InputFrame.Dodge]++;
+            if (InteractPressed) counters[InputFrame.Interact]++;
+            if (ShopCyclePressed) counters[InputFrame.ShopCycle]++;
+            for (int i = 0; i < 3; i++) if (ItemPressed(i)) counters[InputFrame.Item0 + i]++;
+            int scroll = WeaponScroll;
+            if (scroll > 0) counters[InputFrame.ScrollUp]++;
+            if (scroll < 0) counters[InputFrame.ScrollDown]++;
+            return f;
+        }
+
         public string Description { get { return remote ? "LAN - " + remoteName : keyboardMouse ? "Keyboard + Mouse" : "Gamepad"; } }
 
         Gamepad Pad { get { return gamepad != null && gamepad.added ? gamepad : null; } }
@@ -38,6 +101,7 @@ namespace ClosingCrew
         {
             get
             {
+                if (remote) return remoteFrame.move;
                 if (keyboardMouse)
                 {
                     Keyboard k = Keyboard.current;
@@ -60,6 +124,7 @@ namespace ClosingCrew
         {
             get
             {
+                if (remote) return remoteFrame.attackHeld;
                 if (keyboardMouse)
                 {
                     Mouse m = Mouse.current;
@@ -75,6 +140,7 @@ namespace ClosingCrew
         {
             get
             {
+                if (remote) return RemotePressed(InputFrame.Dodge);
                 if (keyboardMouse) { Keyboard k = Keyboard.current; return k != null && k.spaceKey.wasPressedThisFrame; }
                 Gamepad p = Pad;
                 return p != null && p.buttonSouth.wasPressedThisFrame;
@@ -85,6 +151,7 @@ namespace ClosingCrew
         {
             get
             {
+                if (remote) return RemotePressed(InputFrame.Interact);
                 if (keyboardMouse) { Keyboard k = Keyboard.current; return k != null && k.eKey.wasPressedThisFrame; }
                 Gamepad p = Pad;
                 return p != null && p.buttonNorth.wasPressedThisFrame;
@@ -95,6 +162,7 @@ namespace ClosingCrew
         {
             get
             {
+                if (remote) return RemotePressed(InputFrame.ShopCycle);
                 if (keyboardMouse) { Keyboard k = Keyboard.current; return k != null && k.qKey.wasPressedThisFrame; }
                 Gamepad p = Pad;
                 return p != null && p.dpad.down.wasPressedThisFrame;
@@ -103,6 +171,7 @@ namespace ClosingCrew
 
         public bool ItemPressed(int index)
         {
+            if (remote) return index >= 0 && index < 3 && RemotePressed(InputFrame.Item0 + index);
             if (keyboardMouse)
             {
                 Keyboard k = Keyboard.current;
@@ -123,6 +192,7 @@ namespace ClosingCrew
         /// <summary>True while item key 1-3 (or its d-pad direction) is held down.</summary>
         public bool ItemHeld(int index)
         {
+            if (remote) return remoteFrame.ItemHeld(index);
             if (keyboardMouse)
             {
                 Keyboard k = Keyboard.current;
@@ -144,6 +214,7 @@ namespace ClosingCrew
         public bool TryGetAimPoint(Vector3 origin, out Vector3 point)
         {
             point = Vector3.zero;
+            if (remote) { point = remoteFrame.aimPoint; return remoteFrame.hasAimPoint; }
             if (!keyboardMouse) return false;
             Mouse m = Mouse.current;
             Camera cam = CameraRig.Instance != null ? CameraRig.Instance.Cam : Camera.main;
@@ -157,12 +228,13 @@ namespace ClosingCrew
         }
 
         /// <summary>-1, 0 or +1: scroll through the weapon list.</summary>
-        public bool IsKeyboardMouse { get { return keyboardMouse; } }
+        public bool IsKeyboardMouse { get { return remote ? remoteFrame.keyboardMouse : keyboardMouse; } }
 
         public int WeaponScroll
         {
             get
             {
+                if (remote) return RemotePressed(InputFrame.ScrollUp) ? 1 : RemotePressed(InputFrame.ScrollDown) ? -1 : 0;
                 // Keyboard + mouse: the wheel zooms the camera (CameraRig) and Q cycles weapons (CrewMember).
                 if (keyboardMouse) return 0;
                 Gamepad p = Pad;
@@ -177,6 +249,7 @@ namespace ClosingCrew
         {
             get
             {
+                if (remote) return false; // a LAN player's menu is on their own PC
                 if (keyboardMouse) { Keyboard k = Keyboard.current; return k != null && k.escapeKey.wasPressedThisFrame; }
                 Gamepad p = Pad;
                 return p != null && p.startButton.wasPressedThisFrame;
@@ -187,6 +260,7 @@ namespace ClosingCrew
         public bool TryGetAim(Vector3 origin, out Vector3 dir)
         {
             dir = Vector3.zero;
+            if (remote) { dir = remoteFrame.aimDir; return remoteFrame.hasAim && dir.sqrMagnitude > 0.0001f; }
             if (keyboardMouse)
             {
                 Mouse m = Mouse.current;

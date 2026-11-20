@@ -117,6 +117,7 @@ namespace ClosingCrew
         public const int NetConnectTimeoutMs = 1000;
         public const int NetConnectAttempts = 5;     // give up joining after about 5 seconds
         public const int NetMaxNameLength = 24;
+        public const float NetSnapshotRate = 20f;   // host -> client game state, per second
         public const int NetMaxPasswordLength = 24;
 
         // Throwing flammable products (GDD Products: Vodka "Flammable", "Self or throwable").

@@ -15,6 +15,8 @@ namespace ClosingCrew
     ///   -ccSmoke 30                   seconds to run before quitting
     ///   -ccLog path.jsonl             one JSON line per half second, then a summary line
     ///   -ccStartAfter 2               host: start the work day once this many players are in the huddle
+    /// Once the work day starts a client plays a scripted input: walk right for 3 s, then hold attack. Both sides
+    /// log where every crew member is, so the two logs show the client's input moving P2 on the host and the client.
     /// </summary>
     public class NetSmoke : MonoBehaviour
     {
@@ -24,7 +26,13 @@ namespace ClosingCrew
         int startAfter;
         StringBuilder log = new StringBuilder();
         int maxPlayersSeen;
-        bool sawClientHuddle;
+        bool sawClientHuddle, sawPlaying;
+        PlayerInputSource scripted;
+        float playingSince = -1f;
+        bool p2Seen;
+        Vector3 p2Start;
+        float p2Moved;
+        readonly byte[] counters = new byte[InputFrame.Presses];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -33,6 +41,7 @@ namespace ClosingCrew
             bool any = false;
             for (int i = 0; i < args.Length; i++) if (args[i] == "-ccHost" || args[i] == "-ccJoin") any = true;
             if (!any) return;
+            Application.targetFrameRate = 60; // a headless player otherwise runs thousands of frames a second
             GameObject go = new GameObject("NetSmoke");
             DontDestroyOnLoad(go);
             go.AddComponent<NetSmoke>().Parse(args);
@@ -76,12 +85,16 @@ namespace ClosingCrew
             {
                 Sample(gm, ns);
                 if (host && startAfter > 0 && gm.State == GameState.Huddle && gm.JoinedInputs.Count >= startAfter) gm.StartWorkDay();
-                yield return new WaitForSecondsRealtime(0.5f);
+                float next = Time.realtimeSinceStartup + 0.5f;
+                while (Time.realtimeSinceStartup < next) { Drive(gm); yield return null; }
             }
             Sample(gm, ns);
             bool ok = host ? maxPlayersSeen >= 2 : sawClientHuddle;
+            if (sawPlaying) ok &= p2Moved > 3f; // once the day runs, P2 (the client's player) must have walked
             log.Append("{\"summary\":true,\"role\":\"").Append(host ? "host" : "client").Append("\",\"ok\":").Append(ok ? "true" : "false")
-               .Append(",\"maxPlayers\":").Append(maxPlayersSeen).Append(",\"lastError\":\"").Append(Esc(ns.LastError)).Append("\"}\n");
+               .Append(",\"maxPlayers\":").Append(maxPlayersSeen)
+               .Append(",\"playing\":").Append(sawPlaying ? "true" : "false")
+               .Append(",\"p2Moved\":").Append(p2Moved.ToString("0.0", CultureInfo.InvariantCulture)).Append(",\"lastError\":\"").Append(Esc(ns.LastError)).Append("\"}\n");
             Flush();
             Application.Quit(ok ? 0 : 1);
         }
@@ -103,8 +116,51 @@ namespace ClosingCrew
                .Append(",\"seed\":").Append(gm.WorldSeed)
                .Append(",\"shelves\":").Append(ProductContainer.Containers.Count)
                .Append(",\"shelf0\":\"").Append(shelf.ToString("F2"))
+               .Append("\",\"positions\":\"").Append(CrewPositions(gm))
                .Append("\",\"lastError\":\"").Append(Esc(ns.LastError)).Append("\"}\n");
             Flush();
+        }
+
+        /// <summary>Client: the scripted player. Host and client: how far P2 has walked since the day started.</summary>
+        void Drive(GameManager gm)
+        {
+            if (gm.State != GameState.Playing) return;
+            if (playingSince < 0f) playingSince = Time.realtimeSinceStartup;
+            sawPlaying = true;
+            CrewMember p2 = gm.CrewInSlot(1);
+            if (p2 != null)
+            {
+                // Path length walked (shelves may block some directions, so not the straight-line distance).
+                if (p2Seen) p2Moved += Art.FlatDistance(p2Start, p2.transform.position);
+                p2Seen = true;
+                p2Start = p2.transform.position;
+            }
+            if (host || !Net.IsClient || gm.JoinedInputs.Count == 0) return;
+            if (scripted == null)
+            {
+                scripted = PlayerInputSource.Remote("smoke", 0);
+                gm.JoinedInputs[0] = scripted;
+            }
+            // Walk right, up, left, down for 0.75 s each, then hold attack for a second.
+            float t = Time.realtimeSinceStartup - playingSince;
+            Vector2[] ways = { new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(-1f, 0f), new Vector2(0f, -1f) };
+            bool walking = t < 3f;
+            Vector2 move = walking ? ways[Mathf.Clamp((int)(t / 0.75f), 0, 3)] : Vector2.zero;
+            scripted.ApplyRemote(new InputFrame { move = move, attackHeld = !walking && t < 4f, counters = counters });
+        }
+
+        static string CrewPositions(GameManager gm)
+        {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < gm.Crew.Count; i++)
+            {
+                CrewMember c = gm.Crew[i];
+                if (c == null) continue;
+                Vector3 p = c.transform.position;
+                sb.Append('P').Append(c.slot + 1).Append(' ').Append(p.x.ToString("0.0", CultureInfo.InvariantCulture)).Append(',')
+                  .Append(p.z.ToString("0.0", CultureInfo.InvariantCulture)).Append(c.IsSwinging ? " swing" : "").Append("; ");
+            }
+            return sb.ToString();
         }
 
         void Flush()

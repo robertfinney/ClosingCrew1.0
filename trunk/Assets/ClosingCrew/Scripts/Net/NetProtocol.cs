@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using UnityEngine;
 
 namespace ClosingCrew
 {
@@ -9,6 +10,148 @@ namespace ClosingCrew
     public enum NetMsg : byte
     {
         WorldStart = 1, // H->C: your slot, the map and the world seed
+        CrewRoster = 2, // H->C: every crew member's slot and look (sent whenever the crew changes)
+        Snapshot = 3,   // H->C: 20 times a second, the game state everyone sees
+        Input = 4,      // C->H: every frame, the client player's controls
+    }
+
+    /// <summary>Stable indices for weapons, armor and products on the wire (0 = none).</summary>
+    public static class NetDefs
+    {
+        public static readonly WeaponDef[] Weapons = { GameConfig.BoxCutter, GameConfig.BaseballBat, GameConfig.Crowbar, GameConfig.FireAxe, GameConfig.ShockRifle };
+        public static readonly ArmorDef[] Armors = { GameConfig.SafetyVest, GameConfig.RiotArmor, GameConfig.AlienPlating };
+
+        public static byte Id<T>(T[] table, T def) where T : class
+        {
+            if (def == null) return 0;
+            for (int i = 0; i < table.Length; i++) if (table[i] == def) return (byte)(i + 1);
+            return 0;
+        }
+
+        public static T Def<T>(T[] table, byte id) where T : class
+        {
+            return id > 0 && id <= table.Length ? table[id - 1] : null;
+        }
+
+        public static byte Weapon(WeaponDef w) { return Id(Weapons, w); }
+        public static byte Armor(ArmorDef a) { return Id(Armors, a); }
+        public static byte Product(ProductDef p) { return Id(GameConfig.AllProducts, p); }
+        public static WeaponDef Weapon(byte id) { return Def(Weapons, id); }
+        public static ArmorDef Armor(byte id) { return Def(Armors, id); }
+        public static ProductDef Product(byte id) { return Def(GameConfig.AllProducts, id); }
+    }
+
+    /// <summary>
+    /// One frame of a client player's controls. Held controls are sent as they are; presses are sent as counters
+    /// that only go up, so a lost or merged frame never loses a press (the host replays one press per frame).
+    /// </summary>
+    public struct InputFrame
+    {
+        public const int Presses = 8;
+        public const int Dodge = 0, Interact = 1, ShopCycle = 2, Item0 = 3, Item1 = 4, Item2 = 5, ScrollUp = 6, ScrollDown = 7;
+
+        public Vector2 move;
+        public bool hasAim, hasAimPoint, attackHeld, keyboardMouse;
+        public bool item0Held, item1Held, item2Held;
+        public Vector3 aimDir, aimPoint;
+        public byte[] counters; // Presses long
+
+        public bool ItemHeld(int i) { return i == 0 ? item0Held : i == 1 ? item1Held : i == 2 && item2Held; }
+
+        public byte[] Encode()
+        {
+            using (MemoryStream ms = new MemoryStream(64))
+            using (BinaryWriter w = new BinaryWriter(ms))
+            {
+                w.Write((byte)NetMsg.Input);
+                w.Write(move.x); w.Write(move.y);
+                int flags = (hasAim ? 1 : 0) | (hasAimPoint ? 2 : 0) | (attackHeld ? 4 : 0) | (keyboardMouse ? 8 : 0)
+                          | (item0Held ? 16 : 0) | (item1Held ? 32 : 0) | (item2Held ? 64 : 0);
+                w.Write((byte)flags);
+                w.Write(aimDir.x); w.Write(aimDir.z);
+                w.Write(aimPoint.x); w.Write(aimPoint.y); w.Write(aimPoint.z);
+                for (int i = 0; i < Presses; i++) w.Write(counters != null && i < counters.Length ? counters[i] : (byte)0);
+                w.Flush();
+                return ms.ToArray();
+            }
+        }
+
+        public static InputFrame Decode(BinaryReader r)
+        {
+            InputFrame f = new InputFrame();
+            f.move = Vector2.ClampMagnitude(new Vector2(r.ReadSingle(), r.ReadSingle()), 1f);
+            int flags = r.ReadByte();
+            f.hasAim = (flags & 1) != 0; f.hasAimPoint = (flags & 2) != 0; f.attackHeld = (flags & 4) != 0; f.keyboardMouse = (flags & 8) != 0;
+            f.item0Held = (flags & 16) != 0; f.item1Held = (flags & 32) != 0; f.item2Held = (flags & 64) != 0;
+            f.aimDir = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());
+            f.aimPoint = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            f.counters = r.ReadBytes(Presses);
+            return f;
+        }
+    }
+
+    /// <summary>Who is on the crew and how each one looks, so a client can spawn the same crew members.</summary>
+    public class CrewIdentity
+    {
+        public int slot;
+        public CrewDetails details;
+        public string appearanceJson = "";
+        public int money;
+
+        /// <summary>A crew slot played on this PC: its look and money from this PC's save data.</summary>
+        public static CrewIdentity ForLocalSlot(int slot)
+        {
+            CrewIdentity id = new CrewIdentity { slot = slot, details = SaveData.LoadDetails(slot), money = SaveData.LoadMoney(slot) };
+            CharacterAppearance look;
+            if (CharacterAppearance.TryLoad(slot, out look)) id.appearanceJson = JsonUtility.ToJson(look);
+            return id;
+        }
+
+        public static CrewIdentity FromJoin(int slot, JoinRequest q)
+        {
+            return new CrewIdentity { slot = slot, details = q.Details(), appearanceJson = q.appearanceJson ?? "", money = q.money };
+        }
+
+        public void Write(BinaryWriter w)
+        {
+            w.Write((byte)slot);
+            CrewDetails d = details ?? new CrewDetails();
+            w.Write((byte)d.eye); w.Write((byte)d.skin); w.Write((byte)d.hairStyle); w.Write((byte)d.hairColor); w.Write((byte)d.facialHair);
+            w.Write(appearanceJson ?? "");
+            w.Write(money);
+        }
+
+        public static CrewIdentity Read(BinaryReader r)
+        {
+            CrewIdentity id = new CrewIdentity { slot = r.ReadByte() };
+            CrewDetails d = new CrewDetails { eye = r.ReadByte(), skin = r.ReadByte(), hairStyle = r.ReadByte(), hairColor = r.ReadByte(), facialHair = r.ReadByte() };
+            d.Cycle(0, 0); d.Cycle(1, 0); d.Cycle(2, 0); d.Cycle(3, 0); d.Cycle(4, 0);
+            id.details = d;
+            id.appearanceJson = r.ReadString();
+            id.money = r.ReadInt32();
+            return id;
+        }
+
+        public static byte[] EncodeRoster(System.Collections.Generic.List<CrewIdentity> roster)
+        {
+            using (MemoryStream ms = new MemoryStream())
+            using (BinaryWriter w = new BinaryWriter(ms, Encoding.UTF8))
+            {
+                w.Write((byte)NetMsg.CrewRoster);
+                w.Write((byte)roster.Count);
+                for (int i = 0; i < roster.Count; i++) roster[i].Write(w);
+                w.Flush();
+                return ms.ToArray();
+            }
+        }
+
+        public static System.Collections.Generic.List<CrewIdentity> DecodeRoster(BinaryReader r)
+        {
+            int n = r.ReadByte();
+            var list = new System.Collections.Generic.List<CrewIdentity>(n);
+            for (int i = 0; i < n; i++) list.Add(Read(r));
+            return list;
+        }
     }
 
     /// <summary>The connection payload a client sends when joining (checked by the host's connection approval).</summary>

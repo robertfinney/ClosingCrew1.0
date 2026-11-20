@@ -95,12 +95,17 @@ namespace ClosingCrew
             {
                 Bounds b = new Bounds();
                 bool any = false;
-                for (int i = 0; i < gm.Crew.Count; i++)
+                // In a LAN game each PC follows its own players while any of them is alive.
+                for (int pass = Net.IsNetworked ? 0 : 1; pass < 2 && !any; pass++)
                 {
-                    CrewMember c = gm.Crew[i];
-                    if (c == null || !c.IsAlive) continue;
-                    if (!any) { b = new Bounds(c.transform.position, Vector3.zero); any = true; }
-                    else b.Encapsulate(c.transform.position);
+                    for (int i = 0; i < gm.Crew.Count; i++)
+                    {
+                        CrewMember c = gm.Crew[i];
+                        if (c == null || !c.IsAlive) continue;
+                        if (pass == 0 && !Net.IsLocalSlot(c.slot)) continue;
+                        if (!any) { b = new Bounds(c.transform.position, Vector3.zero); any = true; }
+                        else b.Encapsulate(c.transform.position);
+                    }
                 }
                 if (!any)
                 {

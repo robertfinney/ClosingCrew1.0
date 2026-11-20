@@ -23,10 +23,24 @@ namespace ClosingCrew
 
         /// <summary>The look a player slot gets: the appearance saved by the CharacterEditor if there is one, otherwise
         /// the slot's details from the game's own character creator, mapped onto the generated crew elements.</summary>
-        public static CharacterAppearance AppearanceFor(int slot, CrewDetails d)
+        /// <param name="appearanceJson">A look sent over LAN: when not null it replaces this PC's saved look for the
+        /// slot ("" = no CharacterEditor look, so the details are mapped instead).</param>
+        public static CharacterAppearance AppearanceFor(int slot, CrewDetails d, string appearanceJson = null)
         {
             CharacterAppearance saved;
-            if (CharacterAppearance.TryLoad(slot, out saved)) return saved;
+            if (appearanceJson == null)
+            {
+                if (CharacterAppearance.TryLoad(slot, out saved)) return saved;
+            }
+            else if (appearanceJson.Length > 0)
+            {
+                try
+                {
+                    saved = JsonUtility.FromJson<CharacterAppearance>(appearanceJson);
+                    if (saved != null) return saved;
+                }
+                catch (System.Exception) { } // a malformed look falls back to the details
+            }
             CharacterAppearance a = CharacterAppearance.Presets[slot % CharacterAppearance.Presets.Length].Clone();
             if (d == null) return a;
             EyeColor[] eyes = { EyeColor.Brown, EyeColor.Blue, EyeColor.Green, EyeColor.Hazel, EyeColor.Grey };
@@ -43,7 +57,7 @@ namespace ClosingCrew
         }
 
         /// <summary>Gives a crew member a generated sprite body (null when no CrewPrefabSet is available).</summary>
-        public static CrewBody Attach(CrewMember crew, int slot, CrewDetails details)
+        public static CrewBody Attach(CrewMember crew, int slot, CrewDetails details, string appearanceJson = null)
         {
             CrewPrefabSet set = CrewPrefabSet.Load();
             if (set == null || set.characters == null || set.characters.Length == 0) return null;
@@ -65,7 +79,7 @@ namespace ClosingCrew
             b.crew = crew;
             b.rig = visual.GetComponent<CharacterRig>();
             b.animator = visual.GetComponent<Animator>();
-            b.rig.ApplyAppearance(AppearanceFor(slot, details));
+            b.rig.ApplyAppearance(AppearanceFor(slot, details, appearanceJson));
             b.lastPosition = crew.transform.position;
             return b;
         }
@@ -143,17 +157,17 @@ namespace ClosingCrew
             else if (screen.x < -0.05f) rig.Facing = -1;
             rig.Direction = CharacterLook.DirectionFromScreen(screen);
 
-            bool working = alive && crew.currentTask != null && speed < 0.2f;
+            bool working = alive && crew.TaskLabel != null && speed < 0.2f;
             bool walking = alive && !dodging && speed > 0.2f;
             if (animator != null && animator.isActiveAndEnabled)
             {
                 animator.SetFloat(CrewMemberInput.SpeedParam, dodging ? 0f : speed);
                 animator.SetFloat(CrewMemberInput.MoveSpeedParam, crew.baseSpeed > 0f ? Mathf.Clamp(speed / crew.baseSpeed, 0.3f, 2f) : 1f);
                 animator.SetBool(CrewMemberInput.ActionParam, working);
-                animator.SetBool(CrewMemberInput.PushingParam, crew.pushedCart != null);
+                animator.SetBool(CrewMemberInput.PushingParam, crew.IsPushingCart);
                 animator.SetBool(CrewMemberInput.DownedParam, !alive);
             }
-            rig.limbSwing = walking && crew.pushedCart == null ? CharacterLook.WalkSwingFor(rig.Direction) : 1f;
+            rig.limbSwing = walking && !crew.IsPushingCart ? CharacterLook.WalkSwingFor(rig.Direction) : 1f;
 
             if (hitFlash > 0f) hitFlash -= Time.deltaTime;
             rig.Flash(hitFlash > 0f ? hitFlash / CrewMemberInput.HitFlashTime : 0f);

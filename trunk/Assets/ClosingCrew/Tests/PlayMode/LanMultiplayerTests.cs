@@ -326,6 +326,206 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(0, Gm.Crew.Count, "a client spawns no crew of its own; the host's crew is replicated (step 3)");
         }
 
+        // ------------------------------------------------------------------ step 3: input and crew
+
+        static InputFrame Frame(Vector2 move, byte[] counters, bool attack = false)
+        {
+            return new InputFrame { move = move, attackHeld = attack, counters = (byte[])counters.Clone() };
+        }
+
+        [Test]
+        public void InputFrame_RoundTrips()
+        {
+            byte[] counters = { 1, 2, 3, 4, 5, 6, 7, 255 };
+            InputFrame f = new InputFrame
+            {
+                move = new Vector2(0.6f, -0.8f), attackHeld = true, keyboardMouse = true, item1Held = true,
+                hasAim = true, aimDir = new Vector3(1f, 0f, 0f), hasAimPoint = true, aimPoint = new Vector3(3f, 0f, 4f), counters = counters,
+            };
+            byte[] data = f.Encode();
+            Assert.Less(data.Length, 64, "an input frame is small");
+            using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(data)))
+            {
+                Assert.AreEqual((byte)NetMsg.Input, r.ReadByte());
+                InputFrame g = InputFrame.Decode(r);
+                Assert.AreEqual(f.move, g.move);
+                Assert.IsTrue(g.attackHeld && g.keyboardMouse && g.item1Held && !g.item0Held && !g.item2Held);
+                Assert.IsTrue(g.hasAim && g.hasAimPoint);
+                Assert.AreEqual(f.aimPoint, g.aimPoint);
+                CollectionAssert.AreEqual(counters, g.counters);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RemoteInput_ReplaysEachPressOnce_AndIgnoresPressesFromBeforeJoining()
+        {
+            PlayerInputSource remote = PlayerInputSource.Remote("Bot", 0);
+            byte[] c = new byte[InputFrame.Presses];
+            c[InputFrame.Dodge] = 9; // presses made before joining
+            remote.ApplyRemote(Frame(Vector2.zero, c));
+            yield return null;
+            Assert.IsFalse(remote.DodgePressed, "old presses are not replayed");
+
+            c[InputFrame.Dodge] = 11; // two presses arrived in one frame
+            c[InputFrame.Interact] = 1;
+            remote.ApplyRemote(Frame(new Vector2(1f, 0f), c, true));
+            yield return null;
+            Assert.IsTrue(remote.DodgePressed);
+            Assert.IsTrue(remote.DodgePressed, "reading twice in a frame is still the same press");
+            Assert.IsTrue(remote.InteractPressed);
+            Assert.IsTrue(remote.AttackHeld);
+            Assert.AreEqual(new Vector2(1f, 0f), remote.Move);
+            yield return null;
+            Assert.IsTrue(remote.DodgePressed, "the second press plays on the next frame");
+            Assert.IsFalse(remote.InteractPressed);
+            yield return null;
+            Assert.IsFalse(remote.DodgePressed);
+
+            c[InputFrame.Dodge] = 255;
+            remote.ApplyRemote(Frame(Vector2.zero, c));
+            for (int i = 0; i < 300 && remote.DodgePressed; i++) yield return null;
+            c[InputFrame.Dodge] = 0; // the counter wraps around
+            remote.ApplyRemote(Frame(Vector2.zero, c));
+            yield return null;
+            Assert.IsTrue(remote.DodgePressed, "a press after the counter wraps still counts");
+            Assert.IsFalse(remote.PausePressed, "a LAN player never pauses the host");
+        }
+
+        /// <summary>A host with one LAN player (no second process: the player's input is fed in directly).</summary>
+        IEnumerator HostWithRemotePlayer(PlayerInputSource remote)
+        {
+            Gm.OpenMultiplayer();
+            yield return null;
+            Assert.IsTrue(NetSession.Instance.Host("Test Store", false, ""), NetSession.Instance.LastError);
+            yield return null;
+            remote.remoteRequest = new JoinRequest { money = 77, skin = 2 };
+            Assert.AreEqual(1, Gm.AddRemotePlayer(remote));
+            CollectionAssert.AreEqual(new[] { 0 }, Net.LocalSlots, "a LAN player is not played on the host's PC");
+            Gm.StartWorkDay();
+            foreach (CrewMember c in Gm.Crew) c.health.invulnerable = true;
+            if (Gm.Store != null) Gm.Store.health = 1e6f;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Host_MovesALanPlayersCrewMember_FromTheirInput()
+        {
+            PlayerInputSource remote = PlayerInputSource.Remote("Bot", 77);
+            yield return HostWithRemotePlayer(remote);
+            CrewMember theirs = Gm.CrewInSlot(1);
+            Assert.IsNotNull(theirs);
+            Assert.AreEqual(77, theirs.money, "a LAN player brings their own money");
+            Assert.AreSame(remote, theirs.input);
+
+            byte[] c = new byte[InputFrame.Presses];
+            remote.ApplyRemote(Frame(Vector2.zero, c));
+            Vector3 start = theirs.transform.position;
+            for (int i = 0; i < 20; i++) yield return null;
+            Assert.Less(Art.FlatDistance(start, theirs.transform.position), 0.05f, "no input, no movement");
+
+            // Walk each way for 0.6 s (the huddle has shelves around it, so at least one way is clear).
+            Vector2[] ways = { new Vector2(1f, 0f), new Vector2(-1f, 0f), new Vector2(0f, 1f), new Vector2(0f, -1f) };
+            float best = 0f;
+            foreach (Vector2 way in ways)
+            {
+                start = theirs.transform.position;
+                float end = Time.time + 0.6f;
+                while (Time.time < end)
+                {
+                    remote.ApplyRemote(Frame(way, c));
+                    yield return null;
+                }
+                float moved = Art.FlatDistance(start, theirs.transform.position);
+                if (moved > best) best = moved;
+                if (moved > 1.5f)
+                    Assert.Greater(Vector3.Dot(theirs.Facing, CameraRig.ToWorld(way).normalized), 0.9f, "facing where they move");
+            }
+            Assert.Greater(best, 1.5f, "their crew member walked on the host (best " + best.ToString("0.0") + " m in 0.6 s)");
+
+            // Attack: held attack swings.
+            remote.ApplyRemote(Frame(Vector2.zero, c, true));
+            yield return WaitUntil(() => theirs.IsSwinging, 2f, "a swing");
+
+            // The host's own menu doesn't stop the LAN player.
+            Gm.SetPaused(true);
+            Assert.AreEqual(1f, Time.timeScale, "a LAN game never freezes");
+            float pausedBest = 0f;
+            foreach (Vector2 way in ways)
+            {
+                start = theirs.transform.position;
+                float until = Time.time + 0.4f;
+                while (Time.time < until) { remote.ApplyRemote(Frame(way, c)); yield return null; }
+                pausedBest = Mathf.Max(pausedBest, Art.FlatDistance(start, theirs.transform.position));
+            }
+            Assert.Greater(pausedBest, 1f, "LAN players keep playing while the host's menu is open");
+            Gm.SetPaused(false);
+        }
+
+        [UnityTest]
+        public IEnumerator Snapshot_ShowsTheHostsCrew_OnAClient()
+        {
+            PlayerInputSource remote = PlayerInputSource.Remote("Bot", 77);
+            yield return HostWithRemotePlayer(remote);
+            CrewMember host = Gm.CrewInSlot(0);
+            host.weapons.Add(GameConfig.Crowbar);
+            host.weaponIndex = 1;
+            host.armor = GameConfig.RiotArmor;
+            host.items[2] = GameConfig.Vodka;
+            host.money = 321;
+            host.carriedCardboard = 2;
+            host.health.invulnerable = false;
+            host.health.TakeDamage(3f, null);
+            host.FlashError("Item slots full (use 1-3)");
+            host.Teleport(host.transform.position + new Vector3(4f, 0f, 2f));
+            yield return null;
+
+            int map = Gm.WorldMapIndex, seed = Gm.WorldSeed;
+            var roster = new List<CrewIdentity>();
+            foreach (CrewMember c in Gm.Crew) { c.Identity.slot = c.slot; roster.Add(c.Identity); }
+            Vector3 hostPos = host.transform.position;
+            byte[] snap = NetReplication.BuildSnapshot(Gm);
+            Assert.Less(snap.Length, 1200, "two crew members fit in one packet");
+            NetSession.Instance.Stop();
+
+            // Now be the client: build the host's store, spawn its crew from the roster, apply the snapshot.
+            Net.SetMode(NetMode.Client);
+            Gm.EnterClientWorld(new WorldStart { slot = 1, mapIndex = map, seed = seed });
+            Gm.ApplyCrewRoster(roster);
+            Assert.AreEqual(2, Gm.Crew.Count);
+            Assert.IsTrue(Gm.Crew.TrueForAll(c => c.IsReplica), "a client only shows crew members");
+            Assert.AreEqual(GameState.Huddle, Gm.State);
+            using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(snap)))
+            {
+                r.ReadByte();
+                NetReplication.ApplySnapshot(Gm, r);
+            }
+            for (int i = 0; i < 10; i++) yield return null;
+
+            Assert.AreEqual(GameState.Playing, Gm.State, "the host's work day is running");
+            CrewMember shown = Gm.CrewInSlot(0);
+            Assert.Less(Art.FlatDistance(hostPos, shown.transform.position), 0.05f, "same place");
+            Assert.AreEqual(GameConfig.Crowbar, shown.CurrentWeapon);
+            Assert.AreEqual(2, shown.weapons.Count);
+            Assert.AreEqual(GameConfig.RiotArmor, shown.armor);
+            Assert.AreEqual(GameConfig.Vodka, shown.items[2]);
+            Assert.IsNull(shown.items[0]);
+            Assert.AreEqual(321, shown.money);
+            Assert.AreEqual(2, shown.carriedCardboard);
+            Assert.AreEqual(host.health.current, shown.health.current, 0.001f);
+            Assert.AreEqual(77, Gm.CrewInSlot(1).money);
+            Assert.AreEqual("Item slots full (use 1-3)", shown.errorText);
+            Assert.IsTrue(Net.IsLocalSlot(1) && !Net.IsLocalSlot(0), "the client plays P2");
+
+            // Clients never move crew members themselves.
+            Vector3 before = shown.transform.position;
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.AreEqual(before, shown.transform.position);
+
+            // A player who left the roster is removed.
+            Gm.ApplyCrewRoster(roster.GetRange(0, 1));
+            Assert.AreEqual(1, Gm.Crew.Count);
+        }
+
         [UnityTest]
         public IEnumerator OfflinePlay_IsUnchanged()
         {

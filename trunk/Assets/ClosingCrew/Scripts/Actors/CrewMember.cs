@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 namespace ClosingCrew
@@ -67,6 +68,20 @@ namespace ClosingCrew
         public bool IsSwinging { get { return swingTimer > 0f; } }
         public bool IsDodging { get { return dodgeTimer > 0f; } }
         public bool IsAlive { get { return health != null && !health.IsDead; } }
+        /// <summary>The look and money this crew member was spawned with (sent to LAN clients).</summary>
+        public CrewIdentity Identity { get; private set; }
+        /// <summary>A LAN client's copy of a crew member the host runs.</summary>
+        public bool IsReplica { get; private set; }
+        public bool HasBox { get { return carriedBox != null || replicaHasBox; } }
+        public bool IsPushingCart { get { return pushedCart != null || replicaPushing; } }
+        /// <summary>The task being worked, or null.</summary>
+        public string TaskLabel { get { return currentTask != null ? currentTask.Label : string.IsNullOrEmpty(replicaTask) ? null : replicaTask; } }
+
+        // What a LAN client knows about state that refers to objects the host runs.
+        bool replicaHasBox, replicaPushing;
+        string replicaTask;
+        readonly float[] replicaCharge = new float[3];
+        byte pickupActs, useActs;
         public string DisplayName { get { return "P" + (slot + 1); } }
         public WeaponDef CurrentWeapon { get { return weapons.Count == 0 ? GameConfig.BoxCutter : weapons[Mathf.Clamp(weaponIndex, 0, weapons.Count - 1)]; } }
         public int XpToNext { get { return 3 + level * 3; } }
@@ -75,22 +90,25 @@ namespace ClosingCrew
             get
             {
                 float s = baseSpeed * (1f + (Time.time < speedBonusUntil ? speedBonus : 0f));
-                if (carriedBox != null) s *= 0.9f;
-                if (pushedCart != null) s *= 0.9f;
+                if (HasBox) s *= 0.9f;
+                if (IsPushingCart) s *= 0.9f;
                 return s;
             }
         }
 
-        public static CrewMember Spawn(Transform parent, Vector3 position, int slot, PlayerInputSource input)
+        /// <param name="identity">The look and money to use (a LAN player's, sent from their PC). Null = this PC's
+        /// save data for the slot, as before.</param>
+        public static CrewMember Spawn(Transform parent, Vector3 position, int slot, PlayerInputSource input, CrewIdentity identity = null)
         {
             position.y = 0f;
             GameObject go = Art.Empty("Crew P" + (slot + 1), parent, position);
             CrewMember c = go.AddComponent<CrewMember>();
             c.slot = slot;
             c.input = input;
-            CrewDetails details = SaveData.LoadDetails(slot);
+            CrewDetails details = identity != null && identity.details != null ? identity.details : SaveData.LoadDetails(slot);
+            c.Identity = identity ?? CrewIdentity.ForLocalSlot(slot);
             // The generated crew sprite (Character Generator Pipeline); the primitive look is the fallback.
-            c.Body = CrewBody.Attach(c, slot, details);
+            c.Body = CrewBody.Attach(c, slot, details, identity != null ? identity.appearanceJson ?? "" : null);
             if (c.Body != null) c.carryPoint = Art.Empty("CarryPoint", go.transform, position + Vector3.up * 2.3f).transform;
             else c.visual = CrewLook.Build(go.transform, details, Art.SlotColors[slot % Art.SlotColors.Length], out c.weaponPivot, out c.carryPoint);
             c.cc = go.AddComponent<CharacterController>();
@@ -98,12 +116,15 @@ namespace ClosingCrew
             c.cc.height = 2f;
             c.cc.radius = 0.4f;
             c.cc.stepOffset = 0.3f;
+            // Unity's default ignores moves under 1 mm, so at very high frame rates (vsync off, headless) every
+            // frame's step was dropped and crew members crawled. Unity recommends 0.
+            c.cc.minMoveDistance = 0f;
             c.health = go.AddComponent<Health>();
             c.health.team = Team.Crew;
             c.health.visual = c.visual;
             c.health.Init(GameConfig.CrewBaseHealth);
             c.health.Died += c.OnDied;
-            c.money = SaveData.LoadMoney(slot);
+            c.money = identity != null ? identity.money : SaveData.LoadMoney(slot);
             c.ResetGear();
             return c;
         }
@@ -124,12 +145,13 @@ namespace ClosingCrew
             if (!IsAlive || input == null) return;
             if (!Net.Simulates) return; // LAN client: the host moves every crew member
             GameManager gm = GameManager.Instance;
-            if (gm == null || gm.Paused) return;
+            if (gm == null || (gm.Paused && !Net.IsNetworked)) return;
 
             // Kill plane: walking off the ground would otherwise fall forever (and take carried boxes along).
             if (transform.position.y < -5f && gm.Layout != null) Teleport(gm.Layout.huddlePoint);
 
-            if (frozen || gm.State != GameState.Playing)
+            // In a LAN game the host's open menu stops only the host's own players; LAN players keep going.
+            if (frozen || gm.State != GameState.Playing || (gm.Paused && !input.remote))
             {
                 ApplyGravityOnly();
                 return;
@@ -359,6 +381,7 @@ namespace ClosingCrew
         /// <summary>0-1 while a throwable item key is held (the HUD fills the slot with it).</summary>
         public float ThrowCharge(int i)
         {
+            if (IsReplica) return i >= 0 && i < replicaCharge.Length ? replicaCharge[i] : 0f;
             if (i < 0 || i >= items.Length || itemHold[i] < 0f) return 0f;
             return Mathf.Clamp01(itemHold[i] / GameConfig.ThrowHoldTime);
         }
@@ -370,7 +393,7 @@ namespace ClosingCrew
             items[i] = null;
             itemHold[i] = -1f;
             Consume(p);
-            if (Acted != null) Acted(this, "UseItem");
+            RaiseActed("UseItem");
         }
 
         /// <summary>The mouse cursor's ground point, or straight ahead on a gamepad, kept within throwing range.</summary>
@@ -396,7 +419,7 @@ namespace ClosingCrew
             GameManager gm = GameManager.Instance;
             ThrownBottle.Throw(gm != null ? gm.WorldRoot : null, transform.position + facing * 0.6f, target, p, this);
             Sfx.Play(SfxId.Swing, 0.8f);
-            if (Acted != null) Acted(this, "UseItem");
+            RaiseActed("UseItem");
             GameManager.Post(DisplayName + " threw " + p.name + "!");
             return true;
         }
@@ -459,7 +482,7 @@ namespace ClosingCrew
 
         void PickUpLoot(LootDrop l)
         {
-            if (Acted != null) Acted(this, "Pickup");
+            RaiseActed("Pickup");
             switch (l.kind)
             {
                 case LootKind.Weapon:
@@ -508,7 +531,7 @@ namespace ClosingCrew
                     {
                         carriedBox = b;
                         b.PickUp(carryPoint);
-                        if (Acted != null) Acted(this, "Pickup");
+                        RaiseActed("Pickup");
                         Sfx.Play(SfxId.Pickup, 0.6f);
                         break;
                     }
@@ -687,6 +710,126 @@ namespace ClosingCrew
             if (cardboardModel != null) Destroy(cardboardModel);
             if (carriedCardboard > 0 && carryPoint != null)
                 cardboardModel = Art.Box("CarriedCardboard", carryPoint, Vector3.zero, new Vector3(0.9f, 0.08f * carriedCardboard, 0.7f), Art.Cardboard, false);
+        }
+
+        // ---------------------------------------------------------------- LAN
+
+        void RaiseActed(string action)
+        {
+            if (action == "Pickup") pickupActs++;
+            else if (action == "UseItem") useActs++;
+            if (Acted != null) Acted(this, action);
+        }
+
+        /// <summary>LAN client: this crew member is shown, not simulated. The host's snapshots move it.</summary>
+        public void MakeReplica()
+        {
+            IsReplica = true;
+            if (cc != null) cc.enabled = false;
+            if (GetComponent<NetReplica>() == null) gameObject.AddComponent<NetReplica>();
+        }
+
+        /// <summary>Host: everything a LAN client shows about this crew member (read back by <see cref="ReadNet"/>).</summary>
+        public void WriteNet(BinaryWriter w)
+        {
+            w.Write((byte)slot);
+            Vector3 p = transform.position;
+            w.Write(p.x); w.Write(p.y); w.Write(p.z);
+            w.Write(facing.x); w.Write(facing.z);
+            w.Write(health.current); w.Write(health.max); w.Write(health.temp);
+            int flags = (health.invulnerable ? 1 : 0) | (swingTimer > 0f ? 2 : 0) | (dodgeTimer > 0f ? 4 : 0) | (frozen ? 8 : 0)
+                      | (carriedBox != null ? 16 : 0) | (pushedCart != null ? 32 : 0);
+            w.Write((byte)flags);
+            w.Write((byte)weapons.Count);
+            for (int i = 0; i < weapons.Count; i++) w.Write(NetDefs.Weapon(weapons[i]));
+            w.Write((byte)weaponIndex);
+            w.Write(NetDefs.Armor(armor));
+            for (int i = 0; i < items.Length; i++) w.Write(NetDefs.Product(items[i]));
+            w.Write(money);
+            w.Write((byte)shopIndex);
+            w.Write((short)level);
+            w.Write((short)xp);
+            w.Write(baseSpeed);
+            w.Write(speedBonus);
+            w.Write(Mathf.Max(0f, speedBonusUntil - Time.time));
+            w.Write((byte)carriedCardboard);
+            float errorLeft = Mathf.Max(0f, errorUntil - Time.time);
+            w.Write(errorLeft > 0f ? errorText ?? "" : "");
+            w.Write(errorLeft);
+            float levelLeft = Mathf.Max(0f, levelUpUntil - Time.time);
+            w.Write(levelLeft > 0f ? levelUpText ?? "" : "");
+            w.Write(levelLeft);
+            w.Write(currentTask != null ? currentTask.Label ?? "" : "");
+            for (int i = 0; i < 3; i++) w.Write((byte)Mathf.RoundToInt(ThrowCharge(i) * 255f));
+            w.Write(pickupActs);
+            w.Write(useActs);
+        }
+
+        /// <summary>LAN client: applies a crew member's state from the host's snapshot taken at serverTime.</summary>
+        public void ReadNet(BinaryReader r, float serverTime)
+        {
+            Vector3 p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            Vector3 f = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());
+            if (f.sqrMagnitude > 0.0001f) facing = f.normalized;
+            NetReplica replica = GetComponent<NetReplica>();
+            if (replica != null) replica.Push(serverTime, p, Quaternion.identity);
+            else transform.position = p;
+            if (visual != null) visual.rotation = Quaternion.LookRotation(facing);
+
+            float cur = r.ReadSingle(), max = r.ReadSingle(), temp = r.ReadSingle();
+            int flags = r.ReadByte();
+            health.SetReplicated(cur, max, temp, (flags & 1) != 0);
+            swingTimer = (flags & 2) != 0 ? 0.15f : 0f;
+            dodgeTimer = (flags & 4) != 0 ? 0.2f : 0f;
+            frozen = (flags & 8) != 0;
+            replicaHasBox = (flags & 16) != 0;
+            replicaPushing = (flags & 32) != 0;
+
+            bool gearChanged = false;
+            int nWeapons = r.ReadByte();
+            if (nWeapons != weapons.Count) gearChanged = true;
+            List<WeaponDef> ws = new List<WeaponDef>(nWeapons);
+            for (int i = 0; i < nWeapons; i++)
+            {
+                WeaponDef wd = NetDefs.Weapon(r.ReadByte()) ?? GameConfig.BoxCutter;
+                ws.Add(wd);
+                if (i >= weapons.Count || weapons[i] != wd) gearChanged = true;
+            }
+            int wi = r.ReadByte();
+            if (wi != weaponIndex) gearChanged = true;
+            ArmorDef a = NetDefs.Armor(r.ReadByte());
+            if (a != armor) gearChanged = true;
+            for (int i = 0; i < items.Length; i++) items[i] = NetDefs.Product(r.ReadByte());
+            money = r.ReadInt32();
+            shopIndex = r.ReadByte();
+            level = r.ReadInt16();
+            xp = r.ReadInt16();
+            baseSpeed = r.ReadSingle();
+            speedBonus = r.ReadSingle();
+            speedBonusUntil = Time.time + r.ReadSingle();
+            int cardboard = r.ReadByte();
+            if (cardboard != carriedCardboard) gearChanged = true;
+            carriedCardboard = cardboard;
+            errorText = r.ReadString();
+            errorUntil = Time.time + r.ReadSingle();
+            levelUpText = r.ReadString();
+            levelUpUntil = Time.time + r.ReadSingle();
+            replicaTask = r.ReadString();
+            for (int i = 0; i < 3; i++) replicaCharge[i] = r.ReadByte() / 255f;
+            byte pick = r.ReadByte(), use = r.ReadByte();
+            if (pick != pickupActs && Acted != null) Acted(this, "Pickup");
+            if (use != useActs && Acted != null) Acted(this, "UseItem");
+            pickupActs = pick;
+            useActs = use;
+
+            if (gearChanged)
+            {
+                weapons.Clear();
+                weapons.AddRange(ws);
+                weaponIndex = wi;
+                armor = a;
+                RefreshEquipmentVisuals();
+            }
         }
     }
 }

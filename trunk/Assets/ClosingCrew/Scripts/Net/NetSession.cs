@@ -155,6 +155,7 @@ namespace ClosingCrew
             if (gm == null) return;
             string name = string.IsNullOrEmpty(q.playerName) ? "LAN player" : q.playerName;
             RemotePlayer rp = new RemotePlayer { clientId = clientId, request = q, input = PlayerInputSource.Remote(name, q.money) };
+            rp.input.remoteRequest = q; // their look and money, used when their crew member spawns
             if (gm.AddRemotePlayer(rp.input) < 0)
             {
                 nm.DisconnectClient(clientId, "The lobby is full.");
@@ -162,6 +163,7 @@ namespace ClosingCrew
             }
             Remotes.Add(rp);
             Send(clientId, new WorldStart { slot = rp.Slot, mapIndex = gm.WorldMapIndex, seed = gm.WorldSeed }.Encode());
+            Send(clientId, RosterMessage(gm));
             GameManager.Post("P" + (rp.Slot + 1) + " (" + name + ") joined over LAN.");
             Sfx.Play(SfxId.Pickup);
         }
@@ -254,11 +256,27 @@ namespace ClosingCrew
             using (BinaryReader r = new BinaryReader(new MemoryStream(data)))
             {
                 NetMsg type = (NetMsg)r.ReadByte();
+                GameManager gm = GameManager.Instance;
+                if (gm == null) return;
+                bool fromHost = sender == NetworkManager.ServerClientId;
+                bool asClient = Net.IsClient || State == Status.Connecting || State == Status.Connected;
                 switch (type)
                 {
                     case NetMsg.WorldStart:
-                        if (sender != NetworkManager.ServerClientId || !(Net.IsClient || State == Status.Connecting || State == Status.Connected)) return;
-                        OnWorldStart(WorldStart.Decode(r));
+                        if (fromHost && asClient) OnWorldStart(WorldStart.Decode(r));
+                        break;
+                    case NetMsg.CrewRoster:
+                        if (fromHost && Net.IsClient) gm.ApplyCrewRoster(CrewIdentity.DecodeRoster(r));
+                        break;
+                    case NetMsg.Snapshot:
+                        if (fromHost && Net.IsClient) NetReplication.ApplySnapshot(gm, r);
+                        break;
+                    case NetMsg.Input:
+                        if (Net.IsHost)
+                        {
+                            RemotePlayer rp = Remotes.Find(p => p.clientId == sender);
+                            if (rp != null) rp.input.ApplyRemote(InputFrame.Decode(r));
+                        }
                         break;
                 }
             }
@@ -271,8 +289,30 @@ namespace ClosingCrew
             bool first = !Net.IsClient;
             Net.SetMode(NetMode.Client);
             State = Status.Connected;
-            if (first || gm.WorldSeed != ws.seed || gm.WorldMapIndex != ws.mapIndex) gm.EnterClientWorld(ws);
+            if (first || gm.WorldSeed != ws.seed || gm.WorldMapIndex != ws.mapIndex) gm.EnterClientWorld(ws, first);
             else gm.SetClientSlot(ws.slot);
+        }
+
+        byte[] RosterMessage(GameManager gm)
+        {
+            List<CrewIdentity> roster = new List<CrewIdentity>();
+            for (int i = 0; i < gm.Crew.Count; i++)
+            {
+                CrewMember c = gm.Crew[i];
+                if (c == null || c.Identity == null) continue;
+                c.Identity.slot = c.slot;
+                roster.Add(c.Identity);
+            }
+            return CrewIdentity.EncodeRoster(roster);
+        }
+
+        /// <summary>Host: every client spawns the same crew members (called whenever the crew changes).</summary>
+        public void BroadcastRoster()
+        {
+            GameManager gm = GameManager.Instance;
+            if (gm == null || !Net.IsHost || Remotes.Count == 0) return;
+            byte[] msg = RosterMessage(gm);
+            for (int i = 0; i < Remotes.Count; i++) Send(Remotes[i].clientId, msg);
         }
 
         public void Send(ulong clientId, byte[] data, NetworkDelivery delivery = NetworkDelivery.ReliableSequenced)
@@ -290,8 +330,35 @@ namespace ClosingCrew
 
         // ------------------------------------------------------------------ lifecycle
 
+        float snapshotTimer;
+        readonly byte[] inputCounters = new byte[InputFrame.Presses];
+
         void Update()
         {
+            GameManager game = GameManager.Instance;
+            if (game != null && nm != null && nm.IsListening)
+            {
+                if (Net.IsHost && Remotes.Count > 0 && game.WorldRoot != null)
+                {
+                    snapshotTimer -= Time.unscaledDeltaTime;
+                    if (snapshotTimer <= 0f)
+                    {
+                        snapshotTimer += 1f / GameConfig.NetSnapshotRate;
+                        if (snapshotTimer < 0f) snapshotTimer = 0f;
+                        byte[] snap = NetReplication.BuildSnapshot(game);
+                        for (int i = 0; i < Remotes.Count; i++) Send(Remotes[i].clientId, snap, NetworkDelivery.ReliableFragmentedSequenced);
+                    }
+                }
+                else if (Net.IsClient && game.WorldRoot != null && game.JoinedInputs.Count > 0)
+                {
+                    // Our controls go to the host every frame. While our menu is open we send "no input".
+                    CrewMember mine = Net.LocalSlots.Count > 0 ? game.CrewInSlot(Net.LocalSlots[0]) : null;
+                    bool idle = game.Paused || game.State != GameState.Playing || mine == null;
+                    InputFrame f = game.JoinedInputs[0].Sample(mine != null ? mine.transform.position : Vector3.zero, inputCounters, idle);
+                    Send(NetworkManager.ServerClientId, f.Encode(), NetworkDelivery.UnreliableSequenced);
+                }
+            }
+
             if (Browser != null) Browser.Poll();
             if (announcer != null && State == Status.Hosting)
             {
@@ -359,6 +426,9 @@ namespace ClosingCrew
             Remotes.Clear();
             State = Status.Idle;
             Net.ResetStatics();
+            NetClock.ResetStatics();
+            NetReplication.ResetStatics();
+            snapshotTimer = 0f;
         }
     }
 }

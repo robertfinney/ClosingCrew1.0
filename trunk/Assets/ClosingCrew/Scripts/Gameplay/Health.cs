@@ -59,6 +59,25 @@ namespace ClosingCrew
             }
         }
 
+        /// <summary>
+        /// LAN client: health as the host sends it. A drop punches and flashes the body like a hit here would,
+        /// but no damage logic runs (the host already did that).
+        /// </summary>
+        public void SetReplicated(float cur, float maxHealth, float tempHealth, bool isInvulnerable)
+        {
+            float before = current + temp;
+            max = maxHealth;
+            current = cur;
+            temp = tempHealth;
+            invulnerable = isInvulnerable;
+            float lost = before - (cur + tempHealth);
+            if (lost > 0.001f)
+            {
+                punch = 0.15f;
+                if (Damaged != null) Damaged(this, lost);
+            }
+        }
+
         public void Heal(float amount)
         {
             if (IsDead) return;

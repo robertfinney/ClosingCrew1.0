@@ -181,23 +181,30 @@ namespace ClosingCrew
         {
             int slot = JoinedInputs.IndexOf(input);
             if (slot < 0) return;
-            if (State != GameState.Huddle) return;
+            if (State != GameState.Huddle)
+            {
+                input.ClearRemote(); // their crew member stops where it is
+                return;
+            }
             JoinedInputs.RemoveAt(slot);
             for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null) Destroy(Crew[i].gameObject);
-            SpawnCrew(true);
             RefreshLocalSlots();
+            SpawnCrew(true);
         }
 
         /// <summary>Client: the host sent the world to build (map + seed) and our crew slot. Opens the huddle.</summary>
-        public void EnterClientWorld(WorldStart ws)
+        public void EnterClientWorld(WorldStart ws, bool firstJoin = true)
         {
             Paused = false;
             Time.timeScale = 1f;
             BuildWorld(ws.mapIndex, ws.seed);
             SetClientSlot(ws.slot);
             State = GameState.Huddle;
-            Post("Joined the LAN game as P" + (ws.slot + 1) + ". The host starts the work day.");
-            Sfx.Play(SfxId.Pickup);
+            if (firstJoin)
+            {
+                Post("Joined the LAN game as P" + (ws.slot + 1) + ". The host starts the work day.");
+                Sfx.Play(SfxId.Pickup);
+            }
         }
 
         public void SetClientSlot(int slot)
@@ -320,17 +327,105 @@ namespace ClosingCrew
         void SpawnCrew(bool frozen)
         {
             Crew.Clear();
-            for (int i = 0; i < JoinedInputs.Count; i++) AddCrew(i, frozen);
+            for (int i = 0; i < JoinedInputs.Count; i++) AddCrew(i, frozen, false);
+            NotifyCrewChanged();
         }
 
-        void AddCrew(int slot, bool frozen)
+        void AddCrew(int slot, bool frozen, bool notify = true)
         {
             if (Layout == null) return;
-            float angle = slot * Mathf.PI * 0.5f;
-            Vector3 p = Layout.huddlePoint + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.5f;
-            CrewMember c = CrewMember.Spawn(WorldRoot, p, slot, JoinedInputs[slot]);
+            PlayerInputSource input = JoinedInputs[slot];
+            // A LAN player brings their own look and money from their PC.
+            CrewIdentity identity = input.remote && input.remoteRequest != null ? CrewIdentity.FromJoin(slot, input.remoteRequest) : null;
+            CrewMember c = CrewMember.Spawn(WorldRoot, HuddleSpot(slot), slot, input, identity);
             c.frozen = frozen;
             Crew.Add(c);
+            if (notify) NotifyCrewChanged();
+        }
+
+        Vector3 HuddleSpot(int slot)
+        {
+            float angle = slot * Mathf.PI * 0.5f;
+            return Layout.huddlePoint + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.5f;
+        }
+
+        /// <summary>Host: LAN clients spawn the same crew members (slots and looks).</summary>
+        void NotifyCrewChanged()
+        {
+            if (Net.IsHost && NetSession.Instance != null) NetSession.Instance.BroadcastRoster();
+        }
+
+        /// <summary>Client: the host's crew. Spawns the crew members we don't have yet and removes ones that left.</summary>
+        public void ApplyCrewRoster(List<CrewIdentity> roster)
+        {
+            if (WorldRoot == null || Layout == null) return;
+            for (int i = Crew.Count - 1; i >= 0; i--)
+            {
+                CrewMember c = Crew[i];
+                bool keep = c != null && roster.Exists(id => id.slot == c.slot);
+                if (keep) continue;
+                if (c != null) Destroy(c.gameObject);
+                Crew.RemoveAt(i);
+            }
+            for (int i = 0; i < roster.Count; i++)
+            {
+                CrewIdentity id = roster[i];
+                if (Crew.Exists(c => c != null && c.slot == id.slot)) continue;
+                // Our own crew member keeps our input source so the HUD shows the right key hints.
+                PlayerInputSource input = Net.IsLocalSlot(id.slot) && JoinedInputs.Count > 0 ? JoinedInputs[0] : null;
+                CrewMember c = CrewMember.Spawn(WorldRoot, HuddleSpot(id.slot), id.slot, input, id);
+                c.frozen = true;
+                c.MakeReplica();
+                Crew.Add(c);
+            }
+            Crew.Sort((a, b) => a.slot.CompareTo(b.slot));
+        }
+
+        /// <summary>The crew member a slot plays, or null.</summary>
+        public CrewMember CrewInSlot(int slot)
+        {
+            for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null && Crew[i].slot == slot) return Crew[i];
+            return null;
+        }
+
+        // ------------------------------------------------------------------ LAN snapshot (globals)
+
+        /// <summary>Host: the game-wide state every LAN client shows (day clock, phase, sales, outcome).</summary>
+        public void WriteNetGlobals(System.IO.BinaryWriter w)
+        {
+            w.Write((byte)State);
+            w.Write((byte)Phase);
+            w.Write(DayElapsed);
+            w.Write(CurrentSales);
+            w.Write(StoreFunds);
+            w.Write(TruckDelivered);
+            w.Write(StateTimer);
+            bool ended = State == GameState.Victory || State == GameState.Defeat;
+            w.Write(ended ? EndReason ?? "" : "");
+            w.Write(ended ? EndDetails ?? "" : "");
+        }
+
+        /// <summary>Client: applies the host's game-wide state.</summary>
+        public void ReadNetGlobals(System.IO.BinaryReader r)
+        {
+            GameState state = (GameState)r.ReadByte();
+            DayPhase phase = (DayPhase)r.ReadByte();
+            DayElapsed = r.ReadSingle();
+            CurrentSales = r.ReadInt32();
+            StoreFunds = r.ReadInt32();
+            TruckDelivered = r.ReadBoolean();
+            StateTimer = r.ReadSingle();
+            string reason = r.ReadString(), details = r.ReadString();
+            if (state == GameState.Victory || state == GameState.Defeat) { EndReason = reason; EndDetails = details; }
+            // The client's own menus (main menu, multiplayer) are never driven by the host.
+            if (state != GameState.Huddle && state != GameState.Playing && state != GameState.Victory && state != GameState.Defeat) return;
+            if (WorldRoot == null) return;
+            bool changed = state != State || phase != Phase;
+            if (state != State && state != GameState.Playing) Paused = false;
+            State = state;
+            Phase = phase;
+            lastPhase = phase;
+            if (changed) ApplyLighting();
         }
 
         // ------------------------------------------------------------------ Update
@@ -376,8 +471,24 @@ namespace ClosingCrew
             if (Net.IsClient)
             {
                 // A LAN client plays one crew member and waits for the host to start; Esc leaves.
+                // Pressing A / Start on a gamepad plays with it instead of keyboard + mouse; Enter switches back.
                 Keyboard ck = Keyboard.current;
-                if (ck != null && ck.escapeKey.wasPressedThisFrame) OpenMainMenu();
+                if (ck != null && ck.escapeKey.wasPressedThisFrame) { OpenMainMenu(); return; }
+                if (JoinedInputs.Count == 0) JoinedInputs.Add(PlayerInputSource.KeyboardMouse());
+                for (int i = 0; i < Gamepad.all.Count; i++)
+                {
+                    Gamepad pad = Gamepad.all[i];
+                    if (JoinedInputs[0].gamepad == pad || !(pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame)) continue;
+                    JoinedInputs[0] = PlayerInputSource.ForGamepad(pad);
+                    Post("You are playing with a gamepad.");
+                }
+                if (ck != null && (ck.enterKey.wasPressedThisFrame || ck.numpadEnterKey.wasPressedThisFrame) && !JoinedInputs[0].keyboardMouse)
+                {
+                    JoinedInputs[0] = PlayerInputSource.KeyboardMouse();
+                    Post("You are playing with keyboard + mouse.");
+                }
+                CrewMember mine = Net.LocalSlots.Count > 0 ? CrewInSlot(Net.LocalSlots[0]) : null;
+                if (mine != null) mine.input = JoinedInputs[0];
                 return;
             }
 
@@ -557,7 +668,8 @@ namespace ClosingCrew
                     c.money = Mathf.Min(GameConfig.MaxMoney, c.money + GameConfig.SalaryPerDay);
                     details += c.DisplayName + " earned $" + GameConfig.SalaryPerDay + " salary (now $" + c.money + ")\n";
                 }
-                SaveData.SaveMoney(c.slot, c.money);
+                // A LAN player's money is saved on their own PC, never into this PC's slots.
+                if (c.input == null || !c.input.remote) SaveData.SaveMoney(c.slot, c.money);
             }
             SaveData.SaveStoreFunds(StoreFunds);
             EndReason = "STORE CLOSED. YOU SURVIVED THE WORK DAY!";

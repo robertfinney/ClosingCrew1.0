@@ -392,7 +392,16 @@ namespace ClosingCrew
                 GUI.Label(new Rect(cx - 500, y, 1000, 34), "LAN game at " + (ns != null ? ns.HostAddress : "?") + "   |   You are P" + (Net.LocalSlots.Count > 0 ? Net.LocalSlots[0] + 1 : 0), center);
                 y += 40f;
                 GUI.Label(new Rect(cx - 500, y, 1000, 34), "Waiting for the host to start the work day...", center);
-                Label(new Rect(cx - 500, 300, 1000, 30), "Esc: leave the game.", centerSmall, new Color(0.8f, 0.8f, 0.8f));
+                y += 44f;
+                for (int i = 0; i < gm.Crew.Count; i++)
+                {
+                    CrewMember c = gm.Crew[i];
+                    if (c == null) continue;
+                    Fill(new Rect(cx - 300, y + 6, 22, 22), Art.SlotColors[c.slot % Art.SlotColors.Length]);
+                    GUI.Label(new Rect(cx - 270, y, 600, 34), c.DisplayName + (Net.IsLocalSlot(c.slot) ? "  -  you" : "") + "   ($" + c.money + ")", body);
+                    y += 30f;
+                }
+                Label(new Rect(cx - 500, 300, 1000, 30), "Gamepad: press A to play with it (Enter: keyboard + mouse).  Esc: leave the game.", centerSmall, new Color(0.8f, 0.8f, 0.8f));
                 if (GUI.Button(new Rect(cx - 220, vh - 130, 440, 80), "LEAVE", button)) gm.OpenMainMenu();
                 DrawFeed(gm);
                 return;
@@ -513,7 +522,9 @@ namespace ClosingCrew
                 Fill(r, new Color(0f, 0f, 0f, 0.7f));
                 Fill(new Rect(r.x, r.y, 8, r.height), Art.SlotColors[c.slot % Art.SlotColors.Length]);
                 float x = r.x + 18;
-                Label(new Rect(x, r.y + 6, 300, 30), c.DisplayName + "   LVL " + c.level, h2, Color.white);
+                // In a LAN game the shop, error and level-up pop-ups belong to the player at this PC.
+                bool mine = Net.IsLocalSlot(c.slot);
+                Label(new Rect(x, r.y + 6, 300, 30), c.DisplayName + "   LVL " + c.level + (Net.IsNetworked && mine ? "  (you)" : ""), h2, Color.white);
                 Label(new Rect(r.x + w - 140, r.y + 8, 130, 30), "$" + c.money, h2, new Color(1f, 0.85f, 0.35f));
                 if (!c.IsAlive)
                 {
@@ -538,12 +549,12 @@ namespace ClosingCrew
                     if (charge > 0f) Fill(new Rect(slot.x + 6, slot.y + slot.height - 4, (slot.width - 6) * charge, 4), new Color(1f, 0.55f, 0.1f));
                     Label(new Rect(slot.x + 8, slot.y + 2, 122, 24), (s + 1) + ": " + (p != null ? p.name : "-"), small, Color.white);
                 }
-                string status = c.carriedBox != null ? "Carrying a product box" : c.carriedCardboard > 0 ? "Carrying cardboard x" + c.carriedCardboard : c.pushedCart != null ? "Pushing a cart" : "";
-                if (c.currentTask != null) status = "Working: " + c.currentTask.Label;
+                string status = c.HasBox ? "Carrying a product box" : c.carriedCardboard > 0 ? "Carrying cardboard x" + c.carriedCardboard : c.IsPushingCart ? "Pushing a cart" : "";
+                if (c.TaskLabel != null) status = "Working: " + c.TaskLabel;
                 Label(new Rect(x, r.y + 170, 420, 24), status, small, new Color(0.6f, 1f, 0.6f));
 
                 PurchaseCounter counter = PurchaseCounter.Instance;
-                if (counter != null && counter.InRange(c.transform.position))
+                if (mine && counter != null && counter.InRange(c.transform.position))
                 {
                     ProductDef p = GameConfig.AllProducts[Mathf.Clamp(c.shopIndex, 0, GameConfig.AllProducts.Length - 1)];
                     Rect sr = new Rect(r.x, r.y - 62, w, 56);
@@ -552,13 +563,13 @@ namespace ClosingCrew
                     Label(new Rect(sr.x + 10, sr.y + 2, w - 20, 26), "SERVICE DESK  " + keys, small, new Color(0.7f, 0.85f, 1f));
                     Label(new Rect(sr.x + 10, sr.y + 26, w - 20, 26), p.name + "  $" + p.price + "  - " + p.ShopText, small, Color.white);
                 }
-                if (Time.time < c.errorUntil)
+                if (mine && Time.time < c.errorUntil)
                 {
                     Rect er = new Rect(r.x, r.y - 96, w, 30);
                     Fill(er, new Color(0.5f, 0f, 0f, 0.9f));
                     Label(new Rect(er.x + 10, er.y + 3, w - 20, 26), c.errorText, small, Color.white);
                 }
-                if (Time.time < c.levelUpUntil)
+                if (mine && Time.time < c.levelUpUntil)
                 {
                     Rect lr = new Rect(vw * 0.5f - 260, 180 + i * 140, 520, 130);
                     Fill(lr, new Color(0.1f, 0.15f, 0.35f, 0.92f));
