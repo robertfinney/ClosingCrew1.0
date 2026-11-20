@@ -37,4 +37,4 @@ A networking task spec from the Tech Director.
 - Git: stage work for review. The Studio Director commits and pushes.
 
 ## Prototype status
-Not started. The prototype supports 1-4 local players (keyboard+mouse + gamepads). Per the GDD API plan: verify two clients first (one hosts the lobby, the other joins).
+Built by the Goal Agent as gap G1 (19 Nov 2026, [build report](../GoalAgent/BuildReport-G1-LanMultiplayer.md)). LAN co-op on Unity Netcode for GameObjects 2.13.3 + Unity Transport 6.6.0: host / browse / join by IP, public or private (password) lobbies, up to 4 players, a host-authoritative work day replicated to every client. Code in `trunk/Assets/ClosingCrew/Scripts/Net`. Per the GDD API plan, two clients were verified first (one hosts the lobby, the other joins), then a whole work day. Next: internet play (relay) is out of scope for the LAN build; client-side prediction for the local player would hide the ~0.1 s blend delay.

@@ -648,6 +648,70 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(before, Gm.Feed.Count, "old lines are not replayed to a player who joins later");
         }
 
+        // ------------------------------------------------------------------ step 5: leaving and winning
+
+        [UnityTest]
+        public IEnumerator LanPlayerLeavingMidDay_GoesDown_AndFreesTheSlotAtTheNextHuddle()
+        {
+            PlayerInputSource remote = PlayerInputSource.Remote("Bot", 77);
+            yield return HostWithRemotePlayer(remote);
+            CrewMember theirs = Gm.CrewInSlot(1);
+            Assert.IsTrue(theirs.IsAlive);
+
+            Gm.RemoveRemotePlayer(remote);
+            yield return null;
+            Assert.IsFalse(theirs.IsAlive, "their crew member goes down where it stands");
+            Assert.AreEqual(2, Gm.JoinedInputs.Count, "slots don't shift during the day");
+            Assert.IsTrue(Gm.CrewInSlot(0).IsAlive, "the host plays on");
+            Assert.AreEqual(GameState.Playing, Gm.State);
+
+            Gm.GoToHuddle();
+            yield return null;
+            Assert.AreEqual(1, Gm.JoinedInputs.Count, "the next huddle frees their slot");
+            Assert.AreEqual(1, Gm.Crew.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator Win_SavesEachPlayersSalary_OnTheirOwnPc()
+        {
+            int savedP1 = SaveData.LoadMoney(0), savedP2 = SaveData.LoadMoney(1), savedFunds = SaveData.LoadStoreFunds();
+            try
+            {
+                PlayerInputSource remote = PlayerInputSource.Remote("Bot", 77);
+                yield return HostWithRemotePlayer(remote);
+                CrewMember theirs = Gm.CrewInSlot(1);
+                Assert.AreEqual(77, theirs.money);
+                SaveData.SaveMoney(1, 5); // this PC's own P2 save
+
+                typeof(GameManager).GetMethod("Victory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(Gm, null);
+                Assert.AreEqual(GameState.Victory, Gm.State);
+                Assert.AreEqual(77 + GameConfig.SalaryPerDay, theirs.money, "the LAN player earned their salary");
+                Assert.AreEqual(5, SaveData.LoadMoney(1), "the host never writes a LAN player's money into its own save slots");
+
+                int map = Gm.WorldMapIndex, seed = Gm.WorldSeed;
+                var roster = new List<CrewIdentity>();
+                foreach (CrewMember c in Gm.Crew) { c.Identity.slot = c.slot; roster.Add(c.Identity); }
+                byte[] snap = NetReplication.BuildSnapshot(Gm);
+                NetSession.Instance.Stop();
+
+                // On the LAN player's PC: their money is saved in their own P1 slot.
+                SaveData.SaveMoney(0, 0);
+                Net.SetMode(NetMode.Client);
+                Gm.EnterClientWorld(new WorldStart { slot = 1, mapIndex = map, seed = seed });
+                Gm.ApplyCrewRoster(roster);
+                using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(snap))) { r.ReadByte(); NetReplication.ApplySnapshot(Gm, r); }
+                Assert.AreEqual(GameState.Victory, Gm.State);
+                Assert.AreEqual(77 + GameConfig.SalaryPerDay, SaveData.LoadMoney(0), "saved on their own PC");
+                StringAssert.Contains("SURVIVED", Gm.EndReason);
+            }
+            finally
+            {
+                SaveData.SaveMoney(0, savedP1);
+                SaveData.SaveMoney(1, savedP2);
+                SaveData.SaveStoreFunds(savedFunds);
+            }
+        }
+
         [UnityTest]
         public IEnumerator OfflinePlay_IsUnchanged()
         {

@@ -10,7 +10,7 @@ The register is [`trunk/Tools/GoalAgent/gaps.json`](../../trunk/Tools/GoalAgent/
 
 | ID | Gap | Impact | Urgency | Confidence | Risk | **Priority** | State |
 |---|---|---:|---:|---:|---:|---:|---|
-| G1 | LAN multiplayer: host/join lobby, public/private with password | 9 | 8 | 9 | 9 | **6.05** | Ready: unblocked by moving to Unity NGO (19 Nov 2026), in progress |
+| G1 | LAN multiplayer: host/join lobby, public/private with password | 9 | 8 | 9 | 9 | **6.05** | **Done** ([build report](BuildReport-G1-LanMultiplayer.md)) |
 | G2 | Load carried product boxes onto shopping carts | 6 | 6 | 9 | 3 | **5.40** | **Done** ([build report](BuildReport-G2-CartLoading.md)) |
 | G3 | Vodka is throwable and flammable | 5 | 6 | 9 | 3 | **5.05** | **Done** ([build report](BuildReport-G3-VodkaThrow.md)) |
 | G4 | Flattened cardboard loads onto the closest cart's lower shelf | 4 | 5 | 8 | 2 | **4.35** | **Done** ([build report](BuildReport-G4-CardboardOnCarts.md)) |

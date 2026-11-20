@@ -17,6 +17,8 @@ namespace ClosingCrew
         public readonly string remoteName;
         /// <summary>A LAN player's money, as their own PC sent it (shown in the huddle).</summary>
         public int remoteMoney;
+        /// <summary>A LAN player who left during the work day (their slot is freed at the next huddle).</summary>
+        public bool left;
         /// <summary>The LAN player's join request (look and money), host only.</summary>
         public JoinRequest remoteRequest;
 

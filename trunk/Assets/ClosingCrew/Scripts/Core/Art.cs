@@ -36,10 +36,16 @@ namespace ClosingCrew
             cache.Clear();
         }
 
+        /// <summary>Resources/ArtBaseMaterial: a URP Lit material asset, so the shader ships in player builds.</summary>
+        public const string BaseMaterialResource = "ArtBaseMaterial";
+
         static Material BaseMaterial
         {
             get
             {
+                // The asset first: in a player build the primitive's default material is Unity's built-in
+                // Standard material, which URP draws magenta, and Shader.Find can't find a shader nothing references.
+                if (baseMaterial == null) baseMaterial = Resources.Load<Material>(BaseMaterialResource);
                 if (baseMaterial == null)
                 {
                     GameObject probe = GameObject.CreatePrimitive(PrimitiveType.Cube);

@@ -26,6 +26,9 @@ namespace ClosingCrew
         int startAfter;
         string eventName;   // host: -ccEvent ZombieOutbreak triggers that night event 2 s into the day
         bool eventFired;
+        string shotPath;    // -ccShot file.png: a screenshot just before quitting (needs a window, not -nographics)
+        float leaveAt;      // -ccLeaveAt 3: this many seconds into the day, do what the pause menu's QUIT TO MAIN MENU does
+        bool left;
         StringBuilder log = new StringBuilder();
         int maxPlayersSeen;
         bool sawClientHuddle, sawPlaying;
@@ -44,6 +47,7 @@ namespace ClosingCrew
             for (int i = 0; i < args.Length; i++) if (args[i] == "-ccHost" || args[i] == "-ccJoin") any = true;
             if (!any) return;
             Application.targetFrameRate = 60; // a headless player otherwise runs thousands of frames a second
+            Application.runInBackground = true; // two windowed copies on one PC: the unfocused one must keep running
             GameObject go = new GameObject("NetSmoke");
             DontDestroyOnLoad(go);
             go.AddComponent<NetSmoke>().Parse(args);
@@ -64,6 +68,8 @@ namespace ClosingCrew
                     case "-ccSmoke": float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out seconds); break;
                     case "-ccStartAfter": int.TryParse(next, out startAfter); break;
                     case "-ccEvent": eventName = next; break;
+                    case "-ccShot": shotPath = next; break;
+                    case "-ccLeaveAt": float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out leaveAt); break;
                 }
             }
         }
@@ -99,6 +105,12 @@ namespace ClosingCrew
                .Append(",\"playing\":").Append(sawPlaying ? "true" : "false")
                .Append(",\"p2Moved\":").Append(p2Moved.ToString("0.0", CultureInfo.InvariantCulture)).Append(",\"lastError\":\"").Append(Esc(ns.LastError)).Append("\"}\n");
             Flush();
+            if (!string.IsNullOrEmpty(shotPath))
+            {
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(shotPath);
+                yield return new WaitForSecondsRealtime(1f);
+            }
             Application.Quit(ok ? 0 : 1);
         }
 
@@ -126,6 +138,7 @@ namespace ClosingCrew
                .Append(" events ").Append(gm.Director != null ? gm.Director.active.Count : 0)
                .Append(" storeHP ").Append(gm.Store != null ? Mathf.RoundToInt(gm.Store.health) : 0)
                .Append("\",\"feed\":\"").Append(Esc(gm.Feed.Count > 0 ? gm.Feed[gm.Feed.Count - 1].text : ""))
+               .Append("\",\"artShader\":\"").Append(Art.Mat(Color.gray).shader.name).Append(Art.Mat(Color.gray).shader.isSupported ? "" : " (unsupported)")
                .Append("\",\"lastError\":\"").Append(Esc(ns.LastError)).Append("\"}\n");
             Flush();
         }
@@ -134,6 +147,13 @@ namespace ClosingCrew
         void Drive(GameManager gm)
         {
             if (gm.State != GameState.Playing) return;
+            if (leaveAt > 0f && !left && playingSince >= 0f && Time.realtimeSinceStartup - playingSince > leaveAt)
+            {
+                left = true;
+                gm.SetPaused(true);  // the pause menu is open...
+                gm.OpenMainMenu();   // ...and QUIT TO MAIN MENU is clicked
+                return;
+            }
             if (playingSince < 0f) playingSince = Time.realtimeSinceStartup;
             sawPlaying = true;
             CrewMember p2 = gm.CrewInSlot(1);
@@ -173,7 +193,7 @@ namespace ClosingCrew
                 if (c == null) continue;
                 Vector3 p = c.transform.position;
                 sb.Append('P').Append(c.slot + 1).Append(' ').Append(p.x.ToString("0.0", CultureInfo.InvariantCulture)).Append(',')
-                  .Append(p.z.ToString("0.0", CultureInfo.InvariantCulture)).Append(c.IsSwinging ? " swing" : "").Append("; ");
+                  .Append(p.z.ToString("0.0", CultureInfo.InvariantCulture)).Append(c.IsSwinging ? " swing" : "").Append(c.IsAlive ? "" : " down").Append("; ");
             }
             return sb.ToString();
         }

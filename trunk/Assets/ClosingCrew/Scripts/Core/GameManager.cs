@@ -184,7 +184,16 @@ namespace ClosingCrew
             if (slot < 0) return;
             if (State != GameState.Huddle)
             {
-                input.ClearRemote(); // their crew member stops where it is
+                // Mid-day: their crew member goes down where it stands (dropping what it carried) and the slot
+                // stays until the next huddle, so nobody else's slot changes during the day.
+                input.ClearRemote();
+                input.left = true;
+                CrewMember c = CrewInSlot(slot);
+                if (c != null && c.IsAlive)
+                {
+                    c.health.invulnerable = false;
+                    c.health.TakeDamage(c.health.current + c.health.temp + 1f, null);
+                }
                 return;
             }
             JoinedInputs.RemoveAt(slot);
@@ -227,6 +236,7 @@ namespace ClosingCrew
         {
             Paused = false;
             Time.timeScale = 1f;
+            DropDepartedPlayers();
             BuildWorld();
             SpawnCrew(true);
             RefreshLocalSlots();
@@ -245,8 +255,16 @@ namespace ClosingCrew
             ApplyLighting();
         }
 
+        /// <summary>LAN players who left during the day give up their slot before the next work day.</summary>
+        void DropDepartedPlayers()
+        {
+            JoinedInputs.RemoveAll(i => i.left);
+            RefreshLocalSlots();
+        }
+
         void RestartWorkDay()
         {
+            DropDepartedPlayers();
             BuildWorld();
             SpawnCrew(false);
             StartWorkDay();
@@ -426,6 +444,21 @@ namespace ClosingCrew
             }
         }
 
+        bool salaryToSave;
+
+        /// <summary>
+        /// Client: called after a whole snapshot is applied. When the host's work day was won, our player's new money
+        /// (salary included) is saved on this PC, in our own save slot (P1), like an offline win would.
+        /// </summary>
+        public void OnSnapshotApplied()
+        {
+            if (!salaryToSave) return;
+            salaryToSave = false;
+            CrewMember mine = Net.LocalSlots.Count > 0 ? CrewInSlot(Net.LocalSlots[0]) : null;
+            if (mine == null) return;
+            SaveData.SaveMoney(0, mine.money);
+        }
+
         readonly List<ChecklistItem> netScratch = new List<ChecklistItem>();
         readonly List<ChecklistItem> netChecklist = new List<ChecklistItem>();
         readonly List<NightEvent> netEvents = new List<NightEvent>();
@@ -467,6 +500,7 @@ namespace ClosingCrew
             if (state != GameState.Huddle && state != GameState.Playing && state != GameState.Victory && state != GameState.Defeat) return;
             if (WorldRoot == null) return;
             bool changed = state != State || phase != Phase;
+            if (state == GameState.Victory && State != GameState.Victory) salaryToSave = true; // after the crew is read
             if (state != State && state != GameState.Playing) Paused = false;
             State = state;
             Phase = phase;

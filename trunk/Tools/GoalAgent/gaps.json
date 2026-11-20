@@ -7,7 +7,7 @@
       "title": "LAN multiplayer: host/join lobby, public/private with password",
       "gdd": "Procedures: create or join a public or private multiplayer lobby (password); Technical Strategy: Unity Netcode for GameObjects (NGO), client-hosted listen server",
       "evidence": "GameHUD.DrawMainMenu shows a disabled 'MULTIPLAYER (LAN) - coming soon' button; no netcode package in Packages/manifest.json; GDD Progress lists it as still to do",
-      "status": "confirmed-missing",
+      "status": "done",
       "depends_on": [],
       "scores": {
         "impact": 9,
@@ -15,7 +15,20 @@
         "confidence": 9,
         "risk": 9
       },
-      "note": "Unblocked 2026-11-19: the Studio Director moved the netcode from Unity Coherence (SDK + account) to Unity NGO + Unity Transport (Unity registry, no account). GDD v1.5 updated to match."
+      "built": "2026-11-19",
+      "acceptance": [
+        "Main menu MULTIPLAYER (LAN) opens a screen that shows this PC's IP address(es) right away, with Host game, Browse LAN games and Join by IP address (Studio Director request: show the IP)",
+        "Host game: a public lobby, or a private one with a password; the password is sent hashed",
+        "The host refuses a wrong password, a full lobby (4 players), a work day already started, or another version, and the client sees why",
+        "Lobbies on the LAN appear in the browse list by themselves; joining by IP works without broadcast",
+        "Joiners appear in the host's huddle with their own look and money; the host starts the work day for everyone",
+        "Host-authoritative work day: each client's controls move its crew member on the host; every client sees the same crew, enemies, customers, boxes, carts, loot, events, checklist, store health, sounds and feed",
+        "Each PC's camera and pop-ups belong to its own player; opening the menu doesn't pause a LAN game",
+        "After a win each player's salary is saved on their own PC; a player who leaves mid-day goes down and frees the slot at the next huddle; if the host leaves, clients return to the multiplayer screen",
+        "Offline play is unchanged"
+      ],
+      "tests": "Tests/PlayMode/LanMultiplayerTests.cs; two-process NetSmoke runs (Scripts/Net/NetSmoke.cs)",
+      "note": "Netcode moved from Unity Coherence (SDK + account) to Unity NGO + Unity Transport on 2026-11-19 by the Studio Director; GDD v1.5 updated to match."
     },
     {
       "id": "G2",

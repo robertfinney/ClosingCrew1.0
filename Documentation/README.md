@@ -47,6 +47,7 @@ The first deliverable is a single-work-day prototype in `trunk/Assets/ClosingCre
 
 ### Flow
 Main Menu -> Team Huddle (lobby inside the store; gamepads press A to join, up to 4) -> Work Day -> Victory menu (3 s, back to the main menu) or "You Lose" menu (3 s, the work day starts over).
+In a LAN game the huddle is the lobby, the host starts the work day, and after a win the crew goes back to the huddle together.
 
 ### Work day (4:00)
 - **Daytime (1:00):** A freight truck arrives about 3 s in and drops 3 product pallets at the back door. Customers start shopping.
@@ -98,8 +99,21 @@ The store has 10,000 HP and 10 damage states. Walls darken and tilt and rubble p
 | Next product at the service desk | Q | D-pad down |
 | Pause | Esc | Start |
 
+### LAN multiplayer (Unity Netcode for GameObjects)
+Up to 4 players on the same local network. No account or internet connection is needed.
+- **Main menu > MULTIPLAYER (LAN)** shows this PC's IP address (every adapter, port 7777) as soon as it opens, with three options:
+  - **Host game:** a lobby name, and public or private. A private lobby needs a password, which is sent hashed, never in plain text.
+  - **Browse LAN games:** lobbies on the network appear by themselves (UDP broadcast on port 47777), with players/4 and public or private. A private one asks for its password.
+  - **Join by IP address:** for networks that block broadcast.
+- The host turns a joiner away, with the reason, for a wrong password, a full lobby, a work day that has already started, or a different game version.
+- The host's team huddle is the lobby. Each joiner plays one crew member with their own look and money from their PC, and can press A on a gamepad to play with it. The host can still add couch players with gamepads.
+- **The host's PC runs the work day.** Each client sends its controls to the host every frame and draws what the host sends 20 times a second, blended 0.1 s behind: crew, enemies, customers, boxes, carts, loot, events, the checklist, store health, sounds and the feed.
+- Each PC's camera follows its own player. The shop, error and level-up pop-ups show only for the player at that PC. Opening the menu doesn't pause a LAN game.
+- After a win every player's salary is saved on their own PC. A player who leaves mid-day goes down where they stood, and their slot frees up at the next huddle. If the host leaves, everyone returns to the multiplayer screen with "The host ended the session."
+- Windows Firewall asks to allow Closing Crew the first time a PC hosts. Allow it on private networks.
+- **Testing two copies on one PC:** **Closing Crew > Build LAN Test Player** builds `trunk/Builds/LanTest/ClosingCrew.exe`. Start one copy with `-ccHost` and another with `-ccJoin 127.0.0.1`. Add `-batchmode -nographics -ccSmoke 20 -ccLog out.jsonl` to run headless and log what each side sees (`NetSmoke.cs` lists every option).
+
 ### Not in the prototype yet (owner agent)
-- LAN multiplayer with Unity Netcode for GameObjects (Multiplayer Engineer). The prototype is local co-op only.
 - Voxel map and per-voxel destruction (Environment Artist).
 - Canvas UI and drag-and-drop inventory (UI/UX Designer, Inventory Engineer). The prototype uses IMGUI placeholders.
 - 2.5D illustrated sprites, shaders and post-processing (Lead, Technical and Juice Artists).
@@ -114,7 +128,8 @@ The store has 10,000 HP and 10 damage states. Walls darken and tilt and rubble p
 | `Scripts/Gameplay` | Store loop: `StoreBuilder`, `TaskZone`, `ProductContainer`, `ProductPallet`, `ProductBox`, `Cardboard`, `Baler`, `CheckoutLane`, `PurchaseCounter`, `ShoppingCart`, `Truck`, `StoreStructure`, `LootDrop`, `Projectile`, `Firebomb` (thrown Vodka and fire), `Health` |
 | `Scripts/Actors` | `CrewMember`, `CrewLook`, `Customer`, `Enemy`, `NavMover` |
 | `Scripts/Events` | `EventDirector`, `Tornado`, `AlienShip` |
-| `Scripts/UI` | `GameHUD` (all screens) |
-| `Scripts/Editor` | `Closing Crew` menu: open/play the scene, rebuild it, add it to Build Settings |
+| `Scripts/UI` | `GameHUD` (all screens, including the multiplayer screen) |
+| `Scripts/Net` | LAN multiplayer: `Net` (mode), `NetSession` (NGO host/join and approval), `LanDiscovery` (lobby beacons, this PC's IP), `NetProtocol` (messages), `NetReplication` and `NetEntities` (snapshots), `NetReplica` (smoothing), `NetSmoke` (command-line test harness) |
+| `Scripts/Editor` | `Closing Crew` menu: open/play the scene, rebuild it, add it to Build Settings, build the LAN test player |
 
 Everything is built at runtime from primitives, so the prototype has no prefab or art dependencies. NPCs use a NavMesh baked at runtime (AI Navigation package). If the bake fails, they fall back to straight-line movement.

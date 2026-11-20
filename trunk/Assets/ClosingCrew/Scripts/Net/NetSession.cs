@@ -175,6 +175,8 @@ namespace ClosingCrew
             {
                 if (nm != null && clientId != nm.LocalClientId && clientId != NetworkManager.ServerClientId) return;
                 string reason = nm != null ? nm.DisconnectReason : null;
+                // Keep the game's own refusals ("Wrong password."); NGO's transport text ("[Disconnect Event]...") is for logs.
+                if (!string.IsNullOrEmpty(reason) && reason.StartsWith("[")) { Debug.Log("[LAN] " + reason); reason = null; }
                 bool wasConnecting = State == Status.Connecting;
                 string msg = !string.IsNullOrEmpty(reason) ? reason
                     : wasConnecting ? "Couldn't reach a host at " + HostAddress + "." : "The host ended the session.";
@@ -379,6 +381,7 @@ namespace ClosingCrew
         void CreateManager()
         {
             managerObject = new GameObject("NetworkManager");
+            DontDestroyOnLoad(managerObject); // a scene change must never destroy it mid-shutdown (see Stop)
             transport = managerObject.AddComponent<UnityTransport>();
             transport.ConnectTimeoutMS = GameConfig.NetConnectTimeoutMs;
             transport.MaxConnectAttempts = GameConfig.NetConnectAttempts;
@@ -417,11 +420,18 @@ namespace ClosingCrew
                 try
                 {
                     if (nm.CustomMessagingManager != null) nm.CustomMessagingManager.UnregisterNamedMessageHandler(NetProtocol.MessageName);
-                    if (nm.IsListening || nm.ShutdownInProgress) nm.Shutdown(true);
+                    if (nm.IsListening && !nm.ShutdownInProgress) nm.Shutdown(true);
                 }
                 catch (Exception) { }
             }
-            if (managerObject != null) Destroy(managerObject);
+            // NGO finishes a shutdown in its own update. Destroying the NetworkManager before that disposed the
+            // transport's native driver first, and then NetworkManager.OnDestroy disconnected the client through it:
+            // a native crash in player builds when a client left to the main menu. So it's destroyed only when done.
+            if (managerObject != null)
+            {
+                if (nm != null && (nm.IsListening || nm.ShutdownInProgress)) managerObject.AddComponent<NetManagerReaper>().nm = nm;
+                else Destroy(managerObject);
+            }
             managerObject = null;
             nm = null;
             transport = null;
@@ -434,6 +444,19 @@ namespace ClosingCrew
             NetEntities.ResetStatics();
             NetFx.Clear();
             snapshotTimer = 0f;
+        }
+    }
+
+    /// <summary>
+    /// Destroys a NetworkManager's object once NGO has finished shutting it down (see <see cref="NetSession.Stop"/>).
+    /// </summary>
+    public class NetManagerReaper : MonoBehaviour
+    {
+        public NetworkManager nm;
+
+        void LateUpdate()
+        {
+            if (nm == null || (!nm.ShutdownInProgress && !nm.IsListening)) Destroy(gameObject);
         }
     }
 }

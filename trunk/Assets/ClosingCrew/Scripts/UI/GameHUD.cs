@@ -374,7 +374,9 @@ namespace ClosingCrew
                 "KEYBOARD + MOUSE (P1): WASD move | Mouse aim | Left click attack (drops a carried box) | Space dodge | " +
                 "E pick up / equip / grab cart | 1-3 use item (hold to throw Vodka: it bursts into flames) | Q switch weapon (at the service desk: Q browse / E buy) | Mouse wheel zoom, Z reset zoom | Esc pause\n" +
                 "GAMEPAD (P2-P4): Left stick move | Right stick aim | X or RT attack | A dodge | Y interact | D-pad left/up/right items (hold to throw Vodka) | " +
-                "D-pad down browse shop | LB/RB switch weapon | Start pause";
+                "D-pad down browse shop | LB/RB switch weapon | Start pause\n\n" +
+                "LAN (up to 4 players on the same network): MULTIPLAYER (LAN) shows your IP address. HOST GAME opens a public or private " +
+                "(password) lobby in your huddle; others BROWSE LAN GAMES or JOIN BY IP ADDRESS. The host's PC runs the work day and starts it.";
             GUI.Label(new Rect(cx - 760, 140, 1520, 760), text, body);
             if (GUI.Button(new Rect(cx - 200, vh - 120, 400, 70), "BACK", button)) gm.OpenMainMenu();
         }
@@ -442,7 +444,8 @@ namespace ClosingCrew
             float cx = vw * 0.5f;
             Label(new Rect(cx - 900, 260, 1800, 90), gm.EndReason, bigCenter, win ? new Color(0.6f, 1f, 0.6f) : new Color(1f, 0.35f, 0.3f));
             GUI.Label(new Rect(cx - 600, 370, 1200, 360), gm.EndDetails, center);
-            GUI.Label(new Rect(cx - 600, 760, 1200, 40), win ? "Returning to the main menu in " + Mathf.CeilToInt(gm.StateTimer) + "..." : "Restarting in " + Mathf.CeilToInt(gm.StateTimer) + "...", center);
+            string next = !win ? "Restarting in " : Net.IsNetworked ? "Back to the team huddle in " : "Returning to the main menu in ";
+            GUI.Label(new Rect(cx - 600, 760, 1200, 40), next + Mathf.CeilToInt(gm.StateTimer) + "...", center);
         }
 
         // ------------------------------------------------------------------ gameplay HUD

@@ -72,6 +72,7 @@ namespace ClosingCrew
                 if (c != null && c.IsReplica) c.ReadNet(r, serverTime);
                 r.BaseStream.Position = end;
             }
+            gm.OnSnapshotApplied();
 
             if (gm.WorldRoot == null) return;
             NetEntities.Read(r, gm, serverTime);
