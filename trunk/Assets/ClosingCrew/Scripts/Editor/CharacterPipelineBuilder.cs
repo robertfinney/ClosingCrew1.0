@@ -713,6 +713,8 @@ namespace ClosingCrew.EditorTools
             Button close = MakeButton(root.transform, "Close", gx + gw - 260, 950, 260, 70, "CLOSE", 24, CharacterEditor.Unselected);
             UnityEventTools.AddPersistentListener(close.onClick, editor.Close);
 
+            BuildNameField(root.transform, editor);
+
             editor.appearance = CharacterAppearance.Presets[0];
             editor.ShowSubmenu((int)CharacterEditor.Category.EyeColor);
             editor.Refresh();
@@ -720,6 +722,62 @@ namespace ClosingCrew.EditorTools
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, EditorPrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
             return prefab;
+        }
+
+        /// <summary>
+        /// The crew member's NAME field, top right beside the title: a single-line input (24 characters) whose value
+        /// goes to <see cref="CharacterEditor.SetCharacterName"/> and is saved by SAVE & APPLY.
+        /// </summary>
+        public static InputField BuildNameField(Transform root, CharacterEditor editor)
+        {
+            RectTransform label = Box("NameLabel", root, 1240, 40, 110, 64);
+            Label(label, "NAME", 26, Gold, TextAnchor.MiddleLeft);
+
+            RectTransform box = Box("NameField", root, 1350, 40, 510, 64);
+            Image bg = Fill(box, new Color(0.12f, 0.09f, 0.07f, 1f));
+            Frame(box);
+            InputField field = box.gameObject.AddComponent<InputField>();
+            field.targetGraphic = bg;
+
+            RectTransform textArea = Rect("Text", box, Vector2.zero, Vector2.one, new Vector2(18, 6), new Vector2(-18, -6));
+            Text text = textArea.gameObject.AddComponent<Text>();
+            text.font = UIFont; text.fontSize = 28; text.color = Bone; text.alignment = TextAnchor.MiddleLeft;
+            text.supportRichText = false; text.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            RectTransform placeholderArea = Rect("Placeholder", box, Vector2.zero, Vector2.one, new Vector2(18, 6), new Vector2(-18, -6));
+            Text placeholder = placeholderArea.gameObject.AddComponent<Text>();
+            placeholder.font = UIFont; placeholder.fontSize = 26; placeholder.fontStyle = FontStyle.Italic;
+            placeholder.color = new Color(Bone.r, Bone.g, Bone.b, 0.4f); placeholder.alignment = TextAnchor.MiddleLeft;
+            placeholder.text = "Enter a name...";
+            placeholder.raycastTarget = false;
+
+            field.textComponent = text;
+            field.placeholder = placeholder;
+            field.characterLimit = CharacterAppearance.MaxNameLength;
+            field.lineType = InputField.LineType.SingleLine;
+            field.contentType = InputField.ContentType.Standard;
+            field.caretColor = Bone;
+            field.selectionColor = new Color(Gold.r, Gold.g, Gold.b, 0.45f);
+            UnityEventTools.AddPersistentListener(field.onValueChanged, new UnityAction<string>(editor.SetCharacterName));
+            editor.nameField = field;
+            return field;
+        }
+
+        /// <summary>Adds the NAME field to the existing CharacterEditor prefab (no need to rebuild every character).</summary>
+        [MenuItem("Closing Crew/Character Pipeline/Add Name Field To Editor Prefab", false, 41)]
+        public static void AddNameFieldToEditorPrefab()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(EditorPrefabPath);
+            try
+            {
+                CharacterEditor editor = root.GetComponent<CharacterEditor>();
+                if (editor == null) throw new InvalidOperationException(EditorPrefabPath + " has no CharacterEditor");
+                if (root.transform.Find("NameField") != null) { Debug.Log("[CharacterPipeline] " + EditorPrefabPath + " already has a name field"); return; }
+                BuildNameField(root.transform, editor);
+                PrefabUtility.SaveAsPrefabAsset(root, EditorPrefabPath);
+                Debug.Log("[CharacterPipeline] Added the name field to " + EditorPrefabPath);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
         }
 
         static UnityAction<int> SelectAction(CharacterEditor e, CharacterEditor.Category c)

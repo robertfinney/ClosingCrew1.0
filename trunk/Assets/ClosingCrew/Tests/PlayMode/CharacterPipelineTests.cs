@@ -766,6 +766,56 @@ namespace ClosingCrew.Tests
             Assert.IsTrue(saved.SameAs(c.rig.appearance));
         }
 
+        [UnityTest]
+        public IEnumerator Editor_NameField_IsSavedBySaveAndApply()
+        {
+            ScriptedCharacterInput input;
+            CrewMemberInput c = Spawn(1, Vector3.zero, out input);
+            CharacterEditor e = SpawnEditor();
+            yield return null;
+            e.Bind(c.rig, 99);
+
+            Assert.IsNotNull(e.nameField, "the prefab has a NAME field wired to the editor");
+            Assert.AreSame(e.nameField, e.transform.Find("NameField").GetComponent<InputField>());
+            Assert.AreEqual(CharacterAppearance.MaxNameLength, e.nameField.characterLimit);
+            Assert.AreEqual(InputField.LineType.SingleLine, e.nameField.lineType);
+
+            e.nameField.text = "  Dana Ruiz  "; // typing fires On Value Changed
+            yield return null;
+            Assert.AreEqual("Dana Ruiz", e.appearance.characterName, "the typed name, trimmed");
+            Assert.IsFalse(e.Saved);
+
+            e.Randomize();
+            Assert.AreEqual("Dana Ruiz", e.appearance.characterName, "RANDOMIZE changes the look, not the name");
+
+            // Clicking the prefab's SAVE & APPLY button saves the name with the look.
+            e.transform.Find("SaveAndApply").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            Assert.IsTrue(e.Saved);
+            CharacterAppearance saved;
+            Assert.IsTrue(CharacterAppearance.TryLoad(99, out saved));
+            Assert.AreEqual("Dana Ruiz", saved.characterName, "the name is saved");
+            Assert.AreEqual("Dana Ruiz", c.rig.appearance.characterName, "and applied to the character");
+            Assert.IsTrue(saved.SameAs(c.rig.appearance));
+
+            // An unsaved rename is reverted by CLOSE, like any other unsaved edit.
+            e.nameField.text = "Somebody Else";
+            e.Close();
+            Assert.AreEqual("Dana Ruiz", e.appearance.characterName);
+            Assert.IsTrue(CharacterAppearance.TryLoad(99, out saved));
+            Assert.AreEqual("Dana Ruiz", saved.characterName);
+
+            // Opening the editor again shows the saved name.
+            CharacterEditor again = SpawnEditor();
+            yield return null;
+            again.Bind(c.rig, 99);
+            Assert.AreEqual("Dana Ruiz", again.nameField.text);
+
+            // Long names are cut to the limit.
+            again.SetCharacterName("Bartholomew Montgomery-Fitzgerald III");
+            Assert.AreEqual(CharacterAppearance.MaxNameLength, again.appearance.characterName.Length);
+        }
+
         // ---------------------------------------------------------------- revision regression tests (CharacterRevisionLog.md)
 
         static AnimationClip ClipAsset(string name) { return AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/ClosingCrew/Art/Characters/Animations/" + name + ".anim"); }

@@ -46,6 +46,8 @@ namespace ClosingCrew
         public List<Submenu> submenus = new List<Submenu>();
         public List<OptionButton> options = new List<OptionButton>();
         public Text summaryLabel;
+        [Tooltip("The crew member's name (saved with the look by Save & Apply).")]
+        public InputField nameField;
         public float buttonPreviewPixelsPerUnit = 260f;
 
         public static readonly Color Selected = new Color(0.89f, 0.75f, 0.42f);
@@ -127,13 +129,25 @@ namespace ClosingCrew
 
         public void Randomize()
         {
+            string keepName = appearance.characterName; // a random look, the same crew member
             appearance = CharacterAppearance.Random(new System.Random(Environment.TickCount));
+            appearance.characterName = keepName;
+            Changed();
+        }
+
+        /// <summary>The name field's value (wired to its On Value Changed in the prefab).</summary>
+        public void SetCharacterName(string value)
+        {
+            string clean = CharacterAppearance.CleanName(value);
+            if (clean == (appearance.characterName ?? "")) return;
+            appearance.characterName = clean;
             Changed();
         }
 
         /// <summary>Saves the look for this player slot (GDD: player details persist) and applies it.</summary>
         public void SaveAndApply()
         {
+            if (nameField != null) appearance.characterName = CharacterAppearance.CleanName(nameField.text); // what's typed is what's saved
             appearance.Save(playerSlot);
             if (target != null) target.ApplyAppearance(appearance);
             snapshot = appearance.Clone();
@@ -203,6 +217,8 @@ namespace ClosingCrew
 
         public void Refresh()
         {
+            if (nameField != null && nameField.text != (appearance.characterName ?? ""))
+                nameField.SetTextWithoutNotify(appearance.characterName ?? "");
             if (library == null) return;
             if (preview != null) CharacterLook.Apply(preview, appearance, library);
             for (int i = 0; i < options.Count; i++) DrawOption(options[i]);

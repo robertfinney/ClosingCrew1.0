@@ -23,13 +23,26 @@ namespace ClosingCrew
         public HairStyle hairStyle = HairStyle.CrewCut;
         public HairColor hairColor = HairColor.Black;
         public FacialHairStyle facialHair = FacialHairStyle.Stubble;
+        /// <summary>The crew member's name, typed in the CharacterEditor ("" = none yet). Saved with the look.</summary>
+        public string characterName = "";
+
+        public const int MaxNameLength = 24;
+
+        /// <summary>A name as it's stored: trimmed, one line, at most <see cref="MaxNameLength"/> characters.</summary>
+        public static string CleanName(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "";
+            string s = value.Replace((char)10, ' ').Replace((char)13, ' ').Trim();
+            return s.Length > MaxNameLength ? s.Substring(0, MaxNameLength).TrimEnd() : s;
+        }
 
         public CharacterAppearance Clone() { return (CharacterAppearance)MemberwiseClone(); }
 
         public bool SameAs(CharacterAppearance o)
         {
             return o != null && body == o.body && eyes == o.eyes && skin == o.skin && hairStyle == o.hairStyle
-                   && hairColor == o.hairColor && facialHair == o.facialHair;
+                   && hairColor == o.hairColor && facialHair == o.facialHair
+                   && (characterName ?? "") == (o.characterName ?? "");
         }
 
         public static CharacterAppearance Random(System.Random rng)
