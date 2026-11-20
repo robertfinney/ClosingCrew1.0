@@ -83,6 +83,21 @@ namespace ClosingCrew
         readonly float[] replicaCharge = new float[3];
         byte pickupActs, useActs;
         public string DisplayName { get { return "P" + (slot + 1); } }
+        /// <summary>The name typed in the CharacterEditor ("" if none). In a LAN game it comes from the player's own PC.</summary>
+        public string CharacterName { get; set; }
+        /// <summary>What's shown above the head: the character's name, or P1-P4 when it has none.</summary>
+        public string TagName { get { return string.IsNullOrEmpty(CharacterName) ? DisplayName : CharacterName; } }
+
+        static string NameIn(CrewIdentity id)
+        {
+            if (id == null || string.IsNullOrEmpty(id.appearanceJson)) return "";
+            try
+            {
+                CharacterAppearance look = JsonUtility.FromJson<CharacterAppearance>(id.appearanceJson);
+                return look != null ? CharacterAppearance.CleanName(look.characterName) : "";
+            }
+            catch (System.Exception) { return ""; }
+        }
         public WeaponDef CurrentWeapon { get { return weapons.Count == 0 ? GameConfig.BoxCutter : weapons[Mathf.Clamp(weaponIndex, 0, weapons.Count - 1)]; } }
         public int XpToNext { get { return 3 + level * 3; } }
         public float MoveSpeed
@@ -107,6 +122,7 @@ namespace ClosingCrew
             c.input = input;
             CrewDetails details = identity != null && identity.details != null ? identity.details : SaveData.LoadDetails(slot);
             c.Identity = identity ?? CrewIdentity.ForLocalSlot(slot);
+            c.CharacterName = NameIn(c.Identity); // the saved look carries the name
             // The generated crew sprite (Character Generator Pipeline); the primitive look is the fallback.
             c.Body = CrewBody.Attach(c, slot, details, identity != null ? identity.appearanceJson ?? "" : null);
             if (c.Body != null) c.carryPoint = Art.Empty("CarryPoint", go.transform, position + Vector3.up * 2.3f).transform;

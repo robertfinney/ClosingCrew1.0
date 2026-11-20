@@ -28,6 +28,7 @@ namespace ClosingCrew
         bool eventFired;
         string shotPath;    // -ccShot file.png: a screenshot just before quitting (needs a window, not -nographics)
         float leaveAt;      // -ccLeaveAt 3: this many seconds into the day, do what the pause menu's QUIT TO MAIN MENU does
+        string crewName;    // -ccName "Dana Ruiz": name this PC's first player for this run only (nothing is saved)
         bool left;
         StringBuilder log = new StringBuilder();
         int maxPlayersSeen;
@@ -69,6 +70,7 @@ namespace ClosingCrew
                     case "-ccStartAfter": int.TryParse(next, out startAfter); break;
                     case "-ccEvent": eventName = next; break;
                     case "-ccShot": shotPath = next; break;
+                    case "-ccName": crewName = next; break;
                     case "-ccLeaveAt": float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out leaveAt); break;
                 }
             }
@@ -116,6 +118,11 @@ namespace ClosingCrew
 
         void Sample(GameManager gm, NetSession ns)
         {
+            if (!string.IsNullOrEmpty(crewName) && Net.LocalSlots.Count > 0)
+            {
+                CrewMember mine = gm.CrewInSlot(Net.LocalSlots[0]);
+                if (mine != null) mine.CharacterName = crewName;
+            }
             maxPlayersSeen = Mathf.Max(maxPlayersSeen, gm.JoinedInputs.Count);
             if (Net.IsClient && gm.State == GameState.Huddle && gm.WorldSeed != 0) sawClientHuddle = true;
             Vector3 shelf = ProductContainer.Containers.Count > 0 ? ProductContainer.Containers[0].transform.position : Vector3.zero;

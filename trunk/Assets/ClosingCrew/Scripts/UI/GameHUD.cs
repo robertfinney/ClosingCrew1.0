@@ -647,7 +647,10 @@ namespace ClosingCrew
                 CrewMember c = gm.Crew[i];
                 if (c == null || !WorldToGui(c.transform.position + Vector3.up * 2.9f, out g)) continue;
                 Color sc = Art.SlotColors[c.slot % Art.SlotColors.Length];
-                Label(new Rect(g.x - 40, g.y - 22, 80, 22), c.DisplayName, centerSmall, c.IsAlive ? Color.white : Color.gray);
+                // The character's name (CharacterEditor), or P1-P4; shadowed so it reads over any floor.
+                Rect tag = new Rect(g.x - 140, g.y - 22, 280, 22);
+                Label(new Rect(tag.x + 1.5f, tag.y + 1.5f, tag.width, tag.height), c.TagName, centerSmall, new Color(0f, 0f, 0f, 0.85f));
+                Label(tag, c.TagName, centerSmall, c.IsAlive ? Color.white : Color.gray);
                 if (c.IsAlive) Bar(new Rect(g.x - 30, g.y, 60, 7), c.health.current / c.health.max, sc, new Color(0f, 0f, 0f, 0.7f));
             }
 
