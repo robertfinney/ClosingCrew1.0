@@ -94,7 +94,7 @@ namespace ClosingCrew
         Transform[] flames;
         Light glow;
 
-        public static FirePatch Ignite(Transform parent, Vector3 at, CrewMember owner)
+        public static FirePatch Ignite(Transform parent, Vector3 at, CrewMember owner, bool announce = true)
         {
             at.y = 0f;
             GameObject go = Art.Empty("Fire", parent, at);
@@ -117,7 +117,7 @@ namespace ClosingCrew
             f.glow.color = new Color(1f, 0.55f, 0.2f);
             f.glow.range = f.radius * 3f;
             f.glow.intensity = 3f;
-            GameManager.Post((owner != null ? owner.DisplayName : "Someone") + "'s Vodka bursts into flames!");
+            if (announce) GameManager.Post((owner != null ? owner.DisplayName : "Someone") + "'s Vodka bursts into flames!");
             return f;
         }
 

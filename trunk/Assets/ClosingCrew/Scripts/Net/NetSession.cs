@@ -162,6 +162,7 @@ namespace ClosingCrew
                 return;
             }
             Remotes.Add(rp);
+            NetEntities.ResendAll(); // the new player needs every object already in the store
             Send(clientId, new WorldStart { slot = rp.Slot, mapIndex = gm.WorldMapIndex, seed = gm.WorldSeed }.Encode());
             Send(clientId, RosterMessage(gm));
             GameManager.Post("P" + (rp.Slot + 1) + " (" + name + ") joined over LAN.");
@@ -315,7 +316,8 @@ namespace ClosingCrew
             for (int i = 0; i < Remotes.Count; i++) Send(Remotes[i].clientId, msg);
         }
 
-        public void Send(ulong clientId, byte[] data, NetworkDelivery delivery = NetworkDelivery.ReliableSequenced)
+        /// <summary>Reliable messages all share one ordered channel, so a new world never overtakes a snapshot.</summary>
+        public void Send(ulong clientId, byte[] data, NetworkDelivery delivery = NetworkDelivery.ReliableFragmentedSequenced)
         {
             if (nm == null || !nm.IsListening || nm.CustomMessagingManager == null) return;
             FastBufferWriter w = new FastBufferWriter(data.Length + 8, Allocator.Temp);
@@ -338,6 +340,7 @@ namespace ClosingCrew
             GameManager game = GameManager.Instance;
             if (game != null && nm != null && nm.IsListening)
             {
+                if (Net.IsHost && Remotes.Count == 0) NetFx.Clear(); // nobody to tell
                 if (Net.IsHost && Remotes.Count > 0 && game.WorldRoot != null)
                 {
                     snapshotTimer -= Time.unscaledDeltaTime;
@@ -346,7 +349,7 @@ namespace ClosingCrew
                         snapshotTimer += 1f / GameConfig.NetSnapshotRate;
                         if (snapshotTimer < 0f) snapshotTimer = 0f;
                         byte[] snap = NetReplication.BuildSnapshot(game);
-                        for (int i = 0; i < Remotes.Count; i++) Send(Remotes[i].clientId, snap, NetworkDelivery.ReliableFragmentedSequenced);
+                        for (int i = 0; i < Remotes.Count; i++) Send(Remotes[i].clientId, snap);
                     }
                 }
                 else if (Net.IsClient && game.WorldRoot != null && game.JoinedInputs.Count > 0)
@@ -428,6 +431,8 @@ namespace ClosingCrew
             Net.ResetStatics();
             NetClock.ResetStatics();
             NetReplication.ResetStatics();
+            NetEntities.ResetStatics();
+            NetFx.Clear();
             snapshotTimer = 0f;
         }
     }

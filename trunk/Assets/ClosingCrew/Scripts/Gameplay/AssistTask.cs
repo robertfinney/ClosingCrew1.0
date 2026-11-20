@@ -9,6 +9,19 @@ namespace ClosingCrew
 
         public override bool IsAvailable { get { return !completed && customer != null && customer.NeedsHelp; } }
 
+        /// <summary>The "Assist customer" task a customer who can't find their product waits at.</summary>
+        public static AssistTask Create(Customer c)
+        {
+            GameObject go = Art.Empty("AssistTask", c.transform, c.transform.position);
+            AssistTask a = go.AddComponent<AssistTask>();
+            a.customer = c;
+            a.label = "Assist customer";
+            a.kind = "assist";
+            a.duration = 1.5f;
+            a.radius = 1.8f;
+            return a;
+        }
+
         protected override void OnCompleted(CrewMember crew)
         {
             if (customer != null) customer.Assisted();

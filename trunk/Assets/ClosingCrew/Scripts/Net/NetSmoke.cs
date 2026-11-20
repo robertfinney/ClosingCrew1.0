@@ -24,6 +24,8 @@ namespace ClosingCrew
         string joinAddress, password = "", lobby = "Smoke Test", logPath;
         float seconds = 30f;
         int startAfter;
+        string eventName;   // host: -ccEvent ZombieOutbreak triggers that night event 2 s into the day
+        bool eventFired;
         StringBuilder log = new StringBuilder();
         int maxPlayersSeen;
         bool sawClientHuddle, sawPlaying;
@@ -61,6 +63,7 @@ namespace ClosingCrew
                     case "-ccLog": logPath = next; break;
                     case "-ccSmoke": float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out seconds); break;
                     case "-ccStartAfter": int.TryParse(next, out startAfter); break;
+                    case "-ccEvent": eventName = next; break;
                 }
             }
         }
@@ -117,6 +120,12 @@ namespace ClosingCrew
                .Append(",\"shelves\":").Append(ProductContainer.Containers.Count)
                .Append(",\"shelf0\":\"").Append(shelf.ToString("F2"))
                .Append("\",\"positions\":\"").Append(CrewPositions(gm))
+               .Append("\",\"objects\":\"enemies ").Append(Enemy.All.Count).Append(" customers ").Append(Customer.All.Count)
+               .Append(" pallets ").Append(ProductPallet.Pallets.Count).Append(" boxes ").Append(ProductBox.Boxes.Count)
+               .Append(" carts ").Append(ShoppingCart.All.Count).Append(" truck ").Append(Truck.All.Count)
+               .Append(" events ").Append(gm.Director != null ? gm.Director.active.Count : 0)
+               .Append(" storeHP ").Append(gm.Store != null ? Mathf.RoundToInt(gm.Store.health) : 0)
+               .Append("\",\"feed\":\"").Append(Esc(gm.Feed.Count > 0 ? gm.Feed[gm.Feed.Count - 1].text : ""))
                .Append("\",\"lastError\":\"").Append(Esc(ns.LastError)).Append("\"}\n");
             Flush();
         }
@@ -134,6 +143,12 @@ namespace ClosingCrew
                 if (p2Seen) p2Moved += Art.FlatDistance(p2Start, p2.transform.position);
                 p2Seen = true;
                 p2Start = p2.transform.position;
+            }
+            if (host && !eventFired && !string.IsNullOrEmpty(eventName) && Time.realtimeSinceStartup - playingSince > 2f && gm.Director != null)
+            {
+                eventFired = true;
+                NightEvent e;
+                if (System.Enum.TryParse(eventName, out e)) gm.Director.Trigger(e);
             }
             if (host || !Net.IsClient || gm.JoinedInputs.Count == 0) return;
             if (scripted == null)

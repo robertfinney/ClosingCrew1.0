@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ClosingCrew
@@ -5,6 +6,10 @@ namespace ClosingCrew
     /// <summary>Shock Rifle bolt. Distance-checked against Hittables each frame.</summary>
     public class Projectile : MonoBehaviour
     {
+        public static readonly List<Projectile> All = new List<Projectile>();
+        void OnEnable() { All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
         Vector3 direction;
         float speed = 20f;
         float damage;
@@ -12,7 +17,7 @@ namespace ClosingCrew
         Team team;
         CrewMember owner;
 
-        public static void Fire(Transform parent, Vector3 origin, Vector3 dir, float damage, float range, Team team, CrewMember owner)
+        public static Projectile Fire(Transform parent, Vector3 origin, Vector3 dir, float damage, float range, Team team, CrewMember owner)
         {
             GameObject go = Art.Empty("Projectile", parent, origin);
             Art.Prim(PrimitiveType.Sphere, "Bolt", go.transform, Vector3.zero, Vector3.one * 0.3f, new Color(0.3f, 1f, 0.7f), false);
@@ -22,6 +27,7 @@ namespace ClosingCrew
             p.life = range / p.speed;
             p.team = team;
             p.owner = owner;
+            return p;
         }
 
         void Update()

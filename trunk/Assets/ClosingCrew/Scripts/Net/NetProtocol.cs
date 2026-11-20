@@ -20,6 +20,9 @@ namespace ClosingCrew
     {
         public static readonly WeaponDef[] Weapons = { GameConfig.BoxCutter, GameConfig.BaseballBat, GameConfig.Crowbar, GameConfig.FireAxe, GameConfig.ShockRifle };
         public static readonly ArmorDef[] Armors = { GameConfig.SafetyVest, GameConfig.RiotArmor, GameConfig.AlienPlating };
+        public static readonly EnemyDef[] Enemies = { GameConfig.Protester, GameConfig.AlienTrooper, GameConfig.TentacleBeast, GameConfig.Zombie, GameConfig.RivalCrew };
+        public static byte Enemy(EnemyDef e) { return Id(Enemies, e); }
+        public static EnemyDef Enemy(byte id) { return Def(Enemies, id); }
 
         public static byte Id<T>(T[] table, T def) where T : class
         {

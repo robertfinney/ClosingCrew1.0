@@ -8,6 +8,10 @@ namespace ClosingCrew
     /// </summary>
     public class Truck : MonoBehaviour
     {
+        public static readonly System.Collections.Generic.List<Truck> All = new System.Collections.Generic.List<Truck>();
+        void OnEnable() { All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
         enum Phase { Arriving, Unloading, Leaving }
 
         Vector3 stop, exit;

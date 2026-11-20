@@ -64,6 +64,7 @@ namespace ClosingCrew
         public static void Post(string text)
         {
             if (Instance == null) return;
+            if (Net.IsHost) NetFx.Line(text); // LAN clients see the host's feed
             Instance.Feed.Add(new FeedMessage { text = text, time = Time.unscaledTime });
             if (Instance.Feed.Count > 6) Instance.Feed.RemoveAt(0);
         }
@@ -284,6 +285,8 @@ namespace ClosingCrew
             }
             WorldSeed = seed;
             WorldMapIndex = mapIndex;
+            if (Net.IsHost) NetEntities.ResendAll();   // clients get every object of the new world
+            if (Net.IsClient) NetEntities.ClientReset();
             if (seed != 0) Random.InitState(seed);
             int savedMap = StoreBuilder.MapIndex;
             if (mapIndex >= 0) StoreBuilder.MapIndex = mapIndex;
@@ -294,7 +297,9 @@ namespace ClosingCrew
             Director.Init(Layout);
 
             Vector3[] carts = { new Vector3(-12f, 0f, -24f), new Vector3(2f, 0f, -28f), new Vector3(16f, 0f, -26f) };
-            for (int i = 0; i < GameConfig.CartCount && i < carts.Length; i++) ShoppingCart.Spawn(WorldRoot, carts[i]);
+            // A LAN client gets the host's carts (they move), so it doesn't spawn its own.
+            if (!Net.IsClient)
+                for (int i = 0; i < GameConfig.CartCount && i < carts.Length; i++) ShoppingCart.Spawn(WorldRoot, carts[i]);
 
             CurrentSales = 0;
             TruckDelivered = false;
@@ -403,7 +408,27 @@ namespace ClosingCrew
             bool ended = State == GameState.Victory || State == GameState.Defeat;
             w.Write(ended ? EndReason ?? "" : "");
             w.Write(ended ? EndDetails ?? "" : "");
+
+            w.Write(closingSpawned);
+            w.Write(Store != null ? Store.health : GameConfig.StoreMaxHealth);
+            int nEvents = Director != null ? Director.active.Count : 0;
+            w.Write((byte)nEvents);
+            for (int i = 0; i < nEvents; i++) w.Write((byte)Director.active[i]);
+            w.Write(Director != null && Director.MistOn);
+            // The checklist exactly as the host works it out (a client lacks some of the state behind it).
+            GetChecklist(netScratch);
+            w.Write((byte)netScratch.Count);
+            for (int i = 0; i < netScratch.Count; i++)
+            {
+                w.Write(netScratch[i].label ?? "");
+                w.Write(netScratch[i].done);
+                w.Write(netScratch[i].detail ?? "");
+            }
         }
+
+        readonly List<ChecklistItem> netScratch = new List<ChecklistItem>();
+        readonly List<ChecklistItem> netChecklist = new List<ChecklistItem>();
+        readonly List<NightEvent> netEvents = new List<NightEvent>();
 
         /// <summary>Client: applies the host's game-wide state.</summary>
         public void ReadNetGlobals(System.IO.BinaryReader r)
@@ -417,6 +442,27 @@ namespace ClosingCrew
             StateTimer = r.ReadSingle();
             string reason = r.ReadString(), details = r.ReadString();
             if (state == GameState.Victory || state == GameState.Defeat) { EndReason = reason; EndDetails = details; }
+
+            bool closing = r.ReadBoolean();
+            float storeHealth = r.ReadSingle();
+            netEvents.Clear();
+            int nEvents = r.ReadByte();
+            for (int i = 0; i < nEvents; i++) netEvents.Add((NightEvent)r.ReadByte());
+            bool mist = r.ReadBoolean();
+            netChecklist.Clear();
+            int nItems = r.ReadByte();
+            for (int i = 0; i < nItems; i++) netChecklist.Add(new ChecklistItem { label = r.ReadString(), done = r.ReadBoolean(), detail = r.ReadString() });
+
+            if (WorldRoot != null)
+            {
+                if (closing && !closingSpawned && Layout != null)
+                {
+                    closingSpawned = true;
+                    StoreBuilder.SpawnClosingTasks(Layout); // the same chores, in the same order, as on the host
+                }
+                if (Store != null) Store.SetReplicatedHealth(storeHealth);
+                if (Director != null) Director.ApplyNet(netEvents, mist);
+            }
             // The client's own menus (main menu, multiplayer) are never driven by the host.
             if (state != GameState.Huddle && state != GameState.Playing && state != GameState.Victory && state != GameState.Defeat) return;
             if (WorldRoot == null) return;
@@ -590,6 +636,7 @@ namespace ClosingCrew
         public void GetChecklist(List<ChecklistItem> list)
         {
             list.Clear();
+            if (!Net.Simulates) { list.AddRange(netChecklist); return; } // LAN client: the host's checklist
             int pallets = ProductPallet.Pallets.Count;
             list.Add(new ChecklistItem { label = "Break down product pallets", done = TruckDelivered && pallets == 0, detail = TruckDelivered ? pallets + " left" : "waiting for truck" });
 

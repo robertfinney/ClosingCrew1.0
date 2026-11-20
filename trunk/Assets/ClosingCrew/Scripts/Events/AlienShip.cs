@@ -8,6 +8,20 @@ namespace ClosingCrew
     /// </summary>
     public class AlienShip : MonoBehaviour
     {
+        public static readonly System.Collections.Generic.List<AlienShip> All = new System.Collections.Generic.List<AlienShip>();
+        void OnEnable() { All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
+        public bool Leaving { get { return leaving; } }
+
+        /// <summary>LAN client: the ship leaves (its tractor beam switches off).</summary>
+        public void ApplyNet(bool isLeaving)
+        {
+            if (!isLeaving || leaving) return;
+            leaving = true;
+            if (beam != null) beam.gameObject.SetActive(false);
+        }
+
         const float Height = 9f;
         const float BeamRadius = 3f;
 

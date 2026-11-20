@@ -38,6 +38,13 @@ namespace ClosingCrew
             NetSession.ResetStatics();
             NetClock.ResetStatics();
             NetReplication.ResetStatics();
+            NetEntities.ResetStatics();
+            NetFx.ResetStatics();
+            Projectile.All.Clear();
+            Truck.All.Clear();
+            AlienShip.All.Clear();
+            Tornado.All.Clear();
+            RivalVan.All.Clear();
             Baler.Instance = null;
             PurchaseCounter.Instance = null;
             StoreStructure.Instance = null;

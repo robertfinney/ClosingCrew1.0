@@ -118,6 +118,15 @@ namespace ClosingCrew
             RefreshVisual();
         }
 
+        /// <summary>LAN client: the host's stock (the shelf shows that many products).</summary>
+        public void ApplyNet(int newStock, bool filled, int unloaded)
+        {
+            stock = newStock;
+            everFilled = filled;
+            unloadedUnits = unloaded;
+            RefreshVisual();
+        }
+
         void RefreshVisual()
         {
             for (int i = 0; i < stockVisuals.Count; i++)

@@ -57,6 +57,13 @@ namespace ClosingCrew
             }
         }
 
+        /// <summary>LAN client: hits left as the host sends them; a hit wobbles the pallet.</summary>
+        public void ApplyNet(int hits)
+        {
+            if (hits < hitsRemaining) wobble = 0.25f;
+            hitsRemaining = hits;
+        }
+
         void Update()
         {
             if (visual == null) return;

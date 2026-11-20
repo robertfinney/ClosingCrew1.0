@@ -588,12 +588,12 @@ namespace ClosingCrew
             {
                 TaskZone t = TaskZone.All[i];
                 if (t == null) continue;
-                bool available = t.IsAvailable;
+                bool available = t.ShownAvailable;
                 bool isStation = t is ProductContainer || t is Baler || t is CheckoutLane;
                 if (!available && !isStation) continue;
                 if (!WorldToGui(t.Anchor + Vector3.up * 2.2f, out g)) continue;
                 Color col = available ? new Color(1f, 0.9f, 0.4f) : new Color(0.7f, 0.7f, 0.7f, 0.8f);
-                Label(new Rect(g.x - 160, g.y - 26, 320, 24), t.Label, centerSmall, col);
+                Label(new Rect(g.x - 160, g.y - 26, 320, 24), t.ShownLabel, centerSmall, col);
                 if (available && t.progress > 0f) Bar(new Rect(g.x - 50, g.y, 100, 10), t.Progress01, new Color(0.3f, 0.9f, 0.4f), new Color(0f, 0f, 0f, 0.7f));
             }
 
@@ -628,10 +628,10 @@ namespace ClosingCrew
             {
                 ShoppingCart c = ShoppingCart.All[i];
                 if (c == null || c.parked || !WorldToGui(c.transform.position + Vector3.up * 1.4f, out g)) continue;
-                string boxes = c.load.Count > 0 ? "  " + c.load.Count + "/" + ShoppingCart.Capacity + " boxes" : "";
-                if (c.cardboard.Count > 0) boxes += "  " + c.cardboard.Count + " cardboard";
+                string boxes = c.LoadCount > 0 ? "  " + c.LoadCount + "/" + ShoppingCart.Capacity + " boxes" : "";
+                if (c.CardboardCount > 0) boxes += "  " + c.CardboardCount + " cardboard";
                 if (c.pusher == null) Label(new Rect(g.x - 140, g.y - 12, 280, 24), "Stray cart [E]" + boxes, centerSmall, new Color(0.8f, 0.8f, 0.9f));
-                else if (boxes.Length > 0) Label(new Rect(g.x - 160, g.y - 12, 320, 24), "Cart" + boxes + (c.load.Count > 0 ? " - push to a shelf" : " - push to the baler"), centerSmall, new Color(1f, 0.75f, 0.4f));
+                else if (boxes.Length > 0) Label(new Rect(g.x - 160, g.y - 12, 320, 24), "Cart" + boxes + (c.LoadCount > 0 ? " - push to a shelf" : " - push to the baler"), centerSmall, new Color(1f, 0.75f, 0.4f));
             }
             if (WorldToGui(ShoppingCart.CorralPoint + Vector3.up * 1.5f, out g))
                 Label(new Rect(g.x - 100, g.y - 12, 200, 24), "Cart Corral", centerSmall, new Color(1f, 0.6f, 0.3f));

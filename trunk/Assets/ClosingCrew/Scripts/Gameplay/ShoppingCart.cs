@@ -35,6 +35,11 @@ namespace ClosingCrew
 
         float unloadTimer;
 
+        // LAN client: the counts the host sends (the boxes and sheets themselves are replicated on their own).
+        public int netLoad, netCardboard;
+        public int LoadCount { get { return Net.Simulates ? load.Count : netLoad; } }
+        public int CardboardCount { get { return Net.Simulates ? cardboard.Count : netCardboard; } }
+
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 

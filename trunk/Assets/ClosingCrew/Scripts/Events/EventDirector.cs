@@ -101,21 +101,34 @@ namespace ClosingCrew
             {
                 Vector3 p = EdgePoint() * 0.8f;
                 p.y = 0f;
-                GameObject van = Art.Empty("RivalStoreVan", transform, p);
-                Art.Box("Body", van.transform, new Vector3(0f, 1.1f, 0f), new Vector3(2.2f, 2f, 4.5f), new Color(0.85f, 0.85f, 0.8f), false);
-                Art.Box("Logo", van.transform, new Vector3(1.11f, 1.2f, 0f), new Vector3(0.02f, 0.8f, 2.5f), new Color(0.1f, 0.25f, 0.55f), false);
+                GameObject van = RivalVan.Build(transform, p).gameObject;
                 van.transform.rotation = Quaternion.LookRotation(Art.Flat(-p).normalized + Vector3.forward * 0.001f);
                 yield return StartCoroutine(Horde(GameConfig.RivalCrew, total / vans, 0.3f, p + van.transform.right * 2.5f));
             }
         }
 
-        void StartMist()
+        public bool MistOn { get { return mistOn; } }
+
+        void FogOn()
         {
             mistOn = true;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogDensity = 0.045f;
             RenderSettings.fogColor = new Color(0.35f, 0.38f, 0.36f);
+        }
+
+        /// <summary>LAN client: the host's active events (shown on the HUD) and its mist.</summary>
+        public void ApplyNet(List<NightEvent> events, bool mist)
+        {
+            active.Clear();
+            active.AddRange(events);
+            if (mist && !mistOn) FogOn();
+        }
+
+        void StartMist()
+        {
+            FogOn();
             int count = Random.Range(5, 11);
             for (int i = 0; i < count; i++)
             {
@@ -125,6 +138,22 @@ namespace ClosingCrew
                 else p = new Vector3(Random.Range(-20f, 20f), 0f, Random.Range(-30f, -14f));
                 Enemy.Spawn(transform, p, GameConfig.TentacleBeast, true);
             }
+        }
+    }
+
+    /// <summary>A rival grocery store's van (Fight with other grocery store). Registered so LAN clients see it too.</summary>
+    public class RivalVan : MonoBehaviour
+    {
+        public static readonly List<RivalVan> All = new List<RivalVan>();
+        void OnEnable() { All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
+        public static RivalVan Build(Transform parent, Vector3 p)
+        {
+            GameObject van = Art.Empty("RivalStoreVan", parent, p);
+            Art.Box("Body", van.transform, new Vector3(0f, 1.1f, 0f), new Vector3(2.2f, 2f, 4.5f), new Color(0.85f, 0.85f, 0.8f), false);
+            Art.Box("Logo", van.transform, new Vector3(1.11f, 1.2f, 0f), new Vector3(0.02f, 0.8f, 2.5f), new Color(0.1f, 0.25f, 0.55f), false);
+            return van.AddComponent<RivalVan>();
         }
     }
 }

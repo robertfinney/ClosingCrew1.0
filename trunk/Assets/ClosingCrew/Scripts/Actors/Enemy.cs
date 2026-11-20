@@ -24,6 +24,12 @@ namespace ClosingCrew
         bool ambusher;
         Vector3 post;
         bool dead;
+        /// <summary>The prefab variant and NPC look rolled at spawn (sent to LAN clients).</summary>
+        public int Variant = -1;
+        public EnemyAppearance Look;
+        public bool Ambusher { get { return ambusher; } }
+        /// <summary>Counts attacks so LAN clients play the attack animation.</summary>
+        public byte attacks;
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
@@ -32,11 +38,12 @@ namespace ClosingCrew
 
         static System.Random lookRng;
 
-        public static Enemy Spawn(Transform parent, Vector3 position, EnemyDef def, bool ambusher)
+        /// <param name="variant">A LAN client passes the host's rolled variant and look; -1 / null rolls them (as before).</param>
+        public static Enemy Spawn(Transform parent, Vector3 position, EnemyDef def, bool ambusher, int variant = -1, EnemyAppearance look = null)
         {
             position.y = 0f;
             GameObject go;
-            EnemyController body = SpawnBody(parent, position, def);
+            EnemyController body = SpawnBody(parent, position, def, ref variant, ref look);
             Transform visual = null;
             if (body != null)
             {
@@ -51,6 +58,8 @@ namespace ClosingCrew
             }
             Enemy e = go.AddComponent<Enemy>();
             e.def = def;
+            e.Variant = variant;
+            e.Look = look;
             e.ambusher = ambusher;
             e.post = position;
             e.Body = body;
@@ -73,20 +82,25 @@ namespace ClosingCrew
         }
 
         /// <summary>Instantiates a generated enemy prefab for this definition (random variant; hordes get a random look).</summary>
-        static EnemyController SpawnBody(Transform parent, Vector3 position, EnemyDef def)
+        static EnemyController SpawnBody(Transform parent, Vector3 position, EnemyDef def, ref int variant, ref EnemyAppearance look)
         {
             EnemyPrefabSet set = EnemyPrefabSet.Load();
             GameObject[] options = set != null ? set.For(def) : null;
             if (options == null || options.Length == 0) return null;
-            GameObject prefab = options[Random.Range(0, options.Length)];
+            variant = variant >= 0 && variant < options.Length ? variant : Random.Range(0, options.Length);
+            GameObject prefab = options[variant];
             if (prefab == null) return null;
             GameObject go = Instantiate(prefab, position, Quaternion.identity, parent);
             EnemyController body = go.GetComponent<EnemyController>();
             if (body == null) { Destroy(go); return null; }
             if (EnemyPrefabSet.RandomizesLook(def) && body.rig != null)
             {
-                if (lookRng == null) lookRng = new System.Random(Random.Range(int.MinValue, int.MaxValue));
-                body.rig.ApplyLook(EnemyAppearance.RandomNpc(body.enemyType, lookRng));
+                if (look == null)
+                {
+                    if (lookRng == null) lookRng = new System.Random(Random.Range(int.MinValue, int.MaxValue));
+                    look = EnemyAppearance.RandomNpc(body.enemyType, lookRng);
+                }
+                body.rig.ApplyLook(look);
             }
             return body;
         }
@@ -155,6 +169,7 @@ namespace ClosingCrew
                     if (attackTimer <= 0f)
                     {
                         attackTimer = def.attackInterval;
+                        attacks++;
                         if (Body != null) Body.PuppetAttack(target.transform.position);
                         target.ReceiveHit(def.damage, Team.Enemy, null);
                     }
@@ -179,6 +194,7 @@ namespace ClosingCrew
                 if (attackTimer <= 0f)
                 {
                     attackTimer = def.attackInterval;
+                    attacks++;
                     if (Body != null) Body.PuppetAttack(store.bounds.center);
                     store.Damage(def.storeDamage);
                 }
@@ -207,6 +223,34 @@ namespace ClosingCrew
                 if (d < bestD) { bestD = d; best = h; }
             }
             return best;
+        }
+
+        // ---------------------------------------------------------------- LAN
+
+        public Vector3 NetFacing { get { return Body != null ? Body.WorldFacing : transform.forward; } }
+
+        /// <summary>LAN client: facing, health and attacks as the host sends them.</summary>
+        public void ApplyNet(Vector3 facing, float currentHealth, float maxHealth, byte attackCount)
+        {
+            if (health != null) health.SetReplicated(currentHealth, maxHealth, 0f, false);
+            bool isDead = health != null && health.IsDead;
+            if (Body != null && !isDead && facing.sqrMagnitude > 0.001f) Body.PuppetFace(transform.position + facing);
+            if (attackCount != attacks)
+            {
+                attacks = attackCount;
+                if (Body != null && !isDead) Body.PuppetAttack(transform.position + facing);
+            }
+            if (isDead && !dead)
+            {
+                dead = true;
+                if (mover != null) mover.Disable();
+                if (health.visual != null)
+                {
+                    health.visual.localScale = Vector3.one;
+                    health.visual.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    health.visual.localPosition = new Vector3(0f, 0.3f, 0f);
+                }
+            }
         }
 
         void OnDied(Health h, CrewMember killer)

@@ -526,6 +526,128 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(1, Gm.Crew.Count);
         }
 
+        // ------------------------------------------------------------------ step 4: everything else
+
+        [UnityTest]
+        public IEnumerator Snapshot_ShowsTheWholeStore_OnAClient()
+        {
+            PlayerInputSource remote = PlayerInputSource.Remote("Bot", 77);
+            yield return HostWithRemotePlayer(remote);
+            Transform root = Gm.WorldRoot;
+            CrewMember host = Gm.CrewInSlot(0);
+            Vector3 c0 = host.transform.position;
+
+            // One of everything a player can see.
+            Enemy zombie = Enemy.Spawn(root, c0 + new Vector3(6f, 0f, 0f), GameConfig.Zombie, false);
+            Enemy protester = Enemy.Spawn(root, c0 + new Vector3(-6f, 0f, 0f), GameConfig.Protester, true);
+            zombie.GetComponent<Health>().TakeDamage(1f, null);
+            Customer shopper = Customer.Spawn(root, c0 + new Vector3(0f, 0f, 6f), c0, c0);
+            shopper.basket.Add(GameConfig.Beer);
+            ProductPallet pallet = ProductPallet.Spawn(root, c0 + new Vector3(3f, 0f, 3f));
+            pallet.ReceiveHit(1f, Team.Crew, host);
+            ProductBox box = ProductBox.Spawn(root, c0 + new Vector3(-3f, 0f, 3f));
+            Cardboard.Spawn(root, c0 + new Vector3(-3f, 0f, -3f));
+            LootDrop.Spawn(root, c0 + new Vector3(2f, 0f, -2f), LootKind.Weapon, GameConfig.FireAxe, null, null);
+            FirePatch.Ignite(root, c0 + new Vector3(8f, 0f, 8f), host);
+            Gm.Director.Trigger(NightEvent.Mist);
+            Gm.Store.health = 7500f;
+            ProductContainer shelf = ProductContainer.Containers[0];
+            shelf.ApplyNet(5, false, 6);
+            yield return null;
+            yield return null;
+
+            int enemies = Enemy.All.Count, customers = Customer.All.Count, boxes = ProductBox.Boxes.Count;
+            int pallets = ProductPallet.Pallets.Count, cardboard = Cardboard.All.Count, carts = ShoppingCart.All.Count, loot = LootDrop.All.Count;
+            Assert.Greater(enemies, 2, "the mist brought beasts too");
+            var hostList = new List<ChecklistItem>();
+            Gm.GetChecklist(hostList);
+            int map = Gm.WorldMapIndex, seed = Gm.WorldSeed;
+            var roster = new List<CrewIdentity>();
+            foreach (CrewMember c in Gm.Crew) { c.Identity.slot = c.slot; roster.Add(c.Identity); }
+            Vector3 zombiePos = zombie.transform.position;
+            // No real client is connected here, so the host drops queued lines each frame: post in the snapshot's frame.
+            GameManager.Post("Smoke line for the client.");
+            byte[] snap1 = NetReplication.BuildSnapshot(Gm);
+
+            // Something leaves: the host's next snapshot says so.
+            zombie.gameObject.SetActive(false);
+            Object.Destroy(zombie.gameObject);
+            yield return null;
+            byte[] snap2 = NetReplication.BuildSnapshot(Gm);
+            NetSession.Instance.Stop();
+
+            // Be the client.
+            Net.SetMode(NetMode.Client);
+            Gm.EnterClientWorld(new WorldStart { slot = 1, mapIndex = map, seed = seed });
+            Gm.ApplyCrewRoster(roster);
+            Assert.AreEqual(0, ShoppingCart.All.Count, "a client spawns no carts of its own");
+            using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(snap1))) { r.ReadByte(); NetReplication.ApplySnapshot(Gm, r); }
+            yield return null;
+
+            Assert.AreEqual(enemies, Enemy.All.Count, "enemies");
+            Assert.AreEqual(customers, Customer.All.Count, "customers");
+            Assert.AreEqual(boxes, ProductBox.Boxes.Count, "boxes");
+            Assert.AreEqual(pallets, ProductPallet.Pallets.Count, "pallets");
+            Assert.AreEqual(cardboard, Cardboard.All.Count, "cardboard");
+            Assert.AreEqual(carts, ShoppingCart.All.Count, "the host's carts");
+            Assert.AreEqual(loot, LootDrop.All.Count, "loot");
+            Assert.AreEqual(1, FirePatch.All.Count, "fire");
+
+            Enemy shownZombie = Enemy.All.Find(e => e.def == GameConfig.Zombie && Art.FlatDistance(e.transform.position, zombiePos) < 0.1f);
+            Assert.IsNotNull(shownZombie, "the zombie, where the host has it");
+            Assert.AreEqual(GameConfig.Zombie.health - 1f, shownZombie.GetComponent<Health>().current, 0.001f, "its health");
+            Assert.IsTrue(Enemy.All.Exists(e => e.def == GameConfig.Protester && e.Ambusher), "an ambusher stays an ambusher");
+            Customer shownShopper = Customer.All[0];
+            Assert.AreEqual(shopper.shirt, shownShopper.shirt, "same shirt");
+            Assert.AreEqual(shopper.skin, shownShopper.skin, "same skin");
+            Assert.IsTrue(shownShopper.HasItems && shownShopper.HasLiquor, "the basket (beer) came across");
+            Assert.AreEqual(2, ProductPallet.Pallets[0].hitsRemaining, "the pallet was hit once");
+            Assert.AreEqual("Fire Axe", LootDrop.All[0].DisplayName);
+            Assert.IsTrue(Gm.Director.active.Contains(NightEvent.Mist), "the event shows on the HUD");
+            Assert.IsTrue(RenderSettings.fog, "the mist rolls in for the client too");
+            Assert.AreEqual(7500f, Gm.Store.health, 0.01f, "store health");
+            Assert.AreEqual(5, ProductContainer.Containers[0].stock, "shelf stock");
+            Assert.IsTrue(Gm.Feed.Exists(f => f.text == "Smoke line for the client."), "the host's feed line");
+            var clientList = new List<ChecklistItem>();
+            Gm.GetChecklist(clientList);
+            Assert.AreEqual(hostList.Count, clientList.Count);
+            for (int i = 0; i < hostList.Count; i++)
+            {
+                Assert.AreEqual(hostList[i].label, clientList[i].label);
+                Assert.AreEqual(hostList[i].done, clientList[i].done);
+                Assert.AreEqual(hostList[i].detail, clientList[i].detail);
+            }
+
+            // Replicas don't simulate: nothing moves on its own.
+            Vector3 before = shownZombie.transform.position;
+            for (int i = 0; i < 20; i++) yield return null;
+            Assert.Less(Art.FlatDistance(before, shownZombie.transform.position), 0.01f);
+
+            using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(snap2))) { r.ReadByte(); NetReplication.ApplySnapshot(Gm, r); }
+            yield return null;
+            Assert.AreEqual(enemies - 1, Enemy.All.Count, "the zombie the host removed is gone");
+            Assert.IsFalse(Enemy.All.Exists(e => e.def == GameConfig.Zombie && Art.FlatDistance(e.transform.position, zombiePos) < 0.1f));
+            RenderSettings.fog = false;
+        }
+
+        [UnityTest]
+        public IEnumerator Host_RelaysSoundsAndFeed_OnlyWhileSomeoneIsConnected()
+        {
+            Gm.OpenMultiplayer();
+            yield return null;
+            Assert.IsTrue(NetSession.Instance.Host("Test Store", false, ""), NetSession.Instance.LastError);
+            yield return null;
+            GameManager.Post("Nobody hears this.");
+            Sfx.Play(SfxId.Cash);
+            yield return null; // no LAN players: the host drops the queue
+            byte[] snap = NetReplication.BuildSnapshot(Gm);
+            NetSession.Instance.Stop();
+            Net.SetMode(NetMode.Client);
+            int before = Gm.Feed.Count;
+            using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(snap))) { r.ReadByte(); NetReplication.ApplySnapshot(Gm, r); }
+            Assert.AreEqual(before, Gm.Feed.Count, "old lines are not replayed to a player who joins later");
+        }
+
         [UnityTest]
         public IEnumerator OfflinePlay_IsUnchanged()
         {

@@ -1,0 +1,505 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>The kinds of runtime-spawned objects a LAN client sees. The numbers are part of the protocol.</summary>
+    public enum NetKind : byte
+    {
+        Enemy = 1, Customer = 2, Pallet = 3, Box = 4, Cardboard = 5, Cart = 6, Loot = 7, Bottle = 8,
+        Fire = 9, Projectile = 10, Truck = 11, Ship = 12, Tornado = 13, Van = 14, Assist = 15,
+    }
+
+    /// <summary>The network id of a runtime-spawned object (host: assigned when first seen; client: from the host).</summary>
+    public class NetEntity : MonoBehaviour
+    {
+        public ushort id;
+        public NetKind kind;
+    }
+
+    /// <summary>
+    /// Replicates every runtime-spawned object (enemies, customers, boxes, carts, loot, events...) from the host to
+    /// LAN clients. The host finds them in the game's own registries each snapshot, so no spawn site had to change:
+    /// [spawns: id, kind, position, spawn args][despawns: id][states: id, length, position, yaw, scale, kind state].
+    /// A client builds each object with the same Spawn() the host used, then only shows it (its simulation is off).
+    /// </summary>
+    public static class NetEntities
+    {
+        // Host
+        static ushort nextId = 1;
+        static readonly Dictionary<ushort, NetEntity> sent = new Dictionary<ushort, NetEntity>();
+        static readonly List<KeyValuePair<MonoBehaviour, NetKind>> live = new List<KeyValuePair<MonoBehaviour, NetKind>>();
+        static readonly HashSet<ushort> seen = new HashSet<ushort>();
+        static readonly List<NetEntity> spawns = new List<NetEntity>();
+        static readonly List<ushort> despawns = new List<ushort>();
+
+        // Client
+        static readonly Dictionary<ushort, NetEntity> shown = new Dictionary<ushort, NetEntity>();
+
+        public static void ResetStatics()
+        {
+            nextId = 1;
+            sent.Clear();
+            shown.Clear();
+        }
+
+        /// <summary>Host: send every live object again (a client joined, or the world was rebuilt).</summary>
+        public static void ResendAll() { sent.Clear(); }
+
+        /// <summary>Client: the world was rebuilt, so everything shown is gone.</summary>
+        public static void ClientReset() { shown.Clear(); }
+
+        public static int ShownCount { get { return shown.Count; } }
+
+        public static NetEntity Shown(ushort id)
+        {
+            NetEntity e;
+            return shown.TryGetValue(id, out e) && e != null ? e : null;
+        }
+
+        // ------------------------------------------------------------------ host
+
+        static void Gather()
+        {
+            live.Clear();
+            // Order matters: a customer before its assist task, so a client can attach the task.
+            Add(Enemy.All, NetKind.Enemy);
+            Add(Customer.All, NetKind.Customer);
+            Add(ProductPallet.Pallets, NetKind.Pallet);
+            Add(ProductBox.Boxes, NetKind.Box);
+            Add(Cardboard.All, NetKind.Cardboard);
+            Add(ShoppingCart.All, NetKind.Cart);
+            Add(LootDrop.All, NetKind.Loot);
+            Add(ThrownBottle.All, NetKind.Bottle);
+            Add(FirePatch.All, NetKind.Fire);
+            Add(Projectile.All, NetKind.Projectile);
+            Add(Truck.All, NetKind.Truck);
+            Add(AlienShip.All, NetKind.Ship);
+            Add(Tornado.All, NetKind.Tornado);
+            Add(RivalVan.All, NetKind.Van);
+            for (int i = 0; i < TaskZone.All.Count; i++)
+            {
+                AssistTask a = TaskZone.All[i] as AssistTask;
+                if (a != null && a.customer != null) live.Add(new KeyValuePair<MonoBehaviour, NetKind>(a, NetKind.Assist));
+            }
+        }
+
+        static void Add<T>(List<T> list, NetKind kind) where T : MonoBehaviour
+        {
+            for (int i = 0; i < list.Count; i++)
+                if (list[i] != null && list[i].isActiveAndEnabled) live.Add(new KeyValuePair<MonoBehaviour, NetKind>(list[i], kind));
+        }
+
+        /// <summary>Host: writes this snapshot's spawns, despawns and states.</summary>
+        public static void Write(BinaryWriter w)
+        {
+            Gather();
+            seen.Clear();
+            spawns.Clear();
+            despawns.Clear();
+            for (int i = 0; i < live.Count; i++)
+            {
+                MonoBehaviour m = live[i].Key;
+                NetEntity e = m.GetComponent<NetEntity>();
+                if (e == null || e.kind != live[i].Value)
+                {
+                    if (e == null) e = m.gameObject.AddComponent<NetEntity>();
+                    e.id = nextId++;
+                    if (nextId == 0) nextId = 1;
+                    e.kind = live[i].Value;
+                }
+                seen.Add(e.id);
+                if (!sent.ContainsKey(e.id)) { sent[e.id] = e; spawns.Add(e); }
+            }
+            foreach (KeyValuePair<ushort, NetEntity> kv in sent) if (!seen.Contains(kv.Key)) despawns.Add(kv.Key);
+            for (int i = 0; i < despawns.Count; i++) sent.Remove(despawns[i]);
+
+            w.Write((ushort)spawns.Count);
+            for (int i = 0; i < spawns.Count; i++)
+            {
+                NetEntity e = spawns[i];
+                w.Write(e.id);
+                w.Write((byte)e.kind);
+                WriteVector(w, e.transform.position);
+                WriteSpawn(w, e);
+            }
+            w.Write((ushort)despawns.Count);
+            for (int i = 0; i < despawns.Count; i++) w.Write(despawns[i]);
+
+            w.Write((ushort)live.Count);
+            using (MemoryStream block = new MemoryStream(64))
+            using (BinaryWriter bw = new BinaryWriter(block, Encoding.UTF8))
+            {
+                for (int i = 0; i < live.Count; i++)
+                {
+                    NetEntity e = live[i].Key.GetComponent<NetEntity>();
+                    block.SetLength(0);
+                    Transform t = e.transform;
+                    WriteVector(bw, t.position);
+                    bw.Write(t.eulerAngles.y);
+                    bw.Write(t.lossyScale.x);
+                    WriteState(bw, e);
+                    bw.Flush();
+                    w.Write(e.id);
+                    w.Write((ushort)block.Length);
+                    w.Write(block.GetBuffer(), 0, (int)block.Length);
+                }
+            }
+        }
+
+        static void WriteSpawn(BinaryWriter w, NetEntity e)
+        {
+            switch (e.kind)
+            {
+                case NetKind.Enemy:
+                    Enemy en = e.GetComponent<Enemy>();
+                    w.Write(NetDefs.Enemy(en.def));
+                    w.Write(en.Ambusher);
+                    w.Write((short)en.Variant);
+                    w.Write(en.Look != null ? JsonUtility.ToJson(en.Look) : "");
+                    break;
+                case NetKind.Customer:
+                    Customer c = e.GetComponent<Customer>();
+                    w.Write((byte)c.shirt);
+                    w.Write((byte)c.skin);
+                    break;
+                case NetKind.Loot:
+                    LootDrop l = e.GetComponent<LootDrop>();
+                    w.Write((byte)l.kind);
+                    w.Write(l.kind == LootKind.Weapon ? NetDefs.Weapon(l.weapon) : l.kind == LootKind.Armor ? NetDefs.Armor(l.armor) : NetDefs.Product(l.product));
+                    break;
+                case NetKind.Bottle:
+                    w.Write(NetDefs.Product(GameConfig.Vodka)); // only Vodka can be thrown
+                    break;
+                case NetKind.Assist:
+                    AssistTask a = e.GetComponent<AssistTask>();
+                    NetEntity owner = a.customer != null ? a.customer.GetComponent<NetEntity>() : null;
+                    w.Write(owner != null ? owner.id : (ushort)0);
+                    break;
+            }
+        }
+
+        static void WriteState(BinaryWriter w, NetEntity e)
+        {
+            switch (e.kind)
+            {
+                case NetKind.Enemy:
+                    Enemy en = e.GetComponent<Enemy>();
+                    Health h = en.GetComponent<Health>();
+                    Vector3 f = en.NetFacing;
+                    w.Write(f.x); w.Write(f.z);
+                    w.Write(h != null ? h.current : 0f);
+                    w.Write(h != null ? h.max : 1f);
+                    w.Write(en.attacks);
+                    break;
+                case NetKind.Customer:
+                    Customer c = e.GetComponent<Customer>();
+                    w.Write(c.NetState);
+                    w.Write(c.NetHealth);
+                    w.Write((byte)c.basket.Count);
+                    for (int i = 0; i < c.basket.Count; i++) w.Write(NetDefs.Product(c.basket[i]));
+                    break;
+                case NetKind.Pallet:
+                    w.Write((byte)Mathf.Max(0, e.GetComponent<ProductPallet>().hitsRemaining));
+                    break;
+                case NetKind.Box:
+                    w.Write((byte)e.GetComponent<ProductBox>().state);
+                    break;
+                case NetKind.Cart:
+                    ShoppingCart cart = e.GetComponent<ShoppingCart>();
+                    w.Write(cart.parked);
+                    w.Write(cart.pusher != null ? (byte)cart.pusher.slot : (byte)255);
+                    w.Write((byte)cart.load.Count);
+                    w.Write((byte)cart.cardboard.Count);
+                    break;
+                case NetKind.Fire:
+                    w.Write(e.GetComponent<FirePatch>().remaining);
+                    break;
+                case NetKind.Ship:
+                    w.Write(e.GetComponent<AlienShip>().Leaving);
+                    break;
+                case NetKind.Assist:
+                    AssistTask a = e.GetComponent<AssistTask>();
+                    w.Write(a.progress);
+                    w.Write(a.IsAvailable);
+                    break;
+            }
+        }
+
+        // ------------------------------------------------------------------ client
+
+        /// <summary>Client: applies the entity section of a snapshot taken at serverTime.</summary>
+        public static void Read(BinaryReader r, GameManager gm, float serverTime)
+        {
+            Transform root = gm.WorldRoot;
+            int nSpawn = r.ReadUInt16();
+            for (int i = 0; i < nSpawn; i++)
+            {
+                ushort id = r.ReadUInt16();
+                NetKind kind = (NetKind)r.ReadByte();
+                Vector3 p = ReadVector(r);
+                GameObject go = ReadSpawn(r, kind, p, gm);
+                if (go == null || root == null) { if (go != null) Object.Destroy(go); continue; }
+                NetEntity old;
+                if (shown.TryGetValue(id, out old) && old != null) Object.Destroy(old.gameObject); // sent again (a resend)
+                NetEntity e = go.GetComponent<NetEntity>() ?? go.AddComponent<NetEntity>();
+                e.id = id;
+                e.kind = kind;
+                MakeReplica(go, kind);
+                shown[id] = e;
+            }
+
+            int nDespawn = r.ReadUInt16();
+            for (int i = 0; i < nDespawn; i++)
+            {
+                ushort id = r.ReadUInt16();
+                NetEntity e;
+                if (shown.TryGetValue(id, out e))
+                {
+                    shown.Remove(id);
+                    if (e != null)
+                    {
+                        e.gameObject.SetActive(false); // leaves every registry this frame
+                        Object.Destroy(e.gameObject);
+                    }
+                }
+            }
+
+            int nState = r.ReadUInt16();
+            for (int i = 0; i < nState; i++)
+            {
+                ushort id = r.ReadUInt16();
+                int length = r.ReadUInt16();
+                long end = r.BaseStream.Position + length;
+                NetEntity e = Shown(id);
+                if (e != null)
+                {
+                    Vector3 p = ReadVector(r);
+                    float yaw = r.ReadSingle();
+                    float scale = r.ReadSingle();
+                    NetReplica rep = e.GetComponent<NetReplica>();
+                    if (rep != null) rep.Push(serverTime, p, Quaternion.Euler(0f, yaw, 0f));
+                    if (Mathf.Abs(e.transform.localScale.x - scale) > 0.001f) e.transform.localScale = Vector3.one * scale;
+                    ReadState(r, e, gm);
+                }
+                r.BaseStream.Position = end;
+            }
+        }
+
+        static GameObject ReadSpawn(BinaryReader r, NetKind kind, Vector3 p, GameManager gm)
+        {
+            Transform root = gm.WorldRoot;
+            switch (kind)
+            {
+                case NetKind.Enemy:
+                {
+                    EnemyDef def = NetDefs.Enemy(r.ReadByte()) ?? GameConfig.Zombie;
+                    bool ambusher = r.ReadBoolean();
+                    int variant = r.ReadInt16();
+                    string json = r.ReadString();
+                    EnemyAppearance look = null;
+                    if (json.Length > 0) { try { look = JsonUtility.FromJson<EnemyAppearance>(json); } catch (System.Exception) { } }
+                    return root != null ? Enemy.Spawn(root, p, def, ambusher, variant, look).gameObject : null;
+                }
+                case NetKind.Customer:
+                {
+                    int shirt = r.ReadByte(), skin = r.ReadByte();
+                    return root != null ? Customer.Spawn(root, p, p, p, shirt, skin).gameObject : null;
+                }
+                case NetKind.Pallet: return root != null ? ProductPallet.Spawn(root, p).gameObject : null;
+                case NetKind.Box: return root != null ? ProductBox.Spawn(root, p).gameObject : null;
+                case NetKind.Cardboard: return root != null ? Cardboard.Spawn(root, p).gameObject : null;
+                case NetKind.Cart: return root != null ? ShoppingCart.Spawn(root, p).gameObject : null;
+                case NetKind.Loot:
+                {
+                    LootKind lk = (LootKind)r.ReadByte();
+                    byte def = r.ReadByte();
+                    if (root == null) return null;
+                    return LootDrop.Spawn(root, p, lk, lk == LootKind.Weapon ? NetDefs.Weapon(def) : null,
+                        lk == LootKind.Armor ? NetDefs.Armor(def) : null, lk == LootKind.Product ? NetDefs.Product(def) : null).gameObject;
+                }
+                case NetKind.Bottle:
+                {
+                    ProductDef product = NetDefs.Product(r.ReadByte()) ?? GameConfig.Vodka;
+                    return root != null ? ThrownBottle.Throw(root, p, p + Vector3.forward, product, null).gameObject : null;
+                }
+                case NetKind.Fire: return root != null ? FirePatch.Ignite(root, p, null, false).gameObject : null;
+                case NetKind.Projectile: return root != null ? Projectile.Fire(root, p, Vector3.forward, 0f, 1f, Team.Crew, null).gameObject : null;
+                case NetKind.Truck: return root != null ? Truck.Spawn(root, p, p, p, new Vector3[0]).gameObject : null;
+                case NetKind.Ship: return root != null && gm.Layout != null ? AlienShip.Spawn(root, gm.Layout).gameObject : null;
+                case NetKind.Tornado: return root != null && gm.Layout != null ? Tornado.Spawn(root, gm.Layout).gameObject : null;
+                case NetKind.Van: return root != null ? RivalVan.Build(root, p).gameObject : null;
+                case NetKind.Assist:
+                {
+                    NetEntity owner = Shown(r.ReadUInt16());
+                    Customer c = owner != null ? owner.GetComponent<Customer>() : null;
+                    return c != null ? AssistTask.Create(c).gameObject : null;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Client: the object only shows the host's state; its own movement and physics are off.</summary>
+        static void MakeReplica(GameObject go, NetKind kind)
+        {
+            UnityEngine.AI.NavMeshAgent agent = go.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (agent != null) agent.enabled = false;
+            foreach (Rigidbody rb in go.GetComponentsInChildren<Rigidbody>()) rb.isKinematic = true;
+            if (kind == NetKind.Assist) return; // rides on its customer
+            NetReplica rep = go.GetComponent<NetReplica>() ?? go.AddComponent<NetReplica>();
+            rep.rotate = true;
+        }
+
+        static void ReadState(BinaryReader r, NetEntity e, GameManager gm)
+        {
+            switch (e.kind)
+            {
+                case NetKind.Enemy:
+                {
+                    Vector3 f = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());
+                    float cur = r.ReadSingle(), max = r.ReadSingle();
+                    byte attacks = r.ReadByte();
+                    Enemy en = e.GetComponent<Enemy>();
+                    if (en != null) en.ApplyNet(f, cur, max, attacks);
+                    break;
+                }
+                case NetKind.Customer:
+                {
+                    byte state = r.ReadByte();
+                    float hp = r.ReadSingle();
+                    int n = r.ReadByte();
+                    List<ProductDef> items = new List<ProductDef>(n);
+                    for (int i = 0; i < n; i++) { ProductDef p = NetDefs.Product(r.ReadByte()); if (p != null) items.Add(p); }
+                    Customer c = e.GetComponent<Customer>();
+                    if (c != null) c.ApplyNet(state, items, hp);
+                    break;
+                }
+                case NetKind.Pallet:
+                {
+                    ProductPallet p = e.GetComponent<ProductPallet>();
+                    int hits = r.ReadByte();
+                    if (p != null) p.ApplyNet(hits);
+                    break;
+                }
+                case NetKind.Box:
+                {
+                    ProductBox b = e.GetComponent<ProductBox>();
+                    BoxState s = (BoxState)r.ReadByte();
+                    if (b != null) b.ApplyNetState(s);
+                    break;
+                }
+                case NetKind.Cart:
+                {
+                    ShoppingCart c = e.GetComponent<ShoppingCart>();
+                    bool parked = r.ReadBoolean();
+                    int pusher = r.ReadByte();
+                    int load = r.ReadByte(), cardboard = r.ReadByte();
+                    if (c == null) break;
+                    c.parked = parked;
+                    c.pusher = pusher == 255 ? null : gm.CrewInSlot(pusher);
+                    c.netLoad = load;
+                    c.netCardboard = cardboard;
+                    break;
+                }
+                case NetKind.Fire:
+                {
+                    FirePatch f = e.GetComponent<FirePatch>();
+                    float remaining = r.ReadSingle();
+                    if (f != null) f.remaining = remaining;
+                    break;
+                }
+                case NetKind.Ship:
+                {
+                    AlienShip s = e.GetComponent<AlienShip>();
+                    bool leaving = r.ReadBoolean();
+                    if (s != null) s.ApplyNet(leaving);
+                    break;
+                }
+                case NetKind.Assist:
+                {
+                    AssistTask a = e.GetComponent<AssistTask>();
+                    float progress = r.ReadSingle();
+                    bool available = r.ReadBoolean();
+                    if (a != null) { a.progress = progress; a.netAvailable = available; }
+                    break;
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ stable tasks
+
+        /// <summary>
+        /// Tasks built with the world (shelves, registers, the baler, expired products) and the closing chores. Both
+        /// machines create them in the same order and never destroy them, so they are matched by position in this list.
+        /// </summary>
+        static readonly List<TaskZone> stable = new List<TaskZone>();
+
+        static List<TaskZone> StableTasks()
+        {
+            stable.Clear();
+            for (int i = 0; i < TaskZone.All.Count; i++)
+                if (TaskZone.All[i] != null && !(TaskZone.All[i] is AssistTask)) stable.Add(TaskZone.All[i]);
+            return stable;
+        }
+
+        public static void WriteTasks(BinaryWriter w)
+        {
+            List<TaskZone> tasks = StableTasks();
+            w.Write((ushort)tasks.Count);
+            using (MemoryStream block = new MemoryStream(64))
+            using (BinaryWriter bw = new BinaryWriter(block, Encoding.UTF8))
+            {
+                for (int i = 0; i < tasks.Count; i++)
+                {
+                    TaskZone t = tasks[i];
+                    block.SetLength(0);
+                    bw.Write(t.progress);
+                    bw.Write(t.duration);
+                    bw.Write(t.completed);
+                    bw.Write(t.IsAvailable);
+                    bw.Write(t.Label ?? "");
+                    ProductContainer c = t as ProductContainer;
+                    Baler b = t as Baler;
+                    bw.Write((byte)(c != null ? 1 : b != null ? 2 : 0));
+                    if (c != null) { bw.Write((byte)c.stock); bw.Write(c.everFilled); bw.Write((byte)c.unloadedUnits); }
+                    if (b != null) { bw.Write((byte)Mathf.Min(255, b.pending)); bw.Write((short)b.bales); }
+                    bw.Flush();
+                    w.Write((ushort)block.Length);
+                    w.Write(block.GetBuffer(), 0, (int)block.Length);
+                }
+            }
+        }
+
+        public static void ReadTasks(BinaryReader r)
+        {
+            List<TaskZone> tasks = StableTasks();
+            int n = r.ReadUInt16();
+            for (int i = 0; i < n; i++)
+            {
+                int length = r.ReadUInt16();
+                long end = r.BaseStream.Position + length;
+                if (i < tasks.Count)
+                {
+                    TaskZone t = tasks[i];
+                    t.progress = r.ReadSingle();
+                    t.duration = r.ReadSingle();
+                    bool completed = r.ReadBoolean();
+                    t.netAvailable = r.ReadBoolean();
+                    t.netLabel = r.ReadString();
+                    if (completed) t.ApplyNetCompleted();
+                    int type = r.ReadByte();
+                    ProductContainer c = t as ProductContainer;
+                    Baler b = t as Baler;
+                    if (type == 1 && c != null) c.ApplyNet(r.ReadByte(), r.ReadBoolean(), r.ReadByte());
+                    else if (type == 2 && b != null) b.ApplyNet(r.ReadByte(), r.ReadInt16());
+                }
+                r.BaseStream.Position = end;
+            }
+        }
+
+        static void WriteVector(BinaryWriter w, Vector3 v) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }
+        static Vector3 ReadVector(BinaryReader r) { return new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); }
+    }
+}

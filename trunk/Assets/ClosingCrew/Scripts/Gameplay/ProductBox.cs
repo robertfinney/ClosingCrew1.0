@@ -88,6 +88,15 @@ namespace ClosingCrew
             if (body != null) body.GetComponent<Renderer>().sharedMaterial = Art.Mat(Art.Cardboard * 0.7f + new Color(0f, 0f, 0f, 0.3f));
         }
 
+        /// <summary>LAN client: shows the host's box state (an opened lid, an emptied box).</summary>
+        public void ApplyNetState(BoxState s)
+        {
+            if (s == state) return;
+            if ((s == BoxState.StagedOpen || s == BoxState.StagedEmpty) && lid != null) lid.transform.localScale = new Vector3(0.72f, 0.02f, 0.12f);
+            if (s == BoxState.StagedEmpty) SetEmpty();
+            else state = s;
+        }
+
         public override void ReceiveHit(float damage, Team attackerTeam, CrewMember attacker)
         {
             if (attackerTeam != Team.Crew || flattened) return;

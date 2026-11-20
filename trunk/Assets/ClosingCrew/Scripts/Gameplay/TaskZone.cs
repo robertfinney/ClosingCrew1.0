@@ -22,6 +22,20 @@ namespace ClosingCrew
         public GameObject dirtVisual;
         public Vector3 anchorOffset;
 
+        // LAN client: what the host says about this task (a client can't work out availability on its own).
+        public bool netAvailable;
+        public string netLabel;
+        public bool ShownAvailable { get { return Net.Simulates ? IsAvailable : netAvailable; } }
+        public string ShownLabel { get { return Net.Simulates || netLabel == null ? Label : netLabel; } }
+
+        /// <summary>LAN client: the host finished this task (its dirt or mess goes away).</summary>
+        public void ApplyNetCompleted()
+        {
+            if (completed) return;
+            completed = true;
+            if (dirtVisual != null) Destroy(dirtVisual);
+        }
+
         protected virtual void OnEnable() { All.Add(this); }
         protected virtual void OnDisable() { All.Remove(this); }
 

@@ -28,6 +28,8 @@ namespace ClosingCrew
         AssistTask assist;
         Transform basketVisual;
         public readonly List<ProductDef> basket = new List<ProductDef>();
+        /// <summary>The shirt and skin colours rolled at spawn (sent to LAN clients).</summary>
+        public int shirt, skin;
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
@@ -61,14 +63,19 @@ namespace ClosingCrew
             get { return state == State.Queued && lane != null && lane.queue.Count > 0 && lane.queue[0] == this && mover.Near(lane.QueuePosition(this), 1.4f); }
         }
 
-        public static Customer Spawn(Transform parent, Vector3 position, Vector3 entry, Vector3 exit)
+        /// <param name="shirtIndex">A LAN client passes the host's rolled colours; -1 rolls them (as before).</param>
+        public static Customer Spawn(Transform parent, Vector3 position, Vector3 entry, Vector3 exit, int shirtIndex = -1, int skinIndex = -1)
         {
             GameObject go = Art.Empty("Customer", parent, position);
             Color[] shirts = { new Color(0.4f, 0.3f, 0.3f), new Color(0.25f, 0.3f, 0.4f), new Color(0.35f, 0.35f, 0.25f), new Color(0.5f, 0.4f, 0.3f), new Color(0.3f, 0.25f, 0.35f) };
             Transform visual = Art.Empty("Visual", go.transform, position).transform;
-            Art.Prim(PrimitiveType.Capsule, "Body", visual, new Vector3(0f, 0.85f, 0f), new Vector3(0.7f, 0.65f, 0.6f), shirts[Random.Range(0, shirts.Length)], false);
-            Art.Prim(PrimitiveType.Sphere, "Head", visual, new Vector3(0f, 1.6f, 0f), new Vector3(0.45f, 0.45f, 0.45f), CrewDetails.SkinColors[Random.Range(0, CrewDetails.SkinColors.Length)], false);
+            int si = shirtIndex >= 0 ? shirtIndex % shirts.Length : Random.Range(0, shirts.Length);
+            Art.Prim(PrimitiveType.Capsule, "Body", visual, new Vector3(0f, 0.85f, 0f), new Vector3(0.7f, 0.65f, 0.6f), shirts[si], false);
+            int ki = skinIndex >= 0 ? skinIndex % CrewDetails.SkinColors.Length : Random.Range(0, CrewDetails.SkinColors.Length);
+            Art.Prim(PrimitiveType.Sphere, "Head", visual, new Vector3(0f, 1.6f, 0f), new Vector3(0.45f, 0.45f, 0.45f), CrewDetails.SkinColors[ki], false);
             Customer c = go.AddComponent<Customer>();
+            c.shirt = si;
+            c.skin = ki;
             c.basketVisual = Art.Box("Basket", visual, new Vector3(0.4f, 0.7f, 0.2f), new Vector3(0.35f, 0.25f, 0.45f), Art.DeepRed, false).transform;
             c.basketVisual.gameObject.SetActive(false);
             c.health = go.AddComponent<Health>();
@@ -180,13 +187,7 @@ namespace ClosingCrew
         {
             state = State.NeedHelp;
             timer = 15f;
-            GameObject go = Art.Empty("AssistTask", transform, transform.position);
-            assist = go.AddComponent<AssistTask>();
-            assist.customer = this;
-            assist.label = "Assist customer";
-            assist.kind = "assist";
-            assist.duration = 1.5f;
-            assist.radius = 1.8f;
+            assist = AssistTask.Create(this);
         }
 
         void ClearAssist()
@@ -245,6 +246,34 @@ namespace ClosingCrew
             GameManager.Post("A customer was beamed up by the alien ship!");
         }
 
+        // ---------------------------------------------------------------- LAN
+
+        public byte NetState { get { return (byte)state; } }
+        public float NetHealth { get { return health != null ? health.current : 0f; } }
+
+        /// <summary>LAN client: the host's state for this customer (basket, dead or abducted).</summary>
+        public void ApplyNet(byte netState, List<ProductDef> items, float currentHealth)
+        {
+            State s = (State)netState;
+            basket.Clear();
+            basket.AddRange(items);
+            if (basketVisual != null) basketVisual.gameObject.SetActive(basket.Count > 0 && s != State.Dead);
+            if (health != null) health.SetReplicated(currentHealth, health.max, 0f, false);
+            if (s == State.Dead && state != State.Dead) LieDown();
+            state = s;
+        }
+
+        void LieDown()
+        {
+            if (mover != null) mover.Disable();
+            if (health != null && health.visual != null)
+            {
+                health.visual.localScale = Vector3.one;
+                health.visual.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                health.visual.localPosition = new Vector3(0f, 0.3f, 0f);
+            }
+        }
+
         void OnDied(Health h, CrewMember killer)
         {
             if (lane != null) lane.Remove(this);
@@ -252,13 +281,7 @@ namespace ClosingCrew
             basket.Clear();
             ClearAssist();
             state = State.Dead;
-            mover.Disable();
-            if (h.visual != null)
-            {
-                h.visual.localScale = Vector3.one;
-                h.visual.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                h.visual.localPosition = new Vector3(0f, 0.3f, 0f);
-            }
+            LieDown();
             Sfx.Play(SfxId.Death, 0.6f);
             Destroy(gameObject, 4f);
         }

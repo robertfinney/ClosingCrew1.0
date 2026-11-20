@@ -62,6 +62,16 @@ namespace ClosingCrew
             CheckState();
         }
 
+        /// <summary>LAN client: the host's store health; the walls show its damage state.</summary>
+        public void SetReplicatedHealth(float h)
+        {
+            health = h;
+            int s = DamageState;
+            if (s == lastState) return;
+            lastState = s;
+            ApplyState(s);
+        }
+
         public void Repair(float amount)
         {
             if (health <= 0f) return;

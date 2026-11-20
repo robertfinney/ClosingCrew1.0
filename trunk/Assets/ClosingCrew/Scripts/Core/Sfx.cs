@@ -41,6 +41,7 @@ namespace ClosingCrew
 
         public static void Play(SfxId id, float volume = 1f)
         {
+            if (Net.IsHost) NetFx.Sound(id, volume); // LAN clients hear the host's sounds too
             if (source == null) return;
             AudioClip clip;
             if (clips.TryGetValue(id, out clip) && clip != null) source.PlayOneShot(clip, volume);

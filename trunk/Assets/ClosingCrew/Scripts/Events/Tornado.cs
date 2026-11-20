@@ -8,6 +8,10 @@ namespace ClosingCrew
     /// </summary>
     public class Tornado : MonoBehaviour
     {
+        public static readonly System.Collections.Generic.List<Tornado> All = new System.Collections.Generic.List<Tornado>();
+        void OnEnable() { All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
         const float Lifetime = 30f;
         const float Radius = 3.5f;
         const float Speed = 5f;
