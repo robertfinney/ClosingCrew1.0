@@ -35,7 +35,28 @@ namespace ClosingCrew
             }
         }
 
+        /// <summary>How much of a sprite's height is empty (transparent) above its art, 0-1. Measured from the PNGs.</summary>
+        [Serializable]
+        public struct SpriteTop { public string name; public float topInset; }
+
         public List<NamedSprite> sprites = new List<NamedSprite>();
+        [Tooltip("Written by Closing Crew > Character Pipeline > Measure Sprite Tops (and Build All).")]
+        public List<SpriteTop> spriteTops = new List<SpriteTop>();
+
+        Dictionary<string, float> topCache;
+
+        /// <summary>The empty share of a sprite's height above its art (0 if unmeasured).</summary>
+        public float TopInset(Sprite s)
+        {
+            if (s == null) return 0f;
+            if (topCache == null || topCache.Count != spriteTops.Count)
+            {
+                topCache = new Dictionary<string, float>();
+                for (int i = 0; i < spriteTops.Count; i++) topCache[spriteTops[i].name] = spriteTops[i].topInset;
+            }
+            float inset;
+            return topCache.TryGetValue(s.name, out inset) ? inset : 0f;
+        }
         public List<BodyLayout> bodies = new List<BodyLayout>();
         public Vector2 eyeLeft = new Vector2(-0.05f, 0.2175f);
         public Vector2 eyeRight = new Vector2(0.05f, 0.2175f);

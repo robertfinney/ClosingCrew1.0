@@ -49,6 +49,7 @@ namespace ClosingCrew.EditorTools
             EnsureFolder(AnimDir); EnsureFolder(DataDir); EnsureFolder(PrefabDir); EnsureFolder(UIDir);
             ImportSprites(m);
             CharacterPartLibrary lib = BuildLibrary(m);
+            MeasureSpriteTops(lib);
             Gear gear = BuildGear(lib);
             AnimatorController controller = BuildAnimations();
             List<GameObject> prefabs = new List<GameObject>();
@@ -761,6 +762,58 @@ namespace ClosingCrew.EditorTools
             UnityEventTools.AddPersistentListener(field.onValueChanged, new UnityAction<string>(editor.SetCharacterName));
             editor.nameField = field;
             return field;
+        }
+
+        /// <summary>
+        /// Records, for every sprite in the library, how much of its height is transparent above the art (from the PNG's
+        /// alpha). The game keeps the name tag a fixed distance above the visible top of the hair with it.
+        /// </summary>
+        [MenuItem("Closing Crew/Character Pipeline/Measure Sprite Tops", false, 43)]
+        public static void MeasureSpriteTopsMenu()
+        {
+            CharacterPartLibrary lib = AssetDatabase.LoadAssetAtPath<CharacterPartLibrary>(LibraryPath);
+            if (lib == null) throw new InvalidOperationException("No " + LibraryPath);
+            MeasureSpriteTops(lib);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CharacterPipeline] Measured " + lib.spriteTops.Count + " sprite tops in " + LibraryPath);
+        }
+
+        public static void MeasureSpriteTopsBatch()
+        {
+            try { MeasureSpriteTopsMenu(); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        static void MeasureSpriteTops(CharacterPartLibrary lib)
+        {
+            lib.spriteTops.Clear();
+            foreach (CharacterPartLibrary.NamedSprite ns in lib.sprites)
+            {
+                Sprite s = ns.sprite;
+                if (s == null || s.texture == null) continue;
+                string path = AssetDatabase.GetAssetPath(s.texture);
+                if (string.IsNullOrEmpty(path) || !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) continue;
+                Texture2D png = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                try
+                {
+                    if (!png.LoadImage(File.ReadAllBytes(path))) continue;
+                    // The sprite's rect as a share of the imported texture, mapped onto the PNG's own pixels.
+                    float sx = (float)png.width / s.texture.width, sy = (float)png.height / s.texture.height;
+                    Rect r = s.rect;
+                    int x0 = Mathf.Clamp(Mathf.FloorToInt(r.xMin * sx), 0, png.width), x1 = Mathf.Clamp(Mathf.CeilToInt(r.xMax * sx), 0, png.width);
+                    int y0 = Mathf.Clamp(Mathf.FloorToInt(r.yMin * sy), 0, png.height), y1 = Mathf.Clamp(Mathf.CeilToInt(r.yMax * sy), 0, png.height);
+                    Color32[] px = png.GetPixels32();
+                    int top = y0 - 1; // highest row (y grows upward) with visible art
+                    for (int y = y1 - 1; y >= y0 && top < y0; y--)
+                        for (int x = x0; x < x1; x++)
+                            if (px[y * png.width + x].a > 25) { top = y; break; }
+                    float h = Mathf.Max(1, y1 - y0);
+                    float inset = top < y0 ? 1f : Mathf.Clamp01((y1 - 1 - top) / h);
+                    lib.spriteTops.Add(new CharacterPartLibrary.SpriteTop { name = s.name, topInset = inset });
+                }
+                finally { UnityEngine.Object.DestroyImmediate(png); }
+            }
+            EditorUtility.SetDirty(lib);
         }
 
         /// <summary>

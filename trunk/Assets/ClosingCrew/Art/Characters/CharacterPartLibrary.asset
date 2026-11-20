@@ -171,6 +171,165 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 8c67e5bbd3d0ff94a9ce1b7e30f86e2f, type: 3}
   - name: weapon_fireaxe
     sprite: {fileID: 21300000, guid: 1eaae51ab5605594da1b1403b126b2db, type: 3}
+  spriteTops:
+  - name: armor_riot
+    topInset: 0.051369864
+  - name: armor_vest
+    topInset: 0.07986111
+  - name: cart
+    topInset: 0.031746034
+  - name: eye_preview
+    topInset: 0.014705882
+  - name: facial_english
+    topInset: 0.2777778
+  - name: facial_english_side
+    topInset: 0.1875
+  - name: facial_goatee
+    topInset: 0.0875
+  - name: facial_goatee_side
+    topInset: 0.07954545
+  - name: facial_handlebar
+    topInset: 0.18333334
+  - name: facial_handlebar_side
+    topInset: 0.17857143
+  - name: facial_hungarian
+    topInset: 0.14583333
+  - name: facial_hungarian_side
+    topInset: 0.1590909
+  - name: facial_imperial
+    topInset: 0.10576923
+  - name: facial_imperial_side
+    topInset: 0.094827585
+  - name: facial_longbeard
+    topInset: 0.05625
+  - name: facial_longbeard_side
+    topInset: 0.036585364
+  - name: facial_mustache
+    topInset: 0.2
+  - name: facial_mustache_side
+    topInset: 0.25
+  - name: facial_shaved
+    topInset: 1
+  - name: facial_shaved_side
+    topInset: 1
+  - name: facial_shortbeard
+    topInset: 0.09615385
+  - name: facial_shortbeard_side
+    topInset: 0.057692308
+  - name: facial_stubble
+    topInset: 0.14
+  - name: facial_stubble_side
+    topInset: 0.12
+  - name: forearm
+    topInset: 0.034722224
+  - name: hair_afro
+    topInset: 0.048076924
+  - name: hair_afro_back
+    topInset: 0.00862069
+  - name: hair_afro_side
+    topInset: 0.03448276
+  - name: hair_bald
+    topInset: 1
+  - name: hair_bald_back
+    topInset: 1
+  - name: hair_bald_side
+    topInset: 1
+  - name: hair_cornrows
+    topInset: 0.12
+  - name: hair_cornrows_back
+    topInset: 0.078947365
+  - name: hair_cornrows_side
+    topInset: 0.10714286
+  - name: hair_crewcut
+    topInset: 0.097826086
+  - name: hair_crewcut_back
+    topInset: 0.05625
+  - name: hair_crewcut_side
+    topInset: 0.060344826
+  - name: hair_long
+    topInset: 0.04017857
+  - name: hair_long_back
+    topInset: 0.03214286
+  - name: hair_long_side
+    topInset: 0.06818182
+  - name: hair_mohawk
+    topInset: 0.053030305
+  - name: hair_mohawk_back
+    topInset: 0.035714287
+  - name: hair_mohawk_side
+    topInset: 0.04375
+  - name: hair_receding
+    topInset: 0.020833334
+  - name: hair_receding_back
+    topInset: 0.10294118
+  - name: hair_receding_side
+    topInset: 0.086538464
+  - name: hair_shaved
+    topInset: 0.18181819
+  - name: hair_shaved_back
+    topInset: 0.09210526
+  - name: hair_shaved_side
+    topInset: 0.12962963
+  - name: hairback_afro
+    topInset: 0.00862069
+  - name: hairback_afro_side
+    topInset: 0.00862069
+  - name: hairback_long
+    topInset: 0.0745614
+  - name: hairback_long_side
+    topInset: 0.05
+  - name: hand
+    topInset: 0.05
+  - name: head
+    topInset: 0.069148935
+  - name: head_back
+    topInset: 0.069148935
+  - name: head_side
+    topInset: 0.057291668
+  - name: hips
+    topInset: 0.08
+  - name: iris
+    topInset: 0.17857143
+  - name: iris_preview
+    topInset: 0.0875
+  - name: item_candybar
+    topInset: 0.125
+  - name: item_energydrink
+    topInset: 0.052083332
+  - name: item_jerky
+    topInset: 0
+  - name: neck
+    topInset: 0.1
+  - name: shadow
+    topInset: 0.11111111
+  - name: shin
+    topInset: 0.014423077
+  - name: shoe
+    topInset: 0.027777778
+  - name: sleeve
+    topInset: 0.025
+  - name: thigh
+    topInset: 0.018181818
+  - name: torso_f
+    topInset: 0.024305556
+  - name: torso_f_back
+    topInset: 0.045138888
+  - name: torso_m
+    topInset: 0.024305556
+  - name: torso_m_back
+    topInset: 0.045138888
+  - name: ui_lock
+    topInset: 0.041666668
+  - name: upperarm
+    topInset: 0.03125
+  - name: weapon_bat
+    topInset: 0
+  - name: weapon_boxcutter
+    topInset: 0.021428572
+  - name: weapon_crowbar
+    topInset: 0.0125
+  - name: weapon_fireaxe
+    topInset: 0
   bodies:
   - body: 0
     limbScale: 1

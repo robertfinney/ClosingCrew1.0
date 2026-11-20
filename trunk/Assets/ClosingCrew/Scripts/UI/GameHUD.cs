@@ -117,21 +117,23 @@ namespace ClosingCrew
             return true;
         }
 
-        /// <summary>Space between the top of the hair and the health bar's bottom edge, in virtual pixels.</summary>
-        const float TagGap = 16f;
+        /// <summary>
+        /// Space between the visible top of the hair and the health bar's bottom edge, in virtual pixels (1080p canvas:
+        /// real pixels at 1920x1080). Studio Director: about 10 px above an afro's top and a mohawk's spike.
+        /// </summary>
+        const float TagGap = 10f;
+        const float TagBarHeight = 7f;
+        readonly List<Vector3> headTop = new List<Vector3>();
 
-        /// <summary>The topmost on-screen point of a crew member's head and hair (GUI y grows downward).</summary>
+        /// <summary>The topmost on-screen point of a crew member's visible head and hair (GUI y grows downward).</summary>
         bool HeadTopOnScreen(CrewMember c, out float top)
         {
             top = float.MaxValue;
-            Bounds b;
-            if (c.Body == null || !c.Body.TryGetHeadBounds(out b)) return false;
-            Vector3 min = b.min, max = b.max;
-            for (int k = 0; k < 8; k++)
+            if (c.Body == null || !c.Body.GetHeadTopPoints(headTop)) return false;
+            for (int k = 0; k < headTop.Count; k++)
             {
-                Vector3 corner = new Vector3((k & 1) == 0 ? min.x : max.x, (k & 2) == 0 ? min.y : max.y, (k & 4) == 0 ? min.z : max.z);
                 Vector2 p;
-                if (WorldToGui(corner, out p)) top = Mathf.Min(top, p.y);
+                if (WorldToGui(headTop[k], out p)) top = Mathf.Min(top, p.y);
             }
             return top < float.MaxValue;
         }
@@ -627,7 +629,7 @@ namespace ClosingCrew
                 if (c == null || !WorldToGui(c.transform.position + Vector3.up * 2.9f, out g)) continue;
                 // Keep the tag and health bar clear of the head and hair as drawn (an afro or mohawk is tall).
                 float top;
-                if (HeadTopOnScreen(c, out top)) g.y = Mathf.Min(g.y, top - TagGap);
+                if (HeadTopOnScreen(c, out top)) g.y = top - TagGap - TagBarHeight; // the bar's bottom edge sits TagGap above the hair
                 Color sc = Art.SlotColors[c.slot % Art.SlotColors.Length];
                 // The character's name (CharacterEditor), or P1-P4; shadowed so it reads over any floor.
                 Rect tag = new Rect(g.x - 140, g.y - 22, 280, 22);

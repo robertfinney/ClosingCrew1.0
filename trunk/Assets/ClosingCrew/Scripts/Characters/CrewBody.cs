@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ClosingCrew
@@ -87,22 +88,26 @@ namespace ClosingCrew
         static readonly string[] HeadParts = { "Head", "HairBack", "HairFront" };
 
         /// <summary>
-        /// World bounds of the head and its hair as drawn now (an afro or mohawk reaches well above a crew cut).
-        /// The HUD keeps the name tag and health bar above them. False if nothing is drawn.
+        /// World points along the visible top edge of the head and hair as drawn now (the sprites' transparent
+        /// margin above the art is left out, using the library's measured insets). False if nothing is drawn.
         /// </summary>
-        public bool TryGetHeadBounds(out Bounds bounds)
+        public bool GetHeadTopPoints(List<Vector3> points)
         {
-            bounds = new Bounds();
-            bool any = false;
+            points.Clear();
             if (rig == null) return false;
+            CharacterPartLibrary lib = rig.library;
             for (int i = 0; i < HeadParts.Length; i++)
             {
                 SpriteRenderer r = rig.Part(HeadParts[i]);
                 if (r == null || r.sprite == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
-                if (!any) { bounds = r.bounds; any = true; }
-                else bounds.Encapsulate(r.bounds);
+                Bounds b = r.sprite.bounds; // local to the renderer
+                float inset = lib != null ? lib.TopInset(r.sprite) : 0f;
+                float y = b.max.y - inset * b.size.y;
+                points.Add(r.transform.TransformPoint(new Vector3(b.min.x, y, 0f)));
+                points.Add(r.transform.TransformPoint(new Vector3(b.center.x, y, 0f)));
+                points.Add(r.transform.TransformPoint(new Vector3(b.max.x, y, 0f)));
             }
-            return any;
+            return points.Count > 0;
         }
 
         void Start()
