@@ -39,6 +39,7 @@ namespace ClosingCrew.EditorTools
                 AssetDatabase.CreateAsset(set, AssetPath);
             }
             set.characters = prefabs.ToArray();
+            set.characterEditor = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterPipelineBuilder.EditorPrefabPath); // the main menu's Character Editor
             EditorUtility.SetDirty(set);
         }
 

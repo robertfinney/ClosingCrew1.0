@@ -708,7 +708,7 @@ namespace ClosingCrew.EditorTools
 
             Button rnd = MakeButton(root.transform, "Randomize", gx, 950, 280, 70, "RANDOMIZE", 24, CharacterEditor.Unselected);
             UnityEventTools.AddPersistentListener(rnd.onClick, editor.Randomize);
-            Button save = MakeButton(root.transform, "SaveAndApply", gx + 300, 950, 340, 70, "SAVE & APPLY", 26, new Color(0.54f, 0.1f, 0.08f));
+            Button save = MakeButton(root.transform, "SaveAndApply", gx + 300, 950, 340, 70, "EXPORT", 26, new Color(0.54f, 0.1f, 0.08f));
             UnityEventTools.AddPersistentListener(save.onClick, editor.SaveAndApply);
             Button close = MakeButton(root.transform, "Close", gx + gw - 260, 950, 260, 70, "CLOSE", 24, CharacterEditor.Unselected);
             UnityEventTools.AddPersistentListener(close.onClick, editor.Close);
@@ -726,7 +726,7 @@ namespace ClosingCrew.EditorTools
 
         /// <summary>
         /// The crew member's NAME field, top right beside the title: a single-line input (24 characters) whose value
-        /// goes to <see cref="CharacterEditor.SetCharacterName"/> and is saved by SAVE & APPLY.
+        /// goes to <see cref="CharacterEditor.SetCharacterName"/> and is saved by EXPORT.
         /// </summary>
         public static InputField BuildNameField(Transform root, CharacterEditor editor)
         {
@@ -763,8 +763,11 @@ namespace ClosingCrew.EditorTools
             return field;
         }
 
-        /// <summary>Adds the NAME field to the existing CharacterEditor prefab (no need to rebuild every character).</summary>
-        [MenuItem("Closing Crew/Character Pipeline/Add Name Field To Editor Prefab", false, 41)]
+        /// <summary>
+        /// Brings the existing CharacterEditor prefab up to date without rebuilding every character: adds the NAME field
+        /// if it's missing and labels the save button EXPORT.
+        /// </summary>
+        [MenuItem("Closing Crew/Character Pipeline/Update Editor Prefab (Name, Export)", false, 41)]
         public static void AddNameFieldToEditorPrefab()
         {
             GameObject root = PrefabUtility.LoadPrefabContents(EditorPrefabPath);
@@ -772,10 +775,12 @@ namespace ClosingCrew.EditorTools
             {
                 CharacterEditor editor = root.GetComponent<CharacterEditor>();
                 if (editor == null) throw new InvalidOperationException(EditorPrefabPath + " has no CharacterEditor");
-                if (root.transform.Find("NameField") != null) { Debug.Log("[CharacterPipeline] " + EditorPrefabPath + " already has a name field"); return; }
-                BuildNameField(root.transform, editor);
+                if (root.transform.Find("NameField") == null) BuildNameField(root.transform, editor);
+                Transform save = root.transform.Find("SaveAndApply");
+                Text label = save != null ? save.GetComponentInChildren<Text>(true) : null;
+                if (label != null) label.text = "EXPORT";
                 PrefabUtility.SaveAsPrefabAsset(root, EditorPrefabPath);
-                Debug.Log("[CharacterPipeline] Added the name field to " + EditorPrefabPath);
+                Debug.Log("[CharacterPipeline] Updated " + EditorPrefabPath + " (name field, EXPORT button)");
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }

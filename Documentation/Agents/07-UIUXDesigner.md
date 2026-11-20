@@ -37,4 +37,4 @@ A screen or HUD brief from the Game Director.
 - Git: stage work for review. The Studio Director commits and pushes.
 
 ## Prototype status
-Prototype screens are IMGUI placeholders in `GameHUD.cs`: main menu, crew member creator, how to play, team huddle, HUD (timer, sales, store health, checklist, player cards), pause, victory, you lose. They are due to move to Canvas prefabs.
+The main menu's CHARACTER EDITOR is the Canvas `CharacterEditor` prefab (the same one as the CharacterReview scene). The other prototype screens are IMGUI placeholders in `GameHUD.cs`: main menu, how to play, team huddle, HUD (timer, sales, store health, checklist, player cards), pause, victory, you lose. They are due to move to Canvas prefabs.

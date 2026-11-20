@@ -13,6 +13,8 @@ namespace ClosingCrew
         public const string ResourcePath = "CrewPrefabSet";
 
         public GameObject[] characters = new GameObject[0];
+        [Tooltip("Prefabs/UI/CharacterEditor: the main menu's Character Editor uses the same prefab as the CharacterReview scene.")]
+        public GameObject characterEditor;
 
         static CrewPrefabSet cached;
 

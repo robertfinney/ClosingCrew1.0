@@ -18,3 +18,4 @@ MonoBehaviour:
   - {fileID: 3030588988413226938, guid: f3404cb06be974d4a908c71ba875940a, type: 3}
   - {fileID: 9078391905219772877, guid: 2a66dd9a88624414d95a83b5f36a8a7c, type: 3}
   - {fileID: 4252798268548221838, guid: ae353609988b8b7419482391db021cc1, type: 3}
+  characterEditor: {fileID: 5980290422288310117, guid: bc08339c8b974c54dae3900db48a99ff, type: 3}

@@ -22,7 +22,7 @@ namespace ClosingCrew
         float hitFlash;
 
         /// <summary>The look a player slot gets: the appearance saved by the CharacterEditor if there is one, otherwise
-        /// the slot's details from the game's own character creator, mapped onto the generated crew elements.</summary>
+        /// the slot's details from the old IMGUI creator (kept for older saves), mapped onto the generated crew elements.</summary>
         /// <param name="appearanceJson">A look sent over LAN: when not null it replaces this PC's saved look for the
         /// slot ("" = no CharacterEditor look, so the details are mapped instead).</param>
         public static CharacterAppearance AppearanceFor(int slot, CrewDetails d, string appearanceJson = null)

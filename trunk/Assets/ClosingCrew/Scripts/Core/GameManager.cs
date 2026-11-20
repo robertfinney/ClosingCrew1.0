@@ -126,7 +126,40 @@ namespace ClosingCrew
             ApplyLighting();
         }
 
-        public void OpenCharacterCreator() { State = GameState.CharacterCreator; }
+        /// <summary>
+        /// The main menu's Character Editor: the CharacterEditor prefab (the same one as the CharacterReview scene),
+        /// on one new character. EXPORT saves it as P1's crew member (its look and name, used offline and sent in LAN
+        /// games); CLOSE returns to the main menu.
+        /// </summary>
+        public void OpenCharacterCreator()
+        {
+            State = GameState.CharacterCreator;
+            CharacterEditor e = MenuEditor;
+            if (e != null)
+            {
+                e.gameObject.SetActive(true);
+                e.BeginNew(0);
+            }
+            ApplyLighting();
+        }
+
+        CharacterEditor menuEditor;
+
+        /// <summary>The main menu's Character Editor, created from Resources/CrewPrefabSet on first use (null without it).</summary>
+        public CharacterEditor MenuEditor
+        {
+            get
+            {
+                if (menuEditor != null) return menuEditor;
+                CrewPrefabSet set = CrewPrefabSet.Load();
+                if (set == null || set.characterEditor == null) return null;
+                GameObject go = Instantiate(set.characterEditor, transform);
+                go.name = "Main Menu Character Editor";
+                menuEditor = go.GetComponent<CharacterEditor>();
+                if (menuEditor != null) menuEditor.Closed += () => { if (State == GameState.CharacterCreator) OpenMainMenu(); };
+                return menuEditor;
+            }
+        }
         public void OpenHowToPlay() { State = GameState.HowToPlay; }
 
         /// <summary>GDD Procedures: the multiplayer button. Shows this PC's IP and host / browse / join by IP.</summary>
@@ -512,8 +545,20 @@ namespace ClosingCrew
 
         void Update()
         {
+            // The Character Editor is a uGUI canvas: it shows only on its own screen.
+            if (menuEditor != null && menuEditor.gameObject.activeSelf && State != GameState.CharacterCreator)
+                menuEditor.gameObject.SetActive(false);
+
             switch (State)
             {
+                case GameState.CharacterCreator:
+                    Keyboard ek = Keyboard.current;
+                    if (ek != null && ek.escapeKey.wasPressedThisFrame)
+                    {
+                        if (menuEditor != null && menuEditor.gameObject.activeSelf) menuEditor.Close(); // back to the menu
+                        else OpenMainMenu();
+                    }
+                    break;
                 case GameState.MainMenu: UpdateMainMenu(); break;
                 case GameState.Huddle: UpdateHuddle(); break;
                 case GameState.Playing: UpdatePlaying(); break;

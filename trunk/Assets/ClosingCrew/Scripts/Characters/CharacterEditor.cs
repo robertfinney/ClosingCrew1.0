@@ -46,7 +46,7 @@ namespace ClosingCrew
         public List<Submenu> submenus = new List<Submenu>();
         public List<OptionButton> options = new List<OptionButton>();
         public Text summaryLabel;
-        [Tooltip("The crew member's name (saved with the look by Save & Apply).")]
+        [Tooltip("The crew member's name (saved with the look by EXPORT).")]
         public InputField nameField;
         public float buttonPreviewPixelsPerUnit = 260f;
 
@@ -61,6 +61,24 @@ namespace ClosingCrew
 
         CharacterAppearance snapshot;
         public event Action<CharacterAppearance> AppearanceChanged;
+        /// <summary>Raised by CLOSE (the main menu returns to itself).</summary>
+        public event Action Closed;
+
+        /// <summary>
+        /// Starts one new character for a player slot (the main menu's Character Editor): the default look, no name,
+        /// nothing bound in the world. EXPORT saves it as that slot's crew member.
+        /// </summary>
+        public void BeginNew(int slot)
+        {
+            playerSlot = slot;
+            target = null;
+            appearance = CharacterAppearance.Presets[0].Clone();
+            appearance.characterName = "";
+            snapshot = appearance.Clone();
+            Saved = false;
+            ShowSubmenu((int)Category.EyeColor);
+            Refresh();
+        }
 
         void Awake()
         {
@@ -144,7 +162,7 @@ namespace ClosingCrew
             Changed();
         }
 
-        /// <summary>Saves the look for this player slot (GDD: player details persist) and applies it.</summary>
+        /// <summary>EXPORT: saves the look and name for this player slot (GDD: player details persist) and applies it.</summary>
         public void SaveAndApply()
         {
             if (nameField != null) appearance.characterName = CharacterAppearance.CleanName(nameField.text); // what's typed is what's saved
@@ -164,6 +182,7 @@ namespace ClosingCrew
                 Refresh();
             }
             gameObject.SetActive(false);
+            if (Closed != null) Closed();
         }
 
         public void Select(Category c, int v)

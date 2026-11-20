@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ClosingCrew
 {
     /// <summary>
-    /// Player Details (eye, skin, hair color, hair style, facial hair) chosen in the character creator.
+    /// Player Details (eye, skin, hair color, hair style, facial hair) from the old IMGUI character creator. The Character Editor now saves a CharacterAppearance instead; these remain as the fallback for older saves.
     /// </summary>
     public class CrewDetails
     {

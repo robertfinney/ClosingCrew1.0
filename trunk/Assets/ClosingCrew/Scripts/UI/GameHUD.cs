@@ -15,7 +15,6 @@ namespace ClosingCrew
         GUIStyle title, h1, h2, body, small, center, centerSmall, button, bigCenter, field;
         float scale = 1f;
         float vw, vh;
-        int creatorSlot;
 
         // Multiplayer (LAN) screen
         enum MpScreen { Home, Host, Browse, JoinIp }
@@ -25,7 +24,6 @@ namespace ClosingCrew
         bool mpPrivate;
         LanLobby mpSelected;
         readonly List<ChecklistItem> checklist = new List<ChecklistItem>();
-        static readonly string[] CreatorFields = { "Eye Color", "Skin Color", "Hair Style", "Hair Color", "Facial Hair" };
 
         void EnsureStyles()
         {
@@ -69,7 +67,7 @@ namespace ClosingCrew
             {
                 case GameState.MainMenu: DrawMainMenu(gm); break;
                 case GameState.Multiplayer: DrawMultiplayer(gm); break;
-                case GameState.CharacterCreator: DrawCreator(gm); break;
+                case GameState.CharacterCreator: DrawCharacterEditorFallback(gm); break;
                 case GameState.HowToPlay: DrawHowToPlay(gm); break;
                 case GameState.Huddle: DrawWorldOverlays(gm); DrawHuddle(gm); break;
                 case GameState.Playing:
@@ -150,7 +148,7 @@ namespace ClosingCrew
             y += 85;
             if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "MULTIPLAYER (LAN)", button)) gm.OpenMultiplayer();
             y += 85;
-            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "CREW MEMBER CREATOR", button)) gm.OpenCharacterCreator();
+            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "CHARACTER EDITOR", button)) gm.OpenCharacterCreator();
             y += 85;
             if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "HOW TO PLAY", button)) gm.OpenHowToPlay();
             y += 85;
@@ -306,56 +304,18 @@ namespace ClosingCrew
             return clicked;
         }
 
-        void DrawCreator(GameManager gm)
+        /// <summary>
+        /// The Character Editor screen is the CharacterEditor prefab (a uGUI canvas the GameManager opens), so IMGUI
+        /// draws nothing over it. Only if the prefab isn't registered does this say so.
+        /// </summary>
+        void DrawCharacterEditorFallback(GameManager gm)
         {
+            if (gm.MenuEditor != null) return;
             Fill(new Rect(0, 0, vw, vh), new Color(0.05f, 0.04f, 0.06f, 1f));
             float cx = vw * 0.5f;
-            GUI.Label(new Rect(cx - 600, 60, 1200, 70), "CREW MEMBER CREATOR", h1);
-            for (int i = 0; i < GameConfig.MaxPlayers; i++)
-            {
-                Rect r = new Rect(cx - 330 + i * 170, 150, 150, 55);
-                Color old = GUI.backgroundColor;
-                if (i == creatorSlot) GUI.backgroundColor = Art.SlotColors[i];
-                if (GUI.Button(r, "P" + (i + 1), button)) creatorSlot = i;
-                GUI.backgroundColor = old;
-            }
-
-            CrewDetails d = SaveData.LoadDetails(creatorSlot);
-            float y = 250f;
-            bool changed = false;
-            for (int f = 0; f < CreatorFields.Length; f++)
-            {
-                GUI.Label(new Rect(cx - 420, y, 260, 50), CreatorFields[f], h2);
-                if (GUI.Button(new Rect(cx - 140, y, 60, 50), "<", button)) { d.Cycle(f, -1); changed = true; }
-                string value;
-                Color swatch;
-                ValueFor(d, f, out value, out swatch);
-                Fill(new Rect(cx - 70, y + 5, 40, 40), swatch);
-                GUI.Label(new Rect(cx - 20, y, 260, 50), value, body);
-                if (GUI.Button(new Rect(cx + 250, y, 60, 50), ">", button)) { d.Cycle(f, 1); changed = true; }
-                y += 70;
-            }
-            if (changed) SaveData.SaveDetails(creatorSlot, d);
-
-            Fill(new Rect(cx + 380, 250, 6, 340), Art.SlotColors[creatorSlot]);
-            Label(new Rect(cx + 400, 250, 400, 340),
-                "Crew vest color: P" + (creatorSlot + 1) + "\nMoney: $" + SaveData.LoadMoney(creatorSlot) +
-                "\n\nNew crew members start every work day with default statistics and a box cutter.",
-                body, new Color(0.8f, 0.8f, 0.8f));
-
-            if (GUI.Button(new Rect(cx - 200, y + 40, 400, 70), "BACK", button)) gm.OpenMainMenu();
-        }
-
-        static void ValueFor(CrewDetails d, int f, out string value, out Color swatch)
-        {
-            switch (f)
-            {
-                case 0: value = CrewDetails.EyeNames[d.eye]; swatch = CrewDetails.EyeColors[d.eye]; return;
-                case 1: value = CrewDetails.SkinNames[d.skin]; swatch = CrewDetails.SkinColors[d.skin]; return;
-                case 2: value = CrewDetails.HairStyleNames[d.hairStyle]; swatch = CrewDetails.HairColors[d.hairColor]; return;
-                case 3: value = CrewDetails.HairColorNames[d.hairColor]; swatch = CrewDetails.HairColors[d.hairColor]; return;
-                default: value = CrewDetails.FacialHairNames[d.facialHair]; swatch = CrewDetails.HairColors[d.hairColor]; return;
-            }
+            GUI.Label(new Rect(cx - 600, 300, 1200, 70), "CHARACTER EDITOR", h1);
+            GUI.Label(new Rect(cx - 600, 390, 1200, 80), "The Character Editor prefab isn't registered. Run Closing Crew > Character Pipeline > Register Crew For Game.", center);
+            if (GUI.Button(new Rect(cx - 200, 520, 400, 70), "BACK", button)) gm.OpenMainMenu();
         }
 
         void DrawHowToPlay(GameManager gm)
