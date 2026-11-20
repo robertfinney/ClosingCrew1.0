@@ -18,7 +18,7 @@ This folder documents the **Paperclip agent crew** that builds Closing Crew: who
 
 The crew turns the GDD into a shippable Unity game for **Closing Crew** and promotes it. Its deliverables:
 
-1. **A playable Unity build** in `trunk/`, one C# codebase on GitHub. The Programming department delivers game states, timers, events, enemies, NPCs, the three C's (character, camera, controls), inventory and LAN co-op (Unity Coherence, up to 4 players).
+1. **A playable Unity build** in `trunk/`, one C# codebase on GitHub. The Programming department delivers game states, timers, events, enemies, NPCs, the three C's (character, camera, controls), inventory and LAN co-op (Unity Netcode for GameObjects, up to 4 players).
 2. **Art and UI.** A style guide and StyleVerdicts, a suburban voxel map with a destructible grocery store and parking lot, shaders, sprites, juice (VFX, post-processing, feedback), and Canvas UI for the HUD, menus, lobby and match list.
 3. **Audio.** A dark synthwave score, sci-fi SFX, eerie ambience and a gruff narrator voiceover (`.wav` lists).
 4. **QA reports.** Unit, play and regression tests on every build, fuzzing (BugReports), profiling, and AnalyticsReports (heatmaps, deaths, stats, events and work days survived).
@@ -99,7 +99,7 @@ The store has 10,000 HP and 10 damage states. Walls darken and tilt and rubble p
 | Pause | Esc | Start |
 
 ### Not in the prototype yet (owner agent)
-- LAN multiplayer with Unity Coherence (Multiplayer Engineer). The prototype is local co-op only.
+- LAN multiplayer with Unity Netcode for GameObjects (Multiplayer Engineer). The prototype is local co-op only.
 - Voxel map and per-voxel destruction (Environment Artist).
 - Canvas UI and drag-and-drop inventory (UI/UX Designer, Inventory Engineer). The prototype uses IMGUI placeholders.
 - 2.5D illustrated sprites, shaders and post-processing (Lead, Technical and Juice Artists).

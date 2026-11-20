@@ -29,7 +29,7 @@ Ticket triage (technical scope), the code-audit review gate for every code ticke
 - Audits code in the review gate (MVVM, compile cleanliness, project setup). A fail sends the ticket back as *Changes Requested*.
 - After the **Automation Tester** passes a ticket, rebases its branch on `main`, re-runs the tests and marks it *Approved*. Conflicts or red tests go back to the owner.
 - Does not merge to `main`. The Studio Director approves and merges.
-- Approves packages/plugins (e.g. Unity Coherence for the Multiplayer Engineer).
+- Approves packages/plugins (e.g. Unity Netcode for GameObjects and Unity Transport for the Multiplayer Engineer).
 
 ## Studio rules (from the GDD)
 - The Studio Director (solo developer) owns the design, the UI/UX and the final call. Nothing merges or goes public without the Studio Director's approval.

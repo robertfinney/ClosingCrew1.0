@@ -73,7 +73,7 @@ flowchart TD
     GE -.->|C# scripts| REPO
     PE -.->|C# scripts| REPO
     IE -.->|C# scripts| REPO
-    ME -.->|C# + Coherence netcode| REPO
+    ME -.->|C# + NGO netcode| REPO
     UX -.->|Canvas UI prefabs| REPO
     EA -.->|voxel map| REPO
     TA -.->|shaders + final sprites| REPO
