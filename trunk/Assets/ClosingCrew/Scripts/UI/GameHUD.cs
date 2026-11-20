@@ -12,10 +12,18 @@ namespace ClosingCrew
     {
         const float RefHeight = 1080f;
 
-        GUIStyle title, h1, h2, body, small, center, centerSmall, button, bigCenter;
+        GUIStyle title, h1, h2, body, small, center, centerSmall, button, bigCenter, field;
         float scale = 1f;
         float vw, vh;
         int creatorSlot;
+
+        // Multiplayer (LAN) screen
+        enum MpScreen { Home, Host, Browse, JoinIp }
+        MpScreen mpScreen;
+        GameState lastState = GameState.MainMenu;
+        string mpLobbyName, mpPassword = "", mpIp = "", mpJoinPassword = "";
+        bool mpPrivate;
+        LanLobby mpSelected;
         readonly List<ChecklistItem> checklist = new List<ChecklistItem>();
         static readonly string[] CreatorFields = { "Eye Color", "Skin Color", "Hair Style", "Hair Color", "Facial Hair" };
 
@@ -37,6 +45,7 @@ namespace ClosingCrew
             bigCenter = new GUIStyle(GUI.skin.label) { fontSize = 56, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             bigCenter.normal.textColor = Color.white;
             button = new GUIStyle(GUI.skin.button) { fontSize = 26, fontStyle = FontStyle.Bold };
+            field = new GUIStyle(GUI.skin.textField) { fontSize = 26, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(12, 12, 4, 4) };
         }
 
         void OnGUI()
@@ -49,9 +58,17 @@ namespace ClosingCrew
             vh = RefHeight;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
 
+            if (gm.State != lastState)
+            {
+                if (gm.State == GameState.Multiplayer) SetMpScreen(MpScreen.Home);
+                if (lastState == GameState.Multiplayer && NetSession.Instance != null) NetSession.Instance.StopBrowsing();
+                lastState = gm.State;
+            }
+
             switch (gm.State)
             {
                 case GameState.MainMenu: DrawMainMenu(gm); break;
+                case GameState.Multiplayer: DrawMultiplayer(gm); break;
                 case GameState.CharacterCreator: DrawCreator(gm); break;
                 case GameState.HowToPlay: DrawHowToPlay(gm); break;
                 case GameState.Huddle: DrawWorldOverlays(gm); DrawHuddle(gm); break;
@@ -125,16 +142,13 @@ namespace ClosingCrew
             float cx = vw * 0.5f;
             GUI.Label(new Rect(cx - 600, 90, 1200, 130), "CLOSING CREW", title);
             GUI.Label(new Rect(cx - 600, 215, 1200, 40), "The crew of a grocery store must survive the end of the world.", center);
-            Label(new Rect(cx - 600, 255, 1200, 30), "Co-op Survival Post-Apocalyptic Roguelite  |  1-4 local players  |  Prototype build", centerSmall, new Color(0.7f, 0.65f, 0.6f));
+            Label(new Rect(cx - 600, 255, 1200, 30), "Co-op Survival Post-Apocalyptic Roguelite  |  1-4 players, local or LAN  |  Prototype build", centerSmall, new Color(0.7f, 0.65f, 0.6f));
 
             float y = 340f;
             float w = 520f;
             if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "START WORK DAY  (Enter)", button)) gm.GoToHuddle();
             y += 85;
-            bool old = GUI.enabled;
-            GUI.enabled = false;
-            GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "MULTIPLAYER (LAN) - coming soon", button);
-            GUI.enabled = old;
+            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "MULTIPLAYER (LAN)", button)) gm.OpenMultiplayer();
             y += 85;
             if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "CREW MEMBER CREATOR", button)) gm.OpenCharacterCreator();
             y += 85;
@@ -146,6 +160,150 @@ namespace ClosingCrew
             for (int i = 0; i < GameConfig.MaxPlayers; i++) money += "P" + (i + 1) + ": $" + SaveData.LoadMoney(i) + "   ";
             Label(new Rect(cx - 700, vh - 90, 1400, 30), money, centerSmall, new Color(0.9f, 0.75f, 0.4f));
             Label(new Rect(cx - 700, vh - 55, 1400, 30), "Gamepad players: press Start to begin, then A in the huddle to join.", centerSmall, new Color(0.6f, 0.6f, 0.6f));
+        }
+
+        // ------------------------------------------------------------------ multiplayer (LAN)
+
+        void SetMpScreen(MpScreen s)
+        {
+            NetSession ns = NetSession.Get();
+            if (ns != null && s != MpScreen.Browse) ns.StopBrowsing();
+            if (ns != null && s == MpScreen.Browse) ns.StartBrowsing();
+            if (s == MpScreen.Host && string.IsNullOrEmpty(mpLobbyName)) mpLobbyName = NetSession.DefaultLobbyName();
+            mpSelected = null;
+            mpScreen = s;
+        }
+
+        /// <summary>
+        /// GDD Procedures: create a multiplayer game, or join a public or private lobby (private needs the host's
+        /// password). This PC's IP address shows at the top as soon as the screen opens.
+        /// </summary>
+        void DrawMultiplayer(GameManager gm)
+        {
+            NetSession ns = NetSession.Get();
+            Fill(new Rect(0, 0, vw, vh), new Color(0.04f, 0.03f, 0.05f, 1f));
+            float cx = vw * 0.5f;
+            GUI.Label(new Rect(cx - 600, 50, 1200, 70), "MULTIPLAYER (LAN)", h1);
+            Label(new Rect(cx - 700, 125, 1400, 36), NetAddress.Describe(ns != null ? ns.LocalAddresses : null), center, new Color(1f, 0.85f, 0.45f));
+            if (ns != null && !string.IsNullOrEmpty(ns.LastError))
+                Label(new Rect(cx - 700, 165, 1400, 34), ns.LastError, center, new Color(1f, 0.4f, 0.35f));
+            if (ns == null) return;
+
+            if (ns.State == NetSession.Status.Connecting || ns.State == NetSession.Status.Connected)
+            {
+                GUI.Label(new Rect(cx - 600, 330, 1200, 50), "Joining " + ns.HostAddress + " ...", center);
+                if (GUI.Button(new Rect(cx - 200, 420, 400, 70), "CANCEL", button)) ns.Stop();
+                return;
+            }
+
+            float w = 560f;
+            float y = 240f;
+            switch (mpScreen)
+            {
+                case MpScreen.Home:
+                    if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "HOST GAME", button)) SetMpScreen(MpScreen.Host);
+                    y += 85;
+                    if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "BROWSE LAN GAMES", button)) SetMpScreen(MpScreen.Browse);
+                    y += 85;
+                    if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "JOIN BY IP ADDRESS", button)) SetMpScreen(MpScreen.JoinIp);
+                    y += 85;
+                    if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "BACK", button)) gm.OpenMainMenu();
+                    Label(new Rect(cx - 700, vh - 120, 1400, 30), "Up to " + GameConfig.MaxPlayers + " players. Everyone must be on the same local network.", centerSmall, new Color(0.7f, 0.7f, 0.7f));
+                    Label(new Rect(cx - 700, vh - 88, 1400, 30), "The host's PC runs the work day. Allow Closing Crew through Windows Firewall when asked.", centerSmall, new Color(0.7f, 0.7f, 0.7f));
+                    break;
+
+                case MpScreen.Host:
+                    GUI.Label(new Rect(cx - 420, y, 300, 50), "Lobby name", h2);
+                    mpLobbyName = GUI.TextField(new Rect(cx - 100, y, 520, 50), mpLobbyName ?? "", GameConfig.NetMaxNameLength, field);
+                    y += 75;
+                    GUI.Label(new Rect(cx - 420, y, 300, 50), "Lobby type", h2);
+                    if (ToggleButton(new Rect(cx - 100, y, 250, 50), "PUBLIC", !mpPrivate)) mpPrivate = false;
+                    if (ToggleButton(new Rect(cx + 170, y, 250, 50), "PRIVATE", mpPrivate)) mpPrivate = true;
+                    y += 75;
+                    if (mpPrivate)
+                    {
+                        GUI.Label(new Rect(cx - 420, y, 300, 50), "Password", h2);
+                        mpPassword = GUI.PasswordField(new Rect(cx - 100, y, 520, 50), mpPassword ?? "", '*', GameConfig.NetMaxPasswordLength, field);
+                        y += 75;
+                    }
+                    Label(new Rect(cx - 600, y, 1200, 30), mpPrivate ? "Players need this password to join." : "Anyone on your network can join.", centerSmall, new Color(0.7f, 0.7f, 0.7f));
+                    y += 60;
+                    if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "HOST", button)) ns.Host(mpLobbyName, mpPrivate, mpPassword);
+                    y += 85;
+                    if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "BACK", button)) SetMpScreen(MpScreen.Home);
+                    break;
+
+                case MpScreen.Browse:
+                    DrawBrowse(ns, cx, y);
+                    break;
+
+                case MpScreen.JoinIp:
+                    GUI.Label(new Rect(cx - 420, y, 300, 50), "Host IP", h2);
+                    mpIp = GUI.TextField(new Rect(cx - 100, y, 520, 50), mpIp ?? "", 15, field);
+                    y += 75;
+                    GUI.Label(new Rect(cx - 420, y, 300, 50), "Password", h2);
+                    mpJoinPassword = GUI.PasswordField(new Rect(cx - 100, y, 520, 50), mpJoinPassword ?? "", '*', GameConfig.NetMaxPasswordLength, field);
+                    y += 60;
+                    Label(new Rect(cx - 600, y, 1200, 30), "Ask the host for the IP shown on their screen. Leave the password empty for a public lobby.", centerSmall, new Color(0.7f, 0.7f, 0.7f));
+                    y += 60;
+                    if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "JOIN", button)) ns.Join(mpIp, GameConfig.NetGamePort, mpJoinPassword);
+                    y += 85;
+                    if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "BACK", button)) SetMpScreen(MpScreen.Home);
+                    break;
+            }
+        }
+
+        void DrawBrowse(NetSession ns, float cx, float y)
+        {
+            LanDiscovery browser = ns.Browser;
+            if (browser != null && !string.IsNullOrEmpty(browser.Error))
+                Label(new Rect(cx - 700, y - 40, 1400, 30), browser.Error, centerSmall, new Color(1f, 0.4f, 0.35f));
+            List<LanLobby> lobbies = browser != null ? browser.Lobbies : null;
+            if (lobbies == null || lobbies.Count == 0)
+            {
+                GUI.Label(new Rect(cx - 600, y + 40, 1200, 40), "Looking for games on your network...", center);
+            }
+            else
+            {
+                for (int i = 0; i < lobbies.Count && i < 6; i++)
+                {
+                    LanLobby l = lobbies[i];
+                    LobbyBeacon b = l.beacon;
+                    Rect row = new Rect(cx - 640, y, 1280, 58);
+                    Fill(row, mpSelected == l ? new Color(0.25f, 0.12f, 0.08f, 0.9f) : new Color(1f, 1f, 1f, 0.06f));
+                    GUI.Label(new Rect(row.x + 16, y + 10, 520, 40), b.name, body);
+                    Label(new Rect(row.x + 540, y + 14, 220, 30), l.address, small, new Color(0.75f, 0.75f, 0.75f));
+                    Label(new Rect(row.x + 760, y + 14, 140, 30), b.players + "/" + b.maxPlayers, small, new Color(0.9f, 0.9f, 0.9f));
+                    Label(new Rect(row.x + 860, y + 14, 140, 30), b.isPrivate ? "PRIVATE" : "PUBLIC", small, b.isPrivate ? new Color(1f, 0.7f, 0.3f) : new Color(0.6f, 1f, 0.6f));
+                    string why = b.version != GameConfig.NetProtocolVersion ? "Other version" : !b.open ? "In progress" : b.players >= b.maxPlayers ? "Full" : null;
+                    if (why != null) Label(new Rect(row.x + 1010, y + 14, 260, 30), why, small, new Color(0.7f, 0.7f, 0.7f));
+                    else if (GUI.Button(new Rect(row.x + 1060, y + 6, 200, 46), "JOIN", button))
+                    {
+                        if (b.isPrivate) { mpSelected = l; mpJoinPassword = ""; }
+                        else ns.Join(l.address, b.port, "");
+                    }
+                    y += 66;
+                }
+            }
+
+            y = Mathf.Max(y + 20f, 700f);
+            if (mpSelected != null)
+            {
+                GUI.Label(new Rect(cx - 640, y, 420, 50), "Password for " + mpSelected.beacon.name, h2);
+                mpJoinPassword = GUI.PasswordField(new Rect(cx - 100, y, 400, 50), mpJoinPassword ?? "", '*', GameConfig.NetMaxPasswordLength, field);
+                if (GUI.Button(new Rect(cx + 320, y, 200, 50), "JOIN", button)) ns.Join(mpSelected.address, mpSelected.beacon.port, mpJoinPassword);
+                y += 70;
+            }
+            if (GUI.Button(new Rect(cx - 280, Mathf.Max(y, vh - 140), 560, 70), "BACK", button)) SetMpScreen(MpScreen.Home);
+        }
+
+        bool ToggleButton(Rect r, string text, bool on)
+        {
+            Color old = GUI.backgroundColor;
+            if (on) GUI.backgroundColor = new Color(0.9f, 0.35f, 0.2f);
+            bool clicked = GUI.Button(r, text, button);
+            GUI.backgroundColor = old;
+            return clicked;
         }
 
         void DrawCreator(GameManager gm)
@@ -228,11 +386,30 @@ namespace ClosingCrew
             GUI.Label(new Rect(cx - 500, 40, 1000, 60), "TEAM HUDDLE", h1);
             GUI.Label(new Rect(cx - 500, 100, 1000, 34), "Today's sales goal: $" + gm.SalesGoal + "   |   Work day: 4:00", center);
             float y = 145f;
+            NetSession ns = NetSession.Instance;
+            if (Net.IsClient)
+            {
+                GUI.Label(new Rect(cx - 500, y, 1000, 34), "LAN game at " + (ns != null ? ns.HostAddress : "?") + "   |   You are P" + (Net.LocalSlots.Count > 0 ? Net.LocalSlots[0] + 1 : 0), center);
+                y += 40f;
+                GUI.Label(new Rect(cx - 500, y, 1000, 34), "Waiting for the host to start the work day...", center);
+                Label(new Rect(cx - 500, 300, 1000, 30), "Esc: leave the game.", centerSmall, new Color(0.8f, 0.8f, 0.8f));
+                if (GUI.Button(new Rect(cx - 220, vh - 130, 440, 80), "LEAVE", button)) gm.OpenMainMenu();
+                DrawFeed(gm);
+                return;
+            }
             for (int i = 0; i < gm.JoinedInputs.Count; i++)
             {
-                Fill(new Rect(cx - 300, y + 6, 22, 22), Art.SlotColors[i]);
-                GUI.Label(new Rect(cx - 270, y, 600, 34), "P" + (i + 1) + "  -  " + gm.JoinedInputs[i].Description + "   ($" + SaveData.LoadMoney(i) + ")", body);
+                PlayerInputSource input = gm.JoinedInputs[i];
+                Fill(new Rect(cx - 300, y + 6, 22, 22), Art.SlotColors[i % Art.SlotColors.Length]);
+                int money = input.remote ? input.remoteMoney : SaveData.LoadMoney(i);
+                GUI.Label(new Rect(cx - 270, y, 600, 34), "P" + (i + 1) + "  -  " + input.Description + "   ($" + money + ")", body);
                 y += 36f;
+            }
+            if (Net.IsHost && ns != null)
+            {
+                Fill(new Rect(cx - 520, 365, 1040, 70), new Color(0f, 0f, 0f, 0.75f));
+                Label(new Rect(cx - 500, 368, 1000, 30), "Hosting \"" + ns.LobbyName + "\"  (" + (ns.IsPrivate ? "private, password needed" : "public") + ")", centerSmall, new Color(0.9f, 0.9f, 0.9f));
+                Label(new Rect(cx - 500, 398, 1000, 30), NetAddress.Describe(ns.LocalAddresses), centerSmall, new Color(1f, 0.85f, 0.45f));
             }
             Label(new Rect(cx - 500, 300, 1000, 30), "Gamepads: press A to join (up to 4).  Enter / Start: begin the work day.  Esc: back.", centerSmall, new Color(0.8f, 0.8f, 0.8f));
             if (GUI.Button(new Rect(cx - 220, vh - 130, 440, 80), "START WORK DAY", button)) gm.StartWorkDay();

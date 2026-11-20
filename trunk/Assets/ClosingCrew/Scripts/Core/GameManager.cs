@@ -44,6 +44,10 @@ namespace ClosingCrew
         public readonly List<PlayerInputSource> JoinedInputs = new List<PlayerInputSource>();
         public readonly List<FeedMessage> Feed = new List<FeedMessage>();
 
+        /// <summary>The map and Random seed the current world was built with (a LAN host sends them to clients).</summary>
+        public int WorldMapIndex { get; private set; }
+        public int WorldSeed { get; private set; }
+
         public Transform WorldRoot { get; private set; }
         public StoreLayout Layout { get; private set; }
         public EventDirector Director { get; private set; }
@@ -113,6 +117,7 @@ namespace ClosingCrew
 
         public void OpenMainMenu()
         {
+            LeaveLanSession();
             Paused = false;
             Time.timeScale = 1f;
             DestroyWorld();
@@ -123,11 +128,100 @@ namespace ClosingCrew
         public void OpenCharacterCreator() { State = GameState.CharacterCreator; }
         public void OpenHowToPlay() { State = GameState.HowToPlay; }
 
+        /// <summary>GDD Procedures: the multiplayer button. Shows this PC's IP and host / browse / join by IP.</summary>
+        public void OpenMultiplayer()
+        {
+            LeaveLanSession();
+            DestroyWorld();
+            State = GameState.Multiplayer;
+            NetSession s = NetSession.Get();
+            if (s != null) s.RefreshAddresses();
+            ApplyLighting();
+        }
+
+        /// <summary>A LAN session ended (host left, join failed): back to the multiplayer screen, which shows why.</summary>
+        public void ReturnToMultiplayerMenu()
+        {
+            RemoveRemoteInputs();
+            Paused = false;
+            Time.timeScale = 1f;
+            DestroyWorld();
+            State = GameState.Multiplayer;
+            NetSession s = NetSession.Get();
+            if (s != null) s.RefreshAddresses();
+            ApplyLighting();
+        }
+
+        void LeaveLanSession()
+        {
+            if (NetSession.Instance != null) NetSession.Instance.Stop();
+            RemoveRemoteInputs();
+        }
+
+        void RemoveRemoteInputs()
+        {
+            JoinedInputs.RemoveAll(i => i.remote);
+            Net.ResetStatics();
+        }
+
+        // ------------------------------------------------------------------ LAN players
+
+        /// <summary>Host: a LAN player joined the huddle. Returns their crew slot, or -1 if the crew is full.</summary>
+        public int AddRemotePlayer(PlayerInputSource input)
+        {
+            if (State != GameState.Huddle || JoinedInputs.Count >= GameConfig.MaxPlayers) return -1;
+            JoinedInputs.Add(input);
+            AddCrew(JoinedInputs.Count - 1, true);
+            RefreshLocalSlots();
+            return JoinedInputs.Count - 1;
+        }
+
+        /// <summary>Host: a LAN player left. In the huddle the slots close up; during the day their crew member stays idle.</summary>
+        public void RemoveRemotePlayer(PlayerInputSource input)
+        {
+            int slot = JoinedInputs.IndexOf(input);
+            if (slot < 0) return;
+            if (State != GameState.Huddle) return;
+            JoinedInputs.RemoveAt(slot);
+            for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null) Destroy(Crew[i].gameObject);
+            SpawnCrew(true);
+            RefreshLocalSlots();
+        }
+
+        /// <summary>Client: the host sent the world to build (map + seed) and our crew slot. Opens the huddle.</summary>
+        public void EnterClientWorld(WorldStart ws)
+        {
+            Paused = false;
+            Time.timeScale = 1f;
+            BuildWorld(ws.mapIndex, ws.seed);
+            SetClientSlot(ws.slot);
+            State = GameState.Huddle;
+            Post("Joined the LAN game as P" + (ws.slot + 1) + ". The host starts the work day.");
+            Sfx.Play(SfxId.Pickup);
+        }
+
+        public void SetClientSlot(int slot)
+        {
+            Net.LocalSlots.Clear();
+            Net.LocalSlots.Add(slot);
+        }
+
+        /// <summary>Host / offline: every slot played with a device on this PC.</summary>
+        void RefreshLocalSlots()
+        {
+            if (Net.IsClient) return;
+            Net.LocalSlots.Clear();
+            for (int i = 0; i < JoinedInputs.Count; i++) if (!JoinedInputs[i].remote) Net.LocalSlots.Add(i);
+        }
+
         /// <summary>Team huddle: the lobby is the store interior and previews everyone who joined.</summary>
         public void GoToHuddle()
         {
+            Paused = false;
+            Time.timeScale = 1f;
             BuildWorld();
             SpawnCrew(true);
+            RefreshLocalSlots();
             State = GameState.Huddle;
             Post("Team huddle! Gamepad players press A / Start to join.");
         }
@@ -163,15 +257,31 @@ namespace ClosingCrew
         {
             if (State != GameState.Playing) p = false;
             Paused = p;
-            Time.timeScale = p ? 0f : 1f;
+            // In a LAN game the menu opens but the work day keeps running for everyone.
+            Time.timeScale = p && !Net.IsNetworked ? 0f : 1f;
         }
 
-        void BuildWorld()
+        /// <summary>
+        /// Builds the store. Offline it is built exactly as before. A LAN host picks the map and a Random seed and
+        /// sends both to every client, which builds the same store from them (mapIndex/seed &gt;= 0 / != 0).
+        /// </summary>
+        void BuildWorld(int mapIndex = -1, int seed = 0)
         {
             DestroyWorld();
             WorldRoot = new GameObject("World").transform;
             ShoppingCart.ResetStatics();
-            Layout = StoreBuilder.Build(WorldRoot);
+            if (Net.IsHost)
+            {
+                seed = Random.Range(1, int.MaxValue);
+                mapIndex = StoreBuilder.MapIndex >= 0 ? StoreBuilder.MapIndex : Random.Range(0, StoreBuilder.MapCount());
+            }
+            WorldSeed = seed;
+            WorldMapIndex = mapIndex;
+            if (seed != 0) Random.InitState(seed);
+            int savedMap = StoreBuilder.MapIndex;
+            if (mapIndex >= 0) StoreBuilder.MapIndex = mapIndex;
+            try { Layout = StoreBuilder.Build(WorldRoot); }
+            finally { StoreBuilder.MapIndex = savedMap; }
             GameObject dir = Art.Empty("EventDirector", WorldRoot, Vector3.zero);
             Director = dir.AddComponent<EventDirector>();
             Director.Init(Layout);
@@ -189,6 +299,7 @@ namespace ClosingCrew
             Feed.Clear();
             if (CameraRig.Instance != null) CameraRig.Instance.Snap(Layout.huddlePoint);
             ApplyLighting();
+            if (Net.IsHost && NetSession.Instance != null) NetSession.Instance.SendWorldToAll();
         }
 
         void DestroyWorld()
@@ -234,7 +345,15 @@ namespace ClosingCrew
                 case GameState.Victory:
                     if (!Net.Simulates) break; // LAN client: the host decides what comes next
                     StateTimer -= Time.unscaledDeltaTime;
-                    if (StateTimer <= 0f) OpenMainMenu();
+                    if (StateTimer <= 0f)
+                    {
+                        if (Net.IsHost) GoToHuddle(); // a LAN crew stays together for the next work day
+                        else OpenMainMenu();
+                    }
+                    break;
+                case GameState.Multiplayer:
+                    Keyboard mk = Keyboard.current;
+                    if (mk != null && mk.escapeKey.wasPressedThisFrame) OpenMainMenu();
                     break;
                 case GameState.Defeat:
                     if (!Net.Simulates) break;
@@ -254,6 +373,14 @@ namespace ClosingCrew
 
         void UpdateHuddle()
         {
+            if (Net.IsClient)
+            {
+                // A LAN client plays one crew member and waits for the host to start; Esc leaves.
+                Keyboard ck = Keyboard.current;
+                if (ck != null && ck.escapeKey.wasPressedThisFrame) OpenMainMenu();
+                return;
+            }
+
             // Gamepads join as players 2-4
             for (int i = 0; i < Gamepad.all.Count; i++)
             {
@@ -269,6 +396,7 @@ namespace ClosingCrew
                 if (JoinedInputs.Count >= GameConfig.MaxPlayers) continue;
                 JoinedInputs.Add(PlayerInputSource.ForGamepad(pad));
                 AddCrew(JoinedInputs.Count - 1, true);
+                RefreshLocalSlots();
                 Sfx.Play(SfxId.Pickup);
                 Post("P" + JoinedInputs.Count + " joined the crew (gamepad).");
             }
@@ -284,7 +412,7 @@ namespace ClosingCrew
             {
                 if (JoinedInputs[i].PausePressed) { SetPaused(!Paused); break; }
             }
-            if (Paused) return;
+            if (Paused && !Net.IsNetworked) return;
             if (!Net.Simulates) return; // LAN client: the day clock, spawns and outcomes come from the host
 
             DayElapsed += Time.deltaTime;
@@ -451,7 +579,7 @@ namespace ClosingCrew
         void ApplyLighting()
         {
             Color bg;
-            if (State == GameState.MainMenu || State == GameState.CharacterCreator || State == GameState.HowToPlay || WorldRoot == null)
+            if (State == GameState.MainMenu || State == GameState.CharacterCreator || State == GameState.HowToPlay || State == GameState.Multiplayer || WorldRoot == null)
             {
                 bg = Art.Black;
                 if (sun != null) { sun.intensity = 0.6f; sun.color = new Color(0.8f, 0.6f, 0.5f); }

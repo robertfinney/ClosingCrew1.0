@@ -12,17 +12,25 @@ namespace ClosingCrew
     {
         public readonly bool keyboardMouse;
         public readonly Gamepad gamepad;
+        /// <summary>A LAN player on another PC (host only). It has no local device, so it reads as idle here.</summary>
+        public readonly bool remote;
+        public readonly string remoteName;
+        /// <summary>A LAN player's money, as their own PC sent it (shown in the huddle).</summary>
+        public int remoteMoney;
 
-        PlayerInputSource(bool km, Gamepad pad)
+        PlayerInputSource(bool km, Gamepad pad, bool isRemote = false, string name = null)
         {
             keyboardMouse = km;
             gamepad = pad;
+            remote = isRemote;
+            remoteName = name;
         }
 
         public static PlayerInputSource KeyboardMouse() { return new PlayerInputSource(true, null); }
         public static PlayerInputSource ForGamepad(Gamepad pad) { return new PlayerInputSource(false, pad); }
+        public static PlayerInputSource Remote(string name, int money) { return new PlayerInputSource(false, null, true, name) { remoteMoney = money }; }
 
-        public string Description { get { return keyboardMouse ? "Keyboard + Mouse" : "Gamepad"; } }
+        public string Description { get { return remote ? "LAN - " + remoteName : keyboardMouse ? "Keyboard + Mouse" : "Gamepad"; } }
 
         Gamepad Pad { get { return gamepad != null && gamepad.added ? gamepad : null; } }
 

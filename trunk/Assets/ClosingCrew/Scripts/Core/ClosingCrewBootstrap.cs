@@ -35,6 +35,7 @@ namespace ClosingCrew
             FirePatch.All.Clear();
             CharacterPickup.All.Clear();
             Net.ResetStatics();
+            NetSession.ResetStatics();
             Baler.Instance = null;
             PurchaseCounter.Instance = null;
             StoreStructure.Instance = null;

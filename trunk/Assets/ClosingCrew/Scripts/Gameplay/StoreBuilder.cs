@@ -46,6 +46,13 @@ namespace ClosingCrew
         /// <summary>Which generated map to play (-1 = a random one each work day).</summary>
         public static int MapIndex = -1;
 
+        /// <summary>How many generated maps can be played (0 = the prototype store only).</summary>
+        public static int MapCount()
+        {
+            MapPrefabSet set = UseGeneratedMaps ? MapPrefabSet.Load() : null;
+            return set != null && set.maps != null ? set.maps.Length : 0;
+        }
+
         public static StoreLayout Build(Transform root)
         {
             MapPrefabSet set = UseGeneratedMaps ? MapPrefabSet.Load() : null;

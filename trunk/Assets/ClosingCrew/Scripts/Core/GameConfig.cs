@@ -4,7 +4,7 @@ namespace ClosingCrew
 {
     public enum Team { Crew, Customer, Enemy, Neutral }
 
-    public enum GameState { MainMenu, CharacterCreator, HowToPlay, Huddle, Playing, Victory, Defeat }
+    public enum GameState { MainMenu, CharacterCreator, HowToPlay, Huddle, Playing, Victory, Defeat, Multiplayer }
 
     public enum DayPhase { Daytime, Nighttime, Closing }
 
@@ -107,6 +107,17 @@ namespace ClosingCrew
         public const float CrewBaseHealth = 10f;
         public const float CrewBaseSpeed = 5f;
         public const int MaxPlayers = 4;
+
+        // LAN multiplayer (GDD Technical Strategy: listen server on Unity Netcode for GameObjects)
+        public const ushort NetGamePort = 7777;
+        public const int NetDiscoveryPort = 47777;
+        public const int NetProtocolVersion = 1;
+        public const float NetBeaconInterval = 1f;   // the host announces its lobby once a second
+        public const float NetBeaconTimeout = 3.5f;  // a lobby leaves the browse list after this long without a beacon
+        public const int NetConnectTimeoutMs = 1000;
+        public const int NetConnectAttempts = 5;     // give up joining after about 5 seconds
+        public const int NetMaxNameLength = 24;
+        public const int NetMaxPasswordLength = 24;
 
         // Throwing flammable products (GDD Products: Vodka "Flammable", "Self or throwable").
         // Tap the item key to drink; hold it this long to throw at the aim point instead.
