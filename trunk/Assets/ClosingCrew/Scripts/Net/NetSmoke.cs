@@ -30,6 +30,8 @@ namespace ClosingCrew
         float leaveAt;      // -ccLeaveAt 3: this many seconds into the day, do what the pause menu's QUIT TO MAIN MENU does
         string crewName;    // -ccName "Dana Ruiz": name this PC's first player for this run only (nothing is saved)
         string editorShot;  // -ccEditorShot file.png: open the main menu's Character Editor, screenshot it, quit
+        HairStyle hair;     // -ccHair Afro: this PC's first player wears that hairstyle for this run (nothing is saved)
+        bool hairSet, hairApplied;
         bool left;
         StringBuilder log = new StringBuilder();
         int maxPlayersSeen;
@@ -73,6 +75,7 @@ namespace ClosingCrew
                     case "-ccShot": shotPath = next; break;
                     case "-ccName": crewName = next; break;
                     case "-ccEditorShot": editorShot = next; break;
+                    case "-ccHair": System.Enum.TryParse(next, true, out hair); hairSet = true; break;
                     case "-ccLeaveAt": float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out leaveAt); break;
                 }
             }
@@ -135,6 +138,17 @@ namespace ClosingCrew
                 CrewMember mine = gm.CrewInSlot(Net.LocalSlots[0]);
                 if (mine != null) mine.CharacterName = crewName;
             }
+            if (hairSet && !hairApplied && Net.LocalSlots.Count > 0)
+            {
+                CrewMember mine = gm.CrewInSlot(Net.LocalSlots[0]);
+                if (mine != null && mine.Body != null && mine.Body.rig != null)
+                {
+                    CharacterAppearance look = mine.Body.rig.appearance.Clone();
+                    look.hairStyle = hair;
+                    mine.Body.rig.ApplyAppearance(look);
+                    hairApplied = true;
+                }
+            }
             maxPlayersSeen = Mathf.Max(maxPlayersSeen, gm.JoinedInputs.Count);
             if (Net.IsClient && gm.State == GameState.Huddle && gm.WorldSeed != 0) sawClientHuddle = true;
             Vector3 shelf = ProductContainer.Containers.Count > 0 ? ProductContainer.Containers[0].transform.position : Vector3.zero;
@@ -157,6 +171,8 @@ namespace ClosingCrew
                .Append(" events ").Append(gm.Director != null ? gm.Director.active.Count : 0)
                .Append(" storeHP ").Append(gm.Store != null ? Mathf.RoundToInt(gm.Store.health) : 0)
                .Append("\",\"feed\":\"").Append(Esc(gm.Feed.Count > 0 ? gm.Feed[gm.Feed.Count - 1].text : ""))
+               .Append("\",\"screen\":\"").Append(Screen.fullScreenMode).Append(' ').Append(Screen.width).Append('x').Append(Screen.height)
+               .Append(" display ").Append(Display.main.systemWidth).Append('x').Append(Display.main.systemHeight)
                .Append("\",\"artShader\":\"").Append(Art.Mat(Color.gray).shader.name).Append(Art.Mat(Color.gray).shader.isSupported ? "" : " (unsupported)")
                .Append("\",\"lastError\":\"").Append(Esc(ns.LastError)).Append("\"}\n");
             Flush();

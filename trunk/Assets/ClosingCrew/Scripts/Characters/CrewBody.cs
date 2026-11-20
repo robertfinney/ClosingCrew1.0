@@ -84,6 +84,27 @@ namespace ClosingCrew
             return b;
         }
 
+        static readonly string[] HeadParts = { "Head", "HairBack", "HairFront" };
+
+        /// <summary>
+        /// World bounds of the head and its hair as drawn now (an afro or mohawk reaches well above a crew cut).
+        /// The HUD keeps the name tag and health bar above them. False if nothing is drawn.
+        /// </summary>
+        public bool TryGetHeadBounds(out Bounds bounds)
+        {
+            bounds = new Bounds();
+            bool any = false;
+            if (rig == null) return false;
+            for (int i = 0; i < HeadParts.Length; i++)
+            {
+                SpriteRenderer r = rig.Part(HeadParts[i]);
+                if (r == null || r.sprite == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (!any) { bounds = r.bounds; any = true; }
+                else bounds.Encapsulate(r.bounds);
+            }
+            return any;
+        }
+
         void Start()
         {
             if (crew != null && crew.health != null) crew.health.Damaged += OnDamaged;

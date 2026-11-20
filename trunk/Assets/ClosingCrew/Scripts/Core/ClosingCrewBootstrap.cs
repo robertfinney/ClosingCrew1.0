@@ -9,6 +9,26 @@ namespace ClosingCrew
     public class ClosingCrewBootstrap : MonoBehaviour
     {
         /// <summary>
+        /// Player builds always start full screen at the display's native resolution. A Windows player otherwise
+        /// reuses the window mode it last ran with (saved in the registry per product), so one windowed run kept
+        /// every later launch windowed. Launching with -screen-fullscreen 0 (or -windowed / -popupwindow) still
+        /// opens a window, e.g. for two copies side by side when testing LAN play.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void StartFullScreen()
+        {
+            if (Application.isEditor || Application.isBatchMode) return;
+            foreach (string a in System.Environment.GetCommandLineArgs())
+            {
+                string arg = a.ToLowerInvariant();
+                if (arg == "-screen-fullscreen" || arg == "-windowed" || arg == "-popupwindow") return; // asked for explicitly
+            }
+            int w = Display.main.systemWidth, h = Display.main.systemHeight;
+            if (w <= 0 || h <= 0) { Screen.fullScreenMode = FullScreenMode.FullScreenWindow; return; }
+            Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow);
+        }
+
+        /// <summary>
         /// Clears static registries so the game also works with "Enter Play Mode Options"
         /// (domain reload disabled).
         /// </summary>
