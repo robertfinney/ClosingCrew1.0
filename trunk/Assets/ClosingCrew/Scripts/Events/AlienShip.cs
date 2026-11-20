@@ -48,6 +48,7 @@ namespace ClosingCrew
             if (gm == null || gm.State != GameState.Playing) return;
             float dt = Time.deltaTime;
             if (hull != null) hull.Rotate(0f, 90f * dt, 0f);
+            if (!Net.Simulates) return; // LAN client: the host flies the ship and drops troopers
 
             if (leaving)
             {

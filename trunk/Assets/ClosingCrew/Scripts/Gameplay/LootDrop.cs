@@ -84,7 +84,7 @@ namespace ClosingCrew
                 visual.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
                 visual.localPosition = new Vector3(0f, Mathf.Sin(Time.time * 3f) * 0.1f, 0f);
             }
-            if (Time.time >= despawnAt) Destroy(gameObject);
+            if (Time.time >= despawnAt && Net.Simulates) Destroy(gameObject); // LAN client: the host despawns loot
         }
     }
 }

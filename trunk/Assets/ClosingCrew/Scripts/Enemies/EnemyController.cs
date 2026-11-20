@@ -174,7 +174,7 @@ namespace ClosingCrew
                 if (speedNow > 0.2f && attackLock <= 0f) WorldFacing = delta.normalized;
                 Vector3 away;
                 // The prototype crew's hit lands as the swing starts, so the body evades the follow-up swings instead.
-                if (NewSwingAimedAtMe(out away) && dodgeCooldownTimer <= 0f && attackLock <= 0f)
+                if (Net.Simulates && NewSwingAimedAtMe(out away) && dodgeCooldownTimer <= 0f && attackLock <= 0f)
                 {
                     Vector3 a = away.sqrMagnitude > 0.0001f ? away.normalized : -WorldFacing;
                     Vector3 side = Vector3.Cross(Vector3.up, a) * (rng.NextDouble() < 0.5 ? 1f : -1f);
@@ -446,7 +446,7 @@ namespace ClosingCrew
         {
             if (pendingHitTimer <= 0f) return;
             pendingHitTimer -= dt;
-            if (pendingHitTimer > 0f || IsDead) return;
+            if (pendingHitTimer > 0f || IsDead || !Net.Simulates) return;
             float halfArc = stats.attackArc * 0.5f;
             for (int i = Hittable.All.Count - 1; i >= 0; i--)
             {

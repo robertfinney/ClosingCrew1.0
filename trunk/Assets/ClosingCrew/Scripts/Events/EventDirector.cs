@@ -40,7 +40,7 @@ namespace ClosingCrew
         void Update()
         {
             GameManager gm = GameManager.Instance;
-            if (gm == null || gm.State != GameState.Playing || !nightStarted || escalated) return;
+            if (gm == null || gm.State != GameState.Playing || !nightStarted || escalated || !Net.Simulates) return;
             if (gm.DayElapsed >= 120f)
             {
                 escalated = true;

@@ -232,10 +232,12 @@ namespace ClosingCrew
                 case GameState.Huddle: UpdateHuddle(); break;
                 case GameState.Playing: UpdatePlaying(); break;
                 case GameState.Victory:
+                    if (!Net.Simulates) break; // LAN client: the host decides what comes next
                     StateTimer -= Time.unscaledDeltaTime;
                     if (StateTimer <= 0f) OpenMainMenu();
                     break;
                 case GameState.Defeat:
+                    if (!Net.Simulates) break;
                     StateTimer -= Time.unscaledDeltaTime;
                     if (StateTimer <= 0f) RestartWorkDay();
                     break;
@@ -283,6 +285,7 @@ namespace ClosingCrew
                 if (JoinedInputs[i].PausePressed) { SetPaused(!Paused); break; }
             }
             if (Paused) return;
+            if (!Net.Simulates) return; // LAN client: the day clock, spawns and outcomes come from the host
 
             DayElapsed += Time.deltaTime;
             Phase = DayElapsed < GameConfig.DaytimeLength ? DayPhase.Daytime : (DayElapsed < GameConfig.ClosingStart ? DayPhase.Nighttime : DayPhase.Closing);

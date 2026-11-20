@@ -31,6 +31,10 @@ namespace ClosingCrew
             Customer.All.Clear();
             Enemy.All.Clear();
             LootDrop.All.Clear();
+            ThrownBottle.All.Clear();
+            FirePatch.All.Clear();
+            CharacterPickup.All.Clear();
+            Net.ResetStatics();
             Baler.Instance = null;
             PurchaseCounter.Instance = null;
             StoreStructure.Instance = null;

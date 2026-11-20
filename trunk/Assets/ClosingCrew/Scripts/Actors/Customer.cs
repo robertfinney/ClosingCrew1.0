@@ -104,6 +104,7 @@ namespace ClosingCrew
 
         void Update()
         {
+            if (!Net.Simulates) return; // LAN client: position and state come from the host
             if (state == State.Dead) return;
             if (state == State.Abducted)
             {

@@ -39,6 +39,7 @@ namespace ClosingCrew
 
         void Update()
         {
+            if (!Net.Simulates) return; // LAN client: the host flies the bottle
             Vector3 before = transform.position;
             t = Mathf.Min(duration, t + Time.deltaTime);
             float k = t / duration;
@@ -128,12 +129,15 @@ namespace ClosingCrew
         void Update()
         {
             float dt = Time.deltaTime;
-            remaining -= dt;
-            tick -= dt;
-            if (tick <= 0f)
+            if (Net.Simulates) // LAN client: the host burns enemies and sends the time remaining
             {
-                tick += GameConfig.FireTick;
-                Burn(GameConfig.FireDamagePerSecond * GameConfig.FireTick);
+                remaining -= dt;
+                tick -= dt;
+                if (tick <= 0f)
+                {
+                    tick += GameConfig.FireTick;
+                    Burn(GameConfig.FireDamagePerSecond * GameConfig.FireTick);
+                }
             }
 
             float fade = Mathf.Clamp01(remaining / 1f);
@@ -145,7 +149,7 @@ namespace ClosingCrew
             }
             if (glow != null) glow.intensity = (2.5f + Mathf.PerlinNoise(Time.time * 8f, 0f)) * fade;
 
-            if (remaining <= 0f)
+            if (remaining <= 0f && Net.Simulates)
             {
                 enabled = false;
                 Destroy(gameObject);

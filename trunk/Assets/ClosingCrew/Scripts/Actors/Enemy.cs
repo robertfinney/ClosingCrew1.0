@@ -133,7 +133,7 @@ namespace ClosingCrew
 
         void Update()
         {
-            if (dead) return;
+            if (dead || !Net.Simulates) return; // LAN client: the host runs enemy AI
             GameManager gm = GameManager.Instance;
             if (gm == null || gm.State != GameState.Playing) return;
 

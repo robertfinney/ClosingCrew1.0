@@ -122,6 +122,7 @@ namespace ClosingCrew
         void Update()
         {
             if (!IsAlive || input == null) return;
+            if (!Net.Simulates) return; // LAN client: the host moves every crew member
             GameManager gm = GameManager.Instance;
             if (gm == null || gm.Paused) return;
 

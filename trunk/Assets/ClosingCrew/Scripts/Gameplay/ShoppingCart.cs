@@ -101,7 +101,7 @@ namespace ClosingCrew
 
         void Update()
         {
-            if (pusher == null) return;
+            if (pusher == null || !Net.Simulates) return; // LAN client: the host moves carts
             if (!pusher.IsAlive) { pusher.ReleaseCart(); return; }
             Vector3 target = pusher.transform.position + pusher.Facing * 1.1f;
             target.y = 0f;

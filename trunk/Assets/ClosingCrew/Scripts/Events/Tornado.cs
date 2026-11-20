@@ -46,6 +46,7 @@ namespace ClosingCrew
             float dt = Time.deltaTime;
             age += dt;
             if (funnel != null) funnel.Rotate(0f, 540f * dt, 0f);
+            if (!Net.Simulates) return; // LAN client: the host moves the tornado and deals its damage
 
             Vector3 goal = age < Lifetime ? waypoint : exitPoint;
             transform.position = Vector3.MoveTowards(transform.position, goal, Speed * dt);

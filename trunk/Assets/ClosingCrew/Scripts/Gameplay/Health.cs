@@ -74,7 +74,7 @@ namespace ClosingCrew
 
         void Update()
         {
-            if (temp > 0f && Time.time >= tempExpire) temp = 0f;
+            if (temp > 0f && Time.time >= tempExpire && Net.Simulates) temp = 0f; // LAN client: temp health comes from the host
             if (visual != null)
             {
                 if (punch > 0f)

@@ -42,6 +42,7 @@ namespace ClosingCrew
 
         void Update()
         {
+            if (!Net.Simulates) return; // LAN client: the host drives the truck and spawns its pallets
             switch (phase)
             {
                 case Phase.Arriving:

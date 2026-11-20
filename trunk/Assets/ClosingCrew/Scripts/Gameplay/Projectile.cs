@@ -26,6 +26,7 @@ namespace ClosingCrew
 
         void Update()
         {
+            if (!Net.Simulates) return; // LAN client: the host moves projectiles and applies hits
             float step = speed * Time.deltaTime;
             transform.position += direction * step;
             life -= Time.deltaTime;

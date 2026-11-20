@@ -67,6 +67,7 @@ namespace ClosingCrew
 
         void Update()
         {
+            if (!Net.Simulates) return; // LAN client: lane progress comes from the host
             Customer h = Head;
             if (h != currentHead)
             {
