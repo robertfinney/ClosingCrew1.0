@@ -46,8 +46,15 @@ The first deliverable is a single-work-day prototype in `trunk/Assets/ClosingCre
 **To play:** open `trunk/` in Unity 6000.6.5f1, open `Assets/ClosingCrew/Scenes/ClosingCrew.unity` (or use the menu **Closing Crew > Play Prototype**), then press Play.
 
 ### Flow
-Main Menu -> Team Huddle (lobby inside the store; gamepads press A to join, up to 4) -> Work Day -> Victory menu (3 s, back to the main menu) or "You Lose" menu (3 s, the work day starts over).
-In a LAN game the huddle is the lobby, the host starts the work day, and after a win the crew goes back to the huddle together.
+Main Menu -> SINGLEPLAYER -> Character Roster -> PROCEED -> Team Huddle (lobby inside the store; gamepads press A to join, up to 4) -> Work Day -> Victory menu (3 s, back to the main menu) or "You Lose" menu (3 s, the work day starts over).
+Main Menu -> MULTIPLAYER (LAN) -> Character Roster -> PROCEED -> LAN menu (Host game, Browse LAN games, Join by IP address; BACK returns to the roster) -> Team Huddle as the LAN lobby. The host starts the work day, and after a win the crew goes back to the huddle together.
+
+**Character Roster:** your saved crew members, as a scroll list on the right. Each button shows the character's headshot and name. The selected crew member is previewed full-body in the middle (the first one is selected when the roster opens).
+- **CREATE NEW** opens the Character Editor. Its **EXPORT** adds the character to the roster (exporting again in the same session updates it), and CLOSE returns to the roster with the new character selected. The main menu's CHARACTER EDITOR also adds to the roster.
+- **DELETE** removes the selected crew member after a second click (CONFIRM DELETE).
+- **PROCEED** plays as the selected crew member: its look and name (shown above the head in game, and sent to LAN games).
+- **BACK** returns to the main menu.
+- The roster is saved on this PC (PlayerPrefs). A character exported before the roster existed becomes its first entry.
 
 ### Work day (4:00)
 - **Daytime (1:00):** A freight truck arrives about 3 s in and drops 3 product pallets at the back door. Customers start shopping.

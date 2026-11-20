@@ -61,6 +61,7 @@ namespace ClosingCrew
             NetEntities.ResetStatics();
             NetFx.ResetStatics();
             GameSettings.ResetStatics();
+            CharacterRoster.ResetStatics();
             Projectile.All.Clear();
             Truck.All.Clear();
             AlienShip.All.Clear();

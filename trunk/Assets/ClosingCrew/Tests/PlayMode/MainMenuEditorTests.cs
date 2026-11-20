@@ -16,12 +16,16 @@ namespace ClosingCrew.Tests
         const string ScenePath = "Assets/ClosingCrew/Scenes/ClosingCrew.unity";
         const string SceneName = "ClosingCrew";
         const string Key = "ClosingCrew.P0.appearance";
-        string savedLook;
+        const string RosterKey = "ClosingCrew.Roster";
+        string savedLook, savedRoster;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
             savedLook = PlayerPrefs.GetString(Key, null);
+            savedRoster = PlayerPrefs.GetString(RosterKey, null);
+            PlayerPrefs.DeleteKey(RosterKey);
+            CharacterRoster.ResetStatics();
             Time.timeScale = 1f;
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
@@ -37,6 +41,9 @@ namespace ClosingCrew.Tests
         {
             if (savedLook == null) PlayerPrefs.DeleteKey(Key);
             else PlayerPrefs.SetString(Key, savedLook);
+            if (savedRoster == null) PlayerPrefs.DeleteKey(RosterKey);
+            else PlayerPrefs.SetString(RosterKey, savedRoster);
+            CharacterRoster.ResetStatics();
             PlayerPrefs.Save();
             if (GameManager.Instance != null) Object.Destroy(GameManager.Instance.gameObject);
             yield return null;
@@ -77,12 +84,15 @@ namespace ClosingCrew.Tests
             e.nameField.text = "Mae Okafor";
             e.options.Find(o => o.category == CharacterEditor.Category.HairStyle && o.value == (int)HairStyle.Mohawk).button.onClick.Invoke();
             e.options.Find(o => o.category == CharacterEditor.Category.Body && o.value == (int)BodyType.Female).button.onClick.Invoke();
+            int before = CharacterRoster.Count;
             e.transform.Find("SaveAndApply").GetComponent<Button>().onClick.Invoke();
-            CharacterAppearance saved;
-            Assert.IsTrue(CharacterAppearance.TryLoad(0, out saved));
+            Assert.AreEqual(before + 1, CharacterRoster.Count, "EXPORT adds the character to the roster");
+            CharacterAppearance saved = CharacterRoster.Selected;
             Assert.AreEqual("Mae Okafor", saved.characterName);
             Assert.AreEqual(HairStyle.Mohawk, saved.hairStyle);
             Assert.AreEqual(BodyType.Female, saved.body);
+            e.transform.Find("SaveAndApply").GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(before + 1, CharacterRoster.Count, "exporting again updates the same roster entry");
 
             // CLOSE goes back to the main menu.
             e.transform.Find("Close").GetComponent<Button>().onClick.Invoke();
@@ -90,8 +100,11 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(GameState.MainMenu, Gm.State);
             Assert.IsFalse(e.gameObject.activeInHierarchy);
 
-            // The exported character is the one P1 plays.
-            Gm.GoToHuddle();
+            // Picked from the roster, the exported character is the one P1 plays.
+            Gm.OpenRoster(false);
+            yield return null;
+            Gm.Roster.Select(CharacterRoster.Count - 1); // the roster opens on its first entry; pick the new one
+            Gm.ProceedFromRoster();
             yield return null;
             Assert.AreEqual("Mae Okafor", Gm.CrewInSlot(0).TagName);
             Assert.AreEqual(HairStyle.Mohawk, Gm.CrewInSlot(0).Body.rig.appearance.hairStyle);

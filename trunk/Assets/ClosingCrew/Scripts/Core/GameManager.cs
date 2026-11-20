@@ -132,9 +132,14 @@ namespace ClosingCrew
         /// on one new character. EXPORT saves it as P1's crew member (its look and name, used offline and sent in LAN
         /// games); CLOSE returns to the main menu.
         /// </summary>
-        public void OpenCharacterCreator()
+        public void OpenCharacterCreator() { OpenCharacterCreator(false); }
+
+        /// <param name="fromRoster">CREATE NEW on the roster: CLOSE returns to the roster instead of the main menu.</param>
+        public void OpenCharacterCreator(bool fromRoster)
         {
             State = GameState.CharacterCreator;
+            editorReturnsToRoster = fromRoster;
+            editorRosterIndex = -1;
             CharacterEditor e = MenuEditor;
             if (e != null)
             {
@@ -142,6 +147,75 @@ namespace ClosingCrew
                 e.BeginNew(0);
             }
             ApplyLighting();
+        }
+
+        bool editorReturnsToRoster;
+        int editorRosterIndex = -1;
+
+        /// <summary>
+        /// EXPORT in the main menu's Character Editor: the character joins the roster (selected). Exporting again in the
+        /// same session updates that entry rather than adding another.
+        /// </summary>
+        void ExportToRoster(CharacterAppearance look)
+        {
+            if (editorRosterIndex < 0 || editorRosterIndex >= CharacterRoster.Count) editorRosterIndex = CharacterRoster.Add(look);
+            else CharacterRoster.Replace(editorRosterIndex, look);
+        }
+
+        // ------------------------------------------------------------------ character roster
+
+        bool rosterMultiplayer;
+        RosterScreen roster;
+
+        /// <summary>The character roster screen, built on first use (null without the CharacterEditor prefab).</summary>
+        public RosterScreen Roster
+        {
+            get
+            {
+                if (roster != null) return roster;
+                CrewPrefabSet set = CrewPrefabSet.Load();
+                if (set == null || set.characterEditor == null) return null;
+                roster = RosterScreen.Create(transform, set.characterEditor);
+                if (roster == null) return null;
+                roster.Back += OpenMainMenu;
+                roster.CreateNew += () => OpenCharacterCreator(true);
+                roster.Proceed += ProceedFromRoster;
+                roster.gameObject.SetActive(false);
+                return roster;
+            }
+        }
+
+        /// <summary>
+        /// SINGLEPLAYER / MULTIPLAYER (LAN): choose a crew member from the roster first. The first crew member is
+        /// selected (<paramref name="select"/> picks another, e.g. the one just made with CREATE NEW).
+        /// </summary>
+        public void OpenRoster(bool multiplayer) { OpenRoster(multiplayer, 0); }
+
+        public void OpenRoster(bool multiplayer, int select)
+        {
+            LeaveLanSession();
+            Paused = false;
+            Time.timeScale = 1f;
+            DestroyWorld();
+            rosterMultiplayer = multiplayer;
+            State = GameState.Roster;
+            CharacterRoster.Select(select);
+            if (Roster != null) Roster.Show(multiplayer);
+            ApplyLighting();
+        }
+
+        /// <summary>
+        /// PROCEED: the selected roster character becomes P1's crew member (its look and name, also sent in LAN games).
+        /// Singleplayer (and local co-op) goes to the team huddle, where gamepads join and the work day is started;
+        /// multiplayer opens the LAN menu, whose lobby is the same huddle.
+        /// </summary>
+        public void ProceedFromRoster()
+        {
+            CharacterAppearance chosen = CharacterRoster.Selected;
+            if (chosen == null) return;
+            chosen.Save(0);
+            if (rosterMultiplayer) OpenMultiplayer();
+            else GoToHuddle();
         }
 
         CharacterEditor menuEditor;
@@ -157,7 +231,16 @@ namespace ClosingCrew
                 GameObject go = Instantiate(set.characterEditor, transform);
                 go.name = "Main Menu Character Editor";
                 menuEditor = go.GetComponent<CharacterEditor>();
-                if (menuEditor != null) menuEditor.Closed += () => { if (State == GameState.CharacterCreator) OpenMainMenu(); };
+                if (menuEditor != null)
+                {
+                    menuEditor.exportTo = ExportToRoster; // EXPORT adds the character to the roster
+                    menuEditor.Closed += () =>
+                    {
+                        if (State != GameState.CharacterCreator) return;
+                        if (editorReturnsToRoster) OpenRoster(rosterMultiplayer, editorRosterIndex >= 0 ? editorRosterIndex : 0);
+                        else OpenMainMenu();
+                    };
+                }
                 return menuEditor;
             }
         }
@@ -559,9 +642,15 @@ namespace ClosingCrew
             // The Character Editor is a uGUI canvas: it shows only on its own screen.
             if (menuEditor != null && menuEditor.gameObject.activeSelf && State != GameState.CharacterCreator)
                 menuEditor.gameObject.SetActive(false);
+            if (roster != null && roster.gameObject.activeSelf && State != GameState.Roster)
+                roster.gameObject.SetActive(false);
 
             switch (State)
             {
+                case GameState.Roster:
+                    Keyboard rk = Keyboard.current;
+                    if (rk != null && rk.escapeKey.wasPressedThisFrame) OpenMainMenu();
+                    break;
                 case GameState.Options:
                     Keyboard ok = Keyboard.current;
                     if (ok != null && ok.escapeKey.wasPressedThisFrame) CloseOptions();
@@ -588,7 +677,7 @@ namespace ClosingCrew
                     break;
                 case GameState.Multiplayer:
                     Keyboard mk = Keyboard.current;
-                    if (mk != null && mk.escapeKey.wasPressedThisFrame) OpenMainMenu();
+                    if (mk != null && mk.escapeKey.wasPressedThisFrame) OpenRoster(true); // like BACK
                     break;
                 case GameState.Defeat:
                     if (!Net.Simulates) break;
@@ -601,9 +690,9 @@ namespace ClosingCrew
         void UpdateMainMenu()
         {
             Keyboard k = Keyboard.current;
-            if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) GoToHuddle();
+            if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) OpenRoster(false); // SINGLEPLAYER
             for (int i = 0; i < Gamepad.all.Count; i++)
-                if (Gamepad.all[i].startButton.wasPressedThisFrame) { GoToHuddle(); break; }
+                if (Gamepad.all[i].startButton.wasPressedThisFrame) { OpenRoster(false); break; }
         }
 
         void UpdateHuddle()
@@ -832,7 +921,7 @@ namespace ClosingCrew
         void ApplyLighting()
         {
             Color bg;
-            if (State == GameState.MainMenu || State == GameState.CharacterCreator || State == GameState.HowToPlay || State == GameState.Multiplayer || State == GameState.Options || WorldRoot == null)
+            if (State == GameState.MainMenu || State == GameState.CharacterCreator || State == GameState.HowToPlay || State == GameState.Multiplayer || State == GameState.Options || State == GameState.Roster || WorldRoot == null)
             {
                 bg = Art.Black;
                 if (sun != null) { sun.intensity = 0.6f; sun.color = new Color(0.8f, 0.6f, 0.5f); }

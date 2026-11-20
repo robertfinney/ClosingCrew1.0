@@ -70,6 +70,7 @@ namespace ClosingCrew
                 case GameState.CharacterCreator: DrawCharacterEditorFallback(gm); break;
                 case GameState.HowToPlay: DrawHowToPlay(gm); break;
                 case GameState.Options: DrawOptions(gm); break;
+                case GameState.Roster: DrawRosterFallback(gm); break;
                 case GameState.Huddle: DrawWorldOverlays(gm); DrawHuddle(gm); break;
                 case GameState.Playing:
                     DrawWorldOverlays(gm);
@@ -166,9 +167,9 @@ namespace ClosingCrew
 
             float y = 340f;
             float w = 520f;
-            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "SINGLEPLAYER", button)) gm.GoToHuddle();
+            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "SINGLEPLAYER", button)) gm.OpenRoster(false); // the character roster first
             y += 85;
-            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "MULTIPLAYER (LAN)", button)) gm.OpenMultiplayer();
+            if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "MULTIPLAYER (LAN)", button)) gm.OpenRoster(true);
             y += 85;
             if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "CHARACTER EDITOR", button)) gm.OpenCharacterCreator();
             y += 85;
@@ -229,7 +230,7 @@ namespace ClosingCrew
                     y += 85;
                     if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "JOIN BY IP ADDRESS", button)) SetMpScreen(MpScreen.JoinIp);
                     y += 85;
-                    if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "BACK", button)) gm.OpenMainMenu();
+                    if (GUI.Button(new Rect(cx - w * 0.5f, y, w, 70), "BACK", button)) gm.OpenRoster(true); // back to the character roster
                     Label(new Rect(cx - 700, vh - 120, 1400, 30), "Up to " + GameConfig.MaxPlayers + " players. Everyone must be on the same local network.", centerSmall, new Color(0.7f, 0.7f, 0.7f));
                     Label(new Rect(cx - 700, vh - 88, 1400, 30), "The host's PC runs the work day. Allow Closing Crew through Windows Firewall when asked.", centerSmall, new Color(0.7f, 0.7f, 0.7f));
                     break;
@@ -338,6 +339,17 @@ namespace ClosingCrew
             Fill(new Rect(0, 0, vw, vh), new Color(0.05f, 0.04f, 0.06f, 1f));
             float cx = vw * 0.5f;
             GUI.Label(new Rect(cx - 600, 300, 1200, 70), "CHARACTER EDITOR", h1);
+            GUI.Label(new Rect(cx - 600, 390, 1200, 80), "The Character Editor prefab isn't registered. Run Closing Crew > Character Pipeline > Register Crew For Game.", center);
+            if (GUI.Button(new Rect(cx - 200, 520, 400, 70), "BACK", button)) gm.OpenMainMenu();
+        }
+
+        /// <summary>The roster is a uGUI canvas; only if it can't be built does IMGUI say so.</summary>
+        void DrawRosterFallback(GameManager gm)
+        {
+            if (gm.Roster != null) return;
+            Fill(new Rect(0, 0, vw, vh), new Color(0.05f, 0.04f, 0.06f, 1f));
+            float cx = vw * 0.5f;
+            GUI.Label(new Rect(cx - 600, 300, 1200, 70), "CHARACTER ROSTER", h1);
             GUI.Label(new Rect(cx - 600, 390, 1200, 80), "The Character Editor prefab isn't registered. Run Closing Crew > Character Pipeline > Register Crew For Game.", center);
             if (GUI.Button(new Rect(cx - 200, 520, 400, 70), "BACK", button)) gm.OpenMainMenu();
         }

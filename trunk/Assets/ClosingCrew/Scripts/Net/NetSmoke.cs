@@ -49,7 +49,7 @@ namespace ClosingCrew
         {
             string[] args = Environment.GetCommandLineArgs();
             bool any = false;
-            for (int i = 0; i < args.Length; i++) if (args[i] == "-ccHost" || args[i] == "-ccJoin" || args[i] == "-ccEditorShot" || args[i] == "-ccMenuShot" || args[i] == "-ccOptionsShot") any = true;
+            for (int i = 0; i < args.Length; i++) if (args[i] == "-ccHost" || args[i] == "-ccJoin" || args[i] == "-ccEditorShot" || args[i] == "-ccMenuShot" || args[i] == "-ccOptionsShot" || args[i] == "-ccRosterShot") any = true;
             if (!any) return;
             Application.targetFrameRate = 60; // a headless player otherwise runs thousands of frames a second
             Application.runInBackground = true; // two windowed copies on one PC: the unfocused one must keep running
@@ -78,6 +78,7 @@ namespace ClosingCrew
                     case "-ccEditorShot": editorShot = next; shotScreen = GameState.CharacterCreator; break;
                     case "-ccMenuShot": editorShot = next; shotScreen = GameState.MainMenu; break;
                     case "-ccOptionsShot": editorShot = next; shotScreen = GameState.Options; break;
+                    case "-ccRosterShot": editorShot = next; shotScreen = GameState.Roster; break;
                     case "-ccHair": System.Enum.TryParse(next, true, out hair); hairSet = true; break;
                     case "-ccLeaveAt": float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out leaveAt); break;
                 }
@@ -94,6 +95,7 @@ namespace ClosingCrew
             {
                 if (shotScreen == GameState.CharacterCreator) gm.OpenCharacterCreator();
                 else if (shotScreen == GameState.Options) gm.OpenOptions();
+                else if (shotScreen == GameState.Roster) gm.OpenRoster(false);
                 yield return new WaitForSecondsRealtime(1.5f);
                 yield return new WaitForEndOfFrame();
                 ScreenCapture.CaptureScreenshot(editorShot);

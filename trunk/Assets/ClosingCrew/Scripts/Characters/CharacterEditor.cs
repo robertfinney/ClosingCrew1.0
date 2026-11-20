@@ -63,6 +63,11 @@ namespace ClosingCrew
         public event Action<CharacterAppearance> AppearanceChanged;
         /// <summary>Raised by CLOSE (the main menu returns to itself).</summary>
         public event Action Closed;
+        /// <summary>
+        /// When set (the main menu's Character Editor), EXPORT hands the character here (the roster) instead of
+        /// saving it to <see cref="playerSlot"/>.
+        /// </summary>
+        public Action<CharacterAppearance> exportTo;
 
         /// <summary>
         /// Starts one new character for a player slot (the main menu's Character Editor): the default look, no name,
@@ -102,7 +107,7 @@ namespace ClosingCrew
             Refresh();
         }
 
-        static void EnsureEventSystem()
+        public static void EnsureEventSystem()
         {
             if (EventSystem.current != null) return;
             GameObject es = new GameObject("EventSystem");
@@ -166,7 +171,8 @@ namespace ClosingCrew
         public void SaveAndApply()
         {
             if (nameField != null) appearance.characterName = CharacterAppearance.CleanName(nameField.text); // what's typed is what's saved
-            appearance.Save(playerSlot);
+            if (exportTo != null) exportTo(appearance.Clone());
+            else appearance.Save(playerSlot);
             if (target != null) target.ApplyAppearance(appearance);
             snapshot = appearance.Clone();
             Saved = true;

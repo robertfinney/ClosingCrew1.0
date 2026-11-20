@@ -4,7 +4,7 @@ namespace ClosingCrew
 {
     public enum Team { Crew, Customer, Enemy, Neutral }
 
-    public enum GameState { MainMenu, CharacterCreator, HowToPlay, Huddle, Playing, Victory, Defeat, Multiplayer, Options }
+    public enum GameState { MainMenu, CharacterCreator, HowToPlay, Huddle, Playing, Victory, Defeat, Multiplayer, Options, Roster }
 
     public enum DayPhase { Daytime, Nighttime, Closing }
 
