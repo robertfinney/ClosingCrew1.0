@@ -279,8 +279,8 @@ namespace ClosingCrew.EditorTools
             AnimationClip walk = Clip("Walk", true, c => c
                 .Rot("Thigh_R", 0f, 26f, 0.2f, 0f, 0.4f, -24f, 0.6f, 0f, 0.8f, 26f)
                 .Rot("Thigh_L", 0f, -24f, 0.2f, 0f, 0.4f, 26f, 0.6f, 0f, 0.8f, -24f)
-                .Rot("Shin_R", 0f, -6f, 0.2f, -38f, 0.4f, -12f, 0.6f, -4f, 0.8f, -6f)
-                .Rot("Shin_L", 0f, -12f, 0.2f, -4f, 0.4f, -6f, 0.6f, -38f, 0.8f, -12f)
+                .Rot("Shin_R", 0f, -6f, 0.2f, -4f, 0.4f, -12f, 0.6f, -38f, 0.8f, -6f) // knee bends as the leg swings forward
+                .Rot("Shin_L", 0f, -12f, 0.2f, -38f, 0.4f, -6f, 0.6f, -4f, 0.8f, -12f)
                 .Rot("Foot_R", 0f, 6f, 0.2f, 0f, 0.4f, -10f, 0.6f, 0f, 0.8f, 6f)
                 .Rot("Foot_L", 0f, -10f, 0.2f, 0f, 0.4f, 6f, 0.6f, 0f, 0.8f, -10f)
                 .Rot("UpperArm_R", 0f, -22f, 0.2f, 0f, 0.4f, 24f, 0.6f, 0f, 0.8f, -22f)
@@ -344,8 +344,8 @@ namespace ClosingCrew.EditorTools
             AnimationClip push = Clip("Push", true, c => c
                 .Rot("Thigh_R", 0f, 22f, 0.2f, 0f, 0.4f, -20f, 0.6f, 0f, 0.8f, 22f)
                 .Rot("Thigh_L", 0f, -20f, 0.2f, 0f, 0.4f, 22f, 0.6f, 0f, 0.8f, -20f)
-                .Rot("Shin_R", 0f, -6f, 0.2f, -34f, 0.4f, -10f, 0.6f, -4f, 0.8f, -6f)
-                .Rot("Shin_L", 0f, -10f, 0.2f, -4f, 0.4f, -6f, 0.6f, -34f, 0.8f, -10f)
+                .Rot("Shin_R", 0f, -6f, 0.2f, -4f, 0.4f, -10f, 0.6f, -34f, 0.8f, -6f) // knee bends as the leg swings forward
+                .Rot("Shin_L", 0f, -10f, 0.2f, -34f, 0.4f, -6f, 0.6f, -4f, 0.8f, -10f)
                 .Rot("UpperArm_R", 0f, 80f, 0.8f, 80f).Rot("Forearm_R", 0f, -10f, 0.8f, -10f)
                 .Rot("UpperArm_L", 0f, 75f, 0.8f, 75f).Rot("Forearm_L", 0f, -5f, 0.8f, -5f)
                 .Rot("Torso", 0f, -12f, 0.8f, -12f)

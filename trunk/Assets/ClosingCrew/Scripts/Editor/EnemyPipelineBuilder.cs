@@ -253,8 +253,8 @@ namespace ClosingCrew.EditorTools
                 Clip("Walk", true, b => b
                     .Rot("Thigh_R", 0f, 26f, 0.2f, 0f, 0.4f, -24f, 0.6f, 0f, 0.8f, 26f)
                     .Rot("Thigh_L", 0f, -24f, 0.2f, 0f, 0.4f, 26f, 0.6f, 0f, 0.8f, -24f)
-                    .Rot("Shin_R", 0f, -6f, 0.2f, -38f, 0.4f, -12f, 0.6f, -4f, 0.8f, -6f)
-                    .Rot("Shin_L", 0f, -12f, 0.2f, -4f, 0.4f, -6f, 0.6f, -38f, 0.8f, -12f)
+                    .Rot("Shin_R", 0f, -6f, 0.2f, -4f, 0.4f, -12f, 0.6f, -38f, 0.8f, -6f) // knee bends as the leg swings forward
+                    .Rot("Shin_L", 0f, -12f, 0.2f, -38f, 0.4f, -6f, 0.6f, -4f, 0.8f, -12f)
                     .Rot("Foot_R", 0f, 6f, 0.2f, 0f, 0.4f, -10f, 0.6f, 0f, 0.8f, 6f)
                     .Rot("Foot_L", 0f, -10f, 0.2f, 0f, 0.4f, 6f, 0.6f, 0f, 0.8f, -10f)
                     .Rot("UpperArm_R", 0f, -22f, 0.2f, 0f, 0.4f, 24f, 0.6f, 0f, 0.8f, -22f)
@@ -295,8 +295,8 @@ namespace ClosingCrew.EditorTools
                 Clip("Zombie_Walk", true, b => b
                     .Rot("Thigh_R", 0f, 18f, 0.3f, 0f, 0.6f, -12f, 0.9f, 0f, 1.2f, 18f)
                     .Rot("Thigh_L", 0f, -8f, 0.3f, -4f, 0.6f, 12f, 0.9f, 4f, 1.2f, -8f)      // the dragging leg barely lifts
-                    .Rot("Shin_R", 0f, -4f, 0.3f, -30f, 0.6f, -8f, 0.9f, -4f, 1.2f, -4f)
-                    .Rot("Shin_L", 0f, -6f, 0.6f, -4f, 0.9f, -10f, 1.2f, -6f)
+                    .Rot("Shin_R", 0f, -4f, 0.3f, -4f, 0.6f, -8f, 0.9f, -30f, 1.2f, -4f) // knee bends as the leg swings forward
+                    .Rot("Shin_L", 0f, -6f, 0.3f, -10f, 0.6f, -4f, 1.2f, -6f)
                     .Rot("Foot_L", 0f, -14f, 1.2f, -14f)
                     .Rot("UpperArm_R", 0f, 76f, 0.3f, 84f, 0.6f, 74f, 0.9f, 82f, 1.2f, 76f)
                     .Rot("UpperArm_L", 0f, 70f, 0.3f, 62f, 0.6f, 74f, 0.9f, 64f, 1.2f, 70f)
@@ -334,8 +334,8 @@ namespace ClosingCrew.EditorTools
                 Clip("Alien_Walk", true, b => b
                     .Rot("Thigh_R", 0f, 32f, 0.25f, 0f, 0.5f, -28f, 0.75f, 0f, 1f, 32f)
                     .Rot("Thigh_L", 0f, -28f, 0.25f, 0f, 0.5f, 32f, 0.75f, 0f, 1f, -28f)
-                    .Rot("Shin_R", 0f, -4f, 0.25f, -42f, 0.5f, -10f, 0.75f, -2f, 1f, -4f)
-                    .Rot("Shin_L", 0f, -10f, 0.25f, -2f, 0.5f, -4f, 0.75f, -42f, 1f, -10f)
+                    .Rot("Shin_R", 0f, -4f, 0.25f, -2f, 0.5f, -10f, 0.75f, -42f, 1f, -4f) // knee bends as the leg swings forward
+                    .Rot("Shin_L", 0f, -10f, 0.25f, -42f, 0.5f, -4f, 0.75f, -2f, 1f, -10f)
                     .Rot("UpperArm_R", 0f, -6f, 0.5f, 14f, 1f, -6f).Rot("UpperArm_L", 0f, 14f, 0.5f, -6f, 1f, 14f)
                     .Rot("Forearm_R", 0f, 26f, 1f, 26f).Rot("Forearm_L", 0f, 26f, 1f, 26f)
                     .Rot("Head", 0f, 4f, 0.5f, -3f, 1f, 4f)
@@ -368,8 +368,8 @@ namespace ClosingCrew.EditorTools
                 Clip("Demon_Walk", true, b => b
                     .Rot("Thigh_R", 0f, 24f, 0.225f, 4f, 0.45f, -20f, 0.675f, 2f, 0.9f, 24f)
                     .Rot("Thigh_L", 0f, -20f, 0.225f, 2f, 0.45f, 24f, 0.675f, 4f, 0.9f, -20f)
-                    .Rot("Shin_R", 0f, -10f, 0.225f, -40f, 0.45f, -14f, 0.675f, -6f, 0.9f, -10f)
-                    .Rot("Shin_L", 0f, -14f, 0.225f, -6f, 0.45f, -10f, 0.675f, -40f, 0.9f, -14f)
+                    .Rot("Shin_R", 0f, -10f, 0.225f, -6f, 0.45f, -14f, 0.675f, -40f, 0.9f, -10f) // knee bends as the leg swings forward
+                    .Rot("Shin_L", 0f, -14f, 0.225f, -40f, 0.45f, -10f, 0.675f, -6f, 0.9f, -14f)
                     .Rot("UpperArm_R", 0f, 6f, 0.45f, 40f, 0.9f, 6f).Rot("UpperArm_L", 0f, 30f, 0.45f, -8f, 0.9f, 30f)
                     .Rot("Forearm_R", 0f, 30f, 0.9f, 30f).Rot("Forearm_L", 0f, 30f, 0.9f, 30f)
                     .Rot("Torso", 0f, -10f, 0.225f, -14f, 0.45f, -10f, 0.675f, -14f, 0.9f, -10f)
