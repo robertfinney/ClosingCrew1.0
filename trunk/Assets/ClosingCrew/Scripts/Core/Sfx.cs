@@ -7,11 +7,13 @@ namespace ClosingCrew
     public enum SfxId { Swing, Hit, Pickup, Error, Complete, LevelUp, Alarm, Cash, Death, Shot, DeathFemale, GameOver }
 
     /// <summary>
-    /// Game sound effects. Each SfxId loads Resources/Audio/Sfx/&lt;SfxId&gt;.wav (clips copied from
-    /// ThirdParty/Universal Sound FX); if a clip is missing, a procedurally generated placeholder is used instead.
-    /// Sources: Swing = WHOOSH_Air_Fast_Subtle_RR1, Hit = IMPACT_Punch_03, Pickup = POP_Mouth,
+    /// Game sound effects. Each SfxId loads Resources/Audio/Sfx/&lt;SfxId&gt;.wav plus any numbered variants
+    /// (&lt;SfxId&gt;_2.wav, &lt;SfxId&gt;_3.wav, ...), clips copied from ThirdParty/Universal Sound FX. With several
+    /// variants, Play picks one at random (never the same one twice in a row). If no clip is found, a procedurally
+    /// generated placeholder is used instead.
+    /// Sources: Swing = WHOOSH_Air_Fast_Subtle_RR1..RR3, Hit = IMPACT_Punch_03 / 02 / 07 / 09 / 10, Pickup = POP_Mouth,
     /// Error = UI_Error_Double_Tone_01, Complete = UI_Notification_Bright_Plucks_01,
-    /// LevelUp = MUSIC_EFFECT_Solo_Xylophone_Positive_02, Alarm = ALARM_Intrusion_01_loop,
+    /// LevelUp = MUSIC_EFFECT_Solo_Xylophone_Positive_02, Alarm = UI_Notification_Double_Ding_Reverb_01 (alert chime),
     /// Cash = CASH_REGISTER_Cha-ching_02, Death = GROAN_Male_Hurt_Long, Shot = ZAP_Bright_02,
     /// DeathFemale = VOICE_Female_36yo_Scream_15, GameOver = MUSIC_EFFECT_Platform_Negative_01 (YOU LOSE screen).
     /// </summary>
@@ -20,11 +22,15 @@ namespace ClosingCrew
         const int Rate = 44100;
         static AudioSource source;
         static readonly Dictionary<SfxId, AudioClip> clips = new Dictionary<SfxId, AudioClip>();
+        static readonly Dictionary<SfxId, List<AudioClip>> variants = new Dictionary<SfxId, List<AudioClip>>();
+        static readonly Dictionary<SfxId, int> lastVariant = new Dictionary<SfxId, int>();
 
         public static void ResetStatics()
         {
             source = null;
             clips.Clear();
+            variants.Clear();
+            lastVariant.Clear();
         }
 
         public static void Init(GameObject host)
@@ -34,6 +40,8 @@ namespace ClosingCrew
             source.playOnAwake = false;
             source.spatialBlend = 0f;
             clips.Clear();
+            variants.Clear();
+            lastVariant.Clear();
             clips[SfxId.Swing] = Make("swing", 0.08f, t => Noise() * (1f - t) * 0.25f);
             clips[SfxId.Hit] = Make("hit", 0.1f, t => (Noise() * 0.6f + Sq(110f, t)) * (1f - t) * 0.4f);
             clips[SfxId.Pickup] = Make("pickup", 0.12f, t => Sine(Mathf.Lerp(500f, 900f, t), t) * (1f - t) * 0.3f);
@@ -47,15 +55,48 @@ namespace ClosingCrew
             clips[SfxId.GameOver] = Make("gameover", 1.2f, t => Sine(t < 0.33f ? 392f : (t < 0.66f ? 330f : 262f), t) * (1f - t) * 0.3f);
             clips[SfxId.DeathFemale] = Make("death_female", 0.5f, t => Sq(Mathf.Lerp(400f, 100f, t), t) * (1f - t) * 0.3f);
 
-            // Prefer the recorded clips from the Universal Sound FX pack.
+            // Prefer the recorded clips (and their variants) from the Universal Sound FX pack.
             foreach (SfxId id in System.Enum.GetValues(typeof(SfxId)))
             {
-                AudioClip recorded = Resources.Load<AudioClip>(ResourceFolder + id);
-                if (recorded != null) clips[id] = recorded;
+                List<AudioClip> recorded = LoadRecorded(id);
+                if (recorded.Count > 0) variants[id] = recorded;
             }
         }
 
         public const string ResourceFolder = "Audio/Sfx/";
+
+        /// <summary>The recorded clips for an id: &lt;SfxId&gt;, then &lt;SfxId&gt;_2, &lt;SfxId&gt;_3, ... until one is missing.</summary>
+        public static List<AudioClip> LoadRecorded(SfxId id)
+        {
+            List<AudioClip> list = new List<AudioClip>();
+            AudioClip first = Resources.Load<AudioClip>(ResourceFolder + id);
+            if (first == null) return list;
+            list.Add(first);
+            for (int n = 2; ; n++)
+            {
+                AudioClip next = Resources.Load<AudioClip>(ResourceFolder + id + "_" + n);
+                if (next == null) break;
+                list.Add(next);
+            }
+            return list;
+        }
+
+        /// <summary>A random variant for the id (not the one played last time when there is a choice).</summary>
+        static AudioClip Pick(SfxId id)
+        {
+            List<AudioClip> list;
+            if (variants.TryGetValue(id, out list) && list.Count > 0)
+            {
+                int last;
+                bool hasLast = lastVariant.TryGetValue(id, out last);
+                int i = Random.Range(0, list.Count);
+                if (hasLast && list.Count > 1 && i == last) i = (i + 1 + Random.Range(0, list.Count - 1)) % list.Count;
+                lastVariant[id] = i;
+                return list[i];
+            }
+            AudioClip clip;
+            return clips.TryGetValue(id, out clip) ? clip : null;
+        }
 
         /// <summary>The death sound for a crew member's body type (female crew scream, male crew groan).</summary>
         public static SfxId DeathFor(BodyType body)
@@ -67,8 +108,8 @@ namespace ClosingCrew
         {
             if (Net.IsHost) NetFx.Sound(id, volume); // LAN clients hear the host's sounds too
             if (source == null) return;
-            AudioClip clip;
-            if (clips.TryGetValue(id, out clip) && clip != null) source.PlayOneShot(clip, volume * GameSettings.SfxVolume); // OPTIONS: sound effects volume
+            AudioClip clip = Pick(id);
+            if (clip != null) source.PlayOneShot(clip, volume * GameSettings.SfxVolume); // OPTIONS: sound effects volume
         }
 
         static float phase;

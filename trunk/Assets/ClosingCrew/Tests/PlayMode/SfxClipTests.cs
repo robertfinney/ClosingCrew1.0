@@ -29,6 +29,14 @@ namespace ClosingCrew.Tests
         }
 
         [Test]
+        public void HitAndSwingHaveSeveralVariants()
+        {
+            Assert.GreaterOrEqual(Sfx.LoadRecorded(SfxId.Hit).Count, 5, "Hit variants");
+            Assert.GreaterOrEqual(Sfx.LoadRecorded(SfxId.Swing).Count, 3, "Swing variants");
+            Assert.AreEqual(1, Sfx.LoadRecorded(SfxId.Cash).Count, "single-clip sounds stay single");
+        }
+
+        [Test]
         public void GameOverHasItsOwnClip()
         {
             AudioClip gameOver = Resources.Load<AudioClip>(Sfx.ResourceFolder + SfxId.GameOver);
