@@ -17,6 +17,8 @@ namespace ClosingCrew
         public CharacterRig rig;
         public Animator animator;
         public CrewMember crew;
+        /// <summary>Male or female body, from the applied appearance (picks the death sound).</summary>
+        public BodyType bodyType;
 
         Vector3 lastPosition;
         bool wasSwinging, wasDodging;
@@ -80,7 +82,9 @@ namespace ClosingCrew
             b.crew = crew;
             b.rig = visual.GetComponent<CharacterRig>();
             b.animator = visual.GetComponent<Animator>();
-            b.rig.ApplyAppearance(AppearanceFor(slot, details, appearanceJson));
+            CharacterAppearance look = AppearanceFor(slot, details, appearanceJson);
+            b.bodyType = look.body;
+            b.rig.ApplyAppearance(look);
             b.lastPosition = crew.transform.position;
             return b;
         }

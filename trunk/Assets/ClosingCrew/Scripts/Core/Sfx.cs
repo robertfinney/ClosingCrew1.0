@@ -3,10 +3,17 @@ using UnityEngine;
 
 namespace ClosingCrew
 {
-    public enum SfxId { Swing, Hit, Pickup, Error, Complete, LevelUp, Alarm, Cash, Death, Shot }
+    // New ids go at the end: LAN sends the id as a byte.
+    public enum SfxId { Swing, Hit, Pickup, Error, Complete, LevelUp, Alarm, Cash, Death, Shot, DeathFemale, GameOver }
 
     /// <summary>
-    /// Procedurally generated placeholder sound effects (no audio assets required).
+    /// Game sound effects. Each SfxId loads Resources/Audio/Sfx/&lt;SfxId&gt;.wav (clips copied from
+    /// ThirdParty/Universal Sound FX); if a clip is missing, a procedurally generated placeholder is used instead.
+    /// Sources: Swing = WHOOSH_Air_Fast_Subtle_RR1, Hit = IMPACT_Punch_03, Pickup = POP_Mouth,
+    /// Error = UI_Error_Double_Tone_01, Complete = UI_Notification_Bright_Plucks_01,
+    /// LevelUp = MUSIC_EFFECT_Solo_Xylophone_Positive_02, Alarm = ALARM_Intrusion_01_loop,
+    /// Cash = CASH_REGISTER_Cha-ching_02, Death = GROAN_Male_Hurt_Long, Shot = ZAP_Bright_02,
+    /// DeathFemale = VOICE_Female_36yo_Scream_15, GameOver = MUSIC_EFFECT_Platform_Negative_01 (YOU LOSE screen).
     /// </summary>
     public static class Sfx
     {
@@ -37,6 +44,23 @@ namespace ClosingCrew
             clips[SfxId.Cash] = Make("cash", 0.2f, t => Sine(1320f, t) * (1f - t) * 0.3f);
             clips[SfxId.Death] = Make("death", 0.5f, t => Sq(Mathf.Lerp(200f, 50f, t), t) * (1f - t) * 0.3f);
             clips[SfxId.Shot] = Make("shot", 0.12f, t => Sine(Mathf.Lerp(1800f, 300f, t), t) * (1f - t) * 0.3f);
+            clips[SfxId.GameOver] = Make("gameover", 1.2f, t => Sine(t < 0.33f ? 392f : (t < 0.66f ? 330f : 262f), t) * (1f - t) * 0.3f);
+            clips[SfxId.DeathFemale] = Make("death_female", 0.5f, t => Sq(Mathf.Lerp(400f, 100f, t), t) * (1f - t) * 0.3f);
+
+            // Prefer the recorded clips from the Universal Sound FX pack.
+            foreach (SfxId id in System.Enum.GetValues(typeof(SfxId)))
+            {
+                AudioClip recorded = Resources.Load<AudioClip>(ResourceFolder + id);
+                if (recorded != null) clips[id] = recorded;
+            }
+        }
+
+        public const string ResourceFolder = "Audio/Sfx/";
+
+        /// <summary>The death sound for a crew member's body type (female crew scream, male crew groan).</summary>
+        public static SfxId DeathFor(BodyType body)
+        {
+            return body == BodyType.Female ? SfxId.DeathFemale : SfxId.Death;
         }
 
         public static void Play(SfxId id, float volume = 1f)

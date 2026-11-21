@@ -913,7 +913,7 @@ namespace ClosingCrew
             StateTimer = 3f;
             EndReason = "YOU LOSE";
             EndDetails = reason + "\nThe first work day begins anew...";
-            Sfx.Play(SfxId.Death);
+            Sfx.Play(SfxId.GameOver);
         }
 
         // ------------------------------------------------------------------ Lighting

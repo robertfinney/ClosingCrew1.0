@@ -344,7 +344,7 @@ namespace ClosingCrew
                 visual.rotation = Quaternion.LookRotation(facing) * Quaternion.Euler(-90f, 0f, 0f);
                 visual.localPosition = new Vector3(0f, 0.35f, 0f);
             }
-            Sfx.Play(SfxId.Death);
+            Sfx.Play(Body != null ? Sfx.DeathFor(Body.bodyType) : SfxId.Death);
             GameManager.Post(DisplayName + " has died!");
         }
 
