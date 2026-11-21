@@ -22,6 +22,10 @@ namespace ClosingCrew
         public readonly List<ProductContainer> containers = new List<ProductContainer>();
         public StoreStructure store;
         public Vector3 cartCorral;
+        /// <summary>Every cart corral (a cart pushed into any of them counts for Collect Carts).</summary>
+        public readonly List<Vector3> cartCorrals = new List<Vector3>();
+        /// <summary>Open parts of the parking lot (x, z rectangles) where extra stray carts are dropped at random.</summary>
+        public readonly List<Rect> strayCartAreas = new List<Rect>();
         /// <summary>The generated map the day is played on (null on the prototype store).</summary>
         public GameObject map;
         public MapInfo mapInfo;
@@ -194,7 +198,9 @@ namespace ClosingCrew
                 Art.Box("CarTop", s, cars[i] + new Vector3(0f, 1.45f, -0.2f), new Vector3(1.7f, 0.6f, 2f), carColors[i] * 0.8f, false);
             }
             L.cartCorral = new Vector3(9f, 0f, -17f);
-            ShoppingCart.CorralPoint = L.cartCorral;
+            L.cartCorrals.Add(L.cartCorral);
+            ShoppingCart.SetCorrals(L.cartCorrals);
+            L.strayCartAreas.Add(new Rect(-24f, -34f, 48f, 9f));
             Art.Box("CorralRailL", s, L.cartCorral + new Vector3(-2f, 0.5f, 0f), new Vector3(0.1f, 1f, 4f), Art.DeepOrange, false);
             Art.Box("CorralRailR", s, L.cartCorral + new Vector3(2f, 0.5f, 0f), new Vector3(0.1f, 1f, 4f), Art.DeepOrange, false);
             Art.Box("CorralPad", s, L.cartCorral + new Vector3(0f, 0.02f, 0f), new Vector3(4f, 0.01f, 4f), new Color(0.3f, 0.25f, 0.1f), false);

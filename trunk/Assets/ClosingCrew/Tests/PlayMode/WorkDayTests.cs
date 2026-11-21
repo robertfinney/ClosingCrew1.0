@@ -97,7 +97,7 @@ namespace ClosingCrew.Tests
             Assert.IsNotNull(Gm.Store, "StoreStructure missing");
             Assert.AreEqual(Gm.JoinedInputs.Count, Gm.Crew.Count, "Every joined input should have a crew member");
             Assert.Greater(ProductContainer.Containers.Count, 0, "No product containers");
-            Assert.AreEqual(GameConfig.CartCount, ShoppingCart.All.Count, "Carts not spawned");
+            Assert.AreEqual(GameConfig.CartCount + GameConfig.ExtraLotCarts, ShoppingCart.All.Count, "Carts not spawned");
             yield return new WaitForSeconds(1f);
         }
 

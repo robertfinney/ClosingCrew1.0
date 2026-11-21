@@ -444,7 +444,18 @@ namespace ClosingCrew
             Vector3[] carts = { new Vector3(-12f, 0f, -24f), new Vector3(2f, 0f, -28f), new Vector3(16f, 0f, -26f) };
             // A LAN client gets the host's carts (they move), so it doesn't spawn its own.
             if (!Net.IsClient)
-                for (int i = 0; i < GameConfig.CartCount && i < carts.Length; i++) ShoppingCart.Spawn(WorldRoot, carts[i]);
+            {
+                List<Vector3> placed = new List<Vector3>();
+                for (int i = 0; i < GameConfig.CartCount && i < carts.Length; i++) { ShoppingCart.Spawn(WorldRoot, carts[i]); placed.Add(carts[i]); }
+                Physics.SyncTransforms(); // the map's parked cars were just built: let the free-spot check see them
+                for (int i = 0; i < GameConfig.ExtraLotCarts; i++)
+                {
+                    Vector3 p;
+                    if (!StrayCartSpot(Layout, placed, out p)) break;
+                    ShoppingCart.Spawn(WorldRoot, p);
+                    placed.Add(p);
+                }
+            }
 
             CurrentSales = 0;
             TruckDelivered = false;
@@ -836,7 +847,8 @@ namespace ClosingCrew
 
             int parked = 0;
             for (int i = 0; i < ShoppingCart.All.Count; i++) if (ShoppingCart.All[i].parked) parked++;
-            list.Add(new ChecklistItem { label = "Collect carts", done = parked == ShoppingCart.All.Count, detail = parked + "/" + ShoppingCart.All.Count });
+            int needed = Mathf.Min(GameConfig.CartsToCollect, ShoppingCart.All.Count); // 3 of the lot's 5 carts
+            list.Add(new ChecklistItem { label = "Collect carts", done = parked >= needed, detail = Mathf.Min(parked, needed) + "/" + needed });
 
             int waiting = 0;
             for (int i = 0; i < Customer.All.Count; i++) if (Customer.All[i] != null && Customer.All[i].HasItems) waiting++;
@@ -905,6 +917,37 @@ namespace ClosingCrew
             EndReason = "STORE CLOSED. YOU SURVIVED THE WORK DAY!";
             EndDetails = details;
             Sfx.Play(SfxId.LevelUp);
+        }
+
+        /// <summary>A random free spot in the parking lot's open areas for a stray cart: clear of parked cars and
+        /// props, away from the corrals (it must be pushed there) and from other carts. False if none was found.</summary>
+        public static bool StrayCartSpot(StoreLayout layout, List<Vector3> others, out Vector3 spot)
+        {
+            spot = Vector3.zero;
+            if (layout == null || layout.strayCartAreas.Count == 0) return false;
+            float total = 0f;
+            for (int i = 0; i < layout.strayCartAreas.Count; i++) total += layout.strayCartAreas[i].width * layout.strayCartAreas[i].height;
+            for (int attempt = 0; attempt < 80; attempt++)
+            {
+                // Pick an area weighted by size, then a point inside it.
+                float pick = Random.value * total;
+                Rect a = layout.strayCartAreas[layout.strayCartAreas.Count - 1];
+                for (int i = 0; i < layout.strayCartAreas.Count; i++)
+                {
+                    Rect r = layout.strayCartAreas[i];
+                    if (pick <= r.width * r.height) { a = r; break; }
+                    pick -= r.width * r.height;
+                }
+                Vector3 p = new Vector3(Random.Range(a.xMin, a.xMax), 0f, Random.Range(a.yMin, a.yMax));
+                bool ok = true;
+                for (int i = 0; i < layout.cartCorrals.Count && ok; i++) if (Art.FlatDistance(p, layout.cartCorrals[i]) < ShoppingCart.CorralRadius + 3f) ok = false;
+                for (int i = 0; i < others.Count && ok; i++) if (Art.FlatDistance(p, others[i]) < 3f) ok = false;
+                if (ok && Physics.CheckBox(new Vector3(p.x, 0.65f, p.z), new Vector3(0.7f, 0.45f, 0.7f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)) ok = false;
+                if (!ok) continue;
+                spot = p;
+                return true;
+            }
+            return false;
         }
 
         void Defeat(string reason)

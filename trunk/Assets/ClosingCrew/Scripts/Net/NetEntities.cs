@@ -22,7 +22,7 @@ namespace ClosingCrew
     /// <summary>
     /// Replicates every runtime-spawned object (enemies, customers, boxes, carts, loot, events...) from the host to
     /// LAN clients. The host finds them in the game's own registries each snapshot, so no spawn site had to change:
-    /// [spawns: id, kind, position, spawn args][despawns: id][states: id, length, position, yaw, scale, kind state].
+    /// [spawns: id, kind, position, spawn args][despawns: id][states: id, length, position, yaw (half), scale (half), kind state].
     /// A client builds each object with the same Spawn() the host used, then only shows it (its simulation is off).
     /// </summary>
     public static class NetEntities
@@ -138,12 +138,12 @@ namespace ClosingCrew
                     block.SetLength(0);
                     Transform t = e.transform;
                     WriteVector(bw, t.position);
-                    bw.Write(t.eulerAngles.y);
-                    bw.Write(t.lossyScale.x);
+                    bw.Write(Mathf.FloatToHalf(t.eulerAngles.y)); // half floats: ~0.25 deg / ~0.001 scale is plenty
+                    bw.Write(Mathf.FloatToHalf(t.lossyScale.x));
                     WriteState(bw, e);
                     bw.Flush();
                     w.Write(e.id);
-                    w.Write((ushort)block.Length);
+                    WriteLength(w, (int)block.Length);
                     w.Write(block.GetBuffer(), 0, (int)block.Length);
                 }
             }
@@ -209,10 +209,9 @@ namespace ClosingCrew
                     break;
                 case NetKind.Cart:
                     ShoppingCart cart = e.GetComponent<ShoppingCart>();
-                    w.Write(cart.parked);
-                    w.Write(cart.pusher != null ? (byte)cart.pusher.slot : (byte)255);
-                    w.Write((byte)cart.load.Count);
-                    w.Write((byte)cart.cardboard.Count);
+                    int pusherSlot = cart.pusher != null ? Mathf.Clamp(cart.pusher.slot, 0, 126) : 127;
+                    w.Write((byte)((cart.parked ? 1 : 0) | (pusherSlot << 1)));
+                    w.Write((byte)(Mathf.Min(cart.load.Count, 15) | (Mathf.Min(cart.cardboard.Count, 15) << 4)));
                     break;
                 case NetKind.Fire:
                     w.Write(e.GetComponent<FirePatch>().remaining);
@@ -271,14 +270,14 @@ namespace ClosingCrew
             for (int i = 0; i < nState; i++)
             {
                 ushort id = r.ReadUInt16();
-                int length = r.ReadUInt16();
+                int length = ReadLength(r);
                 long end = r.BaseStream.Position + length;
                 NetEntity e = Shown(id);
                 if (e != null)
                 {
                     Vector3 p = ReadVector(r);
-                    float yaw = r.ReadSingle();
-                    float scale = r.ReadSingle();
+                    float yaw = Mathf.HalfToFloat(r.ReadUInt16());
+                    float scale = Mathf.HalfToFloat(r.ReadUInt16());
                     NetReplica rep = e.GetComponent<NetReplica>();
                     if (rep != null) rep.Push(serverTime, p, Quaternion.Euler(0f, yaw, 0f));
                     if (Mathf.Abs(e.transform.localScale.x - scale) > 0.001f) e.transform.localScale = Vector3.one * scale;
@@ -393,12 +392,13 @@ namespace ClosingCrew
                 case NetKind.Cart:
                 {
                     ShoppingCart c = e.GetComponent<ShoppingCart>();
-                    bool parked = r.ReadBoolean();
-                    int pusher = r.ReadByte();
-                    int load = r.ReadByte(), cardboard = r.ReadByte();
+                    int a = r.ReadByte(), b = r.ReadByte();
+                    bool parked = (a & 1) != 0;
+                    int pusher = a >> 1;
+                    int load = b & 15, cardboard = b >> 4;
                     if (c == null) break;
                     c.parked = parked;
-                    c.pusher = pusher == 255 ? null : gm.CrewInSlot(pusher);
+                    c.pusher = pusher == 127 ? null : gm.CrewInSlot(pusher);
                     c.netLoad = load;
                     c.netCardboard = cardboard;
                     break;
@@ -497,6 +497,19 @@ namespace ClosingCrew
                 }
                 r.BaseStream.Position = end;
             }
+        }
+
+        /// <summary>A state block's length: one byte, or 255 followed by a ushort for a long block.</summary>
+        static void WriteLength(BinaryWriter w, int length)
+        {
+            if (length < 255) w.Write((byte)length);
+            else { w.Write((byte)255); w.Write((ushort)length); }
+        }
+
+        static int ReadLength(BinaryReader r)
+        {
+            int n = r.ReadByte();
+            return n < 255 ? n : r.ReadUInt16();
         }
 
         static void WriteVector(BinaryWriter w, Vector3 v) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }

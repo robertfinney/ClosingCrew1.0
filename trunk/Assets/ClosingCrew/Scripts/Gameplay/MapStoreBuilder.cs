@@ -157,10 +157,26 @@ namespace ClosingCrew
                 L.edgeSpawnPoints.Add(p);
             foreach (Vector3 p in new[] { new Vector3(-30f, 0f, -44f), new Vector3(30f, 0f, -44f), new Vector3(-46f, 0f, 0f), new Vector3(46f, 0f, 0f), new Vector3(0f, 0f, 32f), new Vector3(-20f, 0f, 30f) })
                 L.ambushPoints.Add(p);
-            L.cartCorral = new Vector3(20f, 0f, -44f);
+            // Both corrals in the lot take carts (the map has one each side of the entrance).
+            List<KeyValuePair<Vector3, float>> corrals = new List<KeyValuePair<Vector3, float>>();
             foreach (Transform t in map.GetComponentsInChildren<Transform>(true))
-                if (t.name == "Cart Corral" && t.position.x > 0f) { L.cartCorral = new Vector3(t.position.x, 0f, t.position.z); break; }
-            ShoppingCart.CorralPoint = L.cartCorral;
+                if (t.name == "Cart Corral") corrals.Add(new KeyValuePair<Vector3, float>(new Vector3(t.position.x, 0f, t.position.z), t.eulerAngles.y));
+            if (corrals.Count == 0)
+            {
+                corrals.Add(new KeyValuePair<Vector3, float>(new Vector3(20f, 0f, -37.25f), 180f));
+                corrals.Add(new KeyValuePair<Vector3, float>(new Vector3(-19f, 0f, -37.25f), 180f));
+            }
+            corrals.Sort((a, b) => b.Key.x.CompareTo(a.Key.x)); // right-hand corral first, as before
+            List<float> corralYaws = new List<float>();
+            foreach (KeyValuePair<Vector3, float> c in corrals) { L.cartCorrals.Add(c.Key); corralYaws.Add(c.Value); }
+            L.cartCorral = L.cartCorrals[0];
+            ShoppingCart.SetCorrals(L.cartCorrals, corralYaws);
+            // Drive aisles of the lot (MapGenerator.BuildParkingLot): in front of the store, between the front stall
+            // rows, and down each side. Parked cars are skipped when a spot is picked (they have colliders).
+            L.strayCartAreas.Add(new Rect(-50f, -29f, 100f, 3.5f));
+            L.strayCartAreas.Add(new Rect(-50f, -46f, 100f, 5f));
+            L.strayCartAreas.Add(new Rect(-40f, -18f, 5f, 36f));
+            L.strayCartAreas.Add(new Rect(35f, -18f, 5f, 36f));
 
             store.Init();
             BakeNavMesh(map);

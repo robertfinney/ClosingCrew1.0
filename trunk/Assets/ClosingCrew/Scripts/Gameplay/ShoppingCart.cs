@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ClosingCrew
 {
     /// <summary>
-    /// "Collect Carts": push stray carts (E to grab) into the cart corral in the parking lot.
+    /// "Collect Carts": push stray carts (E to grab) into either cart corral in the parking lot.
     /// Carts also haul product boxes (GDD Procedures): a crew member who moves near a cart while carrying
     /// a product box puts the box on the cart. Pushing a loaded cart up to a shelf unloads the boxes onto
     /// the shelf's edge, one at a time. Flattened cardboard lands on the lower shelf of the closest cart, and
@@ -13,7 +13,12 @@ namespace ClosingCrew
     public class ShoppingCart : MonoBehaviour
     {
         public static readonly List<ShoppingCart> All = new List<ShoppingCart>();
-        public static Vector3 CorralPoint;
+        /// <summary>Every cart corral; a cart pushed within CorralRadius of any of them is parked there.</summary>
+        public static readonly List<Vector3> Corrals = new List<Vector3>();
+        static readonly List<int> corralParked = new List<int>();
+        static readonly List<float> corralYaw = new List<float>();
+        /// <summary>The first corral (the right-hand one on the map).</summary>
+        public static Vector3 CorralPoint { get { return Corrals.Count > 0 ? Corrals[0] : Vector3.zero; } }
         public const float CorralRadius = 3f;
         /// <summary>Boxes a cart holds: two side by side, two layers high.</summary>
         public const int Capacity = 4;
@@ -26,7 +31,6 @@ namespace ClosingCrew
         public const float CardboardReach = 6f;
         const float CardboardScale = 0.5f;
         const float UnloadInterval = 0.25f;
-        static int parkedCount;
 
         public bool parked;
         public CrewMember pusher;
@@ -43,7 +47,32 @@ namespace ClosingCrew
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 
-        public static void ResetStatics() { parkedCount = 0; }
+        public static void ResetStatics()
+        {
+            for (int i = 0; i < corralParked.Count; i++) corralParked[i] = 0;
+        }
+
+        /// <param name="yaws">Each corral's yaw (its long side runs along its local z); null = 0 for all.</param>
+        public static void SetCorrals(List<Vector3> corrals, List<float> yaws = null)
+        {
+            Corrals.Clear();
+            Corrals.AddRange(corrals);
+            corralParked.Clear();
+            corralYaw.Clear();
+            for (int i = 0; i < Corrals.Count; i++)
+            {
+                corralParked.Add(0);
+                corralYaw.Add(yaws != null && i < yaws.Count ? yaws[i] : 0f);
+            }
+        }
+
+        /// <summary>The corral within CorralRadius of a point, or -1.</summary>
+        public static int CorralAt(Vector3 p)
+        {
+            for (int i = 0; i < Corrals.Count; i++)
+                if (Art.FlatDistance(p, Corrals[i]) <= CorralRadius) return i;
+            return -1;
+        }
 
         public bool CanLoad { get { return !parked && load.Count < Capacity; } }
         public bool CanTakeCardboard { get { return !parked && cardboard.Count < CardboardCapacity; } }
@@ -116,7 +145,8 @@ namespace ClosingCrew
             if (load.Count > 0) UnloadAtShelf();
             if (cardboard.Count > 0) UnloadAtBaler();
 
-            if (Art.FlatDistance(transform.position, CorralPoint) <= CorralRadius)
+            int corral = CorralAt(transform.position);
+            if (corral >= 0)
             {
                 if (load.Count > 0)
                 {
@@ -130,7 +160,7 @@ namespace ClosingCrew
                 }
                 CrewMember c = pusher;
                 c.ReleaseCart();
-                Park();
+                Park(corral);
                 GameManager.Post(c.DisplayName + " returned a cart to the corral.");
             }
         }
@@ -173,13 +203,16 @@ namespace ClosingCrew
             if (n > 0) baler.Deposit(n);
         }
 
-        void Park()
+        void Park(int corral)
         {
             parked = true;
             pusher = null;
-            transform.position = CorralPoint + new Vector3(-1.2f + 0.8f * (parkedCount % 4), 0f, 0f);
-            transform.rotation = Quaternion.identity;
-            parkedCount++;
+            int n = corralParked[corral];
+            // Nested nose to tail down the corral's length, from the closed end toward the open end.
+            Quaternion rot = Quaternion.Euler(0f, corralYaw[corral], 0f);
+            transform.position = Corrals[corral] + rot * new Vector3(0f, 0f, 1.4f - 0.7f * (n % 5));
+            transform.rotation = rot;
+            corralParked[corral] = n + 1;
             Sfx.Play(SfxId.Complete, 0.6f);
         }
     }

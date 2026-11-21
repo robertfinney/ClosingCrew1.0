@@ -276,6 +276,8 @@ namespace ClosingCrew
 
         /// <summary>Final pass: removes parked cars a light pole stands in, and trees or bushes that ended up on a
         /// road, driveway, sidewalk or next to a pole.</summary>
+        readonly List<Vector3> corralSpots = new List<Vector3>();
+
         void Declutter()
         {
             List<Vector3> poles = new List<Vector3>();
@@ -288,11 +290,16 @@ namespace ClosingCrew
                 {
                     MapRoom room = tr.parent != null ? tr.parent.GetComponent<MapRoom>() : null;
                     if (room != null && room.kind == MapRoomKind.Garage) continue;
+                    bool removed = false;
                     foreach (Vector3 p in poles)
                     {
                         Vector3 lp = tr.InverseTransformPoint(p);
-                        if (Mathf.Abs(lp.x) < 1.4f && Mathf.Abs(lp.z) < 2.7f) { doomed.Add(g); info.parkedCars--; break; }
+                        if (Mathf.Abs(lp.x) < 1.4f && Mathf.Abs(lp.z) < 2.7f) { doomed.Add(g); info.parkedCars--; removed = true; break; }
                     }
+                    // A cart corral took this stall.
+                    if (!removed)
+                        foreach (Vector3 p in corralSpots)
+                            if (Mathf.Abs(tr.position.x - p.x) < 1.5f && Mathf.Abs(tr.position.z - p.z) < 2.75f) { doomed.Add(g); info.parkedCars--; break; }
                 }
                 else if ((g.name == "Tree" || g.name == "Bush") && tr.parent == propsRoot)
                 {
@@ -605,8 +612,15 @@ namespace ClosingCrew
                 StallRow(sx < 0 ? -46f : 40.5f, -18, sx < 0 ? -40.5f : 46f, 18, false, 0.3f, lot);
                 StallRow(sx < 0 ? -51.5f : 46f, -18, sx < 0 ? -46f : 51.5f, 18, false, 0.2f, lot);
             }
-            Prop("CartCorral", lot, new Vector3(-20, 0, -44), 90f, "Cart Corral");
-            Prop("CartCorral", lot, new Vector3(20, 0, -44), 90f, "Cart Corral");
+            // Cart corrals sit in a stall each, like a parked car: the row facing the middle drive aisle, one stall
+            // centre each side of the entrance (stalls are 3 m wide from x = -54, cars stand at stall x + 2 and row
+            // centre z + 0.5). Yaw 180 turns the open end to the aisle; Declutter removes any car parked there.
+            foreach (float cx in new[] { -19f, 20f })
+            {
+                Vector3 spot = new Vector3(cx, 0f, (-40.5f + -35f) * 0.5f + 0.5f);
+                Prop("CartCorral", lot, spot, 180f, "Cart Corral");
+                corralSpots.Add(spot);
+            }
             // islands with trees at the lot corners
             foreach (Vector3 c in new[] { new Vector3(-55, 0, -54), new Vector3(55, 0, -54), new Vector3(-55, 0, 37), new Vector3(55, 0, 37) })
             {

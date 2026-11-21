@@ -101,7 +101,9 @@ namespace ClosingCrew
         public const int UnitsPerBox = 6;
         public const int ContainerCapacity = 12; // two open boxes fill a container
         public const int MaxCustomers = 8;
-        public const int CartCount = 3;
+        public const int CartCount = 3;          // stray carts at fixed spots in front of the store
+        public const int ExtraLotCarts = 2;      // more stray carts at random free spots in the parking lot
+        public const int CartsToCollect = 3;     // Collect Carts is done once this many are in a corral (of 5)
 
         // Crew
         public const float CrewBaseHealth = 10f;

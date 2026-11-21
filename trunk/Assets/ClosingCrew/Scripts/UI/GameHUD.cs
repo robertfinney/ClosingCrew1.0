@@ -686,8 +686,9 @@ namespace ClosingCrew
                 if (c.pusher == null) Label(new Rect(g.x - 140, g.y - 12, 280, 24), "Stray cart [E]" + boxes, centerSmall, new Color(0.8f, 0.8f, 0.9f));
                 else if (boxes.Length > 0) Label(new Rect(g.x - 160, g.y - 12, 320, 24), "Cart" + boxes + (c.LoadCount > 0 ? " - push to a shelf" : " - push to the baler"), centerSmall, new Color(1f, 0.75f, 0.4f));
             }
-            if (WorldToGui(ShoppingCart.CorralPoint + Vector3.up * 1.5f, out g))
-                Label(new Rect(g.x - 100, g.y - 12, 200, 24), "Cart Corral", centerSmall, new Color(1f, 0.6f, 0.3f));
+            for (int i = 0; i < ShoppingCart.Corrals.Count; i++)
+                if (WorldToGui(ShoppingCart.Corrals[i] + Vector3.up * 1.5f, out g))
+                    Label(new Rect(g.x - 100, g.y - 12, 200, 24), "Cart Corral", centerSmall, new Color(1f, 0.6f, 0.3f));
             if (PurchaseCounter.Instance != null && WorldToGui(PurchaseCounter.Instance.transform.position + Vector3.up * 2f, out g))
                 Label(new Rect(g.x - 100, g.y - 12, 200, 24), "Service Desk (shop)", centerSmall, new Color(0.6f, 0.8f, 1f));
 
