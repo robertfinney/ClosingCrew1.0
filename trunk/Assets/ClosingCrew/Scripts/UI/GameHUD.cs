@@ -125,6 +125,8 @@ namespace ClosingCrew
         /// </summary>
         const float TagGap = 10f;
         const float TagBarHeight = 7f;
+        /// <summary>Space between a crew member's feet (on screen) and the top of their stamina bar.</summary>
+        const float StaminaBarGap = 6f;
         readonly List<Vector3> headTop = new List<Vector3>();
 
         /// <summary>The topmost on-screen point of a crew member's visible head and hair (GUI y grows downward).</summary>
@@ -703,6 +705,18 @@ namespace ClosingCrew
                 Label(new Rect(tag.x + 1.5f, tag.y + 1.5f, tag.width, tag.height), c.TagName, centerSmall, new Color(0f, 0f, 0f, 0.85f));
                 Label(tag, c.TagName, centerSmall, c.IsAlive ? Color.white : Color.gray);
                 if (c.IsAlive) Bar(new Rect(g.x - 30, g.y, 60, 7), c.health.current / c.health.max, sc, new Color(0f, 0f, 0f, 0.7f));
+            }
+
+            // Crew stamina bars at their feet, the health bar's size: shown while stamina is used or recovering,
+            // fading out over a second once full.
+            for (int i = 0; i < gm.Crew.Count; i++)
+            {
+                CrewMember c = gm.Crew[i];
+                if (c == null || !c.IsAlive) continue;
+                float alpha = c.stamina.Alpha(Time.time);
+                if (alpha <= 0.001f || !WorldToGui(c.transform.position, out g)) continue;
+                Bar(new Rect(g.x - 30, g.y + StaminaBarGap, 60, 7), c.stamina.Fraction,
+                    new Color(1f, 0.82f, 0.2f, alpha), new Color(0f, 0f, 0f, 0.7f * alpha));
             }
 
             // Enemy health bars when damaged

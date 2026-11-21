@@ -28,6 +28,10 @@ namespace ClosingCrew
         public int level = 1;
         public int xp;
         public float baseSpeed = GameConfig.CrewBaseSpeed;
+        /// <summary>Fast-walk stamina (see <see cref="ClosingCrew.Stamina"/>).</summary>
+        public readonly Stamina stamina = new Stamina();
+        /// <summary>True while fast walking (Left Shift): MoveSpeed is scaled from base 5 to 8.</summary>
+        public bool IsSprinting { get; private set; }
         public string levelUpText;
         public float levelUpUntil;
 
@@ -105,6 +109,7 @@ namespace ClosingCrew
             get
             {
                 float s = baseSpeed * (1f + (Time.time < speedBonusUntil ? speedBonus : 0f));
+                if (IsSprinting) s *= GameConfig.CrewSprintSpeed / GameConfig.CrewBaseSpeed;
                 if (HasBox) s *= 0.9f;
                 if (IsPushingCart) s *= 0.9f;
                 return s;
@@ -169,6 +174,7 @@ namespace ClosingCrew
             // In a LAN game the host's open menu stops only the host's own players; LAN players keep going.
             if (frozen || gm.State != GameState.Playing || (gm.Paused && !input.remote))
             {
+                IsSprinting = stamina.Step(false, false, Time.deltaTime, Time.time); // recovers, never sprints
                 ApplyGravityOnly();
                 return;
             }
@@ -181,14 +187,16 @@ namespace ClosingCrew
             Vector3 move = CameraRig.ToWorld(input.Move);
             if (dodgeTimer > 0f)
             {
+                IsSprinting = stamina.Step(false, false, dt, Time.time);
                 dodgeTimer -= dt;
                 Move(dodgeDir * MoveSpeed * 3f * dt);
                 if (dodgeTimer <= 0f) health.invulnerable = false;
             }
             else
             {
+                IsSprinting = stamina.Step(input.SprintHeld, move.sqrMagnitude > 0.01f, dt, Time.time);
                 Move(move * MoveSpeed * dt);
-                if (input.DodgePressed && dodgeCooldown <= 0f)
+                if (input.DodgePressed && dodgeCooldown <= 0f && stamina.TrySpend(GameConfig.DodgeStaminaCost, Time.time))
                 {
                     dodgeDir = move.sqrMagnitude > 0.01f ? move.normalized : facing;
                     dodgeTimer = 0.2f;
@@ -779,6 +787,7 @@ namespace ClosingCrew
             for (int i = 0; i < 3; i++) w.Write((byte)Mathf.RoundToInt(ThrowCharge(i) * 255f));
             w.Write(pickupActs);
             w.Write(useActs);
+            w.Write(stamina.current);
         }
 
         /// <summary>LAN client: applies a crew member's state from the host's snapshot taken at serverTime.</summary>
@@ -837,6 +846,7 @@ namespace ClosingCrew
             if (use != useActs && Acted != null) Acted(this, "UseItem");
             pickupActs = pick;
             useActs = use;
+            stamina.SetReplicated(r.ReadSingle(), Time.time);
 
             if (gearChanged)
             {

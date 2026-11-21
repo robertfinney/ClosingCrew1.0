@@ -54,7 +54,7 @@ namespace ClosingCrew
         public void ClearRemote()
         {
             remoteFrame.move = Vector2.zero;
-            remoteFrame.attackHeld = remoteFrame.item0Held = remoteFrame.item1Held = remoteFrame.item2Held = false;
+            remoteFrame.attackHeld = remoteFrame.item0Held = remoteFrame.item1Held = remoteFrame.item2Held = remoteFrame.sprintHeld = false;
             remoteFrame.hasAim = remoteFrame.hasAimPoint = false;
         }
 
@@ -82,6 +82,7 @@ namespace ClosingCrew
             if (idle) return f;
             f.move = Move;
             f.attackHeld = AttackHeld;
+            f.sprintHeld = SprintHeld;
             f.item0Held = ItemHeld(0); f.item1Held = ItemHeld(1); f.item2Held = ItemHeld(2);
             f.hasAim = TryGetAim(origin, out f.aimDir);
             f.hasAimPoint = TryGetAimPoint(origin, out f.aimPoint);
@@ -135,6 +136,18 @@ namespace ClosingCrew
                 }
                 Gamepad p = Pad;
                 return p != null && (p.buttonWest.isPressed || p.rightTrigger.ReadValue() > 0.5f);
+            }
+        }
+
+        /// <summary>Fast walk: held Left Shift, or the left stick clicked in on a gamepad.</summary>
+        public bool SprintHeld
+        {
+            get
+            {
+                if (remote) return remoteFrame.sprintHeld;
+                if (keyboardMouse) { Keyboard k = Keyboard.current; return k != null && k.leftShiftKey.isPressed; }
+                Gamepad p = Pad;
+                return p != null && p.leftStickButton.isPressed;
             }
         }
 

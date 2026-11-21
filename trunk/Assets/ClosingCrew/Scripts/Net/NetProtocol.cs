@@ -55,7 +55,7 @@ namespace ClosingCrew
 
         public Vector2 move;
         public bool hasAim, hasAimPoint, attackHeld, keyboardMouse;
-        public bool item0Held, item1Held, item2Held;
+        public bool item0Held, item1Held, item2Held, sprintHeld;
         public Vector3 aimDir, aimPoint;
         public byte[] counters; // Presses long
 
@@ -69,7 +69,7 @@ namespace ClosingCrew
                 w.Write((byte)NetMsg.Input);
                 w.Write(move.x); w.Write(move.y);
                 int flags = (hasAim ? 1 : 0) | (hasAimPoint ? 2 : 0) | (attackHeld ? 4 : 0) | (keyboardMouse ? 8 : 0)
-                          | (item0Held ? 16 : 0) | (item1Held ? 32 : 0) | (item2Held ? 64 : 0);
+                          | (item0Held ? 16 : 0) | (item1Held ? 32 : 0) | (item2Held ? 64 : 0) | (sprintHeld ? 128 : 0);
                 w.Write((byte)flags);
                 w.Write(aimDir.x); w.Write(aimDir.z);
                 w.Write(aimPoint.x); w.Write(aimPoint.y); w.Write(aimPoint.z);
@@ -85,7 +85,7 @@ namespace ClosingCrew
             f.move = Vector2.ClampMagnitude(new Vector2(r.ReadSingle(), r.ReadSingle()), 1f);
             int flags = r.ReadByte();
             f.hasAim = (flags & 1) != 0; f.hasAimPoint = (flags & 2) != 0; f.attackHeld = (flags & 4) != 0; f.keyboardMouse = (flags & 8) != 0;
-            f.item0Held = (flags & 16) != 0; f.item1Held = (flags & 32) != 0; f.item2Held = (flags & 64) != 0;
+            f.item0Held = (flags & 16) != 0; f.item1Held = (flags & 32) != 0; f.item2Held = (flags & 64) != 0; f.sprintHeld = (flags & 128) != 0;
             f.aimDir = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());
             f.aimPoint = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
             f.counters = r.ReadBytes(Presses);

@@ -106,12 +106,18 @@ namespace ClosingCrew
         // Crew
         public const float CrewBaseHealth = 10f;
         public const float CrewBaseSpeed = 5f;
+        public const float CrewSprintSpeed = 8f;          // fast walk (Left Shift) at base speed; scales with level-ups
+        public const float CrewMaxStamina = 100f;
+        public const float StaminaDrainPerSecond = 20f;   // 5 seconds of fast walking from full
+        public const float StaminaRecoverPerSecond = 10f; // while not fast walking
+        public const float StaminaFadeSeconds = 1f;       // the full bar fades out over this long
+        public const float DodgeStaminaCost = 30f;        // per dodge; no dodge without enough stamina
         public const int MaxPlayers = 4;
 
         // LAN multiplayer (GDD Technical Strategy: listen server on Unity Netcode for GameObjects)
         public const ushort NetGamePort = 7777;
         public const int NetDiscoveryPort = 47777;
-        public const int NetProtocolVersion = 1;
+        public const int NetProtocolVersion = 2; // 2: sprint input + crew stamina
         public const float NetBeaconInterval = 1f;   // the host announces its lobby once a second
         public const float NetBeaconTimeout = 3.5f;  // a lobby leaves the browse list after this long without a beacon
         public const int NetConnectTimeoutMs = 1000;
