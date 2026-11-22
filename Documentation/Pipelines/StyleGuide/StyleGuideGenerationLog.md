@@ -18,13 +18,13 @@ This log covers the [Style Guide Agent](../../Agents/Style%20Guide%20Agent.pdf) 
 | r, s | Every screen is restyled: main menu, LAN, options, how to play, huddle, pause, victory/defeat, roster and Character Editor. The work-day HUD follows the mockup's composition: SALES GOAL / STORE panel top left, dial and ribbon top centre, CLOSING CHECKLIST top right, player card with portrait bottom left, flavour line and hotbar bottom centre, rest of the crew bottom right. | `GameHUD.cs` |
 | u | Text is never cut off. IMGUI labels shrink to fit their rect (with a cache, so there's no per-frame search). uGUI text uses best-fit. | `UiSkin.FitSize`, `UiSkin.ApplyTo` |
 
-**Fonts.** Put the font files in `trunk/Assets/ClosingCrew/Art/Fonts/Resources/UiFonts/`. They're matched by name: *kingsthings/serifique*, *blood*, and *ptserif* (with *bold* for PT Serif Bold). Until the files are there, installed serif fonts stand in (Georgia; Chiller for Bloody). The captures here use those stand-ins.
+**Fonts.** The Studio Director's font files are in `trunk/Assets/ClosingCrew/Art/Fonts/Resources/UiFonts/`: Kingthings Serifique (the plain cut is used, not Light, Ultra Light or Wide), BLOODY, and PT Serif Regular and Bold. They're matched by file name. If any file is missing, an installed serif font stands in (Georgia; Chiller for Bloody). `StyleGuideTests.StyleGuideFontFilesAreUsed` checks that the real files are used.
 
 **Portraits.** Each crew member's head and shoulders are rendered once from the Character Editor's preview rig into a cached texture. The rendering happens in `LateUpdate`, because a camera can't render from inside `OnGUI`.
 
 **Review captures.** A player build started with `-ccStyleCapture <folder>` steps through the screens and saves screenshots (`StyleGuideCapture.cs`). IMGUI only draws to the screen, so captures come from a real player window, not from batch mode.
 
-**Tests.** `StyleGuideTests` (7 tests): fonts, event titles and quoted flavour lines, 9-sliced sets and tones, banner text fit with four events, portraits, the roster's frames and fonts, and the review hooks. The full PlayMode suite passes: 196 of 196.
+**Tests.** `StyleGuideTests` (8 tests): fonts, event titles and quoted flavour lines, 9-sliced sets and tones, banner text fit with four events, portraits, the roster's frames and fonts, and the review hooks. The full PlayMode suite passes: 196 of 196.
 
 ### Violations found and fixed during the batch
 - No text at all in the player. Unity binds a dynamic OS font to the *first* name in a list even when that font isn't installed. Fixed by choosing the first installed font.

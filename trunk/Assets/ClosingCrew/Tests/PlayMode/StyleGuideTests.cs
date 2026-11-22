@@ -50,6 +50,16 @@ namespace ClosingCrew.Tests
         }
 
         [Test]
+        public void StyleGuideFontFilesAreUsed()
+        {
+            Assert.IsTrue(UiSkin.HasStyleFonts, "font files in Art/Fonts/Resources/UiFonts");
+            Assert.AreEqual("Kingthings Serifique", UiSkin.TitleFont.name);
+            Assert.AreEqual("BLOODY", UiSkin.GameOverFont.name);
+            Assert.AreEqual("PTSerif-Regular", UiSkin.BodyFont.name);
+            Assert.AreEqual("PTSerif-Bold", UiSkin.BodyBoldFont.name);
+        }
+
+        [Test]
         public void EveryEventHasABannerTitleAndAQuotedFlavourLine()
         {
             foreach (NightEvent e in System.Enum.GetValues(typeof(NightEvent)))

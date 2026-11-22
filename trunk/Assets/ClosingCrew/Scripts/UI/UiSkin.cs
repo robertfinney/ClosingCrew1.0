@@ -94,7 +94,12 @@ namespace ClosingCrew
             foreach (Font f in found)
             {
                 string n = f.name.ToLowerInvariant().Replace(" ", "").Replace("_", "").Replace("-", "");
-                if (n.Contains("kingsthings") || n.Contains("serifique")) titleFont = f;
+                if (n.Contains("serifique"))
+                {
+                    // Kingthings Serifique ships Light / Ultra Light / Wide cuts too: the plain cut wins.
+                    bool plain = n == "kingthingsserifique" || n == "kingsthingsserifique";
+                    if (plain || titleFont == null) titleFont = f;
+                }
                 else if (n.Contains("blood")) gameOverFont = f;
                 else if (n.Contains("ptserif") || n.Contains("ptsrf"))
                 {
