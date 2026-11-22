@@ -64,6 +64,32 @@
     "y": 0.5
    },
    "blend": "additive"
+  },
+  "scorch_decal": {
+   "file": "scorch_decal.png",
+   "columns": 2,
+   "rows": 2,
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": 4,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "blend": "alpha"
+  },
+  "shadow_hatch": {
+   "file": "shadow_hatch.png",
+   "columns": 1,
+   "rows": 1,
+   "frameWidth": 256,
+   "frameHeight": 128,
+   "frames": 1,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "blend": "alpha"
   }
  }
 }

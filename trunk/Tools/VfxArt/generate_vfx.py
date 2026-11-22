@@ -1,4 +1,5 @@
-"""Closing Crew - Style Guide Generation Agent: VFX sprite-sheet generator (Style Guide batch 4, items p and q).
+"""Closing Crew - Style Guide Generation Agent: VFX sprite-sheet generator (Style Guide batch 4, items p and q;
+revision LEV-17: eval D10 scorch decal, I5 hatched contact shadow).
 
 Draws the 2D effect flipbooks in the Closing Crew ink style shared with the characters, enemies and map atlas
 (Darkest Dungeon direction: heavy jagged black ink, flat colour blocks, angular hatched shadow slabs). It reuses
@@ -14,8 +15,15 @@ Sheets (frames run left to right, top to bottom; every frame is the same size an
                                                     chain end to end.
   electric_orb.png     2 x 2 frames, 128 x 128 px  the bolt's head: a crackling green energy ball.
   electric_sparks.png  4 x 1 frames,  64 x  64 px  zap fragments shed off the bolt and burst on impact.
+  scorch_decal.png     2 x 2 frames, 256 x 256 px  eval D10: the burning Vodka's floor decal seen from above - four
+                                                    ink-edged scorch and spill stains with a glowing ember rim.
+                                                    Pivot centre.
+  shadow_hatch.png     1 x 1 frame,  256 x 128 px  eval I5: the contact shadow under every character - a soft oval
+                                                    of angular ink hatching, densest at the centre and clear at the
+                                                    edge. Black ink on transparent (the alpha carries the shape), so
+                                                    alpha blending darkens the floor like a multiply. Pivot centre.
 vfx.json records columns, rows, frame size, frame count, the Unity pivot (0..1, origin bottom-left) and the
-suggested blend: "alpha" for fire, "additive" for electric. The electric art keeps its dark-green ink thin and
+suggested blend: "alpha" for fire, the scorch decal and the shadow, "additive" for electric. The electric art keeps its dark-green ink thin and
 only at the stroke edges, so it adds almost nothing under additive blending; the fire keeps the full heavy ink.
 
 All animation is deterministic: random.Random(seed) only picks shapes and phases, and every looping motion is a
@@ -37,6 +45,8 @@ TAU = 2 * math.pi
 FIRE_OUT, FIRE_OUT_D, FIRE_MID, FIRE_MID_L, FIRE_CORE, FIRE_HOT = "#c8361a", "#5e1008", "#f07c1c", "#ffa83a", "#ffe27a", "#fff8e0"
 # electric palette: mint-white core over saturated green glow, thin dark-green ink at the edges
 ZAP_CORE, ZAP_HI, ZAP_LO, ZAP_INK = "#E8FFF0", "#3CFF7A", "#12B84A", "#0a3a1c"
+# scorch palette: soot-black char, burnt brown edge, a translucent vodka spill (warm grey-amber wet stain), grey ash
+CHAR, CHAR_D, BURNT, SPILL, ASH = "#2a1a10", "#120a06", "#4a2a16", "#3a2c1a", "#8a8072"
 
 # Extra defs on top of gp.DEFS: a soft glow blur for the electric strokes and an alpha-falloff halo for the orb.
 EXTRA_DEFS = f"""<defs>
@@ -329,6 +339,121 @@ def spark_frame(i):
     return o
 
 
+# ------------------------------------------------------------------ scorch decal (256 x 256 px = 128 art units)
+SCORCH = 128
+
+
+def blob(r, cx, cy, rad, n=16, jitter=0.25, squash=1.0):
+    """An irregular angular blob round (cx, cy): stains, char patches, spill splashes."""
+    return [(cx + math.cos(a) * rad * r.uniform(1 - jitter, 1 + jitter), cy + math.sin(a) * rad * squash * r.uniform(1 - jitter, 1 + jitter))
+            for a in (i * TAU / n + r.uniform(-0.12, 0.12) for i in range(n))]
+
+
+def shrink(p, cx, cy, k):
+    return [(cx + (x - cx) * k, cy + (y - cy) * k) for x, y in p]
+
+
+def scorch_frame(i):
+    """One stain seen from above: a vodka spill splashed round a burnt patch. The burn is soot-black with a heavy
+    ink edge, a broken band of glowing embers just inside the edge, glowing cracks in the char and grey ash flecks.
+    Frames 0 and 2 are mostly scorch, frames 1 and 3 have a wider spill; every frame stays inside a 6-unit margin."""
+    r = random.Random(800 + i * 23)
+    c = SCORCH / 2
+    rad = (40, 30, 44, 33)[i]
+    o = ""
+    # the spill: wet splashes and droplets spreading past the burn, thin ink edge
+    n_spl = (2, 4, 2, 5)[i]
+    for k in range(n_spl):
+        a = r.uniform(0, TAU)
+        d = rad * r.uniform(0.55, 0.85)
+        sr = r.uniform(15, 22) if i in (1, 3) else r.uniform(11, 16)
+        sx, sy = c + math.cos(a) * d, c + math.sin(a) * d
+        sr = min(sr, 58 - d)
+        o += poly(blob(r, sx, sy, sr, 12, 0.3, r.uniform(0.7, 1.0)), SPILL, 0.55, INK, 1.4, 'stroke-opacity="0.7"')
+        for _ in range(r.choice((2, 3))):                 # droplets flung further out
+            dd = min(d + sr + r.uniform(3, 7), 56)
+            b = a + r.uniform(-0.35, 0.35)
+            o += poly(blob(r, c + math.cos(b) * dd, c + math.sin(b) * dd, r.uniform(1.5, 3), 6, 0.3), SPILL, 0.65, INK, 0.9, 'stroke-opacity="0.7"')
+    # the burn: soot field with the heavy ink edge
+    outer = blob(r, c, c, rad, 22, 0.22)
+    o += poly(outer, BURNT, 0.9)
+    o += poly(shrink(outer, c, c, 0.86), CHAR, 0.95)
+    # angular hatched shadow slab across one side of the char
+    ang = r.uniform(0, TAU)
+    slab = [(c + math.cos(ang + da) * rad * k, c + math.sin(ang + da) * rad * k) for da, k in ((-1.1, 0.2), (-0.7, 1.0), (0.5, 1.0), (0.9, 0.3))]
+    o += f'<clipPath id="sclip{i}">{poly(shrink(outer, c, c, 0.86), "#fff")}</clipPath>'
+    o += f'<g clip-path="url(#sclip{i})">{poly(slab, CHAR_D, 0.6)}{poly(slab, "url(#hatch)", 0.9)}</g>'
+    o += poly(shrink(blob(r, c + r.uniform(-4, 4), c + r.uniform(-4, 4), rad * 0.45, 12, 0.3), c, c, 1.0), CHAR_D, 0.85)
+    # the ember rim: a broken glowing band just inside the edge (blurred orange under a bright core line)
+    rim = shrink(outer, c, c, 0.9)
+    dash = f'stroke-dasharray="{r.uniform(9, 14):.1f} {r.uniform(3, 6):.1f} {r.uniform(4, 8):.1f} {r.uniform(2, 4):.1f}"'
+    o += f'<g filter="url(#glowsoft)">{poly(rim, "none", 0.9, FIRE_OUT, 5.5, dash)}</g>'
+    o += poly(rim, "none", 1, FIRE_MID, 2.6, dash)
+    o += poly(rim, "none", 1, FIRE_CORE, 1.0, dash)
+    # glowing cracks running in from the rim
+    for _ in range(r.choice((3, 4, 5))):
+        a = r.uniform(0, TAU)
+        p0 = (c + math.cos(a) * rad * 0.82, c + math.sin(a) * rad * 0.82)
+        p1 = (c + math.cos(a + r.uniform(-0.3, 0.3)) * rad * r.uniform(0.25, 0.5), c + math.sin(a + r.uniform(-0.3, 0.3)) * rad * r.uniform(0.25, 0.5))
+        cr = bolt(r, p0, p1, 2, 0.3)
+        o += path(cr, FIRE_OUT, 1.8, 0.85) + path(cr, FIRE_CORE, 0.7)
+    # ember chips on the rim and grey ash flecks in the char
+    for _ in range(7):
+        x, y = rim[r.randrange(len(rim))]
+        o += poly(diamond(x + r.uniform(-2, 2), y + r.uniform(-2, 2), r.uniform(1.2, 2.2), r.uniform(1.6, 2.8), r.uniform(0, 3)), r.choice((FIRE_CORE, FIRE_MID_L)), 1, INK, 0.7)
+    for _ in range(9):
+        a, d = r.uniform(0, TAU), rad * r.uniform(0.1, 0.65)
+        o += poly(diamond(c + math.cos(a) * d, c + math.sin(a) * d, r.uniform(0.8, 1.6), r.uniform(1, 2), r.uniform(0, 3)), ASH, 0.7)
+    o += poly(outer, "none", 1, INK, 3.4)                # heavy ink edge on top
+    return o
+
+
+# ------------------------------------------------------------------ hatched contact shadow (256 x 128 px = 128 x 64 art units)
+SHADOW_W, SHADOW_H = 128, 64
+
+
+def shadow_frame(i):
+    """Black ink on transparent. A soft oval (radial alpha falloff) carries a 35-degree hatch over the whole shadow
+    and a crossing hatch over its core, both drawn as short angular broken strokes and masked by the same falloff,
+    so the hatching is densest at the centre and fades to clear at the edge."""
+    r = random.Random(900 + i)
+    cx, cy, rx, ry = SHADOW_W / 2, SHADOW_H / 2, 58, 26
+    o = ('<radialGradient id="shfall"><stop offset="0" stop-color="#fff" stop-opacity="1"/>'
+         '<stop offset="0.45" stop-color="#fff" stop-opacity="0.8"/><stop offset="0.8" stop-color="#fff" stop-opacity="0.3"/>'
+         '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+         '<radialGradient id="shbody"><stop offset="0" stop-color="' + INK + '" stop-opacity="0.42"/>'
+         '<stop offset="0.6" stop-color="' + INK + '" stop-opacity="0.22"/><stop offset="1" stop-color="' + INK + '" stop-opacity="0"/></radialGradient>'
+         f'<mask id="shmask" maskUnits="userSpaceOnUse" x="0" y="0" width="{SHADOW_W}" height="{SHADOW_H}">'
+         f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#shfall)"/></mask>')
+    o += f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#shbody)"/>'
+
+    def hatch(ang, gap, w, op, sx, sy):
+        """Parallel broken strokes at ang (radians) across an sx x sy oval round the centre."""
+        dx, dy = math.cos(ang), math.sin(ang)
+        nx, ny = -dy, dx
+        span = math.hypot(sx, sy)
+        h = ""
+        k = -span
+        while k <= span:
+            t = -span
+            while t < span:
+                ln = r.uniform(10, 24)
+                x0, y0 = cx + nx * k + dx * t, cy + ny * k + dy * t
+                x1, y1 = x0 + dx * ln, y0 + dy * ln
+                # keep strokes whose midpoint is inside the oval
+                mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+                if ((mx - cx) / sx) ** 2 + ((my - cy) / sy) ** 2 <= 1:
+                    h += f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x1:.1f}" y2="{y1:.1f}" stroke="{INK}" stroke-width="{w * r.uniform(0.85, 1.15):.2f}" opacity="{op * r.uniform(0.75, 1):.2f}" stroke-linecap="butt"/>'
+                t += ln + r.uniform(1.5, 4)
+            k += gap * r.uniform(0.85, 1.15)
+        return h
+
+    strokes = hatch(math.radians(-35), 3.6, 1.4, 0.9, rx, ry)
+    strokes += hatch(math.radians(35), 4.2, 1.1, 0.8, rx * 0.6, ry * 0.6)          # cross-hatch in the core
+    o += f'<g mask="url(#shmask)">{strokes}</g>'
+    return o
+
+
 # ------------------------------------------------------------------ sheets
 # name, columns, rows, frame width / height (art units), frame fn, pivot (Unity, 0..1 from bottom-left), blend
 SHEETS = [
@@ -337,6 +462,8 @@ SHEETS = [
     ("electric_arcs", 4, 2, ARC_W, ARC_H, arc_frame, (0.0, 0.5), "additive"),
     ("electric_orb", 2, 2, 64, 64, orb_frame, (0.5, 0.5), "additive"),
     ("electric_sparks", 4, 1, 32, 32, spark_frame, (0.5, 0.5), "additive"),
+    ("scorch_decal", 2, 2, SCORCH, SCORCH, scorch_frame, (0.5, 0.5), "alpha"),
+    ("shadow_hatch", 1, 1, SHADOW_W, SHADOW_H, shadow_frame, (0.5, 0.5), "alpha"),
 ]
 
 

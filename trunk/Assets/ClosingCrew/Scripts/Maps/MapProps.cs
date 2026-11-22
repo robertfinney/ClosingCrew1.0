@@ -169,20 +169,33 @@ namespace ClosingCrew
             return Wheels(m, 1.8f, 0.6f, 3.1f);
         }
 
-        /// <summary>Modern sedan: long low body, stepped fastback glasshouse, honeycomb grille, slim lamps, black trim.
+        /// <summary>Modern sedan (Reference/Car_ModernSedan.png, eval D9): long low body with a nose that drops to 0.8 m,
+        /// a raked windscreen climbing 0.1 m every 0.2 m, a short low roof at 1.3 m and a long fastback falling to the
+        /// trunk lid; a black B-pillar between the side windows. Face: a full-width honeycomb grille under a body-colour
+        /// band, slim headlight slits joined by a black light bar, a black chin lip. The wheelbase leaves exactly one
+        /// 2 m paint span (VoxelPalette.SideTileMetres) of exposed body between the wheels.
         /// Paint: SedanRed (baked sunset red) or CarBody (tinted).</summary>
         static VoxelModel Sedan(VoxelTile paint)
         {
-            VoxelModel m = new VoxelModel(0.1f, 1.8f, 1.4f, 4.6f)
-                .Box(0.1f, 0.3f, 0.1f, 1.6f, 0.6f, 4.4f, paint)
-                .Box(0.2f, 0.9f, 1.4f, 1.4f, 0.2f, 2.3f, VoxelTile.CarWindow).Box(0.2f, 1.1f, 1.6f, 1.4f, 0.2f, 1.9f, VoxelTile.CarWindow)
-                .Box(0.2f, 1.3f, 1.8f, 1.4f, 0.1f, 1.5f, paint)
+            VoxelModel m = new VoxelModel(0.1f, 1.8f, 1.3f, 4.7f)
+                .Box(0.1f, 0.3f, 0.1f, 1.6f, 0.6f, 4.5f, paint)
+                .Clear(0.1f, 0.8f, 0.1f, 1.6f, 0.1f, 0.3f)                                                            // hood drops to the nose
+                // glasshouse: each row steps in at the front (windscreen) and further at the back (fastback)
+                .Box(0.2f, 0.9f, 1.4f, 1.4f, 0.1f, 2.8f, VoxelTile.CarWindow).Box(0.2f, 1.0f, 1.6f, 1.4f, 0.1f, 2.3f, VoxelTile.CarWindow)
+                .Box(0.2f, 1.1f, 1.8f, 1.4f, 0.1f, 1.7f, VoxelTile.CarWindow)
+                .Box(0.2f, 1.2f, 2.0f, 1.4f, 0.1f, 1.2f, paint)                                                       // roof
+                .Box(0.2f, 0.9f, 2.6f, 1.4f, 0.3f, 0.1f, VoxelTile.PlasticBlack)                                     // B-pillar
                 .Box(0, 0.9f, 1.5f, 0.1f, 0.1f, 0.1f, paint).Box(1.7f, 0.9f, 1.5f, 0.1f, 0.1f, 0.1f, paint)          // mirrors
-                .Box(0.1f, 0.2f, 0, 1.6f, 0.1f, 0.1f, VoxelTile.PlasticBlack).Box(0.3f, 0.3f, 0, 1.2f, 0.3f, 0.1f, VoxelTile.Grille)
-                .Box(0.1f, 0.7f, 0, 0.5f, 0.1f, 0.1f, VoxelTile.Headlight).Box(1.2f, 0.7f, 0, 0.5f, 0.1f, 0.1f, VoxelTile.Headlight)
-                .Box(0.1f, 0.2f, 4.5f, 1.6f, 0.1f, 0.1f, VoxelTile.PlasticBlack)
-                .Box(0.1f, 0.7f, 4.5f, 0.5f, 0.1f, 0.1f, VoxelTile.Taillight).Box(1.2f, 0.7f, 4.5f, 0.5f, 0.1f, 0.1f, VoxelTile.Taillight);
-            return Wheels(m, 1.8f, 0.7f, 3.3f);
+                // face (z = 0): body-colour fascia, honeycomb grille, slim lamps on a black light bar, chin lip
+                .Box(0.1f, 0.3f, 0, 1.6f, 0.5f, 0.1f, paint)
+                .Box(0.2f, 0.3f, 0, 1.4f, 0.3f, 0.1f, VoxelTile.Grille)
+                .Box(0.5f, 0.7f, 0, 0.8f, 0.1f, 0.1f, VoxelTile.PlasticBlack)
+                .Box(0.1f, 0.7f, 0, 0.4f, 0.1f, 0.1f, VoxelTile.Headlight).Box(1.3f, 0.7f, 0, 0.4f, 0.1f, 0.1f, VoxelTile.Headlight)
+                .Box(0.1f, 0.2f, 0, 1.6f, 0.1f, 0.1f, VoxelTile.PlasticBlack)
+                // tail (z = 4.6): black bumper, slim lamps
+                .Box(0.1f, 0.2f, 4.6f, 1.6f, 0.1f, 0.1f, VoxelTile.PlasticBlack)
+                .Box(0.1f, 0.7f, 4.6f, 0.5f, 0.1f, 0.1f, VoxelTile.Taillight).Box(1.2f, 0.7f, 4.6f, 0.5f, 0.1f, 0.1f, VoxelTile.Taillight);
+            return Wheels(m, 1.8f, 0.7f, 3.4f);
         }
 
         /// <summary>70s two-door SUV: tall boxy body, light hardtop cap with big side glass, wide chrome bumpers and
