@@ -8,6 +8,13 @@ namespace ClosingCrew
     /// Every map prop as a voxel model (Map Generator Pipeline). Each model's front faces -z and its pivot is the centre
     /// of its footprint on the floor. The map builder bakes these to mesh assets; <see cref="RuntimeMapAssets"/> builds
     /// them on demand.
+    /// Cars (Style Guide item o): "Car", "Sedan", "ClassicSUV" and "CustomVan" are built at 0.1 m voxels from the car
+    /// tiles (tyres, chrome, lamps, grille, glass, paint) and come in paint jobs - one model per job, since a job is a
+    /// different tile. Jobs baked into tiles (Sedan red, ClassicSUV black with the tan stripe, CustomVan flames or
+    /// stripes) are placed untinted; the CarBody jobs ("Car", "SedanPaint", "ClassicSUVPaint") are meant to be tinted
+    /// with a paint colour. Bodies are 0.6 m tall (the van's 1.7 m) to match the paint tiles' side spans. Every car is at
+    /// most 1.9 m wide, 4.8 m long and 2 m tall: it fits the 2 m clear width between the stripes of a 3 m x 5.5 m
+    /// parking stall and a home garage (5 m door, 5.5 m x 6.5 m, 2.5 m high).
     /// </summary>
     public static class MapProps
     {
@@ -74,9 +81,13 @@ namespace ClosingCrew
                 .Box(0.25f, 1.75f, 8.75f, 2, 0.75f, 0.25f, VoxelTile.Glass).Box(0, 0, 1, 2.5f, 0.75f, 1, VoxelTile.PlasticBlack)
                 .Box(0, 0, 7, 2.5f, 0.75f, 1, VoxelTile.PlasticBlack) },
             // ---------------------------------------------------------------- outdoors
-            { "Car", () => new VoxelModel(0.2f, 1.8f, 1.6f, 4.4f)
-                .Box(0, 0.2f, 0, 1.8f, 0.8f, 4.4f, VoxelTile.Metal).Box(0.2f, 1.0f, 1.2f, 1.4f, 0.6f, 2.0f, VoxelTile.Glass)
-                .Box(0, 0, 0.6f, 1.8f, 0.4f, 0.8f, VoxelTile.PlasticBlack).Box(0, 0, 3.0f, 1.8f, 0.4f, 0.8f, VoxelTile.PlasticBlack) },
+            { "Car", () => Car() },
+            { "Sedan", () => Sedan(VoxelTile.SedanRed) },
+            { "SedanPaint", () => Sedan(VoxelTile.CarBody) },
+            { "ClassicSUV", () => ClassicSuv(VoxelTile.SuvStripe) },
+            { "ClassicSUVPaint", () => ClassicSuv(VoxelTile.CarBody) },
+            { "CustomVan", () => CustomVan(VoxelTile.VanFlames) },
+            { "CustomVanStripes", () => CustomVan(VoxelTile.VanStripes) },
             { "StreetLightPole", () => new VoxelModel(0.1f, 0.4f, 7f, 2f)
                 .Box(0.1f, 0, 0.9f, 0.2f, 6.8f, 0.2f, VoxelTile.Metal).Box(0, 0, 0.8f, 0.4f, 0.4f, 0.4f, VoxelTile.Metal)
                 .Box(0.15f, 6.6f, 0.1f, 0.1f, 0.1f, 0.9f, VoxelTile.Metal) },
@@ -133,6 +144,79 @@ namespace ClosingCrew
                 .Box(0, 0.45f, 0, 0.6f, 0.1f, 0.6f, VoxelTile.PlasticBlack).Box(0, 0.55f, 0.5f, 0.6f, 0.55f, 0.1f, VoxelTile.PlasticBlack) },
             { "Planter", () => new VoxelModel(0.25f, 1f, 1.5f, 1f).Box(0, 0, 0, 1, 0.5f, 1, VoxelTile.Concrete).Box(0.25f, 0.5f, 0.25f, 0.5f, 1, 0.5f, VoxelTile.Leaves) },
         };
+
+        // ---------------------------------------------------------------- cars (0.1 m voxels, front at z = 0)
+        // Wheels are 0.7 m tyre boxes on the outer 0.3 m of each side, so the Tire tile shows one whole wheel on each
+        // side face (VoxelPalette.SideTileMetres); the body sits 0.1 m inside them so the wheels read from above.
+
+        static VoxelModel Wheels(VoxelModel m, float width, float frontZ, float rearZ)
+        {
+            foreach (float z in new[] { frontZ, rearZ })
+                m.Box(0, 0, z, 0.3f, 0.7f, 0.7f, VoxelTile.Tire).Box(width - 0.3f, 0, z, 0.3f, 0.7f, 0.7f, VoxelTile.Tire);
+            return m;
+        }
+
+        /// <summary>The everyday hatchback, CarBody paint (tinted by the map): chrome bumpers, grille, lamps, tyres.</summary>
+        static VoxelModel Car()
+        {
+            VoxelModel m = new VoxelModel(0.1f, 1.8f, 1.5f, 4.4f)
+                .Box(0.1f, 0.3f, 0.1f, 1.6f, 0.6f, 4.2f, VoxelTile.CarBody)
+                .Box(0.2f, 0.9f, 1.3f, 1.4f, 0.5f, 2.2f, VoxelTile.CarWindow).Box(0.2f, 1.4f, 1.4f, 1.4f, 0.1f, 2.0f, VoxelTile.CarBody)
+                .Box(0.1f, 0.2f, 0, 1.6f, 0.2f, 0.1f, VoxelTile.Chrome).Box(0.5f, 0.4f, 0, 0.8f, 0.3f, 0.1f, VoxelTile.Grille)
+                .Box(0.2f, 0.5f, 0, 0.3f, 0.2f, 0.1f, VoxelTile.Headlight).Box(1.3f, 0.5f, 0, 0.3f, 0.2f, 0.1f, VoxelTile.Headlight)
+                .Box(0.1f, 0.2f, 4.3f, 1.6f, 0.2f, 0.1f, VoxelTile.Chrome)
+                .Box(0.2f, 0.5f, 4.3f, 0.3f, 0.2f, 0.1f, VoxelTile.Taillight).Box(1.3f, 0.5f, 4.3f, 0.3f, 0.2f, 0.1f, VoxelTile.Taillight);
+            return Wheels(m, 1.8f, 0.6f, 3.1f);
+        }
+
+        /// <summary>Modern sedan: long low body, stepped fastback glasshouse, honeycomb grille, slim lamps, black trim.
+        /// Paint: SedanRed (baked sunset red) or CarBody (tinted).</summary>
+        static VoxelModel Sedan(VoxelTile paint)
+        {
+            VoxelModel m = new VoxelModel(0.1f, 1.8f, 1.4f, 4.6f)
+                .Box(0.1f, 0.3f, 0.1f, 1.6f, 0.6f, 4.4f, paint)
+                .Box(0.2f, 0.9f, 1.4f, 1.4f, 0.2f, 2.3f, VoxelTile.CarWindow).Box(0.2f, 1.1f, 1.6f, 1.4f, 0.2f, 1.9f, VoxelTile.CarWindow)
+                .Box(0.2f, 1.3f, 1.8f, 1.4f, 0.1f, 1.5f, paint)
+                .Box(0, 0.9f, 1.5f, 0.1f, 0.1f, 0.1f, paint).Box(1.7f, 0.9f, 1.5f, 0.1f, 0.1f, 0.1f, paint)          // mirrors
+                .Box(0.1f, 0.2f, 0, 1.6f, 0.1f, 0.1f, VoxelTile.PlasticBlack).Box(0.3f, 0.3f, 0, 1.2f, 0.3f, 0.1f, VoxelTile.Grille)
+                .Box(0.1f, 0.7f, 0, 0.5f, 0.1f, 0.1f, VoxelTile.Headlight).Box(1.2f, 0.7f, 0, 0.5f, 0.1f, 0.1f, VoxelTile.Headlight)
+                .Box(0.1f, 0.2f, 4.5f, 1.6f, 0.1f, 0.1f, VoxelTile.PlasticBlack)
+                .Box(0.1f, 0.7f, 4.5f, 0.5f, 0.1f, 0.1f, VoxelTile.Taillight).Box(1.2f, 0.7f, 4.5f, 0.5f, 0.1f, 0.1f, VoxelTile.Taillight);
+            return Wheels(m, 1.8f, 0.7f, 3.3f);
+        }
+
+        /// <summary>70s two-door SUV: tall boxy body, light hardtop cap with big side glass, wide chrome bumpers and
+        /// grille, round lamps, tread-plate running boards. Paint: SuvStripe (black, tan pinstripe band) or CarBody (tinted).</summary>
+        static VoxelModel ClassicSuv(VoxelTile paint)
+        {
+            VoxelModel m = new VoxelModel(0.1f, 1.9f, 1.8f, 4.4f)
+                .Box(0.1f, 0.4f, 0.1f, 1.7f, 0.6f, 4.2f, paint)
+                .Box(0.1f, 1.0f, 1.5f, 1.7f, 0.8f, 2.8f, VoxelTile.PlasticWhite)                                     // cap
+                .Box(0.1f, 1.1f, 1.7f, 1.7f, 0.4f, 2.4f, VoxelTile.CarWindow)
+                .Box(0.2f, 1.1f, 1.5f, 1.5f, 0.4f, 0.1f, VoxelTile.CarWindow).Box(0.2f, 1.1f, 4.2f, 1.5f, 0.4f, 0.1f, VoxelTile.CarWindow)
+                .Box(0, 0.3f, 0, 1.9f, 0.2f, 0.1f, VoxelTile.Chrome).Box(0.4f, 0.5f, 0, 1.1f, 0.4f, 0.1f, VoxelTile.Grille)
+                .Box(0.1f, 0.6f, 0, 0.2f, 0.2f, 0.1f, VoxelTile.Headlight).Box(1.6f, 0.6f, 0, 0.2f, 0.2f, 0.1f, VoxelTile.Headlight)
+                .Box(0, 0.3f, 4.3f, 1.9f, 0.2f, 0.1f, VoxelTile.Chrome)
+                .Box(0.1f, 0.6f, 4.3f, 0.2f, 0.3f, 0.1f, VoxelTile.Taillight).Box(1.6f, 0.6f, 4.3f, 0.2f, 0.3f, 0.1f, VoxelTile.Taillight)
+                .Box(0, 0.3f, 1.4f, 0.1f, 0.1f, 1.6f, VoxelTile.TreadPlate).Box(1.8f, 0.3f, 1.4f, 0.1f, 0.1f, 1.6f, VoxelTile.TreadPlate);
+            return Wheels(m, 1.9f, 0.6f, 3.1f);
+        }
+
+        /// <summary>70s custom van: short nose, tall slab-sided box, cab glass, a porthole window behind it, chrome
+        /// bumpers, grille, rims and side pipes, tall tail lamps. Paint: VanFlames or VanStripes (both baked).</summary>
+        static VoxelModel CustomVan(VoxelTile paint)
+        {
+            VoxelModel m = new VoxelModel(0.1f, 1.9f, 2f, 4.8f)
+                .Box(0.1f, 0.3f, 0.1f, 1.7f, 0.7f, 0.6f, paint).Box(0.1f, 0.3f, 0.7f, 1.7f, 1.7f, 4.0f, paint)
+                .Box(0.2f, 1.1f, 0.7f, 1.5f, 0.6f, 0.1f, VoxelTile.CarWindow).Box(0.1f, 1.1f, 0.8f, 1.7f, 0.6f, 0.8f, VoxelTile.CarWindow)
+                .Box(0.1f, 1.3f, 3.3f, 1.7f, 0.4f, 0.5f, VoxelTile.CarWindow).Box(0.3f, 1.2f, 4.6f, 1.3f, 0.5f, 0.1f, VoxelTile.CarWindow)
+                .Box(0, 0.2f, 0, 1.9f, 0.2f, 0.1f, VoxelTile.Chrome).Box(0.4f, 0.5f, 0, 1.1f, 0.3f, 0.1f, VoxelTile.Grille)
+                .Box(0.1f, 0.5f, 0, 0.3f, 0.2f, 0.1f, VoxelTile.Headlight).Box(1.5f, 0.5f, 0, 0.3f, 0.2f, 0.1f, VoxelTile.Headlight)
+                .Box(0, 0.2f, 4.7f, 1.9f, 0.2f, 0.1f, VoxelTile.Chrome)
+                .Box(0.1f, 0.8f, 4.7f, 0.2f, 0.4f, 0.1f, VoxelTile.Taillight).Box(1.6f, 0.8f, 4.7f, 0.2f, 0.4f, 0.1f, VoxelTile.Taillight)
+                .Box(0, 0.2f, 1.4f, 0.1f, 0.1f, 2.1f, VoxelTile.Chrome).Box(1.8f, 0.2f, 1.4f, 0.1f, 0.1f, 2.1f, VoxelTile.Chrome);   // side pipes
+            return Wheels(m, 1.9f, 0.6f, 3.6f);
+        }
 
         public static IEnumerable<string> Names { get { return Builders.Keys; } }
 

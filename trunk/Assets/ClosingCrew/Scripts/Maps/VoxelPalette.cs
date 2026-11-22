@@ -2,7 +2,9 @@ using UnityEngine;
 
 namespace ClosingCrew
 {
-    /// <summary>The 48 tiles of Art/Maps/Textures/voxel_atlas.png, in atlas order (Tools/MapArt/generate_textures.py).</summary>
+    /// <summary>The 64 tiles of Art/Maps/Textures/voxel_atlas.png, in atlas order (Tools/MapArt/generate_textures.py).
+    /// Tiles are only ever appended, so a value keeps its meaning; rows 6-7 (CarBody...TreadPlate) came with the Style
+    /// Guide car models, boxes and carts.</summary>
     public enum VoxelTile
     {
         Asphalt, AsphaltStripeZ, AsphaltStripeX, RoadDashX, RoadDashZ, Concrete, Curb, Grass,
@@ -11,18 +13,22 @@ namespace ClosingCrew
         GarageDoor, Door, Wood, PlasticWhite, PlasticBlack, Cubicle, Locker, Counter,
         Caution, ProductsA, ProductsB, Bottles, SignRed, Lamp, PalletWood, Cardboard,
         Crosswalk, Driveway, Hedge, Leaves, Bark, Bedding, FreezerGlass, Elevator,
+        CarBody, VanFlames, VanStripes, SedanRed, SuvStripe, Chrome, Tire, Headlight,
+        Taillight, Grille, CarWindow, CardboardTape, CardboardPrint, CartWire, CartPlastic, TreadPlate,
     }
 
     /// <summary>
     /// Voxel materials (byte values stored in a <see cref="VoxelVolume"/>; 0 = empty). Material m draws tile m-1 on every
     /// face unless <see cref="Faces"/> gives it different top / side / bottom tiles (e.g. grass on top, dirt on the sides).
-    /// UVs come from the atlas layout: 8 x 6 cells of 144 px, each holding a 128 px tile with an 8 px gutter.
+    /// UVs come from the atlas layout: 8 x 8 cells of 288 px, each holding a 256 px tile with a 16 px gutter (2304 px
+    /// square). UVs are fractions of the atlas, so they depend on Columns / Rows but not on the pixel size; growing the
+    /// atlas from 6 to 8 rows moved every tile's v, so meshes baked before it must be rebuilt (the map builder does).
     /// </summary>
     public static class VoxelPalette
     {
         public const byte Empty = 0;
-        public const int Columns = 8, Rows = 6, CellPx = 144, TilePx = 128, PadPx = 8;
-        public const int TileCount = 48;
+        public const int Columns = 8, Rows = 8, CellPx = 288, TilePx = 256, PadPx = 16;
+        public const int TileCount = 64;
 
         public static byte M(VoxelTile t) { return (byte)((int)t + 1); }
 
@@ -51,6 +57,10 @@ namespace ClosingCrew
                 case VoxelTile.Glass: top = bottom = VoxelTile.Metal; break;
                 case VoxelTile.SignRed: top = bottom = VoxelTile.Metal; break;
                 case VoxelTile.Cardboard: top = VoxelTile.Cardboard; break;
+                case VoxelTile.CardboardPrint: top = bottom = VoxelTile.CardboardTape; break;
+                // Black baked paint jobs get a plain black roof rather than the side picture repeated per voxel.
+                case VoxelTile.VanFlames: case VoxelTile.VanStripes: case VoxelTile.SuvStripe: top = bottom = VoxelTile.PlasticBlack; break;
+                case VoxelTile.Tire: top = bottom = VoxelTile.PlasticBlack; break;
             }
         }
 
@@ -72,11 +82,18 @@ namespace ClosingCrew
                 case VoxelTile.Cubicle: return new Vector2(1.2f, 1.5f);
                 case VoxelTile.Bedding: return new Vector2(1.5f, 0.3f);
                 case VoxelTile.SignRed: return new Vector2(4f, 1.5f);
+                // Car sides (MapProps car models, 0.1 m voxels): one paint picture per span, its bottom at the rocker; the
+                // heights match the bodies (CarBody / SedanRed / SuvStripe 0.6 m, van 1.7 m).
+                case VoxelTile.CarBody: case VoxelTile.SedanRed: return new Vector2(2f, 0.6f);
+                case VoxelTile.VanFlames: case VoxelTile.VanStripes: return new Vector2(2.4f, 1.7f);
+                case VoxelTile.SuvStripe: return new Vector2(1f, 0.6f);
+                case VoxelTile.CarWindow: return new Vector2(1.2f, 0.5f);
+                case VoxelTile.Tire: return new Vector2(0.7f, 0.7f);       // one whole wheel on a 0.7 m wheel
                 default: return Vector2.zero;
             }
         }
 
-        /// <summary>UV rectangle (min, max) of a tile's inner 128 px, origin bottom-left.</summary>
+        /// <summary>UV rectangle (min, max) of a tile's inner 256 px, origin bottom-left.</summary>
         public static Rect TileUV(VoxelTile t)
         {
             int i = (int)t;
