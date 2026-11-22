@@ -24,10 +24,16 @@ namespace ClosingCrew
             RenderSettings.fog = false;
         }
 
+        MistVolume mist;
+
         void OnDisable()
         {
             if (mistOn) RenderSettings.fog = false;
+            if (mist != null) Destroy(mist.gameObject);
         }
+
+        /// <summary>The visible mist (null until the mist event): fades in over 3 s, clears around local players.</summary>
+        public MistVolume Mist { get { return mist; } }
 
         public void StartNight()
         {
@@ -112,10 +118,13 @@ namespace ClosingCrew
         void FogOn()
         {
             mistOn = true;
+            // Style Guide items k, l: the mist sheets fade in over 3 s and clear around each local player; a light
+            // distance fog fades in with them (MistVolume drives its density from 0).
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogDensity = 0.045f;
-            RenderSettings.fogColor = new Color(0.35f, 0.38f, 0.36f);
+            RenderSettings.fogDensity = 0f;
+            RenderSettings.fogColor = new Color(0.2f, 0.23f, 0.24f);
+            if (mist == null) mist = MistVolume.Create(transform, StoreInterior());
         }
 
         /// <summary>LAN client: the host's active events (shown on the HUD) and its mist.</summary>
@@ -124,6 +133,13 @@ namespace ClosingCrew
             active.Clear();
             active.AddRange(events);
             if (mist && !mistOn) FogOn();
+        }
+
+        /// <summary>The store's floor area, where the mist is thinner.</summary>
+        Bounds StoreInterior()
+        {
+            if (layout != null && layout.map != null) return new Bounds(Vector3.zero, new Vector3(64f, 5f, 44f)); // MapGenerator store
+            return new Bounds(Vector3.zero, new Vector3(36f, 5f, 22f));
         }
 
         void StartMist()

@@ -971,32 +971,75 @@ namespace ClosingCrew
 
         // ------------------------------------------------------------------ Lighting
 
+        /// <summary>
+        /// Lighting mood (Style Guide Agent items m and n, matched to the HUD mockup). Daytime is warm and slightly
+        /// muted. At night the sun drops to faint blue moonlight and the ambient light goes nearly black, so the store's
+        /// warm ceiling lights and the street lights' sodium pools are what you see by. Closing time adds a
+        /// blood-red cast.
+        /// </summary>
         void ApplyLighting()
         {
             Color bg;
+            Color ambient;
             if (State == GameState.MainMenu || State == GameState.CharacterCreator || State == GameState.HowToPlay || State == GameState.Multiplayer || State == GameState.Options || State == GameState.Roster || WorldRoot == null)
             {
                 bg = Art.Black;
+                ambient = new Color(0.3f, 0.28f, 0.27f);
                 if (sun != null) { sun.intensity = 0.6f; sun.color = new Color(0.8f, 0.6f, 0.5f); }
             }
             else if (State != GameState.Playing || Phase == DayPhase.Daytime)
             {
-                bg = new Color(0.35f, 0.3f, 0.28f);
-                if (sun != null) { sun.intensity = 1.1f; sun.color = new Color(1f, 0.85f, 0.7f); }
+                bg = new Color(0.33f, 0.29f, 0.26f);
+                ambient = new Color(0.4f, 0.38f, 0.35f);
+                if (sun != null) { sun.intensity = 1.05f; sun.color = new Color(1f, 0.86f, 0.68f); sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f); }
             }
             else if (Phase == DayPhase.Nighttime)
             {
-                bg = new Color(0.02f, 0.03f, 0.08f);
-                if (sun != null) { sun.intensity = 0.25f; sun.color = new Color(0.35f, 0.4f, 0.75f); }
+                bg = new Color(0.015f, 0.02f, 0.035f);
+                ambient = new Color(0.075f, 0.085f, 0.115f);
+                if (sun != null) { sun.intensity = 0.14f; sun.color = new Color(0.45f, 0.55f, 0.85f); sun.transform.rotation = Quaternion.Euler(38f, -60f, 0f); }
             }
             else
             {
-                bg = new Color(0.12f, 0.02f, 0.02f);
-                if (sun != null) { sun.intensity = 0.3f; sun.color = new Color(0.7f, 0.25f, 0.2f); }
+                bg = new Color(0.08f, 0.015f, 0.015f);
+                ambient = new Color(0.12f, 0.06f, 0.06f);
+                if (sun != null) { sun.intensity = 0.2f; sun.color = new Color(0.75f, 0.28f, 0.22f); sun.transform.rotation = Quaternion.Euler(30f, -70f, 0f); }
             }
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = ambient;
+            TuneWorldLights();
             if (CameraRig.Instance != null) CameraRig.Instance.SetBackground(bg);
             // On a generated map the street lights come on with the night.
             if (Layout != null && Layout.mapDayNight != null) Layout.mapDayNight.SetNight(State == GameState.Playing && Phase != DayPhase.Daytime);
+        }
+
+        Transform tunedWorld;
+
+        /// <summary>
+        /// Once per world: street lights get warm sodium pools that read in the mist, and indoor lights a warm
+        /// fluorescent tone. The lights already exist in the map prefabs; this sets their mood.
+        /// </summary>
+        void TuneWorldLights()
+        {
+            if (WorldRoot == null || tunedWorld == WorldRoot) return;
+            tunedWorld = WorldRoot;
+            foreach (Light l in WorldRoot.GetComponentsInChildren<Light>(true))
+            {
+                if (l == sun) continue;
+                if (l.type == LightType.Spot)
+                {
+                    l.color = new Color(1f, 0.68f, 0.36f);
+                    l.intensity = Mathf.Max(l.intensity, 95f);
+                    l.range = Mathf.Max(l.range, 24f);
+                    l.spotAngle = 128f;
+                    l.innerSpotAngle = 40f;
+                }
+                else if (l.type == LightType.Point && l.GetComponentInParent<FirePatch>() == null)
+                {
+                    l.color = new Color(1f, 0.85f, 0.62f);
+                    l.intensity = Mathf.Max(l.intensity, 16f);
+                }
+            }
         }
     }
 }

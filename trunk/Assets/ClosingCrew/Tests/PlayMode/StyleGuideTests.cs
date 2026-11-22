@@ -137,5 +137,84 @@ namespace ClosingCrew.Tests
             gm.ForceDefeatForReview("test");
             Assert.AreEqual(GameState.Defeat, gm.State);
         }
+        // ---------------------------------------------------------------- batch 2: atmosphere
+
+        [Test]
+        public void MistFadeCurveTakesThreeSeconds()
+        {
+            Assert.AreEqual(0f, MistVolume.FadeAt(0f), 1e-4f);
+            Assert.AreEqual(0.5f, MistVolume.FadeAt(1.5f), 1e-3f);
+            Assert.Less(MistVolume.FadeAt(2.5f), 1f);
+            Assert.AreEqual(1f, MistVolume.FadeAt(3f), 1e-4f);
+            Assert.AreEqual(3.048f, MistVolume.RevealRadius, 1e-3f, "10 feet");
+        }
+
+        IEnumerator StartNight(GameManager gm)
+        {
+            gm.GoToHuddle();
+            yield return null;
+            gm.StartWorkDay();
+            gm.SetDayElapsedForReview(GameConfig.DaytimeLength + 0.5f);
+            yield return null;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator MistFadesInAndClearsASoftCircleAroundTheLocalPlayer()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            gm.Director.Trigger(NightEvent.Mist);
+            yield return null;
+            MistVolume mist = gm.Director.Mist;
+            Assert.IsNotNull(mist, "the mist event builds the mist volume");
+            Assert.Less(mist.Fade, 0.2f, "starts hidden");
+            yield return new WaitForSeconds(1.5f);
+            Assert.Greater(mist.Fade, 0.25f);
+            Assert.Less(mist.Fade, 0.9f, "still fading at 1.5 s");
+            yield return new WaitForSeconds(1.8f);
+            Assert.AreEqual(1f, mist.Fade, 1e-3f, "fully visible after 3 s");
+
+            CrewMember c = gm.Crew[0];
+            Vector3 p = c.transform.position;
+            Assert.AreEqual(0f, mist.ClearFactorAt(p), 1e-3f, "clear at the player");
+            Assert.AreEqual(0.5f, mist.ClearFactorAt(p + Vector3.right * MistVolume.RevealRadius), 0.05f, "edge at 10 ft");
+            float inner = mist.ClearFactorAt(p + Vector3.right * (MistVolume.RevealRadius - 0.4f));
+            Assert.Greater(inner, 0.02f, "soft edge, not a hard cut");
+            Assert.AreEqual(1f, mist.ClearFactorAt(p + Vector3.right * 6f), 1e-3f, "full mist beyond the circle");
+        }
+
+        [UnityTest]
+        public IEnumerator CrewEnemiesAndCustomersCastShadows()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Assert.IsNotNull(gm.Crew[0].GetComponent<BlobShadowLink>(), "crew");
+            Enemy e = Enemy.Spawn(gm.WorldRoot, gm.Crew[0].transform.position + Vector3.forward * 8f, GameConfig.Zombie, false);
+            Customer cu = Customer.Spawn(gm.WorldRoot, gm.Crew[0].transform.position + Vector3.back * 4f, Vector3.zero, Vector3.zero);
+            yield return null;
+            Assert.IsNotNull(e.GetComponent<BlobShadowLink>(), "enemy");
+            Assert.IsNotNull(cu.GetComponent<BlobShadowLink>(), "customer");
+            BlobShadow s = e.GetComponent<BlobShadowLink>().shadow;
+            Assert.AreEqual(e.transform.position.x, s.transform.position.x, 0.01f, "under the enemy");
+            Object.Destroy(e.gameObject);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(s == null, "removed with its owner");
+        }
+
+        [UnityTest]
+        public IEnumerator NightIsDarkAndLitByRealLights()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Assert.AreEqual(DayPhase.Nighttime, gm.Phase);
+            Assert.Less(RenderSettings.ambientLight.maxColorComponent, 0.15f, "dark ambient at night");
+            int on = 0;
+            foreach (Light l in gm.WorldRoot.GetComponentsInChildren<Light>()) if (l.enabled && l.type != LightType.Directional && l.intensity > 0f) on++;
+            Assert.Greater(on, 10, "street and store lights are light sources at night");
+            if (gm.Layout != null && gm.Layout.mapDayNight != null)
+                foreach (StreetLight sl in gm.Layout.mapDayNight.streetLights) Assert.IsTrue(sl.IsOn, "street light on at night");
+        }
     }
 }

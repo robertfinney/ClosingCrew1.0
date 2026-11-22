@@ -89,6 +89,7 @@ namespace ClosingCrew
             c.exitPoint = exit;
             c.shelvesToVisit = Random.Range(1, 4);
             c.ChooseShelf();
+            BlobShadow.Attach(c.transform, 1.0f); // Style Guide item t: soft contact shadow
             return c;
         }
 

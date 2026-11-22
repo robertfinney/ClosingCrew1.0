@@ -78,6 +78,7 @@ namespace ClosingCrew
                 body.SetMode(EnemyController.ControlMode.Puppet);
             }
             e.attackTimer = Random.Range(0f, def.attackInterval);
+            BlobShadow.Attach(e.transform, 0f); // Style Guide item t: soft contact shadow
             return e;
         }
 

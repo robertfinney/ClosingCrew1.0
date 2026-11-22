@@ -147,6 +147,7 @@ namespace ClosingCrew
             c.health.Died += c.OnDied;
             c.money = identity != null ? identity.money : SaveData.LoadMoney(slot);
             c.ResetGear();
+            BlobShadow.Attach(c.transform, 1.15f); // Style Guide item t: soft contact shadow
             return c;
         }
 
