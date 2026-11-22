@@ -342,9 +342,30 @@ namespace ClosingCrew
             }
         }
 
+        int carIndex;
+
+        /// <summary>One car with its model and paint job (Style Guide item o): Sedan 40 % (baked red or tinted),
+        /// ClassicSUV 25 % (black with the tan stripe, or tinted), CustomVan 15 % (flames or stripes), Car 20 % (tinted).
+        /// The choice comes from its own Random seeded from the map seed and the car's index, not from the shared rng,
+        /// so the rest of every map (homes, roofs, layout) stays identical. The shared rng still makes exactly the one
+        /// paint draw a car always made; that colour tints the CarBody paint jobs.</summary>
+        GameObject ParkedCar(Transform parent, Vector3 localPos, float yaw)
+        {
+            Color paint = CarPaint[rng.Next(CarPaint.Length)];
+            System.Random pick = new System.Random(info.seed * 7919 + carIndex++);
+            double roll = pick.NextDouble();
+            string model;
+            if (roll < 0.40) model = pick.NextDouble() < 0.5 ? "Sedan" : "SedanPaint";
+            else if (roll < 0.65) model = pick.NextDouble() < 0.6 ? "ClassicSUV" : "ClassicSUVPaint";
+            else if (roll < 0.80) model = pick.NextDouble() < 0.5 ? "CustomVan" : "CustomVanStripes";
+            else model = "Car";
+            bool tinted = model == "Car" || model == "SedanPaint" || model == "ClassicSUVPaint";
+            return Prop(model, parent, localPos, yaw, "Parked Car", tinted ? A.Tinted(paint) : null);
+        }
+
         void Car(Transform parent, Vector3 world, float yaw)
         {
-            GameObject c = Prop("Car", parent, Vector3.zero, yaw, "Parked Car", A.Tinted(CarPaint[rng.Next(CarPaint.Length)]));
+            GameObject c = ParkedCar(parent, Vector3.zero, yaw);
             c.transform.position = world;
             info.parkedCars++;
         }
@@ -760,7 +781,7 @@ namespace ClosingCrew
             b.Box(14, 2.5f, 0, 20, H, 0.5f, siding);
             b.Clear(13.5f, 0, 2, 14, 2.2f, 3);                                  // garage -> house door
             Transform garage = Room(t, MapRoomKind.Garage, "Garage", b.L(17, 0f, 3.5f), new Vector3(5.5f, 2.5f, 6.5f)).transform;
-            Prop("Car", garage, new Vector3(0, 0, 0.3f), 0f, "Parked Car", A.Tinted(CarPaint[rng.Next(CarPaint.Length)]));
+            ParkedCar(garage, new Vector3(0, 0, 0.3f), 0f);
             // front door and windows
             b.Clear(6, 0, 0, 7, 2.2f, 0.5f);                                    // open front door (eval D10)
             b.Box(14, 0, 0, 14.5f, 2.5f, 0.5f, siding);                          // no gap beside the garage door
