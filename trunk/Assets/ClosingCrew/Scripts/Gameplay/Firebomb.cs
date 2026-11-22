@@ -91,7 +91,7 @@ namespace ClosingCrew
         public float radius = GameConfig.FireRadius;
         public float remaining = GameConfig.FireDuration;
         float tick;
-        Transform[] flames;
+        ParticleSystem[] particles;
         Light glow;
 
         public static FirePatch Ignite(Transform parent, Vector3 at, CrewMember owner, bool announce = true)
@@ -101,16 +101,9 @@ namespace ClosingCrew
             FirePatch f = go.AddComponent<FirePatch>();
             f.owner = owner;
             float d = f.radius * 2f;
-            Art.Prim(PrimitiveType.Cylinder, "Spill", go.transform, Vector3.up * 0.03f, new Vector3(d, 0.02f, d), new Color(0.95f, 0.35f, 0.05f), false);
-            f.flames = new Transform[7];
-            for (int i = 0; i < f.flames.Length; i++)
-            {
-                float a = i * Mathf.PI * 2f / f.flames.Length;
-                float r = i == 0 ? 0f : f.radius * 0.55f;
-                Vector3 p = new Vector3(Mathf.Cos(a) * r, 0.4f, Mathf.Sin(a) * r);
-                Color c = i % 2 == 0 ? new Color(1f, 0.55f, 0.1f) : new Color(1f, 0.85f, 0.2f);
-                f.flames[i] = Art.Box("Flame", go.transform, p, new Vector3(0.35f, 0.8f, 0.35f), c, false).transform;
-            }
+            // A scorched, glowing spill under animated 2D flipbook flames (Style Guide item q: no 3D flame boxes).
+            Art.Prim(PrimitiveType.Cylinder, "Spill", go.transform, Vector3.up * 0.03f, new Vector3(d, 0.02f, d), new Color(0.35f, 0.12f, 0.04f), false);
+            f.particles = Vfx.BuildFire(go.transform, f.radius);
             GameObject lightGo = Art.Empty("Glow", go.transform, at + Vector3.up * 1.5f);
             f.glow = lightGo.AddComponent<Light>();
             f.glow.type = LightType.Point;
@@ -141,12 +134,13 @@ namespace ClosingCrew
             }
 
             float fade = Mathf.Clamp01(remaining / 1f);
-            for (int i = 0; i < flames.Length; i++)
-            {
-                if (flames[i] == null) continue;
-                float h = (0.5f + 0.5f * Mathf.PerlinNoise(Time.time * 6f, i * 3.7f)) * fade;
-                flames[i].localScale = new Vector3(0.35f * fade, 0.3f + h, 0.35f * fade);
-            }
+            if (particles != null)
+                for (int i = 0; i < particles.Length; i++)
+                {
+                    if (particles[i] == null) continue;
+                    ParticleSystem.EmissionModule e = particles[i].emission;
+                    e.rateOverTimeMultiplier = (i == 0 ? 16f : 12f) * fade; // the fire thins out as it burns down
+                }
             if (glow != null) glow.intensity = (2.5f + Mathf.PerlinNoise(Time.time * 8f, 0f)) * fade;
 
             if (remaining <= 0f && Net.Simulates)

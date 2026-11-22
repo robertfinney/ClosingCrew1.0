@@ -71,6 +71,17 @@ namespace ClosingCrew
             gm.SetDayElapsedForReview(GameConfig.DaytimeLength - 0.5f);
             yield return new WaitForSeconds(2.5f);
             yield return Shot("05_Night");
+            // Burning Vodka (2D flipbook fire) and Shock Rifle bolts in flight (green electric particles).
+            if (gm.Crew.Count > 0 && gm.Crew[0] != null)
+            {
+                Vector3 c0 = gm.Crew[0].transform.position;
+                FirePatch.Ignite(gm.WorldRoot, c0 + new Vector3(-3f, 0f, 2.5f), gm.Crew[0], false);
+                yield return new WaitForSeconds(1.2f);
+                for (int i = 0; i < 3; i++)
+                    Projectile.Fire(gm.WorldRoot, c0 + Vector3.up + Vector3.right * 0.6f, Quaternion.Euler(0f, -25f + i * 25f, 0f) * Vector3.right, 0f, 14f, Team.Crew, gm.Crew[0]);
+                yield return new WaitForSeconds(0.18f);
+                yield return Shot("05c_FireAndShock");
+            }
             // The store front: the Shop N Drop neon sign, parked cars and customers.
             if (gm.Crew.Count > 0 && gm.Crew[0] != null) Teleport(gm.Crew[0], new Vector3(-2f, 0f, -28f));
             yield return new WaitForSeconds(1f);

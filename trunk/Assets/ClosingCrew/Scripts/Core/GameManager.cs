@@ -1009,6 +1009,12 @@ namespace ClosingCrew
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = ambient;
+            // Post-processing mood (LEV-16): menus and the huddle read as day; play follows the phase and the mist.
+            if (PostFx.Instance != null)
+            {
+                bool playing = State == GameState.Playing || State == GameState.Victory || State == GameState.Defeat;
+                PostFx.Instance.SetMood(playing ? Phase : DayPhase.Daytime, playing && Director != null && Director.MistOn);
+            }
             if (CameraRig.Instance != null) CameraRig.Instance.SetBackground(bg);
             // On a generated map the street lights come on with the night.
             if (Layout != null && Layout.mapDayNight != null) Layout.mapDayNight.SetNight(State == GameState.Playing && Phase != DayPhase.Daytime);

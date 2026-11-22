@@ -63,10 +63,11 @@ namespace ClosingCrew
             split.highlights.Override(day.highlights);
             split.balance.Override(-10f);
 
-            // Crushed blacks: pull the lift down slightly so the darkest tenth goes to black.
+            // Slightly deepened blacks. Tuned on Windows against the captures: -0.05 crushed the inked sprites and the
+            // dark voxel tones into solid black, so the lift is gentle and the gamma is neutral.
             LiftGammaGain lgg = Get<LiftGammaGain>(p);
-            lgg.lift.Override(new Vector4(1f, 1f, 1f, -0.05f));
-            lgg.gamma.Override(new Vector4(1f, 1f, 1f, -0.02f));
+            lgg.lift.Override(new Vector4(1f, 1f, 1f, -0.015f));
+            lgg.gamma.Override(new Vector4(1f, 1f, 1f, 0f));
             lgg.gain.Override(new Vector4(1f, 1f, 1f, 0f));
 
             // Restrained bloom: threshold 1 so only HDR emissives (neon, lamps, fire, the shock rifle) glow.
@@ -128,35 +129,36 @@ namespace ClosingCrew
             switch (phase)
             {
                 case DayPhase.Nighttime:
-                    v.postExposure = -0.35f; v.contrast = 24f; v.saturation = -22f;
-                    v.colorFilter = new Color(0.84f, 0.9f, 1f);
-                    v.shadows = new Color(0.3f, 0.4f, 0.64f);
-                    v.highlights = new Color(0.68f, 0.52f, 0.32f);
-                    v.vignette = 0.5f; v.vignetteColor = new Color(0.01f, 0.015f, 0.04f);
+                    // The night lighting is already dark; the grade adds mood (cold, desaturated) without crushing it.
+                    v.postExposure = 0.3f; v.contrast = 10f; v.saturation = -16f;
+                    v.colorFilter = new Color(0.9f, 0.94f, 1f);
+                    v.shadows = new Color(0.42f, 0.46f, 0.56f);
+                    v.highlights = new Color(0.58f, 0.52f, 0.44f);
+                    v.vignette = 0.42f; v.vignetteColor = new Color(0.01f, 0.015f, 0.04f);
                     v.grain = 0.26f; v.bloom = 0.8f;
                     break;
                 case DayPhase.Closing:
-                    v.postExposure = -0.3f; v.contrast = 26f; v.saturation = -14f;
-                    v.colorFilter = new Color(1f, 0.76f, 0.72f);
-                    v.shadows = new Color(0.46f, 0.3f, 0.36f);
-                    v.highlights = new Color(0.72f, 0.46f, 0.32f);
-                    v.vignette = 0.52f; v.vignetteColor = new Color(0.16f, 0.015f, 0.015f);
+                    v.postExposure = 0.2f; v.contrast = 12f; v.saturation = -10f;
+                    v.colorFilter = new Color(1f, 0.84f, 0.8f);
+                    v.shadows = new Color(0.52f, 0.44f, 0.46f);
+                    v.highlights = new Color(0.6f, 0.5f, 0.44f);
+                    v.vignette = 0.46f; v.vignetteColor = new Color(0.16f, 0.015f, 0.015f);
                     v.grain = 0.28f; v.bloom = 0.85f;
                     break;
                 default: // Daytime
-                    v.postExposure = 0f; v.contrast = 18f; v.saturation = -12f;
-                    v.colorFilter = new Color(1f, 0.96f, 0.88f);
-                    v.shadows = new Color(0.4f, 0.46f, 0.58f);
-                    v.highlights = new Color(0.62f, 0.52f, 0.38f);
-                    v.vignette = 0.38f; v.vignetteColor = Color.black;
+                    v.postExposure = 0.12f; v.contrast = 8f; v.saturation = -6f;
+                    v.colorFilter = new Color(1f, 0.97f, 0.92f);
+                    v.shadows = new Color(0.46f, 0.48f, 0.53f);
+                    v.highlights = new Color(0.55f, 0.51f, 0.46f);
+                    v.vignette = 0.34f; v.vignetteColor = Color.black;
                     v.grain = 0.18f; v.bloom = 0.55f;
                     break;
             }
             if (mist)
             {
-                v.postExposure -= 0.05f;
-                v.contrast -= 12f;
-                v.saturation -= 18f;
+                v.postExposure += 0.05f;
+                v.contrast -= 6f;
+                v.saturation -= 12f;
                 v.colorFilter = Color.Lerp(v.colorFilter, new Color(0.86f, 0.9f, 0.92f), 0.5f);
                 v.shadows = Color.Lerp(v.shadows, new Color(0.5f, 0.52f, 0.55f), 0.4f);
                 v.vignette += 0.04f;

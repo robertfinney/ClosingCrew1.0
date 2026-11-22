@@ -60,6 +60,8 @@ namespace ClosingCrew
         {
             Instance = this;
             Cam = GetComponent<Camera>();
+            PostFx.Ensure(Cam);      // Style Guide item v: graded post-processing (LEV-16)
+            ScreenShake.Ensure(Cam); // trauma camera shake (LEV-16)
             Cam.orthographic = true;
             Cam.orthographicSize = DefaultOrthoSize;
             Cam.nearClipPlane = 0.3f;

@@ -1,0 +1,69 @@
+{
+ "sheets": {
+  "fire_flipbook": {
+   "file": "fire_flipbook.png",
+   "columns": 4,
+   "rows": 4,
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": 16,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.0547
+   },
+   "blend": "alpha"
+  },
+  "fire_embers": {
+   "file": "fire_embers.png",
+   "columns": 4,
+   "rows": 1,
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 4,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "blend": "alpha"
+  },
+  "electric_arcs": {
+   "file": "electric_arcs.png",
+   "columns": 4,
+   "rows": 2,
+   "frameWidth": 256,
+   "frameHeight": 128,
+   "frames": 8,
+   "pivot": {
+    "x": 0.0,
+    "y": 0.5
+   },
+   "blend": "additive"
+  },
+  "electric_orb": {
+   "file": "electric_orb.png",
+   "columns": 2,
+   "rows": 2,
+   "frameWidth": 128,
+   "frameHeight": 128,
+   "frames": 4,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "blend": "additive"
+  },
+  "electric_sparks": {
+   "file": "electric_sparks.png",
+   "columns": 4,
+   "rows": 1,
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 4,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "blend": "additive"
+  }
+ }
+}

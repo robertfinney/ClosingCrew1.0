@@ -20,7 +20,7 @@ namespace ClosingCrew
         public static Projectile Fire(Transform parent, Vector3 origin, Vector3 dir, float damage, float range, Team team, CrewMember owner)
         {
             GameObject go = Art.Empty("Projectile", parent, origin);
-            Art.Prim(PrimitiveType.Sphere, "Bolt", go.transform, Vector3.zero, Vector3.one * 0.3f, new Color(0.3f, 1f, 0.7f), false);
+            Vfx.BuildShockBolt(go.transform); // Style Guide item p: green electrical energy particles
             Projectile p = go.AddComponent<Projectile>();
             p.direction = dir.normalized;
             p.damage = damage;
@@ -43,11 +43,16 @@ namespace ClosingCrew
                 if (Art.FlatDistance(h.transform.position, transform.position) <= h.HitRadius + 0.3f)
                 {
                     h.ReceiveHit(damage, team, owner);
+                    Vfx.ShockImpact(transform.parent, transform.position);
                     Destroy(gameObject);
                     return;
                 }
             }
-            if (life <= 0f) Destroy(gameObject);
+            if (life <= 0f)
+            {
+                Vfx.ShockImpact(transform.parent, transform.position); // fizzles out in a burst of sparks
+                Destroy(gameObject);
+            }
         }
     }
 }

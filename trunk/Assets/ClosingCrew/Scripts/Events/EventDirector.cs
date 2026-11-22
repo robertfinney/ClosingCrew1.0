@@ -125,6 +125,8 @@ namespace ClosingCrew
             RenderSettings.fogDensity = 0f;
             RenderSettings.fogColor = new Color(0.2f, 0.23f, 0.24f);
             if (mist == null) mist = MistVolume.Create(transform, StoreInterior());
+            GameManager gm = GameManager.Instance;
+            if (PostFx.Instance != null && gm != null) PostFx.Instance.SetMood(gm.Phase, true); // desaturated, low-contrast mist grade
         }
 
         /// <summary>LAN client: the host's active events (shown on the HUD) and its mist.</summary>

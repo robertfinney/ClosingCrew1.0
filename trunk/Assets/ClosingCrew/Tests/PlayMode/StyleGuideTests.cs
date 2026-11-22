@@ -321,5 +321,84 @@ namespace ClosingCrew.Tests
                 Assert.GreaterOrEqual(models.Count, 3, map.name + " parks several car models: " + string.Join(", ", models));
             }
         }
+        // ---------------------------------------------------------------- batch 4: effects
+
+        [UnityTest]
+        public IEnumerator ShockRifleBoltIsGreenElectricalParticles()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Vector3 o = gm.Crew[0].transform.position + Vector3.up;
+            Projectile p = Projectile.Fire(gm.WorldRoot, o, Vector3.right, 0f, 14f, Team.Crew, null);
+            yield return null;
+            ParticleSystem[] systems = p.GetComponentsInChildren<ParticleSystem>();
+            Assert.GreaterOrEqual(systems.Length, 3, "orb, arcs and sparks");
+            foreach (ParticleSystem ps in systems) Assert.IsTrue(ps.isPlaying, ps.name + " playing");
+            Light l = p.GetComponentInChildren<Light>();
+            Assert.IsNotNull(l, "the bolt lights its surroundings");
+            Assert.Greater(l.color.g, l.color.r + 0.4f, "green");
+            Assert.IsNull(p.transform.Find("Bolt"), "no primitive sphere");
+            int before = Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Length;
+            Object.Destroy(p.gameObject);
+            Vfx.ShockImpact(gm.WorldRoot, o);
+            yield return null;
+            Assert.Greater(Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Length, before - systems.Length, "impact burst spawned");
+        }
+
+        [UnityTest]
+        public IEnumerator BurningVodkaIsAnimated2DFire()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            FirePatch f = FirePatch.Ignite(gm.WorldRoot, gm.Crew[0].transform.position + Vector3.forward * 4f, null, false);
+            yield return new WaitForSeconds(0.5f);
+            ParticleSystem flames = f.transform.Find("Flames").GetComponent<ParticleSystem>();
+            Assert.IsTrue(flames.isPlaying);
+            Assert.Greater(flames.particleCount, 0, "flames are burning");
+            Assert.IsTrue(flames.textureSheetAnimation.enabled, "flipbook sprite animation");
+            Assert.AreEqual(16, flames.textureSheetAnimation.numTilesX * flames.textureSheetAnimation.numTilesY, "16-frame fire cycle");
+            foreach (Transform t in f.GetComponentsInChildren<Transform>()) Assert.AreNotEqual("Flame", t.name, "no 3D flame boxes");
+        }
+
+        [UnityTest]
+        public IEnumerator SomeStreetLightsStutterAtNight()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Assume.That(gm.Layout != null && gm.Layout.mapDayNight != null);
+            int failing = 0, total = 0;
+            foreach (StreetLight sl in gm.Layout.mapDayNight.streetLights) { total++; if (sl.IsFailing) failing++; }
+            Assert.Greater(failing, 0, "a few failing lamps");
+            Assert.Less(failing, total / 4, "but most are steady");
+        }
+        [Test]
+        public void PostFxProfileShipsInResourcesWithTheGrade()
+        {
+            UnityEngine.Rendering.VolumeProfile p = Resources.Load<UnityEngine.Rendering.VolumeProfile>("ClosingCrewPostFx");
+            Assert.IsNotNull(p, "profile in Resources, so URP keeps the post shaders in builds");
+            Assert.IsTrue(p.Has<UnityEngine.Rendering.Universal.Bloom>(), "bloom");
+            Assert.IsTrue(p.Has<UnityEngine.Rendering.Universal.Vignette>(), "vignette");
+            Assert.IsTrue(p.Has<UnityEngine.Rendering.Universal.FilmGrain>(), "film grain");
+            Assert.IsTrue(p.Has<UnityEngine.Rendering.Universal.ColorAdjustments>(), "colour grade");
+            Assert.IsTrue(p.Has<UnityEngine.Rendering.Universal.Tonemapping>(), "tonemapping");
+        }
+
+        [UnityTest]
+        public IEnumerator PostProcessingIsOnAndFollowsThePhaseAndMist()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Assert.IsNotNull(PostFx.Instance, "global post volume");
+            UnityEngine.Rendering.Universal.UniversalAdditionalCameraData data = CameraRig.Instance.Cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            Assert.IsTrue(data != null && data.renderPostProcessing, "game camera renders post-processing");
+            Assert.AreEqual(DayPhase.Nighttime, PostFx.Instance.CurrentMood.phase);
+            gm.Director.Trigger(NightEvent.Mist);
+            yield return null;
+            Assert.IsTrue(PostFx.Instance.CurrentMood.mist, "mist grade");
+            float before = PostFx.Instance.PulseAmount;
+            gm.Crew[0].health.TakeDamage(1f, null);
+            yield return null;
+            Assert.Greater(PostFx.Instance.PulseAmount, before, "hit pulse on the local crew member");
+        }
     }
 }

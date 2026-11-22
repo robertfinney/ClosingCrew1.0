@@ -93,3 +93,27 @@ This log covers the [Style Guide Agent](../../Agents/Style%20Guide%20Agent.pdf) 
 **Studio Director requests in this batch.** The event log is white for contrast on the yellow store tiles. The main menu title reads **CLOSING CREW** in capitals.
 
 **Tests.** 18 `StyleGuideTests`, including friendly, deterministic customers that walk the way they face, the neon sign, atlas-textured props and several car models in every map. Full PlayMode suite: 207 of 207 pass.
+
+## Batch 4: Effects (LEV-7), PDF items p, q and v, run with Paperclip agents
+
+![Burning Vodka and Shock Rifle bolts](Captures/Batch4_05c_FireAndShock.png)
+
+**Who did what (Paperclip orchestration).**
+- The **Style Guide Generation Agent** (LEV-15) wrote `Tools/VfxArt/generate_vfx.py`, which draws five ink-style VFX sheets: a 16-frame fire flipbook that loops without a seam, embers, 8 green electric arcs, a crackling energy orb and sparks. [Sheets](Captures/Batch4_VfxSheets.png); [hand-off](Reviews/LEV-15_GenerationAgent_VfxHandoff.md).
+- The **Juice Artist** (LEV-16) wrote the post-processing profile builder, the runtime `PostFx` (moods per phase and mist, hit pulses, a saved on/off toggle) and `ScreenShake` (trauma-based, unscaled time, a saved toggle), plus a juice plan for the Revisor. [Hand-off](Reviews/LEV-16_JuiceArtist_PostFxHandoff.md).
+- The Windows session merged both branches, rendered the sheets with Edge, built the profile, wired everything in, tuned the grade, and ran the tests and captures.
+- The first agent runs (LEV-13, LEV-14) stopped on the Claude usage limit. Paperclip then held both issues for "execution reconciliation" even after the limit reset, so replacement issues (LEV-15, LEV-16) carried the work on, pointing at the partial work that survived.
+
+| Item | What changed | Where |
+|---|---|---|
+| p | The **Alien Shock Rifle bolt** is green electrical energy: a crackling orb (flipbook), jagged arcs flickering around it, green sparks shed into a trail, a flickering green light that lights its surroundings, and a burst of sparks with a flash where it hits or fizzles out. The bolt blooms through the post stack. | `Gameplay/Vfx.cs` (BuildShockBolt, ShockImpact), `Projectile.cs` |
+| q | **Thrown Vodka** burns as animated 2D fire sprites instead of 3D boxes: upright billboard flipbook flames (the full 16-frame cycle over each flame's life) rising across a scorched spill, with drifting embers. The fire thins out as it burns down, and its bright core pushes into HDR so it blooms. | `Vfx.BuildFire`, `Firebomb.cs`, `ClosingCrewParticleAlpha.shader` |
+| v | **Post-processing**, now actually running in builds. The profile ships in Resources, so URP no longer strips the bloom, vignette, grain and grade shaders, and the runtime camera has post-processing switched on. It uses Neutral tonemapping, a colour grade with cold shadows and warm highlights, half-resolution Dual bloom (threshold 1: only neon, lamps, fire and shock bolts glow), a vignette, thin film grain and subtle chromatic aberration. Moods blend over 1.5 s: day warm and muted, night cold and desaturated, closing with a red cast, mist greyer. Hits on a local crew member give a red pulse and a camera shake. OPTIONS has POST-PROCESSING and SCREEN SHAKE toggles. Also about 1 street lamp in 12 is a failing sodium lamp that stutters at night. [Day](Captures/Batch4_04_DayHud.png), [mist](Captures/Batch4_07_NightMist.png). | `Scripts/Juice/*` (LEV-16), `Editor/PostFxProfileBuilder.cs`, `CameraRig`, `GameManager.ApplyLighting`, `Health`, `StreetLight` |
+
+**Tuning on Windows.** The first build with post-processing on was far too dark. Lift -0.05, contrast up to +26 and night exposure -0.35 crushed the inked sprites and dark voxels into black. The grade was re-tuned against the captures: a gentle lift (-0.015), neutral gamma, contrast +8 to +12, positive night exposure (the night lighting is already dark) and split-tone colours closer to neutral.
+
+**Note.** The player log still reports that the depth-of-field and Panini passes "will not execute". Those effects are unused, so their shaders are correctly stripped; the passes the game uses run. The earlier Batch 2 note, which said all post-processing was disabled, read this warning too broadly.
+
+**Performance.** One LUT pass for the whole grade, vignette, grain and chromatic aberration folded into the uber pass, and cheap half-resolution bloom. Shared materials for all VFX, small particle counts and no per-frame allocations in PostFx or ScreenShake.
+
+**Tests.** Five new `StyleGuideTests`: the shock bolt's particles, light and impact; the flipbook fire (16 frames, no flame boxes); failing street lamps; the post profile in Resources with its overrides; and post-processing on the camera, following phase and mist, with a hit pulse. Full PlayMode suite: 212 of 212 pass.

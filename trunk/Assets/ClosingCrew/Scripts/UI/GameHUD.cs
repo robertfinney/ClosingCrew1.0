@@ -409,7 +409,7 @@ namespace ClosingCrew
             Backdrop();
             float cx = vw * 0.5f;
             Shadowed(new Rect(cx - 600, 90, 1200, 70), "OPTIONS", h1, UiSkin.Bone);
-            UiSkin.Panel(new Rect(cx - 480, 240, 960, 330));
+            UiSkin.Panel(new Rect(cx - 480, 240, 960, 460));
             float y = 280f;
             float master = VolumeRow(cx, y, "MASTER VOLUME", GameSettings.MasterVolume);
             if (master != GameSettings.MasterVolume) GameSettings.MasterVolume = master;
@@ -424,6 +424,10 @@ namespace ClosingCrew
                 nextTestSound = Time.unscaledTime + 0.25f;
                 Sfx.Play(SfxId.Pickup); // hear the new level
             }
+
+            y += 130f;
+            if (ToggleButton(new Rect(cx - 420, y, 400, 54), "POST-PROCESSING: " + (PostFx.Enabled ? "ON" : "OFF"), PostFx.Enabled)) PostFx.Enabled = !PostFx.Enabled;
+            if (ToggleButton(new Rect(cx + 20, y, 400, 54), "SCREEN SHAKE: " + (ScreenShake.Enabled ? "ON" : "OFF"), ScreenShake.Enabled)) ScreenShake.Enabled = !ScreenShake.Enabled;
 
             if (Btn(new Rect(cx - 200, vh - 200, 400, 70), "BACK")) gm.CloseOptions();
         }
