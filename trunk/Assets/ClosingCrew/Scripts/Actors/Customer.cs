@@ -63,34 +63,127 @@ namespace ClosingCrew
             get { return state == State.Queued && lane != null && lane.queue.Count > 0 && lane.queue[0] == this && mover.Near(lane.QueuePosition(this), 1.4f); }
         }
 
-        /// <param name="shirtIndex">A LAN client passes the host's rolled colours; -1 rolls them (as before).</param>
+        /// <summary>The customer's sprite body (a friendly NPC on the crew rig), or null on the primitive fallback.</summary>
+        public EnemyController Body { get; private set; }
+        /// <summary>The look drawn from the customer's seed (identical on the host and LAN clients).</summary>
+        public EnemyAppearance Look { get; private set; }
+
+        /// <summary>Clean, bright shirt colours that set customers apart from the dark, ragged mob (Style Guide item e).</summary>
+        public static readonly Color[] CleanShirts =
+        {
+            new Color(0.58f, 0.8f, 0.95f), new Color(0.62f, 0.88f, 0.66f), new Color(1f, 0.87f, 0.55f), new Color(0.98f, 0.64f, 0.56f),
+            new Color(0.8f, 0.72f, 0.98f), new Color(0.96f, 0.95f, 0.9f), new Color(0.55f, 0.88f, 0.86f), new Color(0.98f, 0.7f, 0.85f),
+        };
+
+        /// <summary>
+        /// A friendly customer (Style Guide Agent item e): a random human on the crew rig, with a random body, skin, eyes,
+        /// hair and facial hair, and clean NPC clothes in a bright shirt colour. Never torn, armed or masked like enemy
+        /// humans. The generated sprite body faces and animates by the direction it moves, exactly like the crew and the
+        /// enemies. shirtIndex and skinIndex (0-255 each) are the look's seed. A LAN client passes the host's values, so
+        /// the customer looks the same on every PC. -1 rolls them.
+        /// </summary>
         public static Customer Spawn(Transform parent, Vector3 position, Vector3 entry, Vector3 exit, int shirtIndex = -1, int skinIndex = -1)
         {
-            GameObject go = Art.Empty("Customer", parent, position);
-            Color[] shirts = { new Color(0.4f, 0.3f, 0.3f), new Color(0.25f, 0.3f, 0.4f), new Color(0.35f, 0.35f, 0.25f), new Color(0.5f, 0.4f, 0.3f), new Color(0.3f, 0.25f, 0.35f) };
-            Transform visual = Art.Empty("Visual", go.transform, position).transform;
-            int si = shirtIndex >= 0 ? shirtIndex % shirts.Length : Random.Range(0, shirts.Length);
-            Art.Prim(PrimitiveType.Capsule, "Body", visual, new Vector3(0f, 0.85f, 0f), new Vector3(0.7f, 0.65f, 0.6f), shirts[si], false);
-            int ki = skinIndex >= 0 ? skinIndex % CrewDetails.SkinColors.Length : Random.Range(0, CrewDetails.SkinColors.Length);
-            Art.Prim(PrimitiveType.Sphere, "Head", visual, new Vector3(0f, 1.6f, 0f), new Vector3(0.45f, 0.45f, 0.45f), CrewDetails.SkinColors[ki], false);
+            int si = shirtIndex >= 0 ? shirtIndex & 255 : Random.Range(0, 256);
+            int ki = skinIndex >= 0 ? skinIndex & 255 : Random.Range(0, 256);
+            System.Random rng = new System.Random(si * 256 + ki + 911);
+            EnemyAppearance look;
+            EnemyController body = SpawnBody(parent, position, rng, out look);
+            GameObject go;
+            Transform visual = null;
+            if (body != null)
+            {
+                go = body.gameObject;
+                go.name = "Customer";
+            }
+            else
+            {
+                // No generated bodies (prefab set missing): the old primitive customer.
+                go = Art.Empty("Customer", parent, position);
+                Color[] shirts = { new Color(0.4f, 0.3f, 0.3f), new Color(0.25f, 0.3f, 0.4f), new Color(0.35f, 0.35f, 0.25f), new Color(0.5f, 0.4f, 0.3f), new Color(0.3f, 0.25f, 0.35f) };
+                visual = Art.Empty("Visual", go.transform, position).transform;
+                Art.Prim(PrimitiveType.Capsule, "Body", visual, new Vector3(0f, 0.85f, 0f), new Vector3(0.7f, 0.65f, 0.6f), shirts[si % shirts.Length], false);
+                Art.Prim(PrimitiveType.Sphere, "Head", visual, new Vector3(0f, 1.6f, 0f), new Vector3(0.45f, 0.45f, 0.45f), CrewDetails.SkinColors[ki % CrewDetails.SkinColors.Length], false);
+            }
             Customer c = go.AddComponent<Customer>();
             c.shirt = si;
             c.skin = ki;
-            c.basketVisual = Art.Box("Basket", visual, new Vector3(0.4f, 0.7f, 0.2f), new Vector3(0.35f, 0.25f, 0.45f), Art.DeepRed, false).transform;
+            c.Body = body;
+            c.Look = look;
+            c.basketVisual = Art.Box("Basket", go.transform, new Vector3(0.42f, 0.72f, 0.12f), new Vector3(0.36f, 0.24f, 0.44f), Art.DeepRed, false).transform;
             c.basketVisual.gameObject.SetActive(false);
-            c.health = go.AddComponent<Health>();
+            c.health = go.GetComponent<Health>();
+            if (c.health == null) c.health = go.AddComponent<Health>();
             c.health.team = Team.Customer;
             c.health.visual = visual;
             c.health.Init(4f);
             c.health.Died += c.OnDied;
             c.mover = go.AddComponent<NavMover>();
             c.mover.Init(Random.Range(2.4f, 3.2f));
+            if (body != null)
+            {
+                UnityEngine.AI.NavMeshAgent agent = go.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                if (agent != null) agent.updateRotation = false; // the sprite body faces by itself; keep the root upright
+                body.SetMode(EnemyController.ControlMode.Puppet);
+            }
             c.entryPoint = entry;
             c.exitPoint = exit;
             c.shelvesToVisit = Random.Range(1, 4);
             c.ChooseShelf();
             BlobShadow.Attach(c.transform, 1.0f); // Style Guide item t: soft contact shadow
             return c;
+        }
+
+        static EnemyController SpawnBody(Transform parent, Vector3 position, System.Random rng, out EnemyAppearance look)
+        {
+            look = null;
+            EnemyPrefabSet set = EnemyPrefabSet.Load();
+            GameObject[] options = set != null ? set.mob : null;
+            if (options == null || options.Length == 0) return null;
+            GameObject prefab = options[rng.Next(options.Length)];
+            if (prefab == null) return null;
+            GameObject go = Instantiate(prefab, position, Quaternion.identity, parent);
+            EnemyController body = go.GetComponent<EnemyController>();
+            if (body == null || body.rig == null) { Destroy(go); return null; }
+            look = FriendlyLook(rng);
+            body.rig.ApplyLook(look);
+            DressClean(body.rig, look, CleanShirts[rng.Next(CleanShirts.Length)]);
+            return body;
+        }
+
+        /// <summary>A random human in clean, everyday clothes: no tears, weapons, goggles or sunglasses.</summary>
+        public static EnemyAppearance FriendlyLook(System.Random rng)
+        {
+            EnemyAppearance a = EnemyAppearance.RandomNpc(EnemyType.Human, rng);
+            a.variant = "Customer";
+            a.torn = false;
+            a.weapon = EnemyWeapon.None;
+            a.headGear = EnemyHeadGear.None;
+            return a;
+        }
+
+        static readonly Dictionary<Color, Material> shirtMaterials = new Dictionary<Color, Material>();
+
+        /// <summary>The shirt's parts (torso and sleeves; forearms for long sleeves) get a clean recolour material.</summary>
+        static void DressClean(EnemyRig rig, EnemyAppearance look, Color tint)
+        {
+            Material m;
+            if (!shirtMaterials.TryGetValue(tint, out m) || m == null)
+            {
+                Shader sh = Resources.Load<Shader>("ClosingCrewSpriteRecolor");
+                if (sh == null) return;
+                m = new Material(sh) { name = "Customer Shirt", hideFlags = HideFlags.DontSave };
+                m.SetColor("_Tint", tint);
+                shirtMaterials[tint] = m;
+            }
+            bool longSleeves = look.top == EnemyTop.LongSleeve || look.top == EnemyTop.Hoodie;
+            foreach (string slot in longSleeves
+                ? new[] { "Torso", "Sleeve_L", "Sleeve_R", "Forearm_L", "Forearm_R" }
+                : new[] { "Torso", "Sleeve_L", "Sleeve_R" })
+            {
+                SpriteRenderer r = rig.Part(slot);
+                if (r != null) r.sharedMaterial = m;
+            }
         }
 
         void ChooseShelf()

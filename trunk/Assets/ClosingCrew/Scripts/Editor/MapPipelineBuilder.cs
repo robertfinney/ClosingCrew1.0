@@ -235,6 +235,7 @@ namespace ClosingCrew.EditorTools
                 AssetDatabase.CreateAsset(set, path);
             }
             set.maps = prefabs.ToArray();
+            set.atlas = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/VoxelAtlas.mat");
             EditorUtility.SetDirty(set);
         }
 

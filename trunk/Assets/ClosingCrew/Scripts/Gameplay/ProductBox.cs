@@ -33,8 +33,8 @@ namespace ClosingCrew
             GameObject go = Art.Empty("ProductBox", parent, position);
             ProductBox b = go.AddComponent<ProductBox>();
             b.team = Team.Neutral;
-            b.body = Art.Box("Body", go.transform, new Vector3(0f, 0.3f, 0f), new Vector3(0.7f, 0.6f, 0.7f), Art.Cardboard, false);
-            b.lid = Art.Box("Tape", go.transform, new Vector3(0f, 0.61f, 0f), new Vector3(0.12f, 0.02f, 0.72f), new Color(0.85f, 0.75f, 0.5f), false);
+            b.body = Art.TileBox("Body", go.transform, new Vector3(0f, 0.3f, 0f), new Vector3(0.7f, 0.6f, 0.7f), VoxelTile.Cardboard, Color.white);
+            b.lid = Art.TileBox("Tape", go.transform, new Vector3(0f, 0.61f, 0f), new Vector3(0.12f, 0.02f, 0.72f), VoxelTile.PlasticWhite, new Color(0.9f, 0.82f, 0.6f));
             return b;
         }
 
@@ -85,7 +85,7 @@ namespace ClosingCrew
         public void SetEmpty()
         {
             state = BoxState.StagedEmpty;
-            if (body != null) body.GetComponent<Renderer>().sharedMaterial = Art.Mat(Art.Cardboard * 0.7f + new Color(0f, 0f, 0f, 0.3f));
+            if (body != null) body.GetComponent<Renderer>().sharedMaterial = Art.TileMat(VoxelTile.Cardboard, new Color(0.7f, 0.66f, 0.6f)); // emptied: darker cardboard
         }
 
         /// <summary>LAN client: shows the host's box state (an opened lid, an emptied box).</summary>

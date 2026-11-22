@@ -27,14 +27,14 @@ namespace ClosingCrew
             ProductPallet p = go.AddComponent<ProductPallet>();
             p.team = Team.Neutral;
             p.visual = Art.Empty("Visual", go.transform, position).transform;
-            Art.Box("Pallet", p.visual, new Vector3(0f, 0.08f, 0f), new Vector3(1.4f, 0.16f, 1.4f), Art.Brown, false);
+            Art.TileBox("Pallet", p.visual, new Vector3(0f, 0.08f, 0f), new Vector3(1.4f, 0.16f, 1.4f), VoxelTile.PalletWood, Color.white);
             for (int i = 0; i < 4; i++)
             {
                 float x = (i % 2 == 0) ? -0.35f : 0.35f;
                 float z = (i < 2) ? -0.35f : 0.35f;
-                Art.Box("Box", p.visual, new Vector3(x, 0.47f, z), new Vector3(0.66f, 0.62f, 0.66f), Art.Cardboard, false);
+                Art.TileBox("Box", p.visual, new Vector3(x, 0.47f, z), new Vector3(0.66f, 0.62f, 0.66f), VoxelTile.Cardboard, Color.white);
             }
-            Art.Box("Wrap", p.visual, new Vector3(0f, 0.95f, 0f), new Vector3(1.38f, 0.3f, 1.38f), new Color(0.75f, 0.8f, 0.85f), false);
+            Art.TileBox("Wrap", p.visual, new Vector3(0f, 0.95f, 0f), new Vector3(1.38f, 0.3f, 1.38f), VoxelTile.Frost, new Color(0.85f, 0.9f, 0.95f));
             return p;
         }
 

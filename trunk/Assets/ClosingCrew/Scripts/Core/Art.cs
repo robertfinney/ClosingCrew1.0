@@ -34,6 +34,7 @@ namespace ClosingCrew
         {
             baseMaterial = null;
             cache.Clear();
+            tileCache.Clear();
         }
 
         /// <summary>Resources/ArtBaseMaterial: a URP Lit material asset, so the shader ships in player builds.</summary>
@@ -75,6 +76,38 @@ namespace ClosingCrew
             if (m == null) return;
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+        }
+
+        static readonly Dictionary<long, Material> tileCache = new Dictionary<long, Material>();
+
+        /// <summary>
+        /// A material that shows one voxel-atlas tile on each face of a primitive, tinted (Style Guide item f: detailed
+        /// textures on boxes, carts, pallets and cardboard, matching the map). Without the atlas: the flat colour.
+        /// </summary>
+        public static Material TileMat(VoxelTile tile, Color tint)
+        {
+            long key = ((long)tile << 32) ^ tint.GetHashCode();
+            Material m;
+            if (tileCache.TryGetValue(key, out m) && m != null) return m;
+            MapPrefabSet set = MapPrefabSet.Load();
+            Material atlas = set != null ? set.Atlas : null;
+            if (atlas == null) return Mat(tint);
+            m = new Material(atlas) { name = "Tile " + tile, hideFlags = HideFlags.DontSave };
+            Rect uv = VoxelPalette.TileUV(tile);
+            m.mainTextureScale = new Vector2(uv.width, uv.height);
+            m.mainTextureOffset = new Vector2(uv.xMin, uv.yMin);
+            SetColor(m, tint);
+            tileCache[key] = m;
+            return m;
+        }
+
+        /// <summary>A box primitive wearing one atlas tile.</summary>
+        public static GameObject TileBox(string name, Transform parent, Vector3 localPos, Vector3 scale, VoxelTile tile, Color tint)
+        {
+            GameObject g = Box(name, parent, localPos, scale, tint, false);
+            Renderer r = g.GetComponent<Renderer>();
+            if (r != null) r.sharedMaterial = TileMat(tile, tint);
+            return g;
         }
 
         public static Material Mat(Color c)

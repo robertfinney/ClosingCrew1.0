@@ -59,7 +59,7 @@ namespace ClosingCrew
             position.y = 0f;
             GameObject go = Art.Empty("Cardboard", parent, position);
             go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            Art.Box("Flat", go.transform, new Vector3(0f, 0.04f, 0f), new Vector3(1.0f, 0.06f, 0.8f), Art.Cardboard, false);
+            Art.TileBox("Flat", go.transform, new Vector3(0f, 0.04f, 0f), new Vector3(1.0f, 0.06f, 0.8f), VoxelTile.Cardboard, Color.white);
             return go.AddComponent<Cardboard>();
         }
     }

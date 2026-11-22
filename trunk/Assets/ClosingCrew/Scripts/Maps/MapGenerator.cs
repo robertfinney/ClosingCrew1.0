@@ -469,7 +469,7 @@ namespace ClosingCrew
             // the store sign stands on a pylon by the entrance (never floats over a destroyed wall, eval D6)
             Transform pylon = Prop("SignPylon", storeRoot, Vector3.zero, 0f, "Store Sign Pylon").transform;
             pylon.position = t.TransformPoint(b.L(36, 0, -1.4f)) - Vector3.up * FloorLift + Vector3.up * 0.2f;
-            Text(pylon, "GROCERY", new Vector3(0, 4.25f, -0.4f), 0f, 1.5f, new Color(0.95f, 0.86f, 0.62f));
+            NeonSign.Add(pylon, "Shop N Drop", new Vector3(0, 4.25f, -0.42f), 1.25f, new Color(1f, 0.13f, 0.1f)); // Style Guide item g.i: red neon, title font
             Text(pylon, "WINE · SPIRITS · BEER", new Vector3(0, 3.0f, -0.4f), 0f, 0.4f, new Color(0.95f, 0.86f, 0.62f));
 
             // sales floor: aisles of shelves, checkout lanes

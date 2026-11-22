@@ -14,6 +14,25 @@ namespace ClosingCrew
 
         public GameObject[] maps = new GameObject[0];
 
+        [Tooltip("The voxel atlas material (Build All sets it); gameplay props sample its tiles (Style Guide item f).")]
+        public Material atlas;
+
+        /// <summary>The atlas material: the assigned one, or the one the first map uses.</summary>
+        public Material Atlas
+        {
+            get
+            {
+                if (atlas != null) return atlas;
+                foreach (GameObject m in maps)
+                {
+                    if (m == null) continue;
+                    foreach (MeshRenderer r in m.GetComponentsInChildren<MeshRenderer>(true))
+                        if (r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("VoxelAtlas")) return atlas = r.sharedMaterial;
+                }
+                return null;
+            }
+        }
+
         static MapPrefabSet cached;
 
         public static MapPrefabSet Load()
