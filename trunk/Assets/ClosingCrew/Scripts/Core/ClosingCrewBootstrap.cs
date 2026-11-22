@@ -79,6 +79,7 @@ namespace ClosingCrew
                 GameObject go = new GameObject("ClosingCrew GameManager");
                 go.AddComponent<GameManager>();
             }
+            StyleGuideCapture.StartIfRequested(); // -ccStyleCapture <folder>: review screenshots
         }
     }
 }

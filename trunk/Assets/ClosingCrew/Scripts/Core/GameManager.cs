@@ -231,6 +231,7 @@ namespace ClosingCrew
                 GameObject go = Instantiate(set.characterEditor, transform);
                 go.name = "Main Menu Character Editor";
                 menuEditor = go.GetComponent<CharacterEditor>();
+                UiSkin.ApplyTo(go); // style-guide frames and fonts
                 if (menuEditor != null)
                 {
                     menuEditor.exportTo = ExportToRoster; // EXPORT adds the character to the roster
@@ -381,6 +382,15 @@ namespace ClosingCrew
             Post("The work day has started. Sales goal: $" + SalesGoal + ".");
             ApplyLighting();
         }
+
+        /// <summary>Review captures and tests only (Style Guide pipeline): jumps the work-day clock.</summary>
+        public void SetDayElapsedForReview(float seconds)
+        {
+            DayElapsed = Mathf.Clamp(seconds, 0f, GameConfig.WorkDayLength - 0.5f);
+        }
+
+        /// <summary>Review captures and tests only (Style Guide pipeline): shows the Game Over screen.</summary>
+        public void ForceDefeatForReview(string reason) { Defeat(reason); }
 
         /// <summary>LAN players who left during the day give up their slot before the next work day.</summary>
         void DropDepartedPlayers()

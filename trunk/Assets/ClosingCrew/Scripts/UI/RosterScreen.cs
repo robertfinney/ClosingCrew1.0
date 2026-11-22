@@ -56,7 +56,7 @@ namespace ClosingCrew
             RosterScreen s = root.AddComponent<RosterScreen>();
             s.library = editor.library;
             s.previewTemplate = template.gameObject;
-            s.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            s.font = UiSkin.BodyBoldFont; // PT Serif (Style Guide Agent)
             s.Build();
             return s;
         }
@@ -141,6 +141,7 @@ namespace ClosingCrew
             countLabel.text = CharacterRoster.Count == 1 ? "1 crew member" : CharacterRoster.Count + " crew members";
             DisarmDelete();
             ShowSelected();
+            UiSkin.ApplyTo(gameObject); // style-guide frames and fonts, also on new entries
         }
 
         public void Select(int i)

@@ -183,6 +183,39 @@ namespace ClosingCrew
             return e.ToString();
         }
 
+        /// <summary>Short banner title for the top-centre event banner (Style Guide Agent item h).</summary>
+        public static string EventTitle(NightEvent e)
+        {
+            switch (e)
+            {
+                case NightEvent.PanickedMob: return "PANICKED MOB";
+                case NightEvent.AlienInvasion: return "ALIEN INVASION";
+                case NightEvent.Mist: return "THE MIST";
+                case NightEvent.ZombieOutbreak: return "ZOMBIE OUTBREAK";
+                case NightEvent.Tornado: return "EF4 TORNADO";
+                case NightEvent.RivalStore: return "GROCERY WAR";
+            }
+            return e.ToString().ToUpperInvariant();
+        }
+
+        /// <summary>
+        /// The flavour line shown in quotation marks above the hotbar while an event runs (Style Guide Agent item i).
+        /// Each event has its own narrative voice; the mist line is the one the Studio Director wrote.
+        /// </summary>
+        public static string EventDescription(NightEvent e)
+        {
+            switch (e)
+            {
+                case NightEvent.PanickedMob: return "“They heard we still had bread. Now the whole town wants in, and nobody's waiting in line...”";
+                case NightEvent.AlienInvasion: return "“Lights over the parking lot. Whatever they came shopping for, it isn't groceries...”";
+                case NightEvent.Mist: return "“The fog has teeth tonight. Keep the doors closed...”";
+                case NightEvent.ZombieOutbreak: return "“The regulars are back, and they're hungrier than ever. Check every face before you ring them up...”";
+                case NightEvent.Tornado: return "“The sky's gone green and the sirens won't stop. Grab something heavy and hold on...”";
+                case NightEvent.RivalStore: return "“Value Barn's night shift rolled up in vans. This town only needs one grocery store...”";
+            }
+            return "";
+        }
+
         public static bool CanHit(Team attacker, Team target)
         {
             switch (attacker)
