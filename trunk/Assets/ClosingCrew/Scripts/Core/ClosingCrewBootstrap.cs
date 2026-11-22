@@ -80,6 +80,7 @@ namespace ClosingCrew
                 go.AddComponent<GameManager>();
             }
             StyleGuideCapture.StartIfRequested(); // -ccStyleCapture <folder>: review screenshots
+            StyleGuidePerf.StartIfRequested(); // -ccStylePerf <file.md>: frame-rate check
         }
     }
 }

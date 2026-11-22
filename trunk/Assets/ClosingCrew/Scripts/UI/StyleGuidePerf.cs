@@ -1,0 +1,104 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>
+    /// Style Guide pipeline frame-rate check (Evaluator and Revisor agents, PDF item 9: "perform efficiently and don't
+    /// heavily impact the frame rate"). A player build launched with <c>-ccStylePerf &lt;file.md&gt;</c> plays a work
+    /// day with vsync off and measures the average fps, the 1 % low (the 99th-percentile frame time) and the worst frame
+    /// over fixed windows: day, night, night with the mist, the same with post-processing off, and the mist with
+    /// many enemies. It writes a Markdown table, then quits.
+    /// </summary>
+    public class StyleGuidePerf : MonoBehaviour
+    {
+        string file;
+        readonly List<float> frames = new List<float>(4096);
+        readonly StringBuilder md = new StringBuilder();
+
+        public static void StartIfRequested()
+        {
+            string[] args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-ccStylePerf" && !Net.IsNetworked && FindAnyObjectByType<StyleGuidePerf>() == null)
+                {
+                    GameObject go = new GameObject("Style Guide Perf");
+                    DontDestroyOnLoad(go);
+                    go.AddComponent<StyleGuidePerf>().file = args[i + 1];
+                }
+        }
+
+        IEnumerator Start()
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            yield return new WaitForSecondsRealtime(3f);
+            GameManager gm = GameManager.Instance;
+            if (gm == null) { Application.Quit(); yield break; }
+            md.AppendLine("| Scenario | Avg fps | 1 % low fps | Avg frame ms | Worst frame ms | Frames |");
+            md.AppendLine("|---|---|---|---|---|---|");
+
+            gm.GoToHuddle();
+            yield return new WaitForSecondsRealtime(2f);
+            gm.StartWorkDay();
+            yield return new WaitForSeconds(4f);
+            yield return Measure("Day, store interior (post-processing on)", 8f);
+
+            gm.SetDayElapsedForReview(GameConfig.DaytimeLength + 0.5f);
+            yield return new WaitForSeconds(2f);
+            yield return Measure("Night, store interior", 8f);
+
+            if (gm.Director != null && !gm.Director.active.Contains(NightEvent.Mist)) gm.Director.Trigger(NightEvent.Mist);
+            yield return new WaitForSeconds(4f);
+            yield return Measure("Night + mist (5 lit sheets, reveal)", 8f);
+
+            bool post = PostFx.Enabled;
+            PostFx.Enabled = false;
+            yield return new WaitForSeconds(1f);
+            yield return Measure("Night + mist, post-processing OFF (baseline)", 8f);
+            PostFx.Enabled = post;
+            yield return new WaitForSeconds(1f);
+
+            Vector3 c0 = gm.Crew.Count > 0 && gm.Crew[0] != null ? gm.Crew[0].transform.position : Vector3.zero;
+            for (int i = 0; i < 30; i++) Enemy.Spawn(gm.WorldRoot, c0 + Quaternion.Euler(0f, i * 12f, 0f) * Vector3.forward * (8f + i % 5), GameConfig.Zombie, false);
+            for (int i = 0; i < 6; i++)
+                FirePatch.Ignite(gm.WorldRoot, c0 + Quaternion.Euler(0f, i * 60f, 0f) * Vector3.forward * 5f, null, false);
+            yield return new WaitForSeconds(1f);
+            yield return Measure("Night + mist + 30 enemies + 6 fires (stress)", 8f);
+
+            md.AppendLine();
+            md.AppendLine("Resolution " + Screen.width + "x" + Screen.height + ", vsync off, " + SystemInfo.graphicsDeviceName + ", " + SystemInfo.processorType + ".");
+            try
+            {
+                string dir = Path.GetDirectoryName(file);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                File.WriteAllText(file, md.ToString());
+            }
+            catch (System.Exception e) { Debug.LogWarning("[ClosingCrew] Perf report not written: " + e.Message); }
+            Application.Quit();
+        }
+
+        IEnumerator Measure(string label, float seconds)
+        {
+            frames.Clear();
+            float end = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < end)
+            {
+                yield return null;
+                frames.Add(Time.unscaledDeltaTime);
+            }
+            if (frames.Count == 0) yield break;
+            float sum = 0f, worst = 0f;
+            foreach (float f in frames) { sum += f; if (f > worst) worst = f; }
+            List<float> sorted = new List<float>(frames);
+            sorted.Sort();
+            float p99 = sorted[Mathf.Clamp(Mathf.CeilToInt(sorted.Count * 0.99f) - 1, 0, sorted.Count - 1)];
+            float avg = sum / frames.Count;
+            md.AppendLine("| " + label + " | " + (1f / avg).ToString("0") + " | " + (1f / p99).ToString("0") + " | " + (avg * 1000f).ToString("0.00") + " | " +
+                          (worst * 1000f).ToString("0.0") + " | " + frames.Count + " |");
+        }
+    }
+}
