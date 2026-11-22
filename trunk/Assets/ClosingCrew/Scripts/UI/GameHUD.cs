@@ -16,7 +16,7 @@ namespace ClosingCrew
         const float RefHeight = 1080f;
 
         GUIStyle title, gameOver, h1, h2, body, small, center, centerSmall, bigCenter, field, caps, quote, right, rightSmall;
-        GUIStyle capsCenter, footStyle, nameStyle, keyStyle, crewName, tiny, capsSmall, moneyStyle;
+        GUIStyle capsCenter, footStyle, nameStyle, keyStyle, crewName, tiny, capsSmall, moneyStyle, timerStyle;
         float scale = 1f;
         float vw, vh;
 
@@ -55,6 +55,7 @@ namespace ClosingCrew
             bigCenter = new GUIStyle(GUI.skin.label) { font = boldFont, fontSize = 60, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             bigCenter.normal.textColor = UiSkin.Bone;
             capsCenter = new GUIStyle(caps) { alignment = TextAnchor.MiddleCenter };
+            timerStyle = new GUIStyle(h2) { fontSize = 36, alignment = TextAnchor.MiddleCenter }; // big countdown in the dial (Studio Director)
             footStyle = new GUIStyle(caps) { alignment = TextAnchor.MiddleCenter, fontSize = 20 };
             nameStyle = new GUIStyle(h2) { fontSize = 34 };
             keyStyle = new GUIStyle(small) { fontSize = 16, fontStyle = FontStyle.Bold };
@@ -612,8 +613,8 @@ namespace ClosingCrew
             float nightF = (GameConfig.ClosingStart - GameConfig.DaytimeLength) / GameConfig.WorkDayLength;
             UiSkin.Dial(dial, dayF, nightF, gm.DayElapsed / GameConfig.WorkDayLength);
             string phase = gm.Phase == DayPhase.Daytime ? "DAY" : gm.Phase == DayPhase.Nighttime ? "NIGHT" : "CLOSING";
-            Shadowed(new Rect(cx - 40, dial.y + 58, 80, 28), phase, capsCenter, UiSkin.Bone);
-            Shadowed(new Rect(cx - 40, dial.y + 86, 80, 28), Clock(gm.TimeLeft), centerSmall, UiSkin.Bone);
+            Shadowed(new Rect(cx - 40, dial.y + 50, 80, 24), phase, capsCenter, UiSkin.Bone);
+            Shadowed(new Rect(cx - 46, dial.y + 72, 92, 44), Clock(gm.TimeLeft), timerStyle, UiSkin.GoldBright);
 
             List<NightEvent> active = gm.Director != null ? gm.Director.active : null;
             if (active != null && active.Count > 0)
