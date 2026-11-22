@@ -317,13 +317,14 @@ def _():
 
 @tile("checker")
 def _():
-    # 2 x 2 checks per voxel face (a 25 cm tile at 0.5 m voxels) so the pattern reads at gameplay zoom
-    o = bg("#b8ae94") + rect(0, 0, 32, 32, "#4a4a36") + rect(32, 32, 32, 32, "#4a4a36")
-    o += speckle(126, "#d8d0b8", 40, 0.5, 0.6) + speckle(127, "#6a6450", 40, 0.4, 0.6)      # terrazzo flecks
-    o += rect(1, 1, 30, 1, "#6a6a52", 0.6) + rect(33, 33, 30, 1, "#6a6a52", 0.6)            # bevel light on dark checks
-    o += line("M0,32 L64,32 M32,0 L32,64", 1.2, 0.7) + line("M0,32.8 L64,32.8 M32.8,0 L32.8,64", 0.5, 0.4, "#e8e0c8")
-    o += scuffs(128, 14, "#1a1a12", 0.35, w=0.7) + chips(129, 2, "#2a2a1e", 0.7, 28, 28, 36, 36, 1.4)   # heel scuffs, chipped grout corner
-    return o + grime(21, 0.2, 9, "#3a2a14") + speckle(22, "#000", 40, 0.3, 0.8)
+    # 2 x 2 checks per voxel face (a 25 cm tile at 0.5 m voxels). Eval I8: a quiet floor behind the sprites, as in the
+    # mockup - muted cream and warm grey a small value step apart, soft grout, the scuffs and chips kept.
+    o = bg("#9c9178") + rect(0, 0, 32, 32, "#827766") + rect(32, 32, 32, 32, "#827766")
+    o += speckle(126, "#ada288", 40, 0.35, 0.6) + speckle(127, "#706656", 40, 0.3, 0.6)     # terrazzo flecks
+    o += rect(1, 1, 30, 1, "#928876", 0.4) + rect(33, 33, 30, 1, "#928876", 0.4)            # bevel light on the grey checks
+    o += line("M0,32 L64,32 M32,0 L32,64", 1.0, 0.4) + line("M0,32.8 L64,32.8 M32.8,0 L32.8,64", 0.5, 0.25, "#b8ae94")
+    o += scuffs(128, 14, "#2a261c", 0.3, w=0.7) + chips(129, 2, "#4a4436", 0.6, 28, 28, 36, 36, 1.4)   # heel scuffs, chipped grout corner
+    return o + grime(21, 0.12, 9, "#3a2a14") + speckle(22, "#000", 40, 0.2, 0.8)
 
 
 @tile("drywall")
