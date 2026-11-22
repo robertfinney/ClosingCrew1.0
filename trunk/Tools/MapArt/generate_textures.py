@@ -16,9 +16,9 @@ and oil stains on asphalt, mortar wear on brick, scuffs on tile, wood grain, rus
 products. Item o added 16 tiles (row 6-7) for the new car models, boxes and carts. Car paint, window and tyre tiles are
 drawn as one picture that VoxelPalette.SideTileMetres stretches across a car's side, not repeated per voxel.
 
-usage: python generate_textures.py <output dir>     (needs Microsoft Edge)
+usage: python generate_textures.py <output dir> [--json-only]     (needs Microsoft Edge; --json-only rewrites atlas.json from the current layout)
 """
-import json, math, os, random, subprocess, sys
+import json, math, os, random, subprocess, sys, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "CharacterArt"))
 import generate_parts as gp  # noqa: E402
@@ -939,8 +939,17 @@ def main():
     with open(html, "w", encoding="utf-8") as f:
         f.write('<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}svg{display:block}</style></head><body>' + svg + "</body></html>")
     png = os.path.join(outdir, "voxel_atlas.png")
-    subprocess.run([gp.EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={os.path.join(outdir, '_edge_atlas')}",
-                    f"--window-size={W},{H}", f"--screenshot={png}", "file:///" + html.replace("\\", "/")], capture_output=True, timeout=300)
+    json_only = "--json-only" in sys.argv
+    if not json_only:
+        started = time.time()
+        try:
+            subprocess.run([gp.EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={os.path.join(outdir, '_edge_atlas')}",
+                            f"--window-size={W},{H}", f"--screenshot={png}", "file:///" + html.replace("\\", "/")], capture_output=True, timeout=300)
+        except subprocess.TimeoutExpired:
+            # At 2304 px headless Edge sometimes lingers after writing the screenshot; a fresh PNG is a success.
+            if not (os.path.exists(png) and os.path.getmtime(png) >= started - 1):
+                raise
+            print("Edge timed out after writing the atlas; continuing")
     os.remove(html)
     import shutil
     shutil.rmtree(os.path.join(outdir, "_edge_atlas"), ignore_errors=True)

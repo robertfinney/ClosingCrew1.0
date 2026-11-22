@@ -138,7 +138,23 @@ namespace ClosingCrew
         /// <summary>The store's floor area, where the mist is thinner.</summary>
         Bounds StoreInterior()
         {
-            if (layout != null && layout.map != null) return new Bounds(Vector3.zero, new Vector3(64f, 5f, 44f)); // MapGenerator store
+            // The store building's own walls (generated map), else the prototype store's size (Tech Director audit).
+            if (layout != null && layout.map != null)
+            {
+                DestructibleBuilding store = null;
+                foreach (DestructibleBuilding d in layout.map.GetComponentsInChildren<DestructibleBuilding>(true))
+                    if (d.buildingName == "Grocery Store") { store = d; break; }
+                if (store != null)
+                {
+                    Renderer[] rs = store.GetComponentsInChildren<Renderer>();
+                    if (rs.Length > 0)
+                    {
+                        Bounds b = rs[0].bounds;
+                        foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+                        return b;
+                    }
+                }
+            }
             return new Bounds(Vector3.zero, new Vector3(36f, 5f, 22f));
         }
 

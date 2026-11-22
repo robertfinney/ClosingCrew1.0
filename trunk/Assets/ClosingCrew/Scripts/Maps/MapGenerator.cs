@@ -217,11 +217,12 @@ namespace ClosingCrew
             lg.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             Light l = lg.AddComponent<Light>();
             l.type = LightType.Spot;
-            l.range = 22f;
-            l.spotAngle = 130f;
-            l.innerSpotAngle = 70f;
-            l.intensity = 70f; // URP physical falloff: ~2 at the ground 6 m below
-            l.color = new Color(1f, 0.78f, 0.5f);
+            // Warm sodium pools that read in the mist (Style Guide items m, n).
+            l.range = 24f;
+            l.spotAngle = 128f;
+            l.innerSpotAngle = 40f;
+            l.intensity = 130f; // URP physical falloff: ~3 at the ground 6 m below
+            l.color = new Color(1f, 0.68f, 0.36f);
             l.shadows = LightShadows.None;
             l.enabled = false;
             sl.lamp = l;
@@ -441,9 +442,10 @@ namespace ClosingCrew
                     lg.transform.localPosition = b.L(x, h, z);
                     Light l = lg.AddComponent<Light>();
                     l.type = LightType.Point;
-                    l.range = spacing * 1.25f;
-                    l.intensity = 14f;
-                    l.color = new Color(1f, 0.86f, 0.62f);
+                    // Pools under the fixtures with dark falloff between them at night (Style Guide items m, n).
+                    l.range = spacing * 1.1f;
+                    l.intensity = 9f;
+                    l.color = new Color(1f, 0.84f, 0.6f);
                     l.shadows = LightShadows.None;
                 }
         }

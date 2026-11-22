@@ -25,6 +25,7 @@ namespace ClosingCrew
         }
 
         static readonly List<string> pending = new List<string>();
+        static readonly Dictionary<string, float> failedUntil = new Dictionary<string, float>();
         static HudPortraitRunner runner;
 
         /// <summary>
@@ -35,7 +36,9 @@ namespace ClosingCrew
         {
             if (string.IsNullOrEmpty(appearanceJson)) return null;
             Texture2D tex;
-            if (cache.TryGetValue(appearanceJson, out tex)) return tex; // null: rendering failed once, don't retry
+            if (cache.TryGetValue(appearanceJson, out tex) && tex != null) return tex;
+            float retryAt;
+            if (failedUntil.TryGetValue(appearanceJson, out retryAt) && Time.unscaledTime < retryAt) return null; // failed recently
             if (!pending.Contains(appearanceJson)) pending.Add(appearanceJson);
             if (runner == null && Application.isPlaying)
             {
@@ -55,7 +58,8 @@ namespace ClosingCrew
             Texture2D tex = null;
             try { tex = Render(json); }
             catch (System.Exception e) { Debug.LogWarning("[ClosingCrew] Portrait render failed: " + e.Message); }
-            cache[json] = tex;
+            if (tex != null) { cache[json] = tex; failedUntil.Remove(json); }
+            else failedUntil[json] = Time.unscaledTime + 5f; // e.g. the prefab set not loaded yet: try again later
         }
 
         static Texture2D Render(string json)
@@ -77,7 +81,7 @@ namespace ClosingCrew
             }
 
             RenderTexture rt = RenderTexture.GetTemporary(Size, Size, 16, RenderTextureFormat.ARGB32);
-            Texture2D tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { name = "Portrait", hideFlags = HideFlags.DontSave };
+            Texture2D tex = null;
 
             GameObject root = new GameObject("PortraitRender");
             root.hideFlags = HideFlags.HideAndDontSave;
@@ -142,6 +146,7 @@ namespace ClosingCrew
                 foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
                 Canvas.ForceUpdateCanvases();
                 cam.Render();
+                tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { name = "Portrait", hideFlags = HideFlags.DontSave };
                 // Copy out once: a plain texture persists, unlike a render target the pipeline may recycle.
                 RenderTexture prev = RenderTexture.active;
                 RenderTexture.active = rt;
@@ -149,6 +154,11 @@ namespace ClosingCrew
                 tex.Apply(false, true);
                 RenderTexture.active = prev;
                 cam.targetTexture = null;
+            }
+            catch
+            {
+                if (tex != null) Object.Destroy(tex); // no leak when rendering fails
+                throw;
             }
             finally
             {
@@ -162,6 +172,8 @@ namespace ClosingCrew
         {
             foreach (Texture2D t in cache.Values) if (t != null) Object.Destroy(t);
             cache.Clear();
+            pending.Clear();
+            failedUntil.Clear();
         }
     }
 }

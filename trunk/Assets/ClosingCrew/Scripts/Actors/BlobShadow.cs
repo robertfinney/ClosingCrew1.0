@@ -57,7 +57,7 @@ namespace ClosingCrew
                 if (sh == null) return null;
                 shared = new Material(sh) { name = "Blob Shadow", hideFlags = HideFlags.DontSave, enableInstancing = true };
                 shared.SetTexture("_MainTex", UiSkin.Soft);
-                shared.SetFloat("_Strength", 0.62f);
+                shared.SetFloat("_Strength", 0.82f);
                 return shared;
             }
         }

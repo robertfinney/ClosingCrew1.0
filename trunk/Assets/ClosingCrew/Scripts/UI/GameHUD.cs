@@ -184,6 +184,7 @@ namespace ClosingCrew
 
         void Shadowed(Rect r, string text, GUIStyle style, Color color)
         {
+            r.x = Mathf.Clamp(r.x, 6f, Mathf.Max(6f, vw - r.width - 6f)); // never off the screen edge
             UiSkin.Text(r, text, style, color, style.fontSize, true);
         }
 
@@ -195,7 +196,7 @@ namespace ClosingCrew
             float cx = vw * 0.5f;
             // Game title: Kingsthings Serifique with a warm neon-red bloom.
             UiSkin.Glow(new Rect(cx - 640, 40, 1280, 260), new Color(0.9f, 0.2f, 0.1f, 0.28f));
-            Shadowed(new Rect(cx - 760, 70, 1520, 170), "Closing Crew", title, UiSkin.Bone);
+            Shadowed(new Rect(cx - 760, 70, 1520, 170), "CLOSING CREW", title, UiSkin.Bone); // all capitals (Studio Director)
             Label(new Rect(cx - 600, 235, 1200, 40), "The crew of a grocery store must survive the end of the world.", center, UiSkin.Bone);
             Label(new Rect(cx - 600, 275, 1200, 30), "Co-op Survival Post-Apocalyptic Roguelite  ·  1-4 players, local or LAN  ·  Prototype build", centerSmall, UiSkin.BoneDim);
             Fill(new Rect(cx - 220, 318, 440, 2), UiSkin.Gold);
@@ -581,13 +582,13 @@ namespace ClosingCrew
             Rect p = new Rect(24, 24, 440, 178);
             UiSkin.Panel(p);
             float x = p.x + 22, w = p.width - 44;
-            Label(new Rect(x, p.y + 14, 220, 32), "SALES GOAL", caps, UiSkin.Bone);
+            UiSkin.Tracked(new Rect(x, p.y + 14, 200, 32), "SALES GOAL", caps, UiSkin.Bone, 22);
             Label(new Rect(x + 200, p.y + 14, w - 200, 32), "$" + gm.CurrentSales.ToString("N0") + " / $" + gm.SalesGoal.ToString("N0"), right, UiSkin.MoneyGreen);
             UiSkin.SegmentBar(new Rect(x, p.y + 52, w, 18), (float)gm.CurrentSales / Mathf.Max(1, gm.SalesGoal), UiSkin.SalesGold);
             StoreStructure store = gm.Store;
             if (store != null)
             {
-                Label(new Rect(x, p.y + 82, 160, 32), "STORE", caps, UiSkin.Bone);
+                UiSkin.Tracked(new Rect(x, p.y + 82, 140, 32), "STORE", caps, UiSkin.Bone, 22);
                 Label(new Rect(x + 140, p.y + 82, w - 140, 32), Mathf.CeilToInt(store.health).ToString("N0") + " HP", right, new Color(0.92f, 0.45f, 0.38f));
                 UiSkin.SegmentBar(new Rect(x, p.y + 118, w, 14), store.health / GameConfig.StoreMaxHealth, UiSkin.HpRed);
                 Label(new Rect(x, p.y + 140, 200, 28), "Damage state " + store.DamageState + " / 10", small, UiSkin.BoneDim);
@@ -616,9 +617,15 @@ namespace ClosingCrew
                 Rect banner = new Rect(cx - 230, dial.yMax - 4, 460, 100);
                 UiSkin.RibbonBanner(banner);
                 string lines = "";
-                for (int i = 0; i < active.Count; i++) lines += (i > 0 ? "\n" : "") + GameConfig.EventTitle(active[i]);
+                // At most two lines stay readable on the ribbon; more events show as "+N MORE" (Lead Artist).
+                int shown = active.Count <= 2 ? active.Count : 1;
+                for (int i = 0; i < shown; i++) lines += (i > 0 ? "\n" : "") + GameConfig.EventTitle(active[i]);
+                if (active.Count > shown) lines += "\n+" + (active.Count - shown) + " MORE";
                 Rect text = new Rect(banner.x + banner.width * 0.13f, banner.y + banner.height * 0.2f, banner.width * 0.74f, banner.height * 0.6f);
-                UiSkin.Text(text, lines, capsCenter, UiSkin.Ink, 34);
+                string[] rows = lines.Split('\n');
+                float rh = text.height / rows.Length;
+                for (int i = 0; i < rows.Length; i++)
+                    UiSkin.Tracked(new Rect(text.x, text.y + i * rh, text.width, rh), rows[i], capsCenter, UiSkin.Ink, rows.Length == 1 ? 34 : 26, 0.16f);
             }
         }
 
@@ -629,7 +636,7 @@ namespace ClosingCrew
             float w = 470f;
             Rect p = new Rect(vw - w - 24, 24, w, 104 + checklist.Count * 40);
             UiSkin.Panel(p);
-            Shadowed(new Rect(p.x + 16, p.y + 12, w - 32, 36), "CLOSING CHECKLIST", capsCenter, UiSkin.Bone);
+            UiSkin.Tracked(new Rect(p.x + 16, p.y + 12, w - 32, 36), "CLOSING CHECKLIST", capsCenter, UiSkin.Bone, 24, 0.18f, true);
             Fill(new Rect(p.x + 30, p.y + 50, w - 60, 2), UiSkin.Gold);
             for (int i = 0; i < checklist.Count; i++)
             {
@@ -660,7 +667,7 @@ namespace ClosingCrew
                 float age = Time.unscaledTime - m.time;
                 if (age > 8f) continue;
                 float a = Mathf.Clamp01(8f - age);
-                Shadowed(new Rect(28, y, 820, 26), m.text, small, new Color(1f, 0.92f, 0.75f, a));
+                Shadowed(new Rect(28, y, 820, 26), m.text, small, new Color(1f, 1f, 1f, a)); // white: reads on the yellow store tiles (Studio Director)
                 y += 26f;
             }
         }
@@ -698,7 +705,7 @@ namespace ClosingCrew
                 return;
             }
             Health hp = c.health;
-            Label(new Rect(x, p.y + 84, 160, 26), "HEALTH", capsSmall, UiSkin.Bone);
+            UiSkin.Tracked(new Rect(x, p.y + 84, 140, 26), "HEALTH", capsSmall, UiSkin.Bone, 18);
             Label(new Rect(x + 140, p.y + 84, w - 140, 26), hp.current.ToString("0.#") + " / " + hp.max + (hp.temp > 0f ? "  +" + hp.temp.ToString("0.#") : ""), rightSmall, UiSkin.Bone);
             UiSkin.SegmentBar(new Rect(x, p.y + 114, w, 14), hp.current / hp.max, UiSkin.HpRed, 12);
             if (hp.temp > 0f) Fill(new Rect(x, p.y + 114, w * Mathf.Clamp01(hp.temp / hp.max), 4), UiSkin.GoldBright);
@@ -709,7 +716,7 @@ namespace ClosingCrew
 
             string status = c.HasBox ? "Carrying a product box" : c.carriedCardboard > 0 ? "Carrying cardboard x" + c.carriedCardboard : c.IsPushingCart ? "Pushing a cart" : "";
             if (c.TaskLabel != null) status = "Working: " + c.TaskLabel;
-            if (status.Length > 0) Shadowed(new Rect(p.x + 6, p.y - 34, p.width, 28), status, small, UiSkin.MoneyGreen);
+            if (status.Length > 0) Shadowed(new Rect(p.x + 6, p.y - 34, p.width, 28), status, small, UiSkin.GoldBright);
         }
 
         static string Abbrev(string name, int max)
@@ -905,7 +912,7 @@ namespace ClosingCrew
                 if (WorldToGui(ShoppingCart.Corrals[i] + Vector3.up * 1.5f, out g))
                     Shadowed(new Rect(g.x - 110, g.y - 13, 220, 26), "Cart Corral", centerSmall, new Color(1f, 0.62f, 0.35f));
             if (PurchaseCounter.Instance != null && WorldToGui(PurchaseCounter.Instance.transform.position + Vector3.up * 2f, out g))
-                Shadowed(new Rect(g.x - 120, g.y - 13, 240, 26), "Service Desk (shop)", centerSmall, new Color(0.65f, 0.85f, 1f));
+                Shadowed(new Rect(g.x - 120, g.y - 13, 240, 26), "Service Desk (shop)", centerSmall, UiSkin.GoldBright);
 
             // Crew name tags
             for (int i = 0; i < gm.Crew.Count; i++)

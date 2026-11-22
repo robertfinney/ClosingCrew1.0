@@ -5,11 +5,16 @@
 //   _MistSoftness    width of the soft reveal edge (metres)
 //   _MistClearBox    store interior (minX, minZ, maxX, maxZ), where the mist is thinner ("everything outside")
 //   _MistInside      density multiplier inside the store
+// The mist is lit: the ambient light and every additional light (street lights, the neon sign, store lights) shine into
+// it, so lamps glow through the fog in warm pools, as in the HUD mockup, and an unlit night stays dark and cold.
+// MistVolume.ClearFactorAt mirrors the reveal maths here for tests: keep the two in step.
 Shader "ClosingCrew/Mist"
 {
     Properties
     {
-        _Color ("Color", Color) = (0.5, 0.55, 0.55, 1)
+        _Color ("Color", Color) = (0.62, 0.68, 0.7, 1)
+        _LightGain ("Light gain", Range(0, 2)) = 0.55
+        _AmbientGain ("Ambient gain", Range(0, 6)) = 2.4
         _Density ("Density", Range(0, 1)) = 0.5
         _NoiseTex ("Noise", 2D) = "white" {}
         _Layer ("Layer offset", Float) = 0
@@ -29,7 +34,10 @@ Shader "ClosingCrew/Mist"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ _FORWARD_PLUS
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             TEXTURE2D(_NoiseTex); SAMPLER(sampler_NoiseTex);
@@ -39,6 +47,8 @@ Shader "ClosingCrew/Mist"
                 float _Density;
                 float4 _NoiseTex_ST;
                 float _Layer;
+                float _LightGain;
+                float _AmbientGain;
             CBUFFER_END
 
             float _MistFade;
@@ -109,8 +119,22 @@ Shader "ClosingCrew/Mist"
                 float fragEye = EyeDepth(i.positionCS.z);
                 float soft = saturate((sceneEye - fragEye) * 1.6);
 
+                // Light: ambient (dark and cold at night) plus every additional light reaching this point of the mist.
+                half3 light = SampleSH(half3(0, 1, 0)) * _AmbientGain;
+                #if defined(_ADDITIONAL_LIGHTS) || defined(_FORWARD_PLUS)
+                InputData inputData = (InputData)0;
+                inputData.positionWS = i.positionWS;
+                inputData.normalizedScreenSpaceUV = suv;
+                uint pixelLightCount = GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(pixelLightCount)
+                    Light l = GetAdditionalLight(lightIndex, i.positionWS, half4(1, 1, 1, 1));
+                    light += l.color * l.distanceAttenuation * _LightGain;
+                LIGHT_LOOP_END
+                #endif
+
                 float a = _Color.a * _Density * wisps * clear * density * soft * saturate(_MistFade);
-                return half4(_Color.rgb * (0.8 + n1 * 0.45), saturate(a));
+                half3 col = _Color.rgb * (0.8 + n1 * 0.45) * light;
+                return half4(col, saturate(a));
             }
             ENDHLSL
         }

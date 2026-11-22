@@ -16,3 +16,4 @@ MonoBehaviour:
   - {fileID: 2228350022492657779, guid: af8fdae0a8c5e78468cd88895a7c0bdd, type: 3}
   - {fileID: 3568339824548447582, guid: 96c513c0177bf124cbb19ba5ff079a44, type: 3}
   - {fileID: 4414021738707798719, guid: 47dd6ed4e2d25f0498ebfb8f1d6839be, type: 3}
+  atlas: {fileID: 2100000, guid: 8c260eff83f0c28449fb780c3bc0ec35, type: 2}

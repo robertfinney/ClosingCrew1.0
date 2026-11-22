@@ -230,10 +230,10 @@ namespace ClosingCrew
                     float u = x / (float)(w - 1);
                     float v = y / (float)(h - 1);
                     // Main band 8%..92% wide, tails beyond with a V notch.
-                    float tail = 0.075f;
+                    float tail = 0.09f;
                     float edgeU = Mathf.Min(u, 1f - u);
                     bool inBand = v > 0.14f && v < 0.86f;
-                    float notch = 0.03f + Mathf.Abs(v - 0.5f) * 0.12f; // V notch depth at the far ends
+                    float notch = Mathf.Max(0f, 0.11f - Mathf.Abs(v - 0.6f) * 0.3f); // deep swallowtail V at the far ends (Lead Artist)
                     bool inTail = edgeU < tail && edgeU > notch * 0.5f && v > 0.24f && v < 0.96f;
                     // Tails sit lower than the band (fold behind).
                     bool inMain = edgeU >= tail && inBand;
@@ -249,8 +249,6 @@ namespace ClosingCrew
                         float ev = inMain ? Mathf.Min(v - 0.14f, 0.86f - v) * h : Mathf.Min(v - 0.24f, 0.96f - v) * h;
                         float eu = inMain ? (edgeU - tail) * w : Mathf.Min(edgeU - notch * 0.5f, tail - edgeU) * w;
                         if (ev < 3f || (inTail && eu < 2.5f) || (inMain && eu < 2.5f && edgeU - tail < 0.004f)) c = ink;
-                        // Stitch line along the band
-                        if (inMain && (Mathf.Abs(ev - 9f) < 0.8f) && ((x / 6) % 2 == 0)) c = new Color(c.r * 0.7f, c.g * 0.7f, c.b * 0.7f, 1f);
                     }
                     px[y * w + x] = c;
                 }
@@ -389,7 +387,7 @@ namespace ClosingCrew
         }
 
         /// <summary>A mockup panel: near-black lacquer, aged-gold double rule and diamond corner studs.</summary>
-        public static void Panel(Rect r, float alpha = 0.92f)
+        public static void Panel(Rect r, float alpha = 0.97f)
         {
             if (!Repaint) return;
             EnsureTextures();
@@ -474,10 +472,16 @@ namespace ClosingCrew
             if (dialFace == null || dialDay != dayFraction || dialNight != nightFraction)
             {
                 dialDay = dayFraction; dialNight = nightFraction;
+                if (dialFace != null) Object.Destroy(dialFace);
                 dialFace = DialTex(dayFraction, nightFraction);
             }
             Glow(new Rect(r.x - r.width * 0.25f, r.y - r.height * 0.25f, r.width * 1.5f, r.height * 1.5f), new Color(0.9f, 0.6f, 0.25f, 0.12f));
             Tex(r, dialFace, Color.white);
+            // The face takes the current phase's colour (mockup: a purple face at night).
+            float e = Mathf.Clamp01(elapsed01);
+            Color phase = e < dayFraction ? new Color(0.5f, 0.38f, 0.16f) : e < dayFraction + nightFraction ? new Color(0.24f, 0.17f, 0.38f) : new Color(0.38f, 0.08f, 0.1f);
+            float inner = r.width * 0.6f;
+            Tex(new Rect(r.center.x - inner * 0.5f, r.center.y - inner * 0.5f, inner, inner), Disc, new Color(phase.r, phase.g, phase.b, 0.85f));
 
             // Hand
             Vector2 c = r.center;
@@ -486,8 +490,8 @@ namespace ClosingCrew
             Matrix4x4 rot = Matrix4x4.TRS(c, Quaternion.Euler(0, 0, ang), Vector3.one) * Matrix4x4.TRS(-c, Quaternion.identity, Vector3.one);
             GUI.matrix = m * rot;
             float len = r.height * 0.46f;
-            Fill(new Rect(c.x - 2.5f, c.y - len, 5f, len * 0.42f), new Color(0.05f, 0.04f, 0.03f, 0.9f));
-            Fill(new Rect(c.x - 1.5f, c.y - len + 1f, 3f, len * 0.42f - 2f), Bone);
+            Fill(new Rect(c.x - 3f, c.y - len, 6f, len * 0.44f), new Color(0.05f, 0.04f, 0.03f, 0.95f)); // ink
+            Fill(new Rect(c.x - 1.5f, c.y - len + 1.5f, 3f, len * 0.44f - 3f), GoldBright); // gold hand
             GUI.matrix = m;
         }
 
@@ -560,7 +564,15 @@ namespace ClosingCrew
 
         // ---------------------------------------------------------------- text
 
-        static readonly Dictionary<long, int> fitCache = new Dictionary<long, int>();
+        struct FitKey : System.IEquatable<FitKey>
+        {
+            public string text; public int w, h, max; public Font font; public FontStyle fontStyle; public bool wrap;
+            public bool Equals(FitKey o) { return w == o.w && h == o.h && max == o.max && wrap == o.wrap && fontStyle == o.fontStyle && font == o.font && text == o.text; }
+            public override bool Equals(object o) { return o is FitKey && Equals((FitKey)o); }
+            public override int GetHashCode() { unchecked { return ((((text.GetHashCode() * 31 + w) * 31 + h) * 31 + max) * 31 + (int)fontStyle) * 2 + (wrap ? 1 : 0); } }
+        }
+
+        static readonly Dictionary<FitKey, int> fitCache = new Dictionary<FitKey, int>();
         static readonly GUIContent tmp = new GUIContent();
 
         /// <summary>
@@ -570,7 +582,7 @@ namespace ClosingCrew
         public static int FitSize(string text, GUIStyle style, Rect r, int maxSize, int minSize = 9)
         {
             if (string.IsNullOrEmpty(text)) return maxSize;
-            long key = ((long)text.GetHashCode() << 20) ^ ((long)Mathf.RoundToInt(r.width) << 8) ^ ((long)Mathf.RoundToInt(r.height) << 28) ^ maxSize ^ ((long)(style.wordWrap ? 1 : 0) << 40) ^ ((long)(style.font != null ? style.font.GetHashCode() : 0) << 44);
+            FitKey key = new FitKey { text = text, w = Mathf.RoundToInt(r.width), h = Mathf.RoundToInt(r.height), max = maxSize, font = style.font, fontStyle = style.fontStyle, wrap = style.wordWrap };
             int cached;
             if (fitCache.TryGetValue(key, out cached)) return cached;
             int old = style.fontSize;
@@ -599,7 +611,7 @@ namespace ClosingCrew
         /// <summary>Draws text shrunk to fit its rect, optionally with an ink drop shadow.</summary>
         public static void Text(Rect r, string text, GUIStyle style, Color color, int maxSize, bool shadow = false)
         {
-            if (string.IsNullOrEmpty(text)) return;
+            if (string.IsNullOrEmpty(text) || !Repaint) return; // labels only draw; fitting runs once per frame
             int old = style.fontSize;
             Color oldC = style.normal.textColor;
             style.fontSize = FitSize(text, style, r, maxSize);
@@ -612,6 +624,73 @@ namespace ClosingCrew
             GUI.Label(r, text, style);
             style.fontSize = old;
             style.normal.textColor = oldC;
+        }
+
+        static readonly Dictionary<long, float> glyphWidth = new Dictionary<long, float>();
+
+        /// <summary>
+        /// Small-caps style headings with wide letter spacing, as in the mockup (SALES GOAL, CLOSING CHECKLIST, THE MIST).
+        /// The tracking is a fraction of the font size. The size shrinks until the tracked text fits, so it never clips.
+        /// Glyph widths are cached.
+        /// </summary>
+        public static void Tracked(Rect r, string text, GUIStyle style, Color color, int maxSize, float tracking = 0.18f, bool shadow = false)
+        {
+            if (string.IsNullOrEmpty(text) || !Repaint) return;
+            int old = style.fontSize;
+            TextAnchor oldA = style.alignment;
+            Color oldC = style.normal.textColor;
+            int size = maxSize;
+            float total = 0f;
+            for (; size > 9; size--)
+            {
+                total = TrackedWidth(text, style, size, tracking);
+                if (total <= r.width && size * 1.25f <= r.height + 4f) break;
+            }
+            style.fontSize = size;
+            style.alignment = TextAnchor.MiddleLeft;
+            bool centre = oldA == TextAnchor.MiddleCenter || oldA == TextAnchor.UpperCenter || oldA == TextAnchor.LowerCenter;
+            bool right = oldA == TextAnchor.MiddleRight || oldA == TextAnchor.UpperRight || oldA == TextAnchor.LowerRight;
+            float x = centre ? r.x + (r.width - total) * 0.5f : right ? r.xMax - total : r.x;
+            float gap = size * tracking;
+            for (int i = 0; i < text.Length; i++)
+            {
+                string ch = text[i].ToString();
+                float cw = Glyph(text[i], style, size);
+                Rect cr = new Rect(x, r.y, cw + 4f, r.height);
+                if (shadow)
+                {
+                    style.normal.textColor = new Color(0f, 0f, 0f, 0.85f * color.a);
+                    GUI.Label(new Rect(cr.x + 2f, cr.y + 2f, cr.width, cr.height), ch, style);
+                }
+                style.normal.textColor = color;
+                GUI.Label(cr, ch, style);
+                x += cw + (text[i] == ' ' ? gap * 1.5f : gap);
+            }
+            style.fontSize = old;
+            style.alignment = oldA;
+            style.normal.textColor = oldC;
+        }
+
+        static float TrackedWidth(string text, GUIStyle style, int size, float tracking)
+        {
+            float w = 0f;
+            for (int i = 0; i < text.Length; i++)
+                w += Glyph(text[i], style, size) + (i < text.Length - 1 ? size * tracking * (text[i] == ' ' ? 1.5f : 1f) : 0f);
+            return w;
+        }
+
+        static float Glyph(char c, GUIStyle style, int size)
+        {
+            long key = ((long)c << 40) ^ ((long)size << 24) ^ ((long)style.fontStyle << 20) ^ (style.font != null ? (long)(uint)style.font.GetHashCode() : 0L);
+            float w;
+            if (glyphWidth.TryGetValue(key, out w)) return w;
+            int old = style.fontSize;
+            style.fontSize = size;
+            tmp.text = c.ToString();
+            w = style.CalcSize(tmp).x - style.padding.horizontal;
+            style.fontSize = old;
+            glyphWidth[key] = w;
+            return w;
         }
 
         /// <summary>Width of a label at its current font size.</summary>

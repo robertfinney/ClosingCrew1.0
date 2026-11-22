@@ -12,9 +12,11 @@ All three agents are hired in Paperclip. The work is tracked under ticket **LEV-
 |---|---|---|---|
 | 1. UI | LEV-4 | a-d, h-j, r, s, u | Done ([log](StyleGuideGenerationLog.md#batch-1-ui-lev-4-pdf-items-a-d-h-j-r-s-u)) |
 | 2. Atmosphere | LEV-5 | k-n, t | Done ([log](StyleGuideGenerationLog.md#batch-2-atmosphere-lev-5-pdf-items-k-n-t)) |
-| 3. World | LEV-6 | e-g, o | Next |
-| 4. Effects | LEV-7 | p, q, v | Planned |
+| 3. World | LEV-6 (+LEV-12 agent) | e-g, o | Done ([log](StyleGuideGenerationLog.md#batch-3-world-lev-6-pdf-items-e-f-g-gi-and-o-run-with-paperclip-agents)) |
+| 4. Effects | LEV-7 | p, q, v | Next |
 | Evaluation | LEV-8 | 4-5 | After batch 4 |
 | Revision and final report | LEV-9 | 6-12 | After evaluation |
+
+Review gates: [`Reviews/`](Reviews/) holds the Lead Artist StyleVerdict (LEV-10), the Tech Director audit (LEV-11) and agent hand-offs.
 
 `Reference/` holds the images from the PDF: the HUD mockup and the three car references. `Captures/` holds the review screenshots.

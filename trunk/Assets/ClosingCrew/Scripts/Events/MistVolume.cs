@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace ClosingCrew
 {
@@ -49,6 +50,13 @@ namespace ClosingCrew
             Shader.SetGlobalFloat(SoftId, RevealSoftness);
             Shader.SetGlobalFloat(FadeId, 0f);
             Shader.SetGlobalVectorArray(RevealId, m.reveal);
+            // The soft blend into geometry reads the depth texture; quality levels that don't keep one get it while the
+            // mist is on (Tech Director audit).
+            if (CameraRig.Instance != null && CameraRig.Instance.Cam != null)
+            {
+                UniversalAdditionalCameraData data = CameraRig.Instance.Cam.GetUniversalAdditionalCameraData();
+                if (data != null) data.requiresDepthOption = CameraOverrideOption.On;
+            }
             if (shader == null)
             {
                 Debug.LogWarning("[ClosingCrew] Mist shader missing; the mist is drawn by RenderSettings fog only.");
@@ -112,7 +120,10 @@ namespace ClosingCrew
             foreach (Material m in materials) if (m != null) Destroy(m);
         }
 
-        /// <summary>The mist's alpha at a world point (0..1, before noise), mirroring the shader; for tests.</summary>
+        /// <summary>
+        /// The mist's reveal factor at a world point (0 = cleared, 1 = full mist), mirroring ClosingCrewMist.shader's
+        /// reveal maths (same radius and softness, passed to the shader as globals); for tests. Keep the two in step.
+        /// </summary>
         public float ClearFactorAt(Vector3 world)
         {
             float clear = 1f;

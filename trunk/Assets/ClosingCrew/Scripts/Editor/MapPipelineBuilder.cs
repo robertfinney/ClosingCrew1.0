@@ -92,7 +92,7 @@ namespace ClosingCrew.EditorTools
             ti.wrapMode = TextureWrapMode.Clamp;
             ti.npotScale = TextureImporterNPOTScale.None;
             ti.textureCompression = TextureImporterCompression.Uncompressed;
-            ti.maxTextureSize = 2048;
+            ti.maxTextureSize = 4096; // the atlas is 2304 px since the Style Guide pipeline (LEV-12)
             ti.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(AtlasPath);
         }

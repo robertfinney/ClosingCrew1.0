@@ -81,9 +81,9 @@ namespace ClosingCrew
         {
             GameObject go = Art.Empty("ShoppingCart", parent, position);
             go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            Art.TileBox("Basket", go.transform, new Vector3(0f, 0.75f, 0f), new Vector3(0.6f, 0.45f, 0.9f), VoxelTile.Metal, Color.white);
-            Art.TileBox("Base", go.transform, new Vector3(0f, 0.25f, 0f), new Vector3(0.5f, 0.05f, 0.85f), VoxelTile.Metal, Color.white);
-            Art.TileBox("Handle", go.transform, new Vector3(0f, 1.0f, -0.5f), new Vector3(0.6f, 0.06f, 0.06f), VoxelTile.SignRed, Color.white);
+            Art.TileBox("Basket", go.transform, new Vector3(0f, 0.75f, 0f), new Vector3(0.6f, 0.45f, 0.9f), VoxelTile.CartWire, Color.white);
+            Art.TileBox("Base", go.transform, new Vector3(0f, 0.25f, 0f), new Vector3(0.5f, 0.05f, 0.85f), VoxelTile.TreadPlate, Color.white);
+            Art.TileBox("Handle", go.transform, new Vector3(0f, 1.0f, -0.5f), new Vector3(0.6f, 0.06f, 0.06f), VoxelTile.CartPlastic, Color.white);
             return go.AddComponent<ShoppingCart>();
         }
 

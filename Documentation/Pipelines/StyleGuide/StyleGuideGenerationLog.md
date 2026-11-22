@@ -56,3 +56,40 @@ This log covers the [Style Guide Agent](../../Agents/Style%20Guide%20Agent.pdf) 
 - Noted for Batch 4: the player log shows URP's depth-of-field and Panini post-processing shaders are stripped from builds, so "PostProcessing render passes will not execute". This must be fixed before adding post-processing.
 
 **Review captures** now walk the crew out to a street light in the parking lot for the mist shots, where the reveal and the light pool show.
+
+## Batch 3: World (LEV-6), PDF items e, f, g, g.i and o, run with Paperclip agents
+
+![Customers and the Shop N Drop sign](Captures/Batch3_04b_Customers.png)
+
+**Who did what (Paperclip orchestration).**
+- The **Style Guide Generation Agent** (Paperclip, ticket LEV-12) wrote the generator code that needs no Unity editor, in its own clone and branch inside the container: the detailed atlas, the 16 new tiles, the four car models with paint jobs, and the car picker. Its hand-off report is in [`Reviews/LEV-12_GenerationAgent_Handoff.md`](Reviews/LEV-12_GenerationAgent_Handoff.md).
+- The Windows Claude Code session did the in-engine half (customers, the neon sign, prop materials). It also merged the branch, rendered the atlas with Edge, rebuilt the maps, and ran the tests and captures.
+- Two review gates also ran as Paperclip agents on batches 1-2, and their findings were fixed in this batch (see below). The **Lead Artist** StyleVerdict is LEV-10 ([report](Reviews/LEV-10_LeadArtist_StyleVerdict_Batch1-2.md)) and the **Tech Director** audit is LEV-11 ([report](Reviews/LEV-11_TechDirector_Audit_Batch1-2.md)).
+
+| Item | What changed | Where |
+|---|---|---|
+| e | **Customers** are random humans on the crew rig. Body, skin, eyes, hair and facial hair are random, with clean NPC clothes (t-shirt, long sleeve or hoodie; khakis or jeans). Shirts are recoloured to bright, clean colours by a sprite shader that keeps the ink lines, so customers read as friendly next to the dark, ragged mob. They are never torn, armed or masked. They face and animate by the direction they move, exactly like the crew and enemies (the same generated rig in Puppet mode). The look comes from two replicated bytes, so LAN clients see the same customer. | `Actors/Customer.cs`, `ClosingCrewSpriteRecolor.shader` |
+| f | **3D props** use detailed atlas tiles instead of flat colours. Boxes have a printed side with arrows, THIS SIDE UP, SND and a barcode, plus a taped top. Carts have a wire grid, a tread-plate base and a red plastic handle. Pallets use wood, printed boxes and stretch wrap, and flattened cardboard uses the cardboard tile. | `Art.TileMat/TileBox`, ProductBox, ShoppingCart, ProductPallet, Cardboard |
+| g | **Map textures** are at 2x resolution (256 px tiles, a 2304 px atlas) with real detail in every tile: cracks, oil stains, chipped paint, mortar wear, scuffs, wood grain, rust, rivets, labels and moss (LEV-12). The atlas grew to 8x8 with 16 new tiles appended. Maps and prop meshes were rebuilt with the same seeds, so layouts are unchanged. [Atlas](Captures/Batch3_Atlas.png). | `Tools/MapArt/generate_textures.py`, `VoxelPalette.cs` |
+| g.i | The store sign reads **Shop N Drop** in red glowing neon, in the title font (Kingthings Serifique). It has a hot core over a red tube, an additive halo and a red light washing the pylon, wall and ground, with a hum flicker and a rare stutter. [At night](Captures/Batch3_05b_StoreFrontNight.png). | `Maps/NeonSign.cs`, `ClosingCrewGlow.shader` |
+| o | **Cars**: four voxel models based on the reference photos. **CustomVan**: 70s custom van with pinstriped flames or stripe bands, porthole and chrome side pipes. **Sedan**: modern red sedan with a sunset reflection and honeycomb grille, or a tinted colour. **ClassicSUV**: two-door 70s SUV, black with a tan pinstripe and light cap, or a tinted colour. The old **Car** is upgraded with tyres, chrome bumpers, lights and a grille. The mix is Sedan 40 %, SUV 25 %, van 15 %, car 20 %, drawn from a separate seeded random so the rest of each map stays identical (LEV-12). [Car lot](Captures/Batch3_04c_CarLotDay.png). | `MapProps.cs`, `MapGenerator.ParkedCar` |
+
+### Review findings fixed (LEV-10 StyleVerdict FAIL -> addressed; LEV-11 Audit APPROVE with minors)
+- **The mist is lit.** The shader adds the ambient light and every additional light in URP Forward+, so lamps glow through the fog in warm sodium pools and an unlit night stays dark and cold. [Lit mist](Captures/Batch3_07_LitMist.png).
+- **Night lighting.** Street lights went up to 130 intensity with a 40° inner cone. Store ceiling lights went down to 9 intensity with a shorter range, so the night store has pools under the fixtures instead of daylight. The values now live in `MapGenerator` (one source of truth), and the runtime override is removed.
+- **No clipping.** The banner shows at most two lines ("+N MORE" for the rest), and world labels are clamped to the screen edge.
+- **Letter-spaced headings.** SALES GOAL, STORE, CLOSING CHECKLIST, HEALTH and the banner use `UiSkin.Tracked`, with cached glyph widths.
+- **Banner.** It now has a deep swallowtail notch, and the stitch line is gone.
+- **Dial.** The face is tinted for the current phase (purple at night) and the hand is gold with an ink outline. The closing sector keeps its real share of the work day (60 s of 240 s).
+- **Off-palette labels.** The service desk and status labels are now gold instead of blue and green. The roster rows and buttons are near-black, and the selected row has a bright gold frame instead of a flat yellow fill. Panels are 97 % opaque, so world labels don't show through.
+- **Shadows** are stronger (multiply 0.62 -> 0.82).
+- **Faster text.** Text fitting runs only on repaint, with a struct cache key (no collisions; font style is part of the key).
+- **Mist plumbing.** The mist requests the camera depth texture, and the store interior comes from the map's store walls. The shader and the C# reveal maths are marked as needing to stay in step.
+- **Leaks.** Portrait textures no longer leak on failure, transient failures are retried, and the cache is cleared at the main menu. The dial texture is destroyed when it is rebuilt.
+- **LAN safety.** Review hooks and captures do nothing on LAN clients, and the capture debug logs are removed.
+- **New tests.** The Style Guide shaders load and are supported, and a LAN client builds the mist from the host's state, fades it in and loses it with the world.
+- **Not changed.** The 5-sheet mist overdraw (the auditor said it is fine on desktop; the Revisor can cut sheets on the Mobile tier). The view-model refactor of the HUD is deferred to the planned MVVM move, as the auditor suggested.
+
+**Studio Director requests in this batch.** The event log is white for contrast on the yellow store tiles. The main menu title reads **CLOSING CREW** in capitals.
+
+**Tests.** 18 `StyleGuideTests`, including friendly, deterministic customers that walk the way they face, the neon sign, atlas-textured props and several car models in every map. Full PlayMode suite: 207 of 207 pass.

@@ -22,6 +22,8 @@ namespace ClosingCrew
         static readonly Color Ink = new Color(0.05f, 0.04f, 0.03f, 1f);
         static readonly Color Red = new Color(0.54f, 0.1f, 0.08f);
         static readonly Color Frame = new Color(0.12f, 0.09f, 0.07f, 1f);
+        /// <summary>The selected roster row: a warm dark fill under a bright gold frame (style guide palette).</summary>
+        static readonly Color SelectedFill = new Color(0.24f, 0.17f, 0.08f, 0.98f);
 
         CharacterPartLibrary library;
         GameObject previewTemplate;
@@ -107,16 +109,16 @@ namespace ClosingCrew
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 40f;
 
-            Button create = MakeButton("CreateNew", 1300, 870, 270, 64, "CREATE NEW", 24, CharacterEditor.Unselected);
+            Button create = MakeButton("CreateNew", 1300, 870, 270, 64, "CREATE NEW", 24, UiSkin.Body(UiTone.Gold));
             create.onClick.AddListener(() => { if (CreateNew != null) CreateNew(); });
-            deleteButton = MakeButton("Delete", 1590, 870, 270, 64, "DELETE", 24, CharacterEditor.Unselected);
+            deleteButton = MakeButton("Delete", 1590, 870, 270, 64, "DELETE", 24, UiSkin.Body(UiTone.Blood));
             deleteText = deleteButton.GetComponentInChildren<Text>();
             deleteButton.onClick.AddListener(OnDelete);
 
             // ---- bottom
             proceedButton = MakeButton("Proceed", 760, 966, 400, 80, "PROCEED", 30, Red);
             proceedButton.onClick.AddListener(() => { if (CharacterRoster.Count > 0 && Proceed != null) Proceed(); });
-            Button back = MakeButton("Back", 60, 970, 260, 70, "BACK", 24, CharacterEditor.Unselected);
+            Button back = MakeButton("Back", 60, 970, 260, 70, "BACK", 24, UiSkin.Body(UiTone.Gold));
             back.onClick.AddListener(() => { if (Back != null) Back(); });
         }
 
@@ -167,9 +169,10 @@ namespace ClosingCrew
             {
                 bool on = i == sel;
                 Image img = entries[i].targetGraphic as Image;
-                if (img != null) img.color = on ? CharacterEditor.Selected : CharacterEditor.Unselected;
+                if (img != null) img.color = on ? SelectedFill : UiSkin.Body(UiTone.Gold);
+                UiSkin.Decorate((RectTransform)entries[i].transform, UiButtonSet.Menu, on ? UiSkin.GoldBright : UiSkin.Gold);
                 Text t = entries[i].transform.Find("Name").GetComponent<Text>();
-                t.color = on ? CharacterEditor.TabTextActive : Bone;
+                t.color = on ? UiSkin.GoldBright : Bone;
             }
         }
 
@@ -215,7 +218,7 @@ namespace ClosingCrew
             RectTransform rt = new GameObject("Crew_" + index, typeof(RectTransform)).GetComponent<RectTransform>();
             rt.SetParent(listContent, false);
             rt.gameObject.AddComponent<LayoutElement>().preferredHeight = 110f;
-            Image bg = Fill(rt, CharacterEditor.Unselected);
+            Image bg = Fill(rt, UiSkin.Body(UiTone.Gold));
             Button b = rt.gameObject.AddComponent<Button>();
             b.targetGraphic = bg;
             ColorBlock cb = b.colors;

@@ -24,7 +24,7 @@ namespace ClosingCrew
                 if (args[i] == "-ccStyleCapture") dir = args[i + 1];
                 if (args[i] == "-ccCaptureOnly") filter = args[i + 1];
             }
-            if (string.IsNullOrEmpty(dir) || FindAnyObjectByType<StyleGuideCapture>() != null) return;
+            if (string.IsNullOrEmpty(dir) || FindAnyObjectByType<StyleGuideCapture>() != null || Net.IsNetworked) return; // single-player review only
             GameObject go = new GameObject("Style Guide Capture");
             DontDestroyOnLoad(go);
             StyleGuideCapture c = go.AddComponent<StyleGuideCapture>();
@@ -51,19 +51,37 @@ namespace ClosingCrew
             gm.StartWorkDay();
             yield return new WaitForSeconds(9f);
             yield return Shot("04_DayHud");
+            // Customers around the crew member, then the car lot by day.
+            if (gm.Crew.Count > 0 && gm.Crew[0] != null)
+            {
+                Vector3 c0 = gm.Crew[0].transform.position;
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 at = c0 + Quaternion.Euler(0f, 40f + i * 75f, 0f) * Vector3.forward * 3f;
+                    Customer.Spawn(gm.WorldRoot, at, at + Vector3.left * 6f, at, 40 + i * 37, 11 + i * 53);
+                }
+                yield return new WaitForSeconds(1.5f);
+                yield return Shot("04b_Customers");
+                Teleport(gm.Crew[0], new Vector3(-14f, 0f, -36f));
+                yield return new WaitForSeconds(1f);
+                yield return Shot("04c_CarLotDay");
+                Teleport(gm.Crew[0], new Vector3(0f, 0f, -4f));
+            }
 
             gm.SetDayElapsedForReview(GameConfig.DaytimeLength - 0.5f);
             yield return new WaitForSeconds(2.5f);
             yield return Shot("05_Night");
+            // The store front: the Shop N Drop neon sign, parked cars and customers.
+            if (gm.Crew.Count > 0 && gm.Crew[0] != null) Teleport(gm.Crew[0], new Vector3(-2f, 0f, -28f));
+            yield return new WaitForSeconds(1f);
+            yield return Shot("05b_StoreFrontNight");
             // Out to the parking lot (the mist is thin indoors) for the mist shots.
             if (gm.Crew.Count > 0 && gm.Crew[0] != null) Teleport(gm.Crew[0], NearStreetLight(gm, new Vector3(6f, 0f, -30f)));
             yield return new WaitForSeconds(0.3f);
-            LogGround(gm);
             if (gm.Director != null && !gm.Director.active.Contains(NightEvent.Mist)) gm.Director.Trigger(NightEvent.Mist);
             yield return new WaitForSeconds(1.2f);
             yield return Shot("06_MistFadingIn");
             yield return new WaitForSeconds(5f);
-            LogGround(gm);
             yield return Shot("07_NightMist");
 
             gm.SetDayElapsedForReview(GameConfig.ClosingStart + 2f);
@@ -91,26 +109,12 @@ namespace ClosingCrew
         /// <summary>Beside the street light nearest to p (so the shot shows its light pool in the mist).</summary>
         static Vector3 NearStreetLight(GameManager gm, Vector3 p)
         {
-            if (gm.Layout == null || gm.Layout.mapDayNight == null) { Debug.Log("[StyleCapture] no map day/night"); return p; }
+            if (gm.Layout == null || gm.Layout.mapDayNight == null) return p;
             StreetLight best = null;
             foreach (StreetLight sl in gm.Layout.mapDayNight.streetLights)
                 if (sl != null && (best == null || Vector3.Distance(sl.transform.position, p) < Vector3.Distance(best.transform.position, p))) best = sl;
             if (best == null) return p;
-            Light l = best.lamp;
-            Debug.Log("[StyleCapture] street lights " + gm.Layout.mapDayNight.streetLights.Count + ", nearest at " + best.transform.position + " lamp " +
-                (l == null ? "null" : "enabled " + l.enabled + " active " + l.gameObject.activeInHierarchy + " int " + l.intensity + " range " + l.range + " mask " + l.cullingMask + " pos " + l.transform.position + " fwd " + l.transform.forward));
             return best.transform.position + best.transform.forward * -3f + best.transform.right * 2f;
-        }
-
-        static void LogGround(GameManager gm)
-        {
-            if (gm.Crew.Count == 0 || gm.Crew[0] == null) return;
-            CrewMember c = gm.Crew[0];
-            BlobShadowLink l = c.GetComponent<BlobShadowLink>();
-            RaycastHit hit;
-            float floor = Physics.Raycast(c.transform.position + Vector3.up * 3f, Vector3.down, out hit, 10f, ~0, QueryTriggerInteraction.Ignore) ? hit.point.y : float.NaN;
-            Debug.Log("[StyleCapture] crew y " + c.transform.position.y + ", floor " + floor + ", shadow " + (l != null && l.shadow != null ? l.shadow.transform.position.y.ToString() : "none")
-                + ", mist " + (gm.Director != null && gm.Director.Mist != null ? "fade " + gm.Director.Mist.Fade : "none") + ", fog " + RenderSettings.fog + " " + RenderSettings.fogDensity);
         }
 
         IEnumerator Shot(string name)

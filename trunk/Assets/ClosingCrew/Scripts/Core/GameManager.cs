@@ -123,6 +123,7 @@ namespace ClosingCrew
             Paused = false;
             Time.timeScale = 1f;
             DestroyWorld();
+            HudPortraits.Clear(); // portraits of the crew just played (Tech Director: bounded cache)
             State = GameState.MainMenu;
             ApplyLighting();
         }
@@ -386,11 +387,12 @@ namespace ClosingCrew
         /// <summary>Review captures and tests only (Style Guide pipeline): jumps the work-day clock.</summary>
         public void SetDayElapsedForReview(float seconds)
         {
+            if (Net.IsClient) return; // the host owns the clock
             DayElapsed = Mathf.Clamp(seconds, 0f, GameConfig.WorkDayLength - 0.5f);
         }
 
         /// <summary>Review captures and tests only (Style Guide pipeline): shows the Game Over screen.</summary>
-        public void ForceDefeatForReview(string reason) { Defeat(reason); }
+        public void ForceDefeatForReview(string reason) { if (!Net.IsClient) Defeat(reason); }
 
         /// <summary>LAN players who left during the day give up their slot before the next work day.</summary>
         void DropDepartedPlayers()
@@ -1007,39 +1009,10 @@ namespace ClosingCrew
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = ambient;
-            TuneWorldLights();
             if (CameraRig.Instance != null) CameraRig.Instance.SetBackground(bg);
             // On a generated map the street lights come on with the night.
             if (Layout != null && Layout.mapDayNight != null) Layout.mapDayNight.SetNight(State == GameState.Playing && Phase != DayPhase.Daytime);
         }
 
-        Transform tunedWorld;
-
-        /// <summary>
-        /// Once per world: street lights get warm sodium pools that read in the mist, and indoor lights a warm
-        /// fluorescent tone. The lights already exist in the map prefabs; this sets their mood.
-        /// </summary>
-        void TuneWorldLights()
-        {
-            if (WorldRoot == null || tunedWorld == WorldRoot) return;
-            tunedWorld = WorldRoot;
-            foreach (Light l in WorldRoot.GetComponentsInChildren<Light>(true))
-            {
-                if (l == sun) continue;
-                if (l.type == LightType.Spot)
-                {
-                    l.color = new Color(1f, 0.68f, 0.36f);
-                    l.intensity = Mathf.Max(l.intensity, 95f);
-                    l.range = Mathf.Max(l.range, 24f);
-                    l.spotAngle = 128f;
-                    l.innerSpotAngle = 40f;
-                }
-                else if (l.type == LightType.Point && l.GetComponentInParent<FirePatch>() == null)
-                {
-                    l.color = new Color(1f, 0.85f, 0.62f);
-                    l.intensity = Mathf.Max(l.intensity, 16f);
-                }
-            }
-        }
     }
 }

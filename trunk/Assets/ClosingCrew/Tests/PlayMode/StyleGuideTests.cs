@@ -216,5 +216,110 @@ namespace ClosingCrew.Tests
             if (gm.Layout != null && gm.Layout.mapDayNight != null)
                 foreach (StreetLight sl in gm.Layout.mapDayNight.streetLights) Assert.IsTrue(sl.IsOn, "street light on at night");
         }
+        [Test]
+        public void StyleGuideShadersLoadAndAreSupported()
+        {
+            foreach (string n in new[] { "ClosingCrewMist", "ClosingCrewBlobShadow", "ClosingCrewSpriteRecolor", "ClosingCrewGlow" })
+            {
+                Shader s = Resources.Load<Shader>(n);
+                Assert.IsNotNull(s, n);
+                Assert.IsTrue(s.isSupported, n + " supported");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LanClientGetsTheMistFromTheHostAndLosesItWithTheWorld()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            gm.Director.ApplyNet(new System.Collections.Generic.List<NightEvent> { NightEvent.Mist }, true);
+            yield return null;
+            MistVolume mist = gm.Director.Mist;
+            Assert.IsNotNull(mist, "client builds the mist from the host's state");
+            Assert.Less(mist.Fade, 0.2f, "and fades it in too");
+            gm.OpenMainMenu();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(mist == null, "destroyed with the world");
+        }
+
+        // ---------------------------------------------------------------- batch 3: world
+
+        [UnityTest]
+        public IEnumerator CustomersAreFriendlyRandomHumansThatLookTheSameOnEveryPc()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Vector3 p = gm.Crew[0].transform.position + Vector3.back * 4f;
+            Customer a = Customer.Spawn(gm.WorldRoot, p, p, p, 17, 201);
+            Customer b = Customer.Spawn(gm.WorldRoot, p + Vector3.right, p, p, 17, 201);
+            Customer c = Customer.Spawn(gm.WorldRoot, p + Vector3.left, p, p, 90, 3);
+            yield return null;
+            Assert.IsNotNull(a.Body, "a generated sprite body on the crew rig, not primitives");
+            Assert.IsNotNull(a.Look);
+            Assert.IsFalse(a.Look.torn, "clean clothes");
+            Assert.AreEqual(EnemyWeapon.None, a.Look.weapon);
+            Assert.AreEqual(EnemyHeadGear.None, a.Look.headGear);
+            Assert.AreEqual(Team.Customer, a.GetComponent<Health>().team);
+            Assert.AreEqual(JsonUtility.ToJson(a.Look), JsonUtility.ToJson(b.Look), "same seed, same look (LAN clients)");
+            Assert.AreNotEqual(JsonUtility.ToJson(a.Look), JsonUtility.ToJson(c.Look), "different seeds vary");
+            SpriteRenderer torso = a.Body.rig.Part("Torso");
+            Assert.AreEqual("ClosingCrew/SpriteRecolor", torso.sharedMaterial.shader.name, "bright clean shirt");
+            Assert.IsNotNull(a.GetComponent<BlobShadowLink>());
+
+            // Directional animation like the crew: the body faces the way it walks (its own navigation).
+            Customer w = Customer.Spawn(gm.WorldRoot, p, p + Vector3.left * 8f, p, 5, 6);
+            yield return new WaitForSeconds(0.5f);
+            Vector3 from = w.transform.position;
+            yield return new WaitForSeconds(1f);
+            Vector3 moved = w.transform.position - from; moved.y = 0f;
+            Assume.That(moved.magnitude > 0.5f, "the customer walked");
+            Assert.Greater(Vector3.Dot(w.Body.WorldFacing, moved.normalized), 0.7f, "faces the way it walks");
+        }
+
+        [UnityTest]
+        public IEnumerator StoreHasARedNeonShopNDropSignInTheTitleFont()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            NeonSign sign = gm.WorldRoot.GetComponentInChildren<NeonSign>();
+            Assert.IsNotNull(sign, "neon sign on the store pylon");
+            yield return null;
+            Assert.AreEqual("Shop N Drop", sign.Core.text);
+            Assert.AreEqual(UiSkin.TitleFont, sign.Core.font, "Kingthings Serifique");
+            Assert.IsNotNull(sign.GlowLight);
+            Assert.Greater(sign.GlowLight.color.r, 0.8f);
+            Assert.Less(sign.GlowLight.color.g, 0.3f, "red glow");
+            foreach (TextMesh t in gm.WorldRoot.GetComponentsInChildren<TextMesh>()) Assert.AreNotEqual("GROCERY", t.text, "old sign gone");
+        }
+
+        [UnityTest]
+        public IEnumerator PropsUseDetailedAtlasTiles()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            ProductBox box = ProductBox.Spawn(gm.WorldRoot, gm.Crew[0].transform.position + Vector3.forward * 2f);
+            yield return null;
+            Material m = box.GetComponentInChildren<Renderer>().sharedMaterial;
+            Assert.IsNotNull(m.mainTexture, "box wears the atlas, not a flat colour");
+            Rect uv = VoxelPalette.TileUV(VoxelTile.CardboardPrint);
+            Assert.AreEqual(uv.width, m.mainTextureScale.x, 1e-4f);
+            Assert.AreEqual(uv.xMin, m.mainTextureOffset.x, 1e-4f);
+            Assert.AreEqual(64, VoxelPalette.TileCount);
+        }
+
+        [Test]
+        public void MapsParkTheNewCarModels()
+        {
+            MapPrefabSet set = MapPrefabSet.Load();
+            Assert.IsNotNull(set);
+            foreach (GameObject map in set.maps)
+            {
+                System.Collections.Generic.HashSet<string> models = new System.Collections.Generic.HashSet<string>();
+                foreach (MeshFilter f in map.GetComponentsInChildren<MeshFilter>(true))
+                    if (f.sharedMesh != null && f.transform.name.Contains("Car")) models.Add(f.sharedMesh.name);
+                Assert.GreaterOrEqual(models.Count, 3, map.name + " parks several car models: " + string.Join(", ", models));
+            }
+        }
     }
 }
