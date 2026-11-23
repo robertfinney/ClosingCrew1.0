@@ -15,7 +15,7 @@ All three agents are hired in Paperclip. The work is tracked under ticket **LEV-
 | 3. World | LEV-6 (+LEV-12 agent) | e-g, o | Done ([log](StyleGuideGenerationLog.md#batch-3-world-lev-6-pdf-items-e-f-g-gi-and-o-run-with-paperclip-agents)) |
 | 4. Effects | LEV-7 (+LEV-15, LEV-16 agents) | p, q, v | Done ([log](StyleGuideGenerationLog.md#batch-4-effects-lev-7-pdf-items-p-q-and-v-run-with-paperclip-agents)) |
 | Evaluation | LEV-8 | 4-5 | Done ([report](StyleGuideEvaluationReport.md)) |
-| Revision and final report | LEV-9 (+LEV-17 agent) | 6-12 | Revised, waiting for the Evaluator's re-check ([revision log](StyleGuideRevisionLog.md)) |
+| Revision and final report | LEV-9 (+LEV-17 agent) | 6-12 | Revised ([revision log](StyleGuideRevisionLog.md)). Re-check LEV-18: **APPROVE**, SCORE 8.0 ([re-check](StyleGuideEvaluationReport_Recheck.md)). Final package for the Studio Director next |
 
 Review gates: [`Reviews/`](Reviews/) holds the Lead Artist StyleVerdict (LEV-10), the Tech Director audit (LEV-11) and agent hand-offs.
 
