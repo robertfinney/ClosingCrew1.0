@@ -1,2 +1,11 @@
 # Player builds (e.g. Builds/Closing Crew r1) are made locally and never versioned.
 /Builds/
+
+# Paperclip agents drop copies of their deliverables here (the real files are merged from their branches).
+/.paperclip-deliverables/
+
+# Game captures that the PlayMode tests rewrite on every run.
+/Documentation/Pipelines/Character/Captures/Game_Crew.png
+/Documentation/Pipelines/Enemy/Captures/GameNight_Events.png
+/Documentation/Pipelines/Map/Captures/Game_Map1_Day.png
+/Documentation/Pipelines/Map/Captures/Game_Map1_Night.png
