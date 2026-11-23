@@ -606,6 +606,7 @@ namespace ClosingCrew
             salaryToSave = false;
             CrewMember mine = Net.LocalSlots.Count > 0 ? CrewInSlot(Net.LocalSlots[0]) : null;
             if (mine == null) return;
+            if (mine.IsAlive) LootDrop.FeelGold(mine, 0.8f); // LEV-22: the client's end-of-day cash
             SaveData.SaveMoney(0, mine.money);
         }
 
@@ -921,6 +922,7 @@ namespace ClosingCrew
                 {
                     c.money = Mathf.Min(GameConfig.MaxMoney, c.money + GameConfig.SalaryPerDay);
                     details += c.DisplayName + " earned $" + GameConfig.SalaryPerDay + " salary (now $" + c.money + ")\n";
+                    LootDrop.FeelGold(c, 0.8f); // LEV-22: end-of-day cash, gold pulse for the local player
                 }
                 // A LAN player's money is saved on their own PC, never into this PC's slots.
                 if (c.input == null || !c.input.remote) SaveData.SaveMoney(c.slot, c.money);

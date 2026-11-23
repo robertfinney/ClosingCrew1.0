@@ -550,5 +550,114 @@ namespace ClosingCrew.Tests
             yield return null;
             Assert.Greater(PostFx.Instance.PulseAmount, before, "hit pulse on the local crew member");
         }
+
+        // ---------------------------------------------------------------- LEV-22 (improvements 4, 10, 11)
+
+        [UnityTest]
+        public IEnumerator HitCrewMemberFlashesWhiteThenGetsItsOwnLookBack()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            CrewMember c = gm.Crew[0];
+            Assert.IsNotNull(c.Body, "sprite body");
+            CharacterRig rig = c.Body.rig;
+            MaterialPropertyBlock block = new MaterialPropertyBlock();
+            c.health.TakeDamage(1f, null);
+            Assert.AreEqual(1f, rig.WhiteFlash, "white at the hit");
+            int lit = 0;
+            foreach (CharacterRig.NamedPart p in rig.parts)
+            {
+                if (p.renderer == null || !p.renderer.enabled) continue;
+                p.renderer.GetPropertyBlock(block);
+                if (block.GetFloat(CharacterRig.FlashId) > 0f) lit++;
+            }
+            Assert.Greater(lit, 5, "the body's parts get the additive white term (_Flash)");
+            yield return new WaitForSeconds(CrewMemberInput.HitFlashTime + 0.1f);
+            Assert.IsFalse(rig.IsFlashing, "the flash ends");
+            foreach (CharacterRig.NamedPart p in rig.parts)
+            {
+                if (p.renderer == null) continue;
+                p.renderer.GetPropertyBlock(block);
+                Assert.AreEqual(0f, block.GetFloat(CharacterRig.FlashId), p.slot + ": _Flash back to 0");
+                Assert.IsTrue(p.renderer.sharedMaterial == null || p.renderer.sharedMaterial.shader.name != "ClosingCrew/SpriteFlash", p.slot + ": its own material back");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator HitStopFreezesOnlyTheHitActorsAnimationBriefly()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            CrewMember c = gm.Crew[0];
+            Enemy e = Enemy.Spawn(gm.WorldRoot, c.transform.position + Vector3.forward * 8f, GameConfig.Zombie, false);
+            yield return null;
+            Assert.IsNotNull(c.Body, "crew sprite body");
+            Assert.IsNotNull(e.Body, "enemy sprite body");
+            Animator crewAnim = c.Body.animator;
+            Animator enemyAnim = e.Body.animator;
+            float speed = crewAnim.speed;
+            c.health.TakeDamage(1f, null);
+            Assert.AreEqual(0f, crewAnim.speed, "the hit crew member's animation freezes");
+            Assert.IsTrue(c.Body.rig.IsHitStopped);
+            Assert.Greater(enemyAnim.speed, 0f, "everyone else keeps animating");
+            Assert.AreEqual(1f, Time.timeScale, "never Time.timeScale (LAN)");
+            yield return new WaitForSeconds(0.15f);
+            Assert.AreEqual(speed, crewAnim.speed, 1e-4f, "and is restored");
+            Assert.IsFalse(c.Body.rig.IsHitStopped);
+            e.GetComponent<Health>().TakeDamage(1f, null);
+            Assert.AreEqual(0f, enemyAnim.speed, "enemies too");
+            yield return new WaitForSeconds(0.15f);
+            Assert.Greater(enemyAnim.speed, 0f);
+            Object.Destroy(e.gameObject);
+        }
+
+        static IEnumerator CalmPulse()
+        {
+            float t = 0f;
+            while (PostFx.Instance.PulseAmount > 0.02f && t < 3f) { t += Time.unscaledDeltaTime; yield return null; }
+        }
+
+        [UnityTest]
+        public IEnumerator LocalLootPickupPulsesGold()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            CrewMember c = gm.Crew[0];
+            yield return CalmPulse();
+            LootDrop l = LootDrop.Spawn(gm.WorldRoot, c.transform.position, LootKind.Weapon, GameConfig.ShockRifle, null, null);
+            float before = PostFx.Instance.PulseAmount;
+            typeof(CrewMember).GetMethod("PickUpLoot", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(c, new object[] { l });
+            Assert.Greater(PostFx.Instance.PulseAmount, before, "gold pulse for the local player's pickup");
+            Assert.AreEqual(0.15f, PostFx.Instance.PulseAmount, 0.01f, "a weak pulse");
+            yield return CalmPulse();
+            before = PostFx.Instance.PulseAmount;
+            try
+            {
+                Net.SetMode(NetMode.Client);
+                Net.LocalSlots.Clear();
+                Net.LocalSlots.Add(c.slot + 1);
+                LootDrop.FeelGold(c, 0.4f);
+                Assert.AreEqual(before, PostFx.Instance.PulseAmount, 1e-4f, "no pulse for crew played on another PC");
+            }
+            finally { Net.ResetStatics(); }
+        }
+
+        [UnityTest]
+        public IEnumerator LocalShockBoltHitPulsesGreen()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            CrewMember c = gm.Crew[0];
+            Vector3 o = c.transform.position;
+            Enemy e = Enemy.Spawn(gm.WorldRoot, o + Vector3.forward * 3f, GameConfig.Zombie, false);
+            yield return null;
+            yield return CalmPulse();
+            float before = PostFx.Instance.PulseAmount;
+            Projectile p = Projectile.Fire(gm.WorldRoot, e.transform.position + Vector3.back * 1.5f, Vector3.forward, 1f, 6f, Team.Crew, c);
+            for (int i = 0; i < 60 && p != null; i++) yield return null;
+            Assert.IsTrue(p == null, "the bolt hit");
+            Assert.Greater(PostFx.Instance.PulseAmount, before, "green pulse for the local player's hit");
+            Object.Destroy(e.gameObject);
+        }
     }
 }

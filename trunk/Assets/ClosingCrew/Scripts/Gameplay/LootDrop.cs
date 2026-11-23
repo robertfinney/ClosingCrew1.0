@@ -24,6 +24,37 @@ namespace ClosingCrew
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 
+        /// <summary>The weak gold pulse for a crew member played on this PC: loot picked up, end-of-day pay (LEV-22).</summary>
+        public static readonly Color GoldPulse = new Color(1f, 0.78f, 0.25f);
+
+        /// <summary>Gold pulse when <paramref name="c"/> is played on this PC.</summary>
+        public static void FeelGold(CrewMember c, float seconds)
+        {
+            if (c != null && Net.IsLocalSlot(c.slot)) PostFx.Hit(GoldPulse, 0.15f, seconds);
+        }
+
+        /// <summary>
+        /// LAN client: the host removes picked-up loot, so the gold pulse plays here when the crew member nearest the
+        /// loot (within pickup reach) is ours. Skipped for loot that timed out and while the world is torn down.
+        /// </summary>
+        void OnDestroy()
+        {
+            if (Net.Simulates || Time.time >= despawnAt - 1f) return;
+            Transform parent = transform.parent;
+            GameManager gm = GameManager.Instance;
+            if (parent == null || !parent.gameObject.activeInHierarchy || gm == null || gm.WorldRoot == null) return;
+            CrewMember best = null;
+            float bestD = 1.8f;
+            for (int i = 0; i < gm.Crew.Count; i++)
+            {
+                CrewMember c = gm.Crew[i];
+                if (c == null || !c.IsAlive) continue;
+                float d = Art.FlatDistance(c.transform.position, transform.position);
+                if (d < bestD) { bestD = d; best = c; }
+            }
+            FeelGold(best, 0.4f);
+        }
+
         public string DisplayName
         {
             get

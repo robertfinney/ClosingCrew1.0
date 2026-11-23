@@ -464,7 +464,14 @@ namespace ClosingCrew
             }
         }
 
-        void OnDamaged(Health h, float amount) { hitFlash = HitFlashTime; }
+        /// <summary>White-then-red hit flash and a 50 ms hit-stop on this enemy's rig (LAN clients via Health.SetReplicated).</summary>
+        void OnDamaged(Health h, float amount)
+        {
+            hitFlash = HitFlashTime;
+            if (rig == null) return;
+            rig.Flash(1f);
+            rig.HitStop();
+        }
 
         void UpdateHitFlash(float dt)
         {
