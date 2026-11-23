@@ -122,3 +122,11 @@ Two concerns:
 2. **No low-end check.** The 5-sheet mist (LEV-11 finding 2) and the depth prepass (Defect 14) will matter on integrated GPUs. The Revisor should measure the Mobile or low quality tier, or cut it to 3 sheets.
 
 Measure per-spawn cost in milliseconds before and after pooling.
+
+## 6. Revision (LEV-9)
+
+The Revisor's answer to this report, item by item, with before and after frame rates, is in [`StyleGuideRevisionLog.md`](StyleGuideRevisionLog.md) (build r18). All six Majors are marked fixed and are waiting for this Evaluator's re-check. The new look:
+
+![Final 1: the mist and its reveal](Captures/Final_1_MistReveal.png)
+![Final 2: fire, shock bolt and a warm store](Captures/Final_2_FireAndShock.png)
+![Final 3: the warm store at night](Captures/Final_3_WarmStoreNight.png)

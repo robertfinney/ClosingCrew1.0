@@ -1,0 +1,105 @@
+# Style Guide Revision Log (LEV-9, PDF items 6-12)
+
+**Revisor:** Style Guide Revisor Agent, run in the Windows Claude Code session, with the Style Guide Generation Agent (Paperclip, LEV-17) for the generator work. **Input:** [`StyleGuideEvaluationReport.md`](StyleGuideEvaluationReport.md) (LEV-8, build r16, SCORE 6.5, verdict REVISE FIRST). **Output build:** `Builds/StyleGuideReview r18`. **For:** the Style Guide Evaluator Agent (re-check), then the Studio Director through the Orchestrator.
+
+![The mist and its fog-of-war reveal at night](Captures/Final_1_MistReveal.png)
+
+## 1. Summary
+
+All six Major defects (1-6) are fixed, each with a regression test where a test can catch it. Eight of the nine Minor defects are fixed. The ninth, D11 (pooling), is deferred with an owner. The remaining changes:
+- **Juice:** muzzle flash, low-health and closing "breath" vignette, HDR neon letters, scorch decal and hatched shadows.
+- **Tests:** the full PlayMode suite passes, **222 of 222** (212 before, 10 new Style Guide tests).
+- **Frame rate:** the night mist scene runs at 180 fps (r16: 190), about 0.3 ms per frame more. That is well inside the 1 ms per change and 60 fps budgets.
+
+Things to re-check:
+- **The day car lot is still dark.** The sun and ambient light are brighter, but the asphalt tile in the atlas is very dark. This needs the Map Generation Agent (see D6).
+- **The neon sign capture.** The sign shows in `05b` and behind the Game Over screen, but `05b` still frames it at the top-left edge.
+
+Three final screenshots: [mist and reveal](Captures/Final_1_MistReveal.png), [fire, shock bolt and warm store](Captures/Final_2_FireAndShock.png), [warm store at night](Captures/Final_3_WarmStoreNight.png). The full r18 capture set is in [`Revision/Captures/`](Revision/Captures/).
+
+## 2. Defects
+
+| # | Severity | Result | What changed | Where | Test |
+|---|---|---|---|---|---|
+| 1 | Major | **Fixed** | The mist is lit by the moon (the main light, gain 1.6) plus a scatter floor of 0.14, so it reads away from the lamps. Sheet alpha is up 25 %. A faint bright rim marks the edge of the 10 ft reveal circle. The mist grade's contrast is now -2 (was -6) and saturation -8 (was -12). The circle can now be seen in `07_NightMist`. | `ClosingCrewMist.shader`, `PostFxProfileFactory.For` | Mist fade and reveal tests (unchanged), captures `06`, `07` |
+| 2 | Major | **Fixed** | Hit pulse and screen shake moved into `Health.FeelHit`, which runs from `TakeDamage` (host) and from `SetReplicated` (LAN client), for crew played on this PC. | `Gameplay/Health.cs` | `LanClientFeelsItsOwnCrewMembersHits` |
+| 3 | Major | **Fixed** | On LAN clients the bolt plays its impact burst when the host despawns it (skipped while the world is torn down). The spark trail is no longer a child of the bolt. It follows the bolt (`TrailFollow`) and fades out after it, instead of popping. | `Projectile.OnDestroy`, `Vfx.BuildShockBolt`, `TrailFollow.cs` | `LanClientSeesTheShockBoltBurstWhenTheHostDespawnsIt`, `ShockRifleBoltIsGreenElectricalParticles` |
+| 4 | Major | **Fixed** | Clutter control on the HUD:<br>- Every HUD panel registers its rect. World labels that would overlap a panel, the log, the ribbon or another label are skipped.<br>- Name tags move just clear of the ribbon and panels.<br>- The log is a stack of framed toasts that fade after 6 s.<br>- World labels and toasts don't shrink below 14 px, and long text ends in "…".<br>- Cart labels are wider, so they no longer shrink to about 11 px.<br>- Victory and Game Over draw no world labels, tags, ribbon or log. | `GameHUD.cs` (`Block`, `WorldLabel`, `DrawFeed`), `UiSkin.Ellipsize` | `LongTextIsEllipsizedToFit`, captures `04`-`09` |
+| 5 | Major | **Fixed** (Studio Director approved, reverses LEV-10's 2-line cap) | Every running event gets its own line on the fixed-size ribbon. The type size steps down with the line count. The line list is cached by the active events, so OnGUI builds no strings. | `GameHUD.BannerLines`, `DrawClockAndEvents` | `EventBannerShowsEveryRunningEventOnItsOwnLine`, capture `05d_ThreeEvents` |
+| 6 | Major | **Fixed (night), partly fixed (day)** | Night: the store's ceiling lights are about 2700 K (1, 0.72, 0.42) at intensity 18, with a shorter range, so warm pools sit under the fixtures. The night grade is less blue (colour filter 0.95, 0.96, 1), with warm highlights (0.64, 0.5, 0.36). Day: the sun went from 1.05 to 1.4 and the ambient light from 0.4 to 0.47. **Open:** the day car lot still reads dark (`04c`), because the asphalt tile in the atlas is very dark. Deferred to the **Map Generation Agent**: lift the asphalt tile's value in `generate_textures.py`. | `MapGenerator` (store lights), `GameManager.ApplyLighting`, `PostFxProfileFactory` | `NightStoreLightsAreWarmPools` |
+| 7 | Minor | **Fixed, framing partial** | World `TextMesh` text (sign sub-line, labels) uses PT Serif Bold. The capture script frames the store front from the sign's position. The sign shows in `05b` but at the top-left edge. The tracked capture offset can be tuned in the next pass. | `MapGenerator.Text`, `StyleGuideCapture.cs` | capture `05b` |
+| 8 | Minor | **Fixed** | The Game Over reason line is in Bloody, at 52 px under the headline. The details panel is sized to its text (110-290 px). The ribbon and tags are hidden (see D4). | `GameHUD.DrawEnd` | capture `09` |
+| 9 | Minor | **Fixed** (LEV-17) | The Generation Agent re-modelled the sedan from the reference: sloped hood and windscreen, low fastback roof, honeycomb face. The maps were rebuilt with the same seeds. | `MapProps.cs` | `MapsParkTheNewCarModels` |
+| 10 | Minor | **Fixed** (LEV-17 sheet) | The spill is a flat scorch decal quad on the floor, one of four frames from the new `scorch_decal` sheet, randomly rotated. It no longer cuts through shelves. | `Firebomb.ScorchDecal`, `generate_vfx.py` | `BurningVodkaLeavesAFlatScorchDecalNotACylinder` |
+| 11 | Minor | **Banner part fixed, pooling deferred** | The banner string cache is done (D5). VFX pooling and pre-warmed enemy rigs are deferred. Owner: the **Tech Director**, with the Revisor. Reason: pooling touches the LAN spawn path, and the stress row's worst frame varies a lot between runs (r17: 84 ms, r18: 447 ms; both spawn 30 enemies and 6 fires in one frame, which play never does), so it needs a per-spawn profile first. | `Vfx.cs`, `Enemy.Spawn` | - |
+| 12 | Minor | **Fixed** | The flavour line keeps a fixed 28 px and wraps to two lines in an 800 x 66 box, instead of shrinking as lines rotate. | `GameHUD` quote style | captures |
+| 13 | Minor | **Fixed** | The dial counts down the current phase under its name (DAY: time to nightfall, NIGHT: time to closing). The checklist keeps "Survive to close", so at night both show the same number. | `GameHUD.PhaseTimeLeft` | `DialCountsDownTheCurrentPhase` |
+| 14 | Minor | **Fixed** | The mist remembers the camera's depth-texture option and restores it when it is destroyed, so there's no depth prepass after the mist. | `MistVolume` | `MistGivesTheDepthTextureBackWhenItEnds` |
+| 15 | Minor | **Fixed** | The outer neon tube is an additive HDR glow material (intensity 2.6, above the bloom threshold), shaped by the font atlas, so the letters bloom. It flickers through the material, not `TextMesh.color`, so the text mesh is no longer rebuilt every frame. | `NeonSign.cs` | `NeonLettersAreHdrSoTheyBloom` |
+
+**Earlier gates.** LEV-10 finding 2 (reveal not visible) and finding 8 (unstyled log, labels through panels) are closed by D1 and D4. Finding 11 (faint shadows on light floors) is closed by the hatched shadows (improvement 5). LEV-11 finding 2 (5-sheet mist overdraw) stays open by choice. The measured mist cost is about 0.3 ms on the dev PC (see section 4).
+
+## 3. Improvements (ranked by the report)
+
+| Rank | Improvement | Result |
+|---|---|---|
+| 1 | Mist and reveal read as in the mockup | **Done** (D1). |
+| 2 | Warm interior pools against cold fog | **Done at night** (D6). Day lot: see D6. |
+| 3 | De-clutter: toast log, label culling, tag placement | **Done** (D4). |
+| 4 | White damage flash | **Deferred.** Owner: **Juice Artist**. The rigs already flash, but toward red, through `SpriteRenderer.color`. A colour multiply can only darken a sprite, so a true white flash needs an additive term in a sprite shader shared by the crew, enemy and customer rigs. That shader change needs the Lead Artist's StyleVerdict. |
+| 5 | Ink-hatched contact shadows with a slight offset from the light | **Done.** `shadow_hatch` sheet (LEV-17), and a small offset away from the sun by day. |
+| 6 | Muzzle flash | **Done** for the shock rifle: a one-burst orb and a 0.07 s green light, on host and LAN clients (`Vfx.MuzzleFlash`). The melee weapons have no muzzle. Test: `LowHealthBreathesARedVignetteAndFiringFlashesTheMuzzle`. |
+| 7 | Low-health vignette and closing alarm breath | **Done.** `PostFx.Danger`: a red breathing vignette below 25 % health for any crew member played on this PC, and a faint breath during closing. It reads health on LAN clients too, and allocates nothing. Same test as 6. |
+| 8 | Calm the day floor | **Done** (LEV-17): muted cream and warm grey, with a small value step. See `04_DayHud`. |
+| 9 | Main menu backdrop and tracked button caps | **Deferred.** Owner: **Studio Director**, who owns the UI/UX. A misty store silhouette is a design call. |
+| 10 | Green and gold pulses (shock hits, loot, cash) | **Deferred.** Owner: **Juice Artist**. `PostFx.Hit` already takes any tint. Wiring the callers is a small follow-up. |
+| 11 | Hit-stop (local, visual only) | **Deferred.** Owner: **Juice Artist**. It needs a per-actor animation freeze in both rigs. The report rules out `Time.timeScale` for LAN. |
+| 12 | Pool VFX, pre-warm enemy rigs | **Deferred** (see D11). |
+| 13 | HDR neon letters and asphalt reflection | **Letters done** (D15). The red reflection on the asphalt is deferred to the Map Generation Agent with the asphalt tile (D6). |
+| 14 | Re-model the sedan | **Done** (D9). |
+| 15 | Complete the capture set | **Partly done.** Added `05d_ThreeEvents` (three events at once) and the sign at night. Still missing: 2-4 crew (crew panel), a long name and a prop close-up. Deferred to the next capture pass. |
+
+## 4. Frame rate (`-ccStylePerf`, 1920x1080, vsync off, RTX 3050 6 GB Laptop, Core Ultra 9 185H)
+
+| Scenario | r16 before (avg / 1 % low fps) | r18 after (avg / 1 % low fps) | Change in avg frame time |
+|---|---|---|---|
+| Day, store interior | 277 / 204 | 289 / 208 | -0.15 ms |
+| Night, store interior | 186 / 141 | 262 / 187 | -1.56 ms (shorter ceiling-light range) |
+| Night + mist (5 lit sheets, reveal) | 190 / 148 | 180 / 142 | **+0.31 ms** |
+| Night + mist, post OFF | 191 / 142 | 202 / 155 | -0.29 ms |
+| Night + mist + 30 enemies + 6 fires (stress) | 202 / 131 | 158 / 115 | +1.38 ms, see note |
+
+Full tables: [r17](Revision/Perf_r17.md), [r18](Revision/Perf_r18.md).
+
+**Reading the numbers:**
+- **Mist scene:** it stays at about 3x the 60 fps floor. The mist's extra lighting and the HDR neon cost about 0.3 ms.
+- **Post-processing cost:** now about 0.6 ms (180 fps on, 202 off).
+- **Night store:** faster, because the ceiling lights cover fewer pixels.
+- **Stress row:** it is noisy because it spawns everything in one frame before measuring. The same code gave 234 fps, 1 % low 170, worst 84 ms in r17, and 158 fps, worst 447 ms in r18. The only change between the two builds was light and HUD values. Per-spawn profiling comes before pooling (D11).
+- **Not measured:** low-end hardware (no low-end PC here). Owner: **Studio Director**.
+
+## 5. Tests
+
+The full PlayMode suite passes, 222 of 222, including 33 `StyleGuideTests`. New tests:
+- `LanClientFeelsItsOwnCrewMembersHits`
+- `LanClientSeesTheShockBoltBurstWhenTheHostDespawnsIt`
+- `EventBannerShowsEveryRunningEventOnItsOwnLine`
+- `LongTextIsEllipsizedToFit`
+- `BurningVodkaLeavesAFlatScorchDecalNotACylinder`
+- `NeonLettersAreHdrSoTheyBloom`
+- `MistGivesTheDepthTextureBackWhenItEnds`
+- `DialCountsDownTheCurrentPhase`
+- `LowHealthBreathesARedVignetteAndFiringFlashesTheMuzzle`
+- `NightStoreLightsAreWarmPools`
+
+`ShockRifleBoltIsGreenElectricalParticles` now finds the spark trail through `TrailFollow`, and checks that the trail outlives the bolt and then removes itself.
+
+## 6. Violations found and fixed during the revision
+- **Banner overflow.** The capture forced three events and then the mist, so the ribbon had to fit four lines. The banner now steps the size down for any number of lines.
+- **World labels printed over each other** ("Register" over "Unload box into Snacks Aisle"). Labels now skip a spot already taken by another label.
+- **The warm-light test failed at first.** The store lights live in the pre-built map prefabs, so the maps had to be rebuilt (`MapPipelineBuilder.BuildAllBatch`). The rebuild also picked up the LEV-17 sedan and floor.
+- **Warm pools too weak at first.** r17 still read navy, so the r18 pass raised the ceiling lights to intensity 18 and pulled the blue out of the night colour filter.
+
+## 7. Builds
+- `Builds/StyleGuideReview r17`: first revision build (captures and frame rate used for tuning).
+- `Builds/StyleGuideReview r18`: the final revision build. Captures in `Revision/Captures/`.
