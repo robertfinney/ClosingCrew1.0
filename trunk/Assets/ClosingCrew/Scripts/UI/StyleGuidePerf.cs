@@ -105,6 +105,10 @@ namespace ClosingCrew
             md.AppendLine("Resolution " + Screen.width + "x" + Screen.height + ", vsync off, " + SystemInfo.graphicsDeviceName + ", " + SystemInfo.processorType + ".");
             md.AppendLine();
             foreach (string n in notes) md.AppendLine("- " + n);
+            FrameStallProbe.End();
+            md.AppendLine();
+            md.AppendLine("Frames slower than " + (FrameStallProbe.StallSeconds * 1000f).ToString("0") + " ms from the first window on: " + FrameStallProbe.StallCount);
+            foreach (string r in FrameStallProbe.Records) md.AppendLine("- " + r);
             try
             {
                 string dir = Path.GetDirectoryName(file);
@@ -147,6 +151,8 @@ namespace ClosingCrew
         IEnumerator Measure(string label, float seconds)
         {
             frames.Clear();
+            FrameStallProbe.Begin();
+            FrameStallProbe.Scenario = label;
             GameManager gm = GameManager.Instance;
             GameState startState = gm != null ? gm.State : GameState.Playing;
             bool stateChanged = false;
@@ -161,6 +167,7 @@ namespace ClosingCrew
                 frames.Add(dt);
                 if (gm != null && gm.State != startState) stateChanged = true;
             }
+            FrameStallProbe.Scenario = "between scenarios (after " + label + ")";
             int gcs = System.GC.CollectionCount(0) - gcBefore;
             notes.Add(label + ": worst frame at " + worstAt.ToString("0.00") + " s, " + gcs + " GC collections" + (stateChanged ? ", **the game left " + startState + " during the window**" : ""));
             if (frames.Count == 0) yield break;

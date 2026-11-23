@@ -537,6 +537,8 @@ namespace ClosingCrew.Tests
         {
             GameManager gm = GameManager.Instance;
             yield return StartNight(gm);
+            // Nightfall opens with 1-2 random events; if one was the mist, end it first so "before" is the real setting.
+            if (gm.Director.Mist != null) { Object.Destroy(gm.Director.Mist.gameObject); yield return null; }
             var data = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(CameraRig.Instance.Cam);
             var before = data.requiresDepthOption;
             gm.Director.Trigger(NightEvent.Mist);
@@ -591,6 +593,27 @@ namespace ClosingCrew.Tests
             yield return new WaitForSecondsRealtime(ShaderWarmup.HoldSeconds + 0.3f);
             Assert.IsFalse(w.Running);
             Assert.IsNull(gm.WorldRoot.Find("Shader Warm-up"), "the copies are removed");
+        }
+
+        [UnityTest]
+        public IEnumerator FrameStallProbeRecordsWhereAStalledFrameSpentItsTime()
+        {
+            yield return null;
+            FrameStallProbe.Begin();
+            FrameStallProbe.Scenario = "probe test";
+            try
+            {
+                yield return null;
+                yield return null;
+                System.Threading.Thread.Sleep(260); // a stall inside this frame's scripts
+                yield return null;
+                yield return null;
+                Assert.AreEqual(1, FrameStallProbe.StallCount, "one stalled frame");
+                string r = FrameStallProbe.Records[0];
+                StringAssert.StartsWith("probe test, frame", r);
+                Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(r, @"scripts Update\.\.LateUpdate (2[5-9]\d|[3-9]\d\d)\.\d ms"), "the time lands in scripts: " + r);
+            }
+            finally { FrameStallProbe.End(); }
         }
 
         [Test]

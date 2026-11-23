@@ -168,3 +168,21 @@ The Studio Director signed off on the style pass (LEV-3, LEV-8, LEV-9, LEV-17 an
   - GC: no burst of collections;
   - store damage: timed at 6-14 ms per damage state plus about 2 ms remesh.
 - Next diagnostic: Unity's frame timing stats (main thread vs render thread vs GPU) on the stalled frame, or a profiler capture from a development build.
+
+### Stall investigation (build r24)
+
+**Instrumentation.**
+- `FrameStallProbe`, review-only, created only by the `-ccStylePerf` run, splits every main-thread frame into physics/FixedUpdate, the physics simulation before Update, scripts (Update to LateUpdate), rendering, and "other" (OnGUI, GPU/present wait, GC, OS).
+- On any frame over 200 ms it records that breakdown, Unity's frame timings (main thread, render thread, GPU), GC collections, log messages, and the live enemies, fires, loot and projectiles. The records are written into the frame-rate report.
+- Test `FrameStallProbeRecordsWhereAStalledFrameSpentItsTime` forces a 260 ms stall and checks that it is recorded under scripts.
+- Frame Timing Stats is now on in Player Settings, so the probe gets GPU and render-thread times.
+
+**Result: the stall did not reproduce.**
+- **8 of 8 instrumented runs were clean:** stress worst frame 8.1-11.0 ms, 163-177 fps, and no frame over 200 ms anywhere from the first window on. Examples: [run 1](Revision/Perf_r24_run1.md), [run 8](Revision/Perf_r24_run8.md).
+- **Not a Game Over restart.** A full world rebuild takes about 300 ms in the editor, and the Game Over to restart sequence never had a frame over 15 ms. So the r20 and r22 stalls weren't restarts, even though those runs didn't keep the crew alive.
+- **Nothing in Windows.** The Windows System log has no driver, power or hardware events around any of the three stalled runs.
+- **The one stall with the crew alive was a noisy run throughout.** r23 run A also had a 142 ms worst frame in the day scene, where every other run sits around 24 ms. That points to something outside the game on that machine at that moment, such as background I/O or scanning after a fresh build, or another process.
+
+**Status.** Not reproducible in the current build. The probe stays in the frame-rate run, so if the stall appears again its report will show which phase it was in.
+
+**Also fixed.** `MistGivesTheDepthTextureBackWhenItEnds` was flaky. Nightfall opens with 1-2 random events, and when one was the mist, the test read the camera's depth setting after the mist had already changed it. The test now ends any running mist before it reads the starting value.
