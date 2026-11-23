@@ -30,6 +30,7 @@ SCALE = 4       # px per art unit: 256 px tiles in 288 px cells
 COLS = 8
 
 TILES = []      # (name, svg body)
+ASPHALT = "#5c5853"   # asphalt base; the paint chips on stripes, dashes and crossings show it through
 
 # Extra patterns on top of gp.DEFS. Every period divides the 64-unit tile so the patterns tile seamlessly.
 EXTRA_DEFS = f"""<defs>
@@ -215,34 +216,36 @@ def text(x, y, s, size, col=INK, op=1.0, anchor="middle", weight="bold", spacing
 # ------------------------------------------------------------------ row 0: ground
 @tile("asphalt")
 def _():
-    return (bg("#2b2b2e") + speckle(1, "#55555a", 150, 0.5, 0.8) + speckle(2, "#141416", 110, 0.5, 0.9) + speckle(101, "#6e6e72", 70, 0.6, 0.5)
-            + stones(102, 16, ("#4a4a4e", "#5e5c58", "#3a3a3e"), 1.1) + grime(3, 0.25)
-            + stain(103, 46, 50, 7, "#000", 0.22, "#6a5a8a")
-            + line("M6,40 L18,34 L22,44 L34,40", 2.4, 0.55, "#0c0c0e") + line("M6,40 L18,34 L22,44 L34,40", 0.5, 0.3, "#6a6a70")   # sealed crack
+    # LEV-20 (D6): lifted from near-black #2b2b2e to a mid-dark warm grey (sRGB ~0.32 average after grime) so the day
+    # lot reads as daylit asphalt. Night stays dark: near-black ambient, so the brighter albedo shows only in lamp pools.
+    return (bg(ASPHALT) + speckle(1, "#7c7872", 150, 0.5, 0.8) + speckle(2, "#34312d", 110, 0.55, 0.9) + speckle(101, "#9a968e", 70, 0.6, 0.5)
+            + stones(102, 16, ("#6e6a64", "#848078", "#4c4844"), 1.1) + grime(3, 0.25)
+            + stain(103, 46, 50, 7, "#000", 0.3, "#7a6a9a")
+            + line("M6,40 L18,34 L22,44 L34,40", 2.4, 0.7, "#1a1816") + line("M6,40 L18,34 L22,44 L34,40", 0.5, 0.35, "#8e8a82")   # sealed crack
             + crack(104, 38, 12, 0.3, 26, 0.8, 0.75) + crack(105, 4, 8, 1.2, 12, 0.6, 0.6))
 
 
 @tile("asphalt_stripe_z")
 def _():
-    return (TILES[0][1] + rect(29, -PAD, 6, T + 2 * PAD, "#c8bc8a", 0.9) + speckle(5, "#2b2b2e", 34, 0.6, 1.1)
-            + chips(106, 6, "#2b2b2e", 0.85, 29, 0, 35, 64, 1.1) + line("M29,0 L29,64 M35,0 L35,64", 0.5, 0.35, "#5a5440"))
+    return (TILES[0][1] + rect(29, -PAD, 6, T + 2 * PAD, "#c8bc8a", 0.9) + speckle(5, ASPHALT, 34, 0.6, 1.1)
+            + chips(106, 6, ASPHALT, 0.85, 29, 0, 35, 64, 1.1) + line("M29,0 L29,64 M35,0 L35,64", 0.6, 0.5, "#3a3428"))
 
 
 @tile("asphalt_stripe_x")
 def _():
-    return (TILES[0][1] + rect(-PAD, 29, T + 2 * PAD, 6, "#c8bc8a", 0.9) + speckle(6, "#2b2b2e", 34, 0.6, 1.1)
-            + chips(107, 6, "#2b2b2e", 0.85, 0, 29, 64, 35, 1.1) + line("M0,29 L64,29 M0,35 L64,35", 0.5, 0.35, "#5a5440"))
+    return (TILES[0][1] + rect(-PAD, 29, T + 2 * PAD, 6, "#c8bc8a", 0.9) + speckle(6, ASPHALT, 34, 0.6, 1.1)
+            + chips(107, 6, ASPHALT, 0.85, 0, 29, 64, 35, 1.1) + line("M0,29 L64,29 M0,35 L64,35", 0.6, 0.5, "#3a3428"))
 
 
 @tile("road_dash_x")
 def _():
-    return (TILES[0][1] + rect(8, 29, 48, 6, "#c89a2a", 0.95) + speckle(7, "#2b2b2e", 24, 0.6, 1.1) + chips(108, 5, "#2b2b2e", 0.85, 8, 29, 56, 35, 1.2)
+    return (TILES[0][1] + rect(8, 29, 48, 6, "#c89a2a", 0.95) + speckle(7, ASPHALT, 24, 0.6, 1.1) + chips(108, 5, ASPHALT, 0.85, 8, 29, 56, 35, 1.2)
             + rect(8, 34, 48, 1, "#000", 0.25))
 
 
 @tile("road_dash_z")
 def _():
-    return (TILES[0][1] + rect(29, 8, 6, 48, "#c89a2a", 0.95) + speckle(8, "#2b2b2e", 24, 0.6, 1.1) + chips(109, 5, "#2b2b2e", 0.85, 29, 8, 35, 56, 1.2)
+    return (TILES[0][1] + rect(29, 8, 6, 48, "#c89a2a", 0.95) + speckle(8, ASPHALT, 24, 0.6, 1.1) + chips(109, 5, ASPHALT, 0.85, 29, 8, 35, 56, 1.2)
             + rect(34, 8, 1, 48, "#000", 0.25))
 
 
@@ -650,7 +653,7 @@ def _():
 @tile("crosswalk")
 def _():
     return (TILES[0][1] + "".join(rect(4 + i * 16, -PAD, 8, T + 2 * PAD, "#c8c0a0", 0.85) for i in range(4))
-            + chips(188, 14, "#2b2b2e", 0.85, 0, 0, 64, 64, 1.1) + speckle(189, "#2b2b2e", 40, 0.5, 0.9))
+            + chips(188, 14, ASPHALT, 0.85, 0, 0, 64, 64, 1.1) + speckle(189, ASPHALT, 40, 0.5, 0.9))
 
 
 @tile("driveway")
