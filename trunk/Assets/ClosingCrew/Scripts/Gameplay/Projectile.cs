@@ -58,6 +58,7 @@ namespace ClosingCrew
                 {
                     h.ReceiveHit(damage, team, owner);
                     Vfx.ShockImpact(transform.parent, transform.position);
+                    Vfx.ReleaseShockBolt(transform); // the orb / arcs / light go back to the VFX pool
                     Destroy(gameObject);
                     return;
                 }
@@ -65,6 +66,7 @@ namespace ClosingCrew
             if (life <= 0f)
             {
                 Vfx.ShockImpact(transform.parent, transform.position); // fizzles out in a burst of sparks
+                Vfx.ReleaseShockBolt(transform);
                 Destroy(gameObject);
             }
         }

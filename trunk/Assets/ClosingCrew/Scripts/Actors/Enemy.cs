@@ -91,7 +91,15 @@ namespace ClosingCrew
             variant = variant >= 0 && variant < options.Length ? variant : Random.Range(0, options.Length);
             GameObject prefab = options[variant];
             if (prefab == null) return null;
-            GameObject go = Instantiate(prefab, position, Quaternion.identity, parent);
+            GameObject go = TakePrewarmed(prefab);
+            if (go != null)
+            {
+                // A pre-warmed body: placed while still inactive, so its Awake / OnEnable run here, as in Instantiate.
+                go.transform.SetParent(parent, false);
+                go.transform.SetPositionAndRotation(position, Quaternion.identity);
+                go.SetActive(true);
+            }
+            else go = Instantiate(prefab, position, Quaternion.identity, parent);
             EnemyController body = go.GetComponent<EnemyController>();
             if (body == null) { Destroy(go); return null; }
             if (EnemyPrefabSet.RandomizesLook(def) && body.rig != null)
@@ -104,6 +112,92 @@ namespace ClosingCrew
                 body.rig.ApplyLook(look);
             }
             return body;
+        }
+
+        // ---------------------------------------------------------------- pre-warm (D11, improvement 12)
+
+        /// <summary>Spare bodies kept ready per generated enemy prefab.</summary>
+        public const int PrewarmPerPrefab = 2;
+        static readonly EnemyDef[] prewarmDefs = { GameConfig.Protester, GameConfig.RivalCrew, GameConfig.Zombie, GameConfig.AlienTrooper, GameConfig.TentacleBeast };
+        static readonly Dictionary<GameObject, Stack<GameObject>> prewarmed = new Dictionary<GameObject, Stack<GameObject>>();
+        static readonly List<GameObject> prewarmPrefabs = new List<GameObject>();
+        static Transform prewarmRoot;
+
+        /// <summary>Pre-warmed bodies waiting (tests: 0 once the world is gone).</summary>
+        public static int PrewarmedCount
+        {
+            get
+            {
+                if (prewarmRoot == null) return 0;
+                int n = 0;
+                foreach (Stack<GameObject> s in prewarmed.Values)
+                    foreach (GameObject go in s) if (go != null) n++;
+                return n;
+            }
+        }
+
+        /// <summary>True once every generated prefab has its spare bodies for the current world.</summary>
+        public static bool PrewarmFull
+        {
+            get
+            {
+                if (prewarmRoot == null || prewarmPrefabs.Count == 0) return false;
+                for (int i = 0; i < prewarmPrefabs.Count; i++) if (prewarmed[prewarmPrefabs[i]].Count < PrewarmPerPrefab) return false;
+                return true;
+            }
+        }
+
+        static GameObject TakePrewarmed(GameObject prefab)
+        {
+            Stack<GameObject> s;
+            if (prewarmRoot == null || !prewarmed.TryGetValue(prefab, out s)) return null;
+            while (s.Count > 0)
+            {
+                GameObject go = s.Pop();
+                if (go != null) return go;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// One step of pre-warming for this world (<see cref="EnemyPrewarm"/>): instantiates one missing spare body
+        /// into an inactive holder under the world, so it dies with the world and its scripts don't wake (no Awake,
+        /// no registries, no Random calls) until a spawn takes it. Returns false when every prefab has its spares.
+        /// </summary>
+        internal static bool PrewarmStep(Transform world)
+        {
+            if (prewarmRoot == null || prewarmRoot.parent != world)
+            {
+                prewarmed.Clear();
+                prewarmPrefabs.Clear();
+                GameObject holder = new GameObject("Enemy Prewarm");
+                holder.SetActive(false);
+                holder.transform.SetParent(world, false);
+                prewarmRoot = holder.transform;
+                EnemyPrefabSet set = EnemyPrefabSet.Load();
+                if (set != null)
+                    foreach (EnemyDef def in prewarmDefs)
+                    {
+                        GameObject[] options = set.For(def);
+                        if (options == null) continue;
+                        foreach (GameObject prefab in options)
+                            if (prefab != null && prefab.GetComponent<EnemyController>() != null && !prewarmed.ContainsKey(prefab))
+                            {
+                                prewarmed[prefab] = new Stack<GameObject>(PrewarmPerPrefab);
+                                prewarmPrefabs.Add(prefab);
+                            }
+                    }
+            }
+            for (int i = 0; i < prewarmPrefabs.Count; i++)
+            {
+                Stack<GameObject> s = prewarmed[prewarmPrefabs[i]];
+                if (s.Count >= PrewarmPerPrefab) continue;
+                GameObject go = Instantiate(prewarmPrefabs[i], prewarmRoot);
+                go.SetActive(false); // stays asleep when a spawn moves it under an active parent
+                s.Push(go);
+                return true;
+            }
+            return false;
         }
 
         static void BuildLook(Transform v, EnemyDef def)
@@ -267,6 +361,38 @@ namespace ClosingCrew
                 h.visual.localPosition = new Vector3(0f, 0.3f, 0f);
             }
             Destroy(gameObject, 1.5f);
+        }
+    }
+
+    /// <summary>
+    /// Pre-warms generated enemy bodies while a world is in the huddle or the work day (D11, improvement 12): one
+    /// spare body every few frames until each prefab has <see cref="Enemy.PrewarmPerPrefab"/>, then it tops them up
+    /// as spawns take them. Runs on the host and on LAN clients alike (both build enemy bodies with Enemy.Spawn).
+    /// </summary>
+    public class EnemyPrewarm : MonoBehaviour
+    {
+        const int FrameInterval = 3;
+        int frame;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Install()
+        {
+            if (FindAnyObjectByType<EnemyPrewarm>() != null) return;
+            GameObject go = new GameObject("Enemy Prewarm Driver");
+            go.hideFlags = HideFlags.HideInHierarchy;
+            DontDestroyOnLoad(go);
+            go.AddComponent<EnemyPrewarm>();
+        }
+
+        void Update()
+        {
+            GameManager gm = GameManager.Instance;
+            Transform world = gm != null ? gm.WorldRoot : null;
+            if (world == null || !world.gameObject.activeInHierarchy) return;
+            if (gm.State != GameState.Huddle && gm.State != GameState.Playing) return;
+            if (++frame < FrameInterval) return;
+            frame = 0;
+            Enemy.PrewarmStep(world);
         }
     }
 }

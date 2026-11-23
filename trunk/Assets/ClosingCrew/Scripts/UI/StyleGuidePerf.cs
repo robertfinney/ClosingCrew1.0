@@ -63,11 +63,27 @@ namespace ClosingCrew
             yield return new WaitForSeconds(1f);
 
             Vector3 c0 = gm.Crew.Count > 0 && gm.Crew[0] != null ? gm.Crew[0].transform.position : Vector3.zero;
-            for (int i = 0; i < 30; i++) Enemy.Spawn(gm.WorldRoot, c0 + Quaternion.Euler(0f, i * 12f, 0f) * Vector3.forward * (8f + i % 5), GameConfig.Zombie, false);
+            // Per-spawn cost (D11, improvement 12): each Enemy.Spawn and FirePatch.Ignite timed on its own.
+            SpawnTimer enemies = new SpawnTimer(), fires = new SpawnTimer();
+            for (int i = 0; i < 30; i++)
+            {
+                enemies.Begin();
+                Enemy.Spawn(gm.WorldRoot, c0 + Quaternion.Euler(0f, i * 12f, 0f) * Vector3.forward * (8f + i % 5), GameConfig.Zombie, false);
+                enemies.End();
+            }
             for (int i = 0; i < 6; i++)
+            {
+                fires.Begin();
                 FirePatch.Ignite(gm.WorldRoot, c0 + Quaternion.Euler(0f, i * 60f, 0f) * Vector3.forward * 5f, null, false);
+                fires.End();
+            }
             yield return new WaitForSeconds(1f);
             yield return Measure("Night + mist + 30 enemies + 6 fires (stress)", 8f);
+            md.AppendLine();
+            md.AppendLine("| Per-spawn cost | Spawns | Avg ms | Max ms | First ms |");
+            md.AppendLine("|---|---|---|---|---|");
+            md.AppendLine(enemies.Row("Enemy.Spawn (zombie, pre-warmed bodies: " + Enemy.PrewarmPerPrefab + " per prefab)"));
+            md.AppendLine(fires.Row("FirePatch.Ignite"));
 
             md.AppendLine();
             md.AppendLine("Resolution " + Screen.width + "x" + Screen.height + ", vsync off, " + SystemInfo.graphicsDeviceName + ", " + SystemInfo.processorType + ".");
@@ -79,6 +95,32 @@ namespace ClosingCrew
             }
             catch (System.Exception e) { Debug.LogWarning("[ClosingCrew] Perf report not written: " + e.Message); }
             Application.Quit();
+        }
+
+        /// <summary>Stopwatch timing of single spawn calls: average, worst and first, in milliseconds.</summary>
+        sealed class SpawnTimer
+        {
+            readonly System.Diagnostics.Stopwatch watch = new System.Diagnostics.Stopwatch();
+            int count;
+            double total, max, first;
+
+            public void Begin() { watch.Restart(); }
+
+            public void End()
+            {
+                watch.Stop();
+                double ms = watch.Elapsed.TotalMilliseconds;
+                if (count == 0) first = ms;
+                count++;
+                total += ms;
+                if (ms > max) max = ms;
+            }
+
+            public string Row(string label)
+            {
+                double avg = count > 0 ? total / count : 0.0;
+                return "| " + label + " | " + count + " | " + avg.ToString("0.00") + " | " + max.ToString("0.00") + " | " + first.ToString("0.00") + " |";
+            }
         }
 
         IEnumerator Measure(string label, float seconds)
