@@ -130,3 +130,4 @@ The Revisor's answer to this report, item by item, with before and after frame r
 ![Final 1: the mist and its reveal](Captures/Final_1_MistReveal.png)
 ![Final 2: fire, shock bolt and a warm store](Captures/Final_2_FireAndShock.png)
 ![Final 3: the warm store at night](Captures/Final_3_WarmStoreNight.png)
+![Final 4: the Shop N Drop neon sign at night](Captures/Final_4_NeonSign.png)
