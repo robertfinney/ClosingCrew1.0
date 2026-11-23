@@ -53,6 +53,13 @@ namespace ClosingCrew
         Transform visual;
         Transform weaponPivot;
         Transform carryPoint;
+        /// <summary>Where a carried box or cardboard stack is held (it rides above the head).</summary>
+        public Transform CarryPoint { get { return carryPoint; } }
+        /// <summary>Height of the carry point over the feet.</summary>
+        public const float CarryHeight = 2.3f;
+        /// <summary>Furthest a carried load reaches across the ground from the carry point: half the diagonal of the
+        /// 0.9 x 0.7 cardboard stack (0.57; the 0.7 x 0.7 box is 0.49) plus a small gap.</summary>
+        const float CarryReach = 0.62f;
         GameObject weaponModel;
         GameObject armorModel;
         GameObject cardboardModel;
@@ -130,7 +137,12 @@ namespace ClosingCrew
             c.CharacterName = NameIn(c.Identity); // the saved look carries the name
             // The generated crew sprite (Character Generator Pipeline); the primitive look is the fallback.
             c.Body = CrewBody.Attach(c, slot, details, identity != null ? identity.appearanceJson ?? "" : null);
-            if (c.Body != null) c.carryPoint = Art.Empty("CarryPoint", go.transform, position + Vector3.up * 2.3f).transform;
+            if (c.Body != null)
+            {
+                c.carryPoint = Art.Empty("CarryPoint", go.transform, position + Vector3.up * CarryHeight).transform;
+                CharacterBillboard card = c.Body.rig != null ? c.Body.rig.GetComponent<CharacterBillboard>() : null;
+                if (card != null) card.Applied += c.KeepCarryInFrontOf;
+            }
             else c.visual = CrewLook.Build(go.transform, details, Art.SlotColors[slot % Art.SlotColors.Length], out c.weaponPivot, out c.carryPoint);
             c.cc = go.AddComponent<CharacterController>();
             c.cc.center = new Vector3(0f, 1f, 0f);
@@ -160,6 +172,24 @@ namespace ClosingCrew
             armor = null;
             for (int i = 0; i < items.Length; i++) items[i] = null;
             RefreshEquipmentVisuals();
+        }
+
+        /// <summary>
+        /// The sprite body is an upright card slid toward the camera by its billboard, so a load held over the feet
+        /// sat partly behind the card: the head was drawn over the back of a box or cardboard stack and the load's
+        /// front corner over the head. After the card is placed each frame, the carry point slides along the view
+        /// axis (no on-screen movement in the orthographic view) until the whole load is in front of the card, so it
+        /// is drawn cleanly over the head.
+        /// </summary>
+        void KeepCarryInFrontOf(CharacterBillboard card)
+        {
+            if (carryPoint == null) return;
+            Vector3 rest = transform.position + Vector3.up * CarryHeight;
+            Vector3 fwd = card.ViewForward;
+            Vector3 flat = new Vector3(fwd.x, 0f, fwd.z);
+            if (flat.sqrMagnitude < 1e-4f) { carryPoint.position = rest; return; }
+            float cosPitch = Mathf.Clamp(Vector3.Dot(fwd, flat.normalized), 0.2f, 1f);
+            carryPoint.position = rest - fwd * (card.CurrentBias + CarryReach / cosPitch);
         }
 
         void Update()

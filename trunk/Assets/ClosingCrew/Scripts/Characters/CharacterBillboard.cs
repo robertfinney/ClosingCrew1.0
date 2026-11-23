@@ -42,6 +42,12 @@ namespace ClosingCrew
         /// <summary>Current slide toward the camera (world units along the view axis).</summary>
         public float CurrentBias { get; private set; }
 
+        /// <summary>The camera's view direction used for the last placement.</summary>
+        public Vector3 ViewForward { get; private set; }
+
+        /// <summary>Raised after each placement, so things drawn with the card (a carried box) can keep clear of it.</summary>
+        public event System.Action<CharacterBillboard> Applied;
+
         void OnEnable()
         {
             if (Application.isPlaying) CaptureRest();
@@ -72,6 +78,7 @@ namespace ClosingCrew
             if (!hasRest) CaptureRest();
             Quaternion camRot = cam != null ? cam.transform.rotation : Quaternion.Euler(fallbackEuler);
             Vector3 fwd = camRot * Vector3.forward;
+            ViewForward = fwd;
             Vector3 flat = new Vector3(fwd.x, 0f, fwd.z);
             Transform parent = transform.parent;
             Vector3 rest = parent != null ? parent.TransformPoint(restLocal) : restLocal;
@@ -84,6 +91,7 @@ namespace ClosingCrew
                 transform.localScale = s;
                 transform.position = rest;
                 CurrentBias = 0f;
+                if (Applied != null) Applied(this);
                 return;
             }
 
@@ -102,6 +110,7 @@ namespace ClosingCrew
             }
             CurrentBias = bias;
             transform.position = rest - fwd * bias;
+            if (Applied != null) Applied(this);
         }
 
         /// <summary>Nearest horizontal distance, toward the camera, to solid geometry across the sprite's width.</summary>

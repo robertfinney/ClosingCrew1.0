@@ -112,6 +112,51 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(BoxState.Carried, extra.state);
         }
 
+        /// <summary>The sprite body is an upright card slid toward the camera; a carried box (and the larger
+        /// cardboard stack footprint) must sit wholly in front of it, or the head is drawn through the load.</summary>
+        [UnityTest]
+        public IEnumerator CarriedBox_IsDrawnInFrontOfTheHead()
+        {
+            Assert.IsNotNull(Crew.Body, "the crew member has no sprite body");
+            CharacterBillboard card = Crew.Body.rig.GetComponent<CharacterBillboard>();
+            Assert.IsNotNull(card);
+
+            ProductBox box = ProductBox.Spawn(Gm.WorldRoot, Crew.transform.position);
+            yield return Frames(3);
+            Assert.AreSame(box, Crew.carriedBox, "the crew member did not pick the box up");
+
+            for (int step = 0; step < 2; step++)
+            {
+                Vector3 fwd = card.ViewForward;
+                Vector3 flat = new Vector3(fwd.x, 0f, fwd.z).normalized;
+                float cardDepth = Vector3.Dot(card.transform.position, flat); // the card is upright: its plane's normal is flat
+                foreach (Renderer r in box.GetComponentsInChildren<Renderer>())
+                {
+                    Bounds b = r.bounds; // the box is not rotated while carried, so its bounds are exact
+                    for (int i = 0; i < 8; i++)
+                    {
+                        Vector3 corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                        Assert.Less(Vector3.Dot(corner, flat), cardDepth, r.name + " corner " + i + " is behind the sprite card (step " + step + ")");
+                    }
+                }
+                // The cardboard stack (0.9 x 0.7 around the same carry point) must clear the card too.
+                Vector3 cp = Crew.CarryPoint.position;
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 corner = cp + new Vector3((i & 1) == 0 ? -0.45f : 0.45f, 0f, (i & 2) == 0 ? -0.35f : 0.35f);
+                    Assert.Less(Vector3.Dot(corner, flat), cardDepth, "cardboard corner " + i + " is behind the sprite card");
+                }
+                // Same on-screen spot as over the feet: the slide is along the view axis only.
+                Vector3 rest = Crew.transform.position + Vector3.up * CrewMember.CarryHeight;
+                Vector3 off = cp - rest;
+                Assert.Less((off - fwd * Vector3.Dot(off, fwd)).magnitude, 1e-3f, "the carry point moved on screen");
+
+                // Walk a little and check again while moving.
+                Crew.Teleport(Crew.transform.position + Vector3.right * 0.5f);
+                yield return Frames(2);
+            }
+        }
+
         [UnityTest]
         public IEnumerator PushedCart_UnloadsItsBoxesOntoAShelf()
         {
