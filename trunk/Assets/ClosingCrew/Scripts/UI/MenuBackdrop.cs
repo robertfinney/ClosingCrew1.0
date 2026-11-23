@@ -84,9 +84,15 @@ namespace ClosingCrew
 
             // The neon pylon on the right: a pole and a sign box glowing red.
             if (Mathf.Abs(u - 0.83f) < 0.004f && v > 0.30f && v < horizon) c = Building;
+            // A dark sign box edged with a thin neon tube, and one glowing tube across it (not a flat red block).
             bool signBox = u > 0.775f && u < 0.885f && v > 0.255f && v < 0.315f;
-            if (signBox) c = Color.Lerp(Building, Neon, 0.35f);
-            if (u > 0.785f && u < 0.875f && Mathf.Abs(v - 0.285f) < 0.008f) c = Color.Lerp(Neon, Color.white, 0.35f);
+            if (signBox)
+            {
+                c = Color.Lerp(Building, Neon, 0.08f);
+                bool edge = u < 0.779f || u > 0.881f || v < 0.260f || v > 0.310f;
+                if (edge) c = Color.Lerp(Neon, Color.white, 0.15f) * 0.85f;
+            }
+            if (u > 0.79f && u < 0.87f && Mathf.Abs(v - 0.285f) < 0.005f) c = Color.Lerp(Neon, Color.white, 0.4f);
 
             // Parked cars: low rounded shapes in the lot.
             for (int i = 0; i < 5; i++)
