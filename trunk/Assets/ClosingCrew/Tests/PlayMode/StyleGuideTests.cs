@@ -550,5 +550,77 @@ namespace ClosingCrew.Tests
             yield return null;
             Assert.Greater(PostFx.Instance.PulseAmount, before, "hit pulse on the local crew member");
         }
+
+        // ---------------------------------------------------------------- LEV-23: revisor follow-ups
+
+        [Test]
+        public void ButtonLabelsAreWideTrackedCapitals()
+        {
+            Assert.AreEqual("BACK", UiSkin.ButtonLabel("Back"), "upper-cased like the HUD headings (rule a)");
+            Assert.AreEqual("POST-PROCESSING: ON", UiSkin.ButtonLabel("Post-processing: on"));
+            Assert.AreSame(UiSkin.ButtonLabel("Host game"), UiSkin.ButtonLabel("Host game"), "cached: no string per frame");
+            Assert.That(UiSkin.ButtonTracking, Is.InRange(0.12f, 0.14f), "wide tracking");
+        }
+
+        [Test]
+        public void FlavourLinesBreakIntoTwoBalancedLines()
+        {
+            foreach (NightEvent e in System.Enum.GetValues(typeof(NightEvent)))
+            {
+                string text = GameConfig.EventDescription(e);
+                string[] parts = GameHUD.BalancedTwoLines(text).Split('\n');
+                Assert.AreEqual(2, parts.Length, e + ": two lines");
+                int longest = 0;
+                foreach (string w in text.Split(' ')) longest = Mathf.Max(longest, w.Length);
+                Assert.Less(Mathf.Abs(parts[0].Length - parts[1].Length), longest, e + ": lines close in length (N2)");
+                Assert.Greater(parts[1].Split(' ').Length, 1, e + ": no word alone on the second line");
+            }
+            Assert.AreEqual("Alone", GameHUD.BalancedTwoLines("Alone"), "no space: unchanged");
+        }
+
+        [UnityTest]
+        public IEnumerator SuppressedDirectorStartsANightWithNoEvents()
+        {
+            GameManager gm = GameManager.Instance;
+            gm.GoToHuddle();
+            yield return null;
+            gm.Director.suppressRandomEvents = true;
+            gm.StartWorkDay();
+            gm.SetDayElapsedForReview(GameConfig.DaytimeLength + 0.5f);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(DayPhase.Nighttime, gm.Phase);
+            gm.Director.StartNight();
+            Assert.AreEqual(0, gm.Director.active.Count, "no opening events while suppressed (N3)");
+            gm.SetDayElapsedForReview(125f);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, gm.Director.active.Count, "no escalation event while suppressed");
+            gm.Director.Trigger(NightEvent.Mist);
+            Assert.AreEqual(1, gm.Director.active.Count, "named events still trigger");
+        }
+
+        [UnityTest]
+        public IEnumerator LanClientBoltDestroyedAfterTheDayEndsPlaysNoBurst()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Projectile p = Projectile.Fire(gm.WorldRoot, gm.Crew[0].transform.position + Vector3.up, Vector3.right, 0f, 14f, Team.Crew, null);
+            yield return null;
+            gm.ForceDefeatForReview("test");
+            Assert.AreEqual(GameState.Defeat, gm.State);
+            int before = 0;
+            foreach (Transform t in gm.WorldRoot) if (t.name == "Shock Impact") before++;
+            Net.SetMode(NetMode.Client);
+            try
+            {
+                Object.Destroy(p.gameObject); // the host despawned it as the day ended
+                yield return null;
+                int after = 0;
+                foreach (Transform t in gm.WorldRoot) if (t.name == "Shock Impact") after++;
+                Assert.AreEqual(before, after, "no impact burst over the end screen (N4)");
+            }
+            finally { Net.ResetStatics(); }
+        }
     }
 }

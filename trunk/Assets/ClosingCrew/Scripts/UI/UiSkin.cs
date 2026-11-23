@@ -753,9 +753,27 @@ namespace ClosingCrew
                 else Studs(r, rule, 9f);
                 int size = fontSize > 0 ? fontSize : Mathf.Clamp(Mathf.RoundToInt(r.height * 0.4f), 12, 30);
                 Rect tr = new Rect(r.x + 12, r.y + 4, r.width - 24, r.height - 8);
-                Text(tr, text, buttonText, enabled ? (selected ? GoldBright : Bone) : BoneDim, size, true);
+                // Rule a: wide-tracked capitals like the HUD headings. Tracked shrinks the size until the label fits.
+                Tracked(tr, ButtonLabel(text), buttonText, enabled ? (selected ? GoldBright : Bone) : BoneDim, size, ButtonTracking, true);
             }
             return clicked;
+        }
+
+        /// <summary>Letter spacing of button labels, as a fraction of the font size (rule a).</summary>
+        public const float ButtonTracking = 0.13f;
+
+        static readonly Dictionary<string, string> buttonLabels = new Dictionary<string, string>();
+
+        /// <summary>A button's label as drawn: upper-cased once per distinct text, then cached (no per-frame strings).</summary>
+        public static string ButtonLabel(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            string label;
+            if (buttonLabels.TryGetValue(text, out label)) return label;
+            label = text.ToUpperInvariant();
+            if (buttonLabels.Count > 256) buttonLabels.Clear();
+            buttonLabels[text] = label;
+            return label;
         }
 
         // ---------------------------------------------------------------- uGUI

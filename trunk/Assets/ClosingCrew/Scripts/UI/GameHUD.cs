@@ -830,6 +830,34 @@ namespace ClosingCrew
             return name.Length <= max ? name : name.Substring(0, max - 1) + ".";
         }
 
+        readonly string[] quoteLines = new string[System.Enum.GetValues(typeof(NightEvent)).Length];
+
+        /// <summary>
+        /// The event's flavour line as drawn: one line when it fits the width at 28 px, else broken in two at the space
+        /// nearest the middle so no word is left alone on the second line (N2). Built once per event, then cached.
+        /// </summary>
+        string QuoteLine(NightEvent e, float width)
+        {
+            int i = (int)e;
+            if (i < 0 || i >= quoteLines.Length) return GameConfig.EventDescription(e);
+            if (quoteLines[i] == null)
+            {
+                string line = GameConfig.EventDescription(e);
+                quoteLines[i] = UiSkin.Width(line, quote, quote.fontSize) > width ? BalancedTwoLines(line) : line;
+            }
+            return quoteLines[i];
+        }
+
+        /// <summary>The text broken into two lines at the space nearest its middle (unchanged when it has no space).</summary>
+        public static string BalancedTwoLines(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            int mid = text.Length / 2, best = -1;
+            for (int i = 0; i < text.Length; i++)
+                if (text[i] == ' ' && (best < 0 || Mathf.Abs(i - mid) < Mathf.Abs(best - mid))) best = i;
+            return best < 0 ? text : text.Substring(0, best) + "\n" + text.Substring(best + 1);
+        }
+
         /// <summary>
         /// Bottom centre: the event's flavour line in quotation marks (item i) over the hotbar: weapon (W) and armor (A)
         /// slots, item slots 1-3 with the throw charge, then money and the weapon's name.
@@ -844,7 +872,7 @@ namespace ClosingCrew
                 int idx = Mathf.FloorToInt(Time.time / 7f) % active.Count;
                 float phase = (Time.time % 7f) / 7f;
                 float a = active.Count > 1 ? Mathf.Clamp01(Mathf.Min(phase, 1f - phase) * 10f) : 1f;
-                string line = GameConfig.EventDescription(active[idx]);
+                string line = QuoteLine(active[idx], 800f);
                 Shadowed(Block(new Rect(cx - 400, vh - 206, 800, 66)), line, quote, new Color(UiSkin.Bone.r, UiSkin.Bone.g, UiSkin.Bone.b, a));
             }
             if (c == null) return;

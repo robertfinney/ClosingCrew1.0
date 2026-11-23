@@ -12,12 +12,18 @@ namespace ClosingCrew
     /// day with vsync off and measures the average fps, the 1 % low (the 99th-percentile frame time) and the worst frame
     /// over fixed windows: day, night, night with the mist, the same with post-processing off, and the mist with
     /// many enemies. It writes a Markdown table, then quits.
+    /// Each scenario is repeatable (N3): Random is seeded before it, the director's random and escalation events are
+    /// suppressed, and only the events the scenario names are triggered.
     /// </summary>
     public class StyleGuidePerf : MonoBehaviour
     {
         string file;
         readonly List<float> frames = new List<float>(4096);
         readonly StringBuilder md = new StringBuilder();
+        const int Seed = 20261123;
+
+        /// <summary>Seeds Random for scenario n, so the same scenario spawns the same things on every run.</summary>
+        static void SeedScenario(int n) { Random.InitState(Seed + n * 7919); }
 
         public static void StartIfRequested()
         {
@@ -41,20 +47,26 @@ namespace ClosingCrew
             md.AppendLine("| Scenario | Avg fps | 1 % low fps | Avg frame ms | Worst frame ms | Frames |");
             md.AppendLine("|---|---|---|---|---|---|");
 
+            SeedScenario(0); // also picks the same map and store layout every run
             gm.GoToHuddle();
+            if (gm.Director != null) gm.Director.suppressRandomEvents = true; // no random night or escalation events
             yield return new WaitForSecondsRealtime(2f);
+            SeedScenario(1);
             gm.StartWorkDay();
             yield return new WaitForSeconds(4f);
             yield return Measure("Day, store interior (post-processing on)", 8f);
 
+            SeedScenario(2);
             gm.SetDayElapsedForReview(GameConfig.DaytimeLength + 0.5f);
             yield return new WaitForSeconds(2f);
             yield return Measure("Night, store interior", 8f);
 
+            SeedScenario(3);
             if (gm.Director != null && !gm.Director.active.Contains(NightEvent.Mist)) gm.Director.Trigger(NightEvent.Mist);
             yield return new WaitForSeconds(4f);
             yield return Measure("Night + mist (5 lit sheets, reveal)", 8f);
 
+            SeedScenario(4);
             bool post = PostFx.Enabled;
             PostFx.Enabled = false;
             yield return new WaitForSeconds(1f);
@@ -62,6 +74,7 @@ namespace ClosingCrew
             PostFx.Enabled = post;
             yield return new WaitForSeconds(1f);
 
+            SeedScenario(5);
             Vector3 c0 = gm.Crew.Count > 0 && gm.Crew[0] != null ? gm.Crew[0].transform.position : Vector3.zero;
             for (int i = 0; i < 30; i++) Enemy.Spawn(gm.WorldRoot, c0 + Quaternion.Euler(0f, i * 12f, 0f) * Vector3.forward * (8f + i % 5), GameConfig.Zombie, false);
             for (int i = 0; i < 6; i++)

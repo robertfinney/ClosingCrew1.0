@@ -12,7 +12,8 @@ namespace ClosingCrew
 
         /// <summary>
         /// LAN client: the host despawns the bolt where it hit or fizzled, so the client plays the burst here
-        /// (evaluation D3). Skipped while the world is being torn down.
+        /// (evaluation D3). Skipped while the world is being torn down, and once the day has ended so no burst plays
+        /// over the Victory or Defeat screen (N4).
         /// </summary>
         void OnDestroy()
         {
@@ -20,6 +21,7 @@ namespace ClosingCrew
             Transform parent = transform.parent;
             GameManager gm = GameManager.Instance;
             if (parent == null || !parent.gameObject.activeInHierarchy || gm == null || gm.WorldRoot == null) return;
+            if (gm.State != GameState.Playing) return;
             Vfx.ShockImpact(parent, transform.position);
         }
 

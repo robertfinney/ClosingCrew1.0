@@ -18,6 +18,12 @@ namespace ClosingCrew
         bool escalated;
         bool mistOn;
 
+        /// <summary>
+        /// Review only (Style Guide perf runs and tests): the director fires no random or escalation events, so a
+        /// measured window holds only the events a scenario triggers by name (N3). Off in play.
+        /// </summary>
+        public bool suppressRandomEvents;
+
         public void Init(StoreLayout l)
         {
             layout = l;
@@ -39,6 +45,7 @@ namespace ClosingCrew
         {
             if (nightStarted) return;
             nightStarted = true;
+            if (suppressRandomEvents) return;
             int count = Random.Range(1, 3) + 0; // 1-2 opening events
             for (int i = 0; i < count; i++) TriggerRandom();
         }
@@ -47,7 +54,7 @@ namespace ClosingCrew
         {
             GameManager gm = GameManager.Instance;
             if (gm == null || gm.State != GameState.Playing || !nightStarted || escalated || !Net.Simulates) return;
-            if (gm.DayElapsed >= 120f)
+            if (gm.DayElapsed >= 120f && !suppressRandomEvents)
             {
                 escalated = true;
                 TriggerRandom();
