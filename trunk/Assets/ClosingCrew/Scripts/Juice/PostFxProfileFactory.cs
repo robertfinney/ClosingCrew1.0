@@ -131,9 +131,9 @@ namespace ClosingCrew
                 case DayPhase.Nighttime:
                     // The night lighting is already dark; the grade adds mood (cold, desaturated) without crushing it.
                     v.postExposure = 0.3f; v.contrast = 10f; v.saturation = -16f;
-                    v.colorFilter = new Color(0.9f, 0.94f, 1f);
+                    v.colorFilter = new Color(0.95f, 0.96f, 1f); // less blue: the store reads warm against the cold outside (D6)
                     v.shadows = new Color(0.42f, 0.46f, 0.56f);
-                    v.highlights = new Color(0.58f, 0.52f, 0.44f);
+                    v.highlights = new Color(0.64f, 0.5f, 0.36f); // warm sodium and interior pools against cold shadows (D6)
                     v.vignette = 0.42f; v.vignetteColor = new Color(0.01f, 0.015f, 0.04f);
                     v.grain = 0.26f; v.bloom = 0.8f;
                     break;
@@ -157,8 +157,8 @@ namespace ClosingCrew
             if (mist)
             {
                 v.postExposure += 0.05f;
-                v.contrast -= 6f;
-                v.saturation -= 12f;
+                v.contrast -= 2f;   // evaluation D1: a flatter grade hid the mist
+                v.saturation -= 8f;
                 v.colorFilter = Color.Lerp(v.colorFilter, new Color(0.86f, 0.9f, 0.92f), 0.5f);
                 v.shadows = Color.Lerp(v.shadows, new Color(0.5f, 0.52f, 0.55f), 0.4f);
                 v.vignette += 0.04f;

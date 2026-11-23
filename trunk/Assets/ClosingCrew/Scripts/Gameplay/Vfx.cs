@@ -127,7 +127,10 @@ namespace ClosingCrew
             Frames(arcs, true);
             arcs.Play();
 
-            ParticleSystem trail = System(bolt, "Sparks", "electric_sparks", 4, 1, true, true);
+            // The spark trail lives beside the bolt, not under it, so its sparks fade out instead of popping when the bolt goes (D3).
+            ParticleSystem trail = System(bolt.parent != null ? bolt.parent : bolt, "Sparks", "electric_sparks", 4, 1, true, true);
+            trail.transform.position = bolt.position;
+            if (bolt.parent != null) trail.gameObject.AddComponent<TrailFollow>().target = bolt;
             m = trail.main;
             m.startLifetime = new ParticleSystem.MinMaxCurve(0.18f, 0.35f);
             m.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 2.5f);
@@ -155,6 +158,39 @@ namespace ClosingCrew
             l.intensity = 4f;
             l.shadows = LightShadows.None;
             lg.AddComponent<LightFlicker>().baseIntensity = 4f;
+        }
+
+        /// <summary>
+        /// The shock rifle's muzzle flash (Juice plan, improvement 6): one frame-burst of the energy orb and a 0.07 s
+        /// green light where the bolt leaves the gun. Runs on the host and on LAN clients (both spawn the bolt).
+        /// </summary>
+        public static void MuzzleFlash(Transform parent, Vector3 at)
+        {
+            GameObject go = new GameObject("Muzzle Flash");
+            go.transform.SetParent(parent, false);
+            go.transform.position = at;
+            ParticleSystem flash = System(go.transform, "Flash", "electric_orb", 2, 2, true, false);
+            ParticleSystem.MainModule m = flash.main;
+            m.startLifetime = 0.08f;
+            m.startSpeed = 0f;
+            m.startSize = 1.2f;
+            m.startColor = ShockCore;
+            m.maxParticles = 2;
+            ParticleSystem.EmissionModule e = flash.emission;
+            e.rateOverTime = 0f;
+            e.SetBursts(new[] { new ParticleSystem.Burst(0f, 1) });
+            Frames(flash, true);
+            flash.Play();
+            GameObject lg = new GameObject("Muzzle Light");
+            lg.transform.SetParent(go.transform, false);
+            Light l = lg.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = ShockGreen;
+            l.range = 3.5f;
+            l.intensity = 6f;
+            l.shadows = LightShadows.None;
+            Object.Destroy(lg, 0.07f);
+            Object.Destroy(go, 0.3f);
         }
 
         /// <summary>A short green burst where a bolt hits or fizzles out (destroys itself).</summary>

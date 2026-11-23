@@ -56,7 +56,8 @@ namespace ClosingCrew
                 Shader sh = Resources.Load<Shader>("ClosingCrewBlobShadow");
                 if (sh == null) return null;
                 shared = new Material(sh) { name = "Blob Shadow", hideFlags = HideFlags.DontSave, enableInstancing = true };
-                shared.SetTexture("_MainTex", UiSkin.Soft);
+                Texture2D hatch = Resources.Load<Texture2D>("shadow_hatch"); // ink-hatched oval (evaluation I5)
+                shared.SetTexture("_MainTex", hatch != null ? hatch : (Texture)UiSkin.Soft);
                 shared.SetFloat("_Strength", 0.82f);
                 return shared;
             }
@@ -83,7 +84,11 @@ namespace ClosingCrew
             float height = Mathf.Max(0f, p.y - groundY);
             if (height < 0.35f) groundY = p.y; // grounded (feet sit a little above the floor collider): follow the feet, stairs and ramps
             float k = Mathf.Clamp01(1f - height / 4f);
-            transform.position = new Vector3(p.x, groundY + 0.035f, p.z);
+            // Nudged away from the sun, like a short cast shadow (the art direction's angular shadow slabs).
+            Vector3 away = Vector3.zero;
+            Light sun = RenderSettings.sun;
+            if (sun != null && sun.intensity > 0.3f) { away = -sun.transform.forward; away.y = 0f; away = away.sqrMagnitude > 0.001f ? -away.normalized * baseSize * 0.12f : Vector3.zero; }
+            transform.position = new Vector3(p.x + away.x, groundY + 0.035f, p.z + away.z);
             transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             float s = baseSize * Mathf.Lerp(0.5f, 1f, k);
             transform.localScale = Vector3.one;

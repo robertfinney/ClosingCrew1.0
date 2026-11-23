@@ -52,16 +52,7 @@ namespace ClosingCrew
             }
             current -= damage;
             punch = 0.15f;
-            if (team == Team.Crew)
-            {
-                if (crew == null) crew = GetComponent<CrewMember>();
-                if (crew != null && Net.IsLocalSlot(crew.slot))
-                {
-                    float k = Mathf.Clamp01(damage / Mathf.Max(1f, max * 0.25f));
-                    PostFx.Hit(new Color(0.8f, 0.05f, 0.05f), 0.25f + 0.35f * k, 0.35f);
-                    ScreenShake.Add(0.2f + 0.3f * k);
-                }
-            }
+            FeelHit(damage);
             if (Damaged != null) Damaged(this, damage);
             Sfx.Play(SfxId.Hit, 0.5f);
             if (current <= 0f)
@@ -86,8 +77,20 @@ namespace ClosingCrew
             if (lost > 0.001f)
             {
                 punch = 0.15f;
+                FeelHit(lost); // LAN clients feel their own crew's hits too (evaluation D2)
                 if (Damaged != null) Damaged(this, lost);
             }
+        }
+
+        /// <summary>The red pulse and screen shake when a crew member played on this PC is hurt (host or LAN client).</summary>
+        void FeelHit(float damage)
+        {
+            if (team != Team.Crew) return;
+            if (crew == null) crew = GetComponent<CrewMember>();
+            if (crew == null || !Net.IsLocalSlot(crew.slot)) return;
+            float k = Mathf.Clamp01(damage / Mathf.Max(1f, max * 0.25f));
+            PostFx.Hit(new Color(0.8f, 0.05f, 0.05f), 0.25f + 0.35f * k, 0.35f);
+            ScreenShake.Add(0.2f + 0.3f * k);
         }
 
         public void Heal(float amount)

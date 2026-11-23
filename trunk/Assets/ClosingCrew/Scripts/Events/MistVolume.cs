@@ -55,7 +55,12 @@ namespace ClosingCrew
             if (CameraRig.Instance != null && CameraRig.Instance.Cam != null)
             {
                 UniversalAdditionalCameraData data = CameraRig.Instance.Cam.GetUniversalAdditionalCameraData();
-                if (data != null) data.requiresDepthOption = CameraOverrideOption.On;
+                if (data != null)
+                {
+                    m.depthCamera = data;
+                    m.depthBefore = data.requiresDepthOption; // restored when the mist goes (D14)
+                    data.requiresDepthOption = CameraOverrideOption.On;
+                }
             }
             if (shader == null)
             {
@@ -114,9 +119,13 @@ namespace ClosingCrew
             Shader.SetGlobalVectorArray(RevealId, reveal);
         }
 
+        UniversalAdditionalCameraData depthCamera;
+        CameraOverrideOption depthBefore;
+
         void OnDestroy()
         {
             Shader.SetGlobalFloat(FadeId, 0f);
+            if (depthCamera != null) depthCamera.requiresDepthOption = depthBefore; // no depth prepass after the mist (D14)
             foreach (Material m in materials) if (m != null) Destroy(m);
         }
 

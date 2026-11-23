@@ -513,13 +513,15 @@ def main():
     outdir = os.path.abspath(sys.argv[1])
     os.makedirs(outdir, exist_ok=True)
     svg_only = "--svg-only" in sys.argv
+    # --only a,b renders just those sheets (vfx.json still lists every sheet); unchanged sheets need no 5-minute re-render.
+    only = set(sys.argv[sys.argv.index("--only") + 1].split(",")) if "--only" in sys.argv else None
     meta = {"sheets": {}}
     for name, cols, rows, fw, fh, frame, pivot, blend in SHEETS:
         W, H, svg = sheet_svg(cols, rows, fw, fh, frame)
         if svg_only:
             with open(os.path.join(outdir, name + ".svg"), "w", encoding="utf-8") as f:
                 f.write(svg)
-        else:
+        elif only is None or name in only:
             render(name, W, H, svg, outdir)
         meta["sheets"][name] = {"file": name + ".png", "columns": cols, "rows": rows, "frameWidth": fw * SCALE, "frameHeight": fh * SCALE,
                                 "frames": cols * rows, "pivot": {"x": pivot[0], "y": pivot[1]}, "blend": blend}

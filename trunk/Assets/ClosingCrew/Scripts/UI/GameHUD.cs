@@ -50,7 +50,8 @@ namespace ClosingCrew
             rightSmall = new GUIStyle(small) { alignment = TextAnchor.MiddleRight };
             center = new GUIStyle(body) { alignment = TextAnchor.MiddleCenter };
             centerSmall = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
-            quote = new GUIStyle(GUI.skin.label) { font = bodyFont, fontSize = 28, alignment = TextAnchor.MiddleCenter, wordWrap = false, fontStyle = FontStyle.Italic };
+            // Wraps to two lines at a fixed 28 px instead of shrinking, so the size doesn't jump as lines rotate (D12).
+            quote = new GUIStyle(GUI.skin.label) { font = bodyFont, fontSize = 28, alignment = TextAnchor.MiddleCenter, wordWrap = true, fontStyle = FontStyle.Italic };
             quote.normal.textColor = UiSkin.Bone;
             bigCenter = new GUIStyle(GUI.skin.label) { font = boldFont, fontSize = 60, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             bigCenter.normal.textColor = UiSkin.Bone;
@@ -80,6 +81,13 @@ namespace ClosingCrew
             vw = Screen.width / scale;
             vh = RefHeight;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
+            if (Event.current.type == EventType.Repaint)
+            {
+                // The layout pass's HUD rects become the blockers the world labels avoid (labels are drawn first).
+                blockers.Clear();
+                blockers.AddRange(blockersNext);
+            }
+            blockersNext.Clear();
 
             if (gm.State != lastState)
             {
@@ -104,8 +112,7 @@ namespace ClosingCrew
                     break;
                 case GameState.Victory:
                 case GameState.Defeat:
-                    DrawWorldOverlays(gm);
-                    DrawHud(gm);
+                    // The end screen stands alone: no world labels, name tags, ribbon or log under the headline (D4, D8).
                     DrawEnd(gm);
                     break;
             }
@@ -181,6 +188,45 @@ namespace ClosingCrew
         void Label(Rect r, string text, GUIStyle style, Color color)
         {
             UiSkin.Text(r, text, style, color, style.fontSize);
+        }
+
+        // ------------------------------------------------------------------ clutter control (evaluation D4)
+
+        /// <summary>HUD rects drawn this pass; world labels drawn next pass keep clear of them.</summary>
+        readonly List<Rect> blockersNext = new List<Rect>();
+        readonly List<Rect> blockers = new List<Rect>();
+        /// <summary>Smallest size a world label or toast shrinks to (rule u: readable, never about 11 px).</summary>
+        const int MinWorldLabel = 14;
+
+        Rect Block(Rect r) { blockersNext.Add(r); return r; }
+
+        /// <summary>World labels already drawn this pass, so a nearer label never prints over another.</summary>
+        readonly List<Rect> labelsPlaced = new List<Rect>();
+
+        bool Blocked(Rect r)
+        {
+            for (int i = 0; i < blockers.Count; i++) if (blockers[i].Overlaps(r)) return true;
+            return false;
+        }
+
+        bool OverlapsPlacedLabel(Rect r, float textWidth)
+        {
+            Rect t = new Rect(r.center.x - textWidth * 0.5f - 4f, r.y + 2f, textWidth + 8f, r.height - 4f); // the text, not its box
+            for (int i = 0; i < labelsPlaced.Count; i++) if (labelsPlaced[i].Overlaps(t)) return true;
+            labelsPlaced.Add(t);
+            return false;
+        }
+
+        /// <summary>A world-space tooltip, skipped when it would sit over a HUD panel, the log or the ribbon.</summary>
+        bool WorldLabel(Rect r, string text, Color color)
+        {
+            r.x = Mathf.Clamp(r.x, 6f, Mathf.Max(6f, vw - r.width - 6f));
+            if (Blocked(r)) return false;
+            int size = UiSkin.FitSize(text, centerSmall, r, centerSmall.fontSize, MinWorldLabel);
+            string shown = UiSkin.Ellipsize(text, centerSmall, size, r.width);
+            if (OverlapsPlacedLabel(r, Mathf.Min(r.width, UiSkin.Width(shown, centerSmall, size)))) return false;
+            UiSkin.Text(r, shown, centerSmall, color, size, true);
+            return true;
         }
 
         void Shadowed(Rect r, string text, GUIStyle style, Color color)
@@ -528,6 +574,8 @@ namespace ClosingCrew
             if (Btn(new Rect(cx - 220, 540, 440, 70), "QUIT GAME", UiTone.Blood)) gm.Quit();
         }
 
+        static readonly GUIContent endContent = new GUIContent();
+
         /// <summary>Victory, or the Game Over screen whose headline is set in the Bloody font (item c).</summary>
         void DrawEnd(GameManager gm)
         {
@@ -543,13 +591,20 @@ namespace ClosingCrew
             {
                 UiSkin.Glow(new Rect(cx - 800, 120, 1600, 380), new Color(0.8f, 0.05f, 0.03f, 0.3f));
                 Shadowed(new Rect(cx - 900, 210, 1800, 170), "Game Over", gameOver, gameOver.normal.textColor);
-                Label(new Rect(cx - 900, 380, 1800, 50), gm.EndReason, h1, new Color(1f, 0.55f, 0.48f));
+                // The reason line is in Bloody too, smaller than the headline (item c, D8).
+                UiSkin.Text(new Rect(cx - 900, 372, 1800, 64), gm.EndReason, gameOver, new Color(1f, 0.32f, 0.26f), 52, true);
             }
-            Rect details = new Rect(cx - 620, 450, 1240, 290);
+            // The panel fits its text instead of a fixed 290 px box (D8).
+            endContent.text = gm.EndDetails;
+            int oldSize = center.fontSize;
+            center.fontSize = 22;
+            float textH = center.wordWrap ? center.CalcHeight(endContent, 1180f) : center.CalcSize(endContent).y;
+            center.fontSize = oldSize;
+            Rect details = new Rect(cx - 620, 456, 1240, Mathf.Clamp(textH + 48f, 110f, 290f));
             UiSkin.Panel(details);
             UiSkin.Text(new Rect(details.x + 30, details.y + 18, details.width - 60, details.height - 36), gm.EndDetails, center, UiSkin.Bone, 22);
             string next = !win ? "Restarting in " : Net.IsNetworked ? "Back to the team huddle in " : "Returning to the main menu in ";
-            Label(new Rect(cx - 600, 770, 1200, 40), next + Mathf.CeilToInt(gm.StateTimer) + "...", center, UiSkin.BoneDim);
+            Label(new Rect(cx - 600, details.yMax + 28, 1200, 40), next + Mathf.CeilToInt(gm.StateTimer) + "...", center, UiSkin.BoneDim);
         }
 
         // ------------------------------------------------------------------ gameplay HUD
@@ -584,7 +639,7 @@ namespace ClosingCrew
         /// <summary>Top left: SALES GOAL and STORE HP as segmented bars, and the damage state.</summary>
         void DrawStorePanel(GameManager gm)
         {
-            Rect p = new Rect(24, 24, 440, 178);
+            Rect p = Block(new Rect(24, 24, 440, 178));
             UiSkin.Panel(p);
             float x = p.x + 22, w = p.width - 44;
             UiSkin.Tracked(new Rect(x, p.y + 14, 200, 32), "SALES GOAL", caps, UiSkin.Bone, 22);
@@ -614,24 +669,49 @@ namespace ClosingCrew
             UiSkin.Dial(dial, dayF, nightF, gm.DayElapsed / GameConfig.WorkDayLength);
             string phase = gm.Phase == DayPhase.Daytime ? "DAY" : gm.Phase == DayPhase.Nighttime ? "NIGHT" : "CLOSING";
             Shadowed(new Rect(cx - 40, dial.y + 50, 80, 24), phase, capsCenter, UiSkin.Bone);
-            Shadowed(new Rect(cx - 46, dial.y + 72, 92, 44), Clock(gm.TimeLeft), timerStyle, UiSkin.GoldBright);
+            // The dial counts down the current phase under its name (D13); the checklist keeps "Survive to close".
+            Shadowed(new Rect(cx - 46, dial.y + 72, 92, 44), Clock(PhaseTimeLeft(gm)), timerStyle, UiSkin.GoldBright);
 
+            Block(dial);
             List<NightEvent> active = gm.Director != null ? gm.Director.active : null;
             if (active != null && active.Count > 0)
             {
-                Rect banner = new Rect(cx - 230, dial.yMax - 4, 460, 100);
+                Rect banner = Block(new Rect(cx - 230, dial.yMax - 4, 460, 100));
                 UiSkin.RibbonBanner(banner);
-                string lines = "";
-                // At most two lines stay readable on the ribbon; more events show as "+N MORE" (Lead Artist).
-                int shown = active.Count <= 2 ? active.Count : 1;
-                for (int i = 0; i < shown; i++) lines += (i > 0 ? "\n" : "") + GameConfig.EventTitle(active[i]);
-                if (active.Count > shown) lines += "\n+" + (active.Count - shown) + " MORE";
-                Rect text = new Rect(banner.x + banner.width * 0.13f, banner.y + banner.height * 0.2f, banner.width * 0.74f, banner.height * 0.6f);
-                string[] rows = lines.Split('\n');
-                float rh = text.height / rows.Length;
-                for (int i = 0; i < rows.Length; i++)
-                    UiSkin.Tracked(new Rect(text.x, text.y + i * rh, text.width, rh), rows[i], capsCenter, UiSkin.Ink, rows.Length == 1 ? 34 : 26, 0.16f);
+                List<string> rows = BannerLines(active);
+                bool many = rows.Count >= 3;
+                Rect text = new Rect(banner.x + banner.width * 0.13f, banner.y + banner.height * (many ? 0.13f : 0.2f), banner.width * 0.74f, banner.height * (many ? 0.7f : 0.6f));
+                float rh = text.height / rows.Count;
+                int size = rows.Count == 1 ? 34 : rows.Count == 2 ? 26 : Mathf.Max(12, Mathf.FloorToInt(rh * 0.78f)); // every line fits the fixed ribbon
+                for (int i = 0; i < rows.Count; i++)
+                    UiSkin.Tracked(new Rect(text.x, text.y + i * rh, text.width, rh), rows[i], capsCenter, UiSkin.Ink, size, 0.16f);
             }
+        }
+
+        /// <summary>Seconds left in the current phase: day until nightfall, night until closing, closing until the end.</summary>
+        public static float PhaseTimeLeft(GameManager gm)
+        {
+            if (gm.Phase == DayPhase.Daytime) return GameConfig.DaytimeLength - gm.DayElapsed;
+            if (gm.Phase == DayPhase.Nighttime) return GameConfig.ClosingStart - gm.DayElapsed;
+            return gm.TimeLeft;
+        }
+
+        readonly List<string> bannerLines = new List<string>();
+        int bannerHash = int.MinValue;
+
+        /// <summary>
+        /// The ribbon's lines: every running event on its own line (brief h; at most 3 can run at once). Cached by the
+        /// active events, so OnGUI builds no strings (evaluation D5, D11). Reverses the earlier 2-line cap (Studio Director).
+        /// </summary>
+        public List<string> BannerLines(List<NightEvent> active)
+        {
+            int hash = active.Count;
+            for (int i = 0; i < active.Count; i++) hash = hash * 31 + (int)active[i] + 1;
+            if (hash == bannerHash) return bannerLines;
+            bannerHash = hash;
+            bannerLines.Clear();
+            for (int i = 0; i < active.Count; i++) bannerLines.Add(GameConfig.EventTitle(active[i]));
+            return bannerLines;
         }
 
         /// <summary>Top right: CLOSING CHECKLIST with ticks, struck-through finished tasks and the time to closing.</summary>
@@ -639,7 +719,7 @@ namespace ClosingCrew
         {
             gm.GetChecklist(checklist);
             float w = 470f;
-            Rect p = new Rect(vw - w - 24, 24, w, 104 + checklist.Count * 40);
+            Rect p = Block(new Rect(vw - w - 24, 24, w, 104 + checklist.Count * 40));
             UiSkin.Panel(p);
             UiSkin.Tracked(new Rect(p.x + 16, p.y + 12, w - 32, 36), "CLOSING CHECKLIST", capsCenter, UiSkin.Bone, 24, 0.18f, true);
             Fill(new Rect(p.x + 30, p.y + 50, w - 60, 2), UiSkin.Gold);
@@ -663,17 +743,37 @@ namespace ClosingCrew
             Label(new Rect(p.x + 16, fy, w - 32, 30), foot, footStyle, UiSkin.SalesGold);
         }
 
+        /// <summary>Seconds an event-log toast stays before it fades (evaluation D4).</summary>
+        public const float ToastLife = 6f;
+
+        /// <summary>
+        /// The event log as a stack of framed toasts above the player card, newest at the bottom. Each toast fades out
+        /// after ToastLife seconds (evaluation D4; LEV-10 finding 8). White text on near-black reads on any floor.
+        /// </summary>
         void DrawFeed(GameManager gm)
         {
-            float y = vh - 470f;
-            for (int i = 0; i < gm.Feed.Count; i++)
+            float bottom = vh - 262f;
+            int shown = 0;
+            for (int i = gm.Feed.Count - 1; i >= 0 && shown < 6; i--)
             {
                 FeedMessage m = gm.Feed[i];
                 float age = Time.unscaledTime - m.time;
-                if (age > 8f) continue;
-                float a = Mathf.Clamp01(8f - age);
-                Shadowed(new Rect(28, y, 820, 26), m.text, small, new Color(1f, 1f, 1f, a)); // white: reads on the yellow store tiles (Studio Director)
-                y += 26f;
+                if (age > ToastLife + 0.5f) continue;
+                float a = Mathf.Clamp01((ToastLife + 0.5f - age) * 2f);
+                int size = UiSkin.FitSize(m.text, small, new Rect(0, 0, 780, 28), small.fontSize, MinWorldLabel);
+                string text = UiSkin.Ellipsize(m.text, small, size, 780f);
+                float tw = Mathf.Min(780f, UiSkin.Width(text, small, size)) + 30f;
+                Rect r = Block(new Rect(24, bottom - 36, tw, 34));
+                if (Event.current.type == EventType.Repaint)
+                {
+                    Color old = GUI.color;
+                    GUI.color = new Color(1f, 1f, 1f, a);
+                    UiSkin.HudPanel(r, UiSkin.Gold);
+                    GUI.color = old;
+                }
+                UiSkin.Text(new Rect(r.x + 15, r.y + 3, tw - 30, 28), text, small, new Color(1f, 1f, 1f, a), size); // white (Studio Director)
+                bottom -= 40f;
+                shown++;
             }
         }
 
@@ -696,7 +796,7 @@ namespace ClosingCrew
         void DrawPlayerCard(GameManager gm, CrewMember c)
         {
             if (c == null) return;
-            Rect p = new Rect(24, vh - 214, 540, 190);
+            Rect p = Block(new Rect(24, vh - 214, 540, 190));
             UiSkin.Panel(p);
             Rect pic = new Rect(p.x + 18, p.y + 16, 158, 158);
             Portrait(pic, c, true);
@@ -721,7 +821,7 @@ namespace ClosingCrew
 
             string status = c.HasBox ? "Carrying a product box" : c.carriedCardboard > 0 ? "Carrying cardboard x" + c.carriedCardboard : c.IsPushingCart ? "Pushing a cart" : "";
             if (c.TaskLabel != null) status = "Working: " + c.TaskLabel;
-            if (status.Length > 0) Shadowed(new Rect(p.x + 6, p.y - 34, p.width, 28), status, small, UiSkin.GoldBright);
+            if (status.Length > 0) Shadowed(Block(new Rect(p.x + 6, p.y - 34, p.width, 28)), status, small, UiSkin.GoldBright);
         }
 
         static string Abbrev(string name, int max)
@@ -745,10 +845,10 @@ namespace ClosingCrew
                 float phase = (Time.time % 7f) / 7f;
                 float a = active.Count > 1 ? Mathf.Clamp01(Mathf.Min(phase, 1f - phase) * 10f) : 1f;
                 string line = GameConfig.EventDescription(active[idx]);
-                Shadowed(new Rect(cx - 370, vh - 184, 740, 40), line, quote, new Color(UiSkin.Bone.r, UiSkin.Bone.g, UiSkin.Bone.b, a));
+                Shadowed(Block(new Rect(cx - 400, vh - 206, 800, 66)), line, quote, new Color(UiSkin.Bone.r, UiSkin.Bone.g, UiSkin.Bone.b, a));
             }
             if (c == null) return;
-            Rect p = new Rect(cx - 320, vh - 138, 640, 114);
+            Rect p = Block(new Rect(cx - 320, vh - 138, 640, 114));
             UiSkin.Panel(p);
             float sx = p.x + 16, sy = p.y + 13, s = 88f;
             // W: weapon
@@ -798,7 +898,7 @@ namespace ClosingCrew
             if (n == 0) return;
             float entry = 158f;
             float w = 24 + n * entry;
-            Rect p = new Rect(vw - w - 24, vh - 122, w, 98);
+            Rect p = Block(new Rect(vw - w - 24, vh - 122, w, 98));
             UiSkin.Panel(p);
             float x = p.x + 14;
             for (int i = 0; i < gm.Crew.Count; i++)
@@ -863,6 +963,7 @@ namespace ClosingCrew
         void DrawWorldOverlays(GameManager gm)
         {
             Vector2 g;
+            labelsPlaced.Clear();
             // Tasks: label + progress bar
             for (int i = 0; i < TaskZone.All.Count; i++)
             {
@@ -873,8 +974,8 @@ namespace ClosingCrew
                 if (!available && !isStation) continue;
                 if (!WorldToGui(t.Anchor + Vector3.up * 2.2f, out g)) continue;
                 Color col = available ? new Color(1f, 0.88f, 0.5f) : new Color(0.75f, 0.72f, 0.66f, 0.85f);
-                Shadowed(new Rect(g.x - 170, g.y - 28, 340, 26), t.ShownLabel, centerSmall, col);
-                if (available && t.progress > 0f) UiSkin.SegmentBar(new Rect(g.x - 50, g.y, 100, 9), t.Progress01, new Color(0.45f, 0.85f, 0.4f), 5);
+                bool shown = WorldLabel(new Rect(g.x - 170, g.y - 28, 340, 26), t.ShownLabel, col);
+                if (shown && available && t.progress > 0f) UiSkin.SegmentBar(new Rect(g.x - 50, g.y, 100, 9), t.Progress01, new Color(0.45f, 0.85f, 0.4f), 5);
             }
 
             // Pallets
@@ -882,7 +983,7 @@ namespace ClosingCrew
             {
                 ProductPallet p = ProductPallet.Pallets[i];
                 if (p != null && WorldToGui(p.transform.position + Vector3.up * 1.6f, out g))
-                    Shadowed(new Rect(g.x - 130, g.y - 13, 260, 26), "Pallet - attack! (" + p.hitsRemaining + ")", centerSmall, new Color(1f, 0.8f, 0.5f));
+                    WorldLabel(new Rect(g.x - 130, g.y - 13, 260, 26), "Pallet - attack! (" + p.hitsRemaining + ")", new Color(1f, 0.8f, 0.5f));
             }
 
             // Staged boxes that need attacking
@@ -892,7 +993,7 @@ namespace ClosingCrew
                 if (b == null) continue;
                 string s = b.state == BoxState.StagedSealed ? "Attack to open" : b.state == BoxState.StagedEmpty ? "Attack to flatten" : "";
                 if (s.Length > 0 && WorldToGui(b.transform.position + Vector3.up * 1.0f, out g))
-                    Shadowed(new Rect(g.x - 110, g.y - 13, 220, 26), s, centerSmall, new Color(1f, 0.75f, 0.45f));
+                    WorldLabel(new Rect(g.x - 110, g.y - 13, 220, 26), s, new Color(1f, 0.75f, 0.45f));
             }
 
             // Loot
@@ -900,7 +1001,7 @@ namespace ClosingCrew
             {
                 LootDrop l = LootDrop.All[i];
                 if (l != null && WorldToGui(l.transform.position + Vector3.up * 1.2f, out g))
-                    Shadowed(new Rect(g.x - 130, g.y - 13, 260, 26), l.DisplayName + " [E]", centerSmall, UiSkin.GoldBright);
+                    WorldLabel(new Rect(g.x - 130, g.y - 13, 260, 26), l.DisplayName + " [E]", UiSkin.GoldBright);
             }
 
             // Carts
@@ -910,14 +1011,14 @@ namespace ClosingCrew
                 if (c == null || c.parked || !WorldToGui(c.transform.position + Vector3.up * 1.4f, out g)) continue;
                 string boxes = c.LoadCount > 0 ? "  " + c.LoadCount + "/" + ShoppingCart.Capacity + " boxes" : "";
                 if (c.CardboardCount > 0) boxes += "  " + c.CardboardCount + " cardboard";
-                if (c.pusher == null) Shadowed(new Rect(g.x - 150, g.y - 13, 300, 26), "Stray cart [E]" + boxes, centerSmall, new Color(0.82f, 0.82f, 0.9f));
-                else if (boxes.Length > 0) Shadowed(new Rect(g.x - 180, g.y - 13, 360, 26), "Cart" + boxes + (c.LoadCount > 0 ? " - push to a shelf" : " - push to the baler"), centerSmall, new Color(1f, 0.75f, 0.45f));
+                if (c.pusher == null) WorldLabel(new Rect(g.x - 210, g.y - 13, 420, 26), "Stray cart [E]" + boxes, new Color(0.82f, 0.82f, 0.9f));
+                else if (boxes.Length > 0) WorldLabel(new Rect(g.x - 240, g.y - 13, 480, 26), "Cart" + boxes + (c.LoadCount > 0 ? " - push to a shelf" : " - push to the baler"), new Color(1f, 0.75f, 0.45f));
             }
             for (int i = 0; i < ShoppingCart.Corrals.Count; i++)
                 if (WorldToGui(ShoppingCart.Corrals[i] + Vector3.up * 1.5f, out g))
-                    Shadowed(new Rect(g.x - 110, g.y - 13, 220, 26), "Cart Corral", centerSmall, new Color(1f, 0.62f, 0.35f));
+                    WorldLabel(new Rect(g.x - 110, g.y - 13, 220, 26), "Cart Corral", new Color(1f, 0.62f, 0.35f));
             if (PurchaseCounter.Instance != null && WorldToGui(PurchaseCounter.Instance.transform.position + Vector3.up * 2f, out g))
-                Shadowed(new Rect(g.x - 120, g.y - 13, 240, 26), "Service Desk (shop)", centerSmall, UiSkin.GoldBright);
+                WorldLabel(new Rect(g.x - 120, g.y - 13, 240, 26), "Service Desk (shop)", UiSkin.GoldBright);
 
             // Crew name tags
             for (int i = 0; i < gm.Crew.Count; i++)
@@ -930,6 +1031,16 @@ namespace ClosingCrew
                 Color sc = Art.SlotColors[c.slot % Art.SlotColors.Length];
                 // The character's name (CharacterEditor), or P1-P4; shadowed so it reads over any floor.
                 Rect tag = new Rect(g.x - 140, g.y - 24, 280, 24);
+                // A tag under the ribbon or a panel moves just clear of it (below a top panel, above a bottom one).
+                for (int b = 0; b < blockers.Count; b++)
+                {
+                    Rect hb = blockers[b];
+                    Rect both = new Rect(tag.x, tag.y, tag.width, tag.height + TagBarHeight + 2f);
+                    if (!hb.Overlaps(both)) continue;
+                    float dy = hb.center.y < vh * 0.5f ? hb.yMax + 4f - tag.y : hb.y - 4f - TagBarHeight - tag.yMax;
+                    tag.y += dy;
+                    g.y += dy;
+                }
                 Shadowed(tag, c.TagName, centerSmall, c.IsAlive ? Color.white : Color.gray);
                 if (c.IsAlive)
                 {

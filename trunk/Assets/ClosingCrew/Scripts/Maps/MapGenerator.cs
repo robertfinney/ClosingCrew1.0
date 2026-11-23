@@ -155,14 +155,15 @@ namespace ClosingCrew
             g.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             TextMesh t = g.AddComponent<TextMesh>();
             t.text = text;
-            t.font = A.Font;
+            Font f = UiSkin.BodyBoldFont != null ? UiSkin.BodyBoldFont : A.Font; // PT Serif (Style Guide item d)
+            t.font = f;
             t.fontSize = 64;
             t.characterSize = size / 10f;
             t.anchor = TextAnchor.MiddleCenter;
             t.alignment = TextAlignment.Center;
             t.color = c;
             t.fontStyle = FontStyle.Bold;
-            if (A.Font != null) g.GetComponent<MeshRenderer>().sharedMaterial = A.Font.material;
+            if (f != null) g.GetComponent<MeshRenderer>().sharedMaterial = f.material;
             return t;
         }
 
@@ -443,9 +444,9 @@ namespace ClosingCrew
                     Light l = lg.AddComponent<Light>();
                     l.type = LightType.Point;
                     // Pools under the fixtures with dark falloff between them at night (Style Guide items m, n).
-                    l.range = spacing * 1.1f;
-                    l.intensity = 9f;
-                    l.color = new Color(1f, 0.84f, 0.6f);
+                    l.range = spacing * 0.95f;
+                    l.intensity = 18f;
+                    l.color = new Color(1f, 0.72f, 0.42f); // about 2700 K: warm pools under each fixture (evaluation D6)
                     l.shadows = LightShadows.None;
                 }
         }

@@ -51,6 +51,12 @@ namespace ClosingCrew
         public float MoodBlend { get; private set; }
         /// <summary>Strength of the running hit pulse (0 when none).</summary>
         public float PulseAmount { get; private set; }
+        /// <summary>
+        /// Extra vignette for tension (Juice plan, improvement 7): a red breath while a local crew member is below 25 %
+        /// health, and a faint one during closing. 0 when calm.
+        /// </summary>
+        public float Danger { get; private set; }
+        public const float LowHealthFraction = 0.25f;
         /// <summary>The graded values applied this frame (before the pulse).</summary>
         public PostFxMoodValues Applied { get { return current; } }
 
@@ -211,7 +217,28 @@ namespace ClosingCrew
                 else { float k = 1f - t; PulseAmount = pulseStrength * k * k; }
                 dirty = true;
             }
+            float danger = DangerNow(now);
+            if (danger > 0.001f || Danger > 0.001f) { Danger = danger; dirty = true; }
             if (dirty) { Apply(); dirty = false; }
+        }
+
+        /// <summary>The tension vignette: lowest local crew health and the closing phase. No allocations.</summary>
+        static float DangerNow(float now)
+        {
+            GameManager gm = GameManager.Instance;
+            if (gm == null || gm.State != GameState.Playing) return 0f;
+            float lowest = 1f;
+            for (int i = 0; i < gm.Crew.Count; i++)
+            {
+                CrewMember c = gm.Crew[i];
+                if (c == null || !c.IsAlive || c.health == null || !Net.IsLocalSlot(c.slot)) continue;
+                lowest = Mathf.Min(lowest, c.health.current / Mathf.Max(1f, c.health.max));
+            }
+            float breath = 0.5f + 0.5f * Mathf.Sin(now * 3.2f);
+            float d = 0f;
+            if (lowest < LowHealthFraction) d = 0.1f * (0.6f + 0.4f * breath);
+            if (gm.Phase == DayPhase.Closing) d = Mathf.Max(d, 0.04f * breath);
+            return d;
         }
 
         void Apply()
@@ -233,8 +260,9 @@ namespace ClosingCrew
             if (grain != null) grain.intensity.value = Mathf.Clamp01(current.grain + 0.1f * p);
             if (vignette != null)
             {
-                vignette.intensity.value = Mathf.Clamp01(current.vignette + 0.22f * p);
-                vignette.color.value = Color.Lerp(current.vignetteColor, pulseTint * 0.7f, Mathf.Clamp01(p * 1.4f));
+                vignette.intensity.value = Mathf.Clamp01(current.vignette + 0.22f * p + Danger);
+                Color baseTint = Color.Lerp(current.vignetteColor, new Color(0.35f, 0f, 0f), Mathf.Clamp01(Danger * 6f));
+                vignette.color.value = Color.Lerp(baseTint, pulseTint * 0.7f, Mathf.Clamp01(p * 1.4f));
             }
             if (chroma != null) chroma.intensity.value = Mathf.Clamp01(PostFxProfileFactory.BaseChromatic + 0.55f * p);
         }

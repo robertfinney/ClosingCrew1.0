@@ -991,9 +991,9 @@ namespace ClosingCrew
             }
             else if (State != GameState.Playing || Phase == DayPhase.Daytime)
             {
-                bg = new Color(0.33f, 0.29f, 0.26f);
-                ambient = new Color(0.4f, 0.38f, 0.35f);
-                if (sun != null) { sun.intensity = 1.05f; sun.color = new Color(1f, 0.86f, 0.68f); sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f); }
+                bg = new Color(0.36f, 0.32f, 0.28f);
+                ambient = new Color(0.47f, 0.44f, 0.4f); // the day car lot read like night (evaluation D6)
+                if (sun != null) { sun.intensity = 1.4f; sun.color = new Color(1f, 0.86f, 0.68f); sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f); }
             }
             else if (Phase == DayPhase.Nighttime)
             {

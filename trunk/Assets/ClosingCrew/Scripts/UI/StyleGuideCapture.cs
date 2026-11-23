@@ -83,9 +83,16 @@ namespace ClosingCrew
                 yield return Shot("05c_FireAndShock");
             }
             // The store front: the Shop N Drop neon sign, parked cars and customers.
-            if (gm.Crew.Count > 0 && gm.Crew[0] != null) Teleport(gm.Crew[0], new Vector3(-2f, 0f, -28f));
+            NeonSign sign = gm.WorldRoot != null ? gm.WorldRoot.GetComponentInChildren<NeonSign>() : null;
+            if (gm.Crew.Count > 0 && gm.Crew[0] != null) Teleport(gm.Crew[0], sign != null ? sign.transform.position + new Vector3(1.5f, 0f, -5.5f) : new Vector3(-2f, 0f, -28f));
             yield return new WaitForSeconds(1f);
             yield return Shot("05b_StoreFrontNight");
+            // Three events at once: one banner line each (Studio Director decision).
+            if (gm.Director != null)
+                foreach (NightEvent e in new[] { NightEvent.ZombieOutbreak, NightEvent.PanickedMob, NightEvent.AlienInvasion })
+                    if (gm.Director.active.Count < 3 && !gm.Director.active.Contains(e) && e != NightEvent.Mist) gm.Director.Trigger(e);
+            yield return new WaitForSeconds(0.6f);
+            yield return Shot("05d_ThreeEvents");
             // Out to the parking lot (the mist is thin indoors) for the mist shots.
             if (gm.Crew.Count > 0 && gm.Crew[0] != null) Teleport(gm.Crew[0], NearStreetLight(gm, new Vector3(6f, 0f, -30f)));
             yield return new WaitForSeconds(0.3f);

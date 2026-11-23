@@ -332,8 +332,12 @@ namespace ClosingCrew.Tests
             Projectile p = Projectile.Fire(gm.WorldRoot, o, Vector3.right, 0f, 14f, Team.Crew, null);
             yield return null;
             ParticleSystem[] systems = p.GetComponentsInChildren<ParticleSystem>();
-            Assert.GreaterOrEqual(systems.Length, 3, "orb, arcs and sparks");
+            Assert.GreaterOrEqual(systems.Length, 2, "orb and arcs");
             foreach (ParticleSystem ps in systems) Assert.IsTrue(ps.isPlaying, ps.name + " playing");
+            TrailFollow trail = null;
+            foreach (TrailFollow t in Object.FindObjectsByType<TrailFollow>(FindObjectsSortMode.None)) if (t.target == p.transform) trail = t;
+            Assert.IsNotNull(trail, "a spark trail follows the bolt");
+            Assert.IsTrue(trail.GetComponent<ParticleSystem>().isPlaying, "sparks playing");
             Light l = p.GetComponentInChildren<Light>();
             Assert.IsNotNull(l, "the bolt lights its surroundings");
             Assert.Greater(l.color.g, l.color.r + 0.4f, "green");
@@ -343,6 +347,152 @@ namespace ClosingCrew.Tests
             Vfx.ShockImpact(gm.WorldRoot, o);
             yield return null;
             Assert.Greater(Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Length, before - systems.Length, "impact burst spawned");
+            Assert.IsTrue(trail != null, "the trail outlives the bolt, so its sparks fade instead of popping (D3)");
+            yield return new WaitForSeconds(1.2f);
+            Assert.IsTrue(trail == null, "and then removes itself");
+        }
+
+        // ---------------------------------------------------------------- LEV-9 revision (evaluation report)
+
+        [UnityTest]
+        public IEnumerator LanClientFeelsItsOwnCrewMembersHits()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            CrewMember c = gm.Crew[0];
+            try
+            {
+                Net.SetMode(NetMode.Client);
+                Net.LocalSlots.Clear();
+                Net.LocalSlots.Add(c.slot);
+                float before = PostFx.Instance.PulseAmount;
+                Health h = c.health;
+                h.SetReplicated(h.current - 2f, h.max, 0f, false);
+                Assert.Greater(PostFx.Instance.PulseAmount, before, "the client's own crew member: red hit pulse (D2)");
+            }
+            finally { Net.ResetStatics(); }
+        }
+
+        [UnityTest]
+        public IEnumerator LanClientSeesTheShockBoltBurstWhenTheHostDespawnsIt()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Projectile p = Projectile.Fire(gm.WorldRoot, gm.Crew[0].transform.position + Vector3.up, Vector3.right, 0f, 14f, Team.Crew, null);
+            yield return null;
+            Net.SetMode(NetMode.Client);
+            try
+            {
+                Object.Destroy(p.gameObject); // the host's snapshot no longer has it
+                yield return null;
+                bool burst = false;
+                foreach (Transform t in gm.WorldRoot) if (t.name == "Shock Impact") burst = true;
+                Assert.IsTrue(burst, "impact burst on the client (D3)");
+            }
+            finally { Net.ResetStatics(); }
+        }
+
+        [UnityTest]
+        public IEnumerator EventBannerShowsEveryRunningEventOnItsOwnLine()
+        {
+            yield return null;
+            GameHUD hud = GameManager.Instance.GetComponent<GameHUD>();
+            var active = new System.Collections.Generic.List<NightEvent> { NightEvent.Mist, NightEvent.ZombieOutbreak, NightEvent.AlienInvasion };
+            var lines = hud.BannerLines(active);
+            Assert.AreEqual(3, lines.Count, "three events, three lines, no '+N MORE' (D5)");
+            Assert.AreEqual(GameConfig.EventTitle(NightEvent.AlienInvasion), lines[2]);
+            foreach (string l in lines) StringAssert.DoesNotContain("MORE", l);
+            active.RemoveAt(0);
+            Assert.AreEqual(2, hud.BannerLines(active).Count, "the cache follows the active events");
+        }
+
+        [Test]
+        public void LongTextIsEllipsizedToFit()
+        {
+            GUIStyle style = new GUIStyle { font = UiSkin.BodyFont, fontSize = 14 };
+            string s = UiSkin.Ellipsize("Stray cart [E]  4/4 boxes  12 cardboard - push to the baler", style, 14, 120f);
+            StringAssert.EndsWith("…", s);
+            Assert.LessOrEqual(UiSkin.Width(s, style, 14), 120.5f);
+            Assert.AreEqual("Short", UiSkin.Ellipsize("Short", style, 14, 120f), "text that fits is untouched");
+        }
+
+        [UnityTest]
+        public IEnumerator BurningVodkaLeavesAFlatScorchDecalNotACylinder()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            FirePatch f = FirePatch.Ignite(gm.WorldRoot, gm.Crew[0].transform.position + Vector3.forward * 4f, null, false);
+            yield return null;
+            Assert.IsNull(f.transform.Find("Spill"), "no 3D cylinder spill (D10)");
+            Transform s = f.transform.Find("Scorch");
+            Assert.IsNotNull(s, "scorch decal");
+            Assert.IsNotNull(s.GetComponent<MeshRenderer>().sharedMaterial.mainTexture, "textured from the VFX sheet");
+            Assert.IsNotNull(Resources.Load<Texture2D>("scorch_decal"), "scorch sheet ships in Resources");
+            Assert.IsNotNull(Resources.Load<Texture2D>("shadow_hatch"), "hatched shadow sheet ships in Resources (I5)");
+        }
+
+        [UnityTest]
+        public IEnumerator NeonLettersAreHdrSoTheyBloom()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            NeonSign sign = gm.WorldRoot.GetComponentInChildren<NeonSign>();
+            yield return null;
+            Assert.IsNotNull(sign.TubeMaterial, "additive glow tube (D15)");
+            Assert.Greater(sign.TubeMaterial.GetFloat("_Intensity"), 1f, "above the bloom threshold");
+        }
+
+        [UnityTest]
+        public IEnumerator MistGivesTheDepthTextureBackWhenItEnds()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            var data = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(CameraRig.Instance.Cam);
+            var before = data.requiresDepthOption;
+            gm.Director.Trigger(NightEvent.Mist);
+            yield return null;
+            Assert.AreEqual(UnityEngine.Rendering.Universal.CameraOverrideOption.On, data.requiresDepthOption);
+            Object.Destroy(gm.Director.Mist.gameObject);
+            yield return null;
+            Assert.AreEqual(before, data.requiresDepthOption, "no depth prepass after the mist (D14)");
+        }
+
+        [UnityTest]
+        public IEnumerator DialCountsDownTheCurrentPhase()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Assert.AreEqual(GameConfig.ClosingStart - gm.DayElapsed, GameHUD.PhaseTimeLeft(gm), 0.05f, "night: time to closing (D13)");
+        }
+
+        [UnityTest]
+        public IEnumerator LowHealthBreathesARedVignetteAndFiringFlashesTheMuzzle()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Assert.AreEqual(0f, PostFx.Instance.Danger, 0.001f, "calm at full health");
+            Health h = gm.Crew[0].health;
+            h.current = h.max * 0.1f;
+            yield return null;
+            yield return null;
+            Assert.Greater(PostFx.Instance.Danger, 0.03f, "low-health vignette (improvement 7)");
+            h.current = h.max;
+
+            Projectile.Fire(gm.WorldRoot, gm.Crew[0].transform.position + Vector3.up, Vector3.right, 0f, 14f, Team.Crew, null);
+            bool flash = false;
+            foreach (Transform t in gm.WorldRoot) if (t.name == "Muzzle Flash") flash = true;
+            Assert.IsTrue(flash, "muzzle flash (improvement 6)");
+        }
+
+        [UnityTest]
+        public IEnumerator NightStoreLightsAreWarmPools()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            int warm = 0;
+            foreach (Light l in gm.WorldRoot.GetComponentsInChildren<Light>())
+                if (l.type == LightType.Point && l.enabled && l.color.r > 0.95f && l.color.b < 0.5f) warm++;
+            Assert.Greater(warm, 4, "about 2700 K ceiling lights (D6)");
         }
 
         [UnityTest]

@@ -15,6 +15,9 @@ Shader "ClosingCrew/Mist"
         _Color ("Color", Color) = (0.62, 0.68, 0.7, 1)
         _LightGain ("Light gain", Range(0, 2)) = 0.55
         _AmbientGain ("Ambient gain", Range(0, 6)) = 2.4
+        _MoonGain ("Main light gain", Range(0, 4)) = 1.6
+        _MistFloor ("Scatter floor", Range(0, 0.5)) = 0.14
+        _RimGain ("Reveal rim", Range(0, 1)) = 0.35
         _Density ("Density", Range(0, 1)) = 0.5
         _NoiseTex ("Noise", 2D) = "white" {}
         _Layer ("Layer offset", Float) = 0
@@ -49,6 +52,9 @@ Shader "ClosingCrew/Mist"
                 float _Layer;
                 float _LightGain;
                 float _AmbientGain;
+                float _MoonGain;
+                float _MistFloor;
+                float _RimGain;
             CBUFFER_END
 
             float _MistFade;
@@ -97,6 +103,7 @@ Shader "ClosingCrew/Mist"
 
                 // Fog-of-war: a soft circle around each local player.
                 float clear = 1.0;
+                float rim = 0.0;
                 [unroll] for (int k = 0; k < 4; k++)
                 {
                     float r = _MistReveal[k].w;
@@ -104,6 +111,7 @@ Shader "ClosingCrew/Mist"
                     {
                         float d = distance(xz, _MistReveal[k].xz);
                         clear = min(clear, smoothstep(r - _MistSoftness, r + _MistSoftness, d));
+                        rim = max(rim, 1.0 - saturate(abs(d - (r + _MistSoftness * 0.6)) / (_MistSoftness * 0.9)));
                     }
                 }
 
@@ -120,7 +128,9 @@ Shader "ClosingCrew/Mist"
                 float soft = saturate((sceneEye - fragEye) * 1.6);
 
                 // Light: ambient (dark and cold at night) plus every additional light reaching this point of the mist.
-                half3 light = SampleSH(half3(0, 1, 0)) * _AmbientGain;
+                // Ambient, the moon (main light) and a scatter floor, so the mist reads away from the lamps (evaluation D1).
+                half3 light = SampleSH(half3(0, 1, 0)) * _AmbientGain + GetMainLight().color * _MoonGain + _MistFloor;
+                light += rim * _RimGain; // a faint bright rim marks the edge of the reveal circle
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_FORWARD_PLUS)
                 InputData inputData = (InputData)0;
                 inputData.positionWS = i.positionWS;
@@ -132,7 +142,7 @@ Shader "ClosingCrew/Mist"
                 LIGHT_LOOP_END
                 #endif
 
-                float a = _Color.a * _Density * wisps * clear * density * soft * saturate(_MistFade);
+                float a = saturate(_Color.a * _Density * 1.25 * wisps * clear * density * soft * saturate(_MistFade));
                 half3 col = _Color.rgb * (0.8 + n1 * 0.45) * light;
                 return half4(col, saturate(a));
             }

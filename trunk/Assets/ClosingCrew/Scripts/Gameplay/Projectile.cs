@@ -10,6 +10,19 @@ namespace ClosingCrew
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 
+        /// <summary>
+        /// LAN client: the host despawns the bolt where it hit or fizzled, so the client plays the burst here
+        /// (evaluation D3). Skipped while the world is being torn down.
+        /// </summary>
+        void OnDestroy()
+        {
+            if (Net.Simulates) return; // the host already burst it in Update
+            Transform parent = transform.parent;
+            GameManager gm = GameManager.Instance;
+            if (parent == null || !parent.gameObject.activeInHierarchy || gm == null || gm.WorldRoot == null) return;
+            Vfx.ShockImpact(parent, transform.position);
+        }
+
         Vector3 direction;
         float speed = 20f;
         float damage;
@@ -21,6 +34,7 @@ namespace ClosingCrew
         {
             GameObject go = Art.Empty("Projectile", parent, origin);
             Vfx.BuildShockBolt(go.transform); // Style Guide item p: green electrical energy particles
+            if (parent != null) Vfx.MuzzleFlash(parent, origin);
             Projectile p = go.AddComponent<Projectile>();
             p.direction = dir.normalized;
             p.damage = damage;

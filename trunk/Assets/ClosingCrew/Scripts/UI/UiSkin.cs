@@ -693,6 +693,22 @@ namespace ClosingCrew
             return w;
         }
 
+        /// <summary>
+        /// The text, or as much of it as fits the width at this size followed by an ellipsis (rule u: a 14 px minimum
+        /// with a visible cut instead of unreadable type). Allocates only when it has to cut.
+        /// </summary>
+        public static string Ellipsize(string text, GUIStyle style, int size, float width)
+        {
+            if (string.IsNullOrEmpty(text) || Width(text, style, size) <= width + 0.5f) return text;
+            int lo = 0, hi = text.Length - 1;
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (Width(text.Substring(0, mid) + "…", style, size) <= width) lo = mid; else hi = mid - 1;
+            }
+            return text.Substring(0, lo).TrimEnd() + "…";
+        }
+
         /// <summary>Width of a label at its current font size.</summary>
         public static float Width(string text, GUIStyle style, int size)
         {

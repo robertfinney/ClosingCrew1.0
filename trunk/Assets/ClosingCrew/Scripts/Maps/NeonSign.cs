@@ -18,7 +18,8 @@ namespace ClosingCrew
         TextMesh core, tube;
         Light glow;
         MeshRenderer halo;
-        Material haloMat;
+        Material haloMat, tubeMat;
+        Font font;
         float baseLight, stutterUntil, nextStutter;
 
         public TextMesh Core { get { return core; } }
@@ -42,13 +43,23 @@ namespace ClosingCrew
         void Build()
         {
             if (core != null) return;
-            Font f = UiSkin.TitleFont;
+            Font f = font = UiSkin.TitleFont;
             tube = Letters("Neon Tube", f, neon, 0.004f, 1.05f);
             core = Letters("Neon Core", f, Color.Lerp(neon, new Color(1f, 0.85f, 0.85f), 0.55f), -0.004f, 1f);
 
             // Halo behind the letters, sized from the text.
             Bounds b = core.GetComponent<MeshRenderer>().bounds;
             Shader glowShader = Resources.Load<Shader>("ClosingCrewGlow");
+            // The outer tube is additive HDR glow shaped by the font atlas, so the letters bloom, not just the halo.
+            // It flickers through the material, which doesn't rebuild the text mesh every frame (D15, improvement 13).
+            if (glowShader != null && f != null)
+            {
+                tubeMat = new Material(glowShader) { name = "Neon Tube", hideFlags = HideFlags.DontSave };
+                tubeMat.SetTexture("_MainTex", f.material.mainTexture);
+                tubeMat.SetColor("_Color", Color.white);
+                tubeMat.SetFloat("_Intensity", TubeIntensity);
+                tube.GetComponent<MeshRenderer>().sharedMaterial = tubeMat;
+            }
             if (glowShader != null)
             {
                 GameObject h = new GameObject("Neon Halo");
@@ -112,12 +123,22 @@ namespace ClosingCrew
             if (Time.time < stutterUntil) k *= Mathf.PerlinNoise(Time.time * 40f, 3.1f) > 0.45f ? 1f : 0.25f;
             if (glow != null) glow.intensity = baseLight * k;
             if (haloMat != null) haloMat.SetFloat("_Intensity", 0.9f * k);
-            Color c = tube.color; c.a = Mathf.Lerp(0.55f, 1f, k); tube.color = c;
+            if (tubeMat != null)
+            {
+                if (font != null && tubeMat.mainTexture != font.material.mainTexture) tubeMat.mainTexture = font.material.mainTexture; // dynamic atlas rebuilt
+                tubeMat.SetFloat("_Intensity", TubeIntensity * Mathf.Lerp(0.4f, 1f, k));
+            }
         }
+
+        /// <summary>HDR intensity of the outer tube: above the bloom threshold (1), so the letters glow.</summary>
+        public const float TubeIntensity = 2.6f;
+
+        public Material TubeMaterial { get { return tubeMat; } }
 
         void OnDestroy()
         {
             if (haloMat != null) Destroy(haloMat);
+            if (tubeMat != null) Destroy(tubeMat);
         }
     }
 }

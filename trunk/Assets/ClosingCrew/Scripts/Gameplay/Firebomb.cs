@@ -102,7 +102,7 @@ namespace ClosingCrew
             f.owner = owner;
             float d = f.radius * 2f;
             // A scorched, glowing spill under animated 2D flipbook flames (Style Guide item q: no 3D flame boxes).
-            Art.Prim(PrimitiveType.Cylinder, "Spill", go.transform, Vector3.up * 0.03f, new Vector3(d, 0.02f, d), new Color(0.35f, 0.12f, 0.04f), false);
+            ScorchDecal(go.transform, d);
             f.particles = Vfx.BuildFire(go.transform, f.radius);
             GameObject lightGo = Art.Empty("Glow", go.transform, at + Vector3.up * 1.5f);
             f.glow = lightGo.AddComponent<Light>();
@@ -116,6 +116,37 @@ namespace ClosingCrew
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
+
+        static Material[] scorch;
+
+        /// <summary>A flat scorch-and-spill stain on the floor under the flames (evaluation D10), one of four frames.</summary>
+        static void ScorchDecal(Transform fire, float diameter)
+        {
+            if (scorch == null)
+            {
+                scorch = new Material[4];
+                Texture2D sheet = Resources.Load<Texture2D>("scorch_decal");
+                Shader sh = Resources.Load<Shader>("ClosingCrewParticleAlpha");
+                for (int i = 0; i < 4 && sh != null; i++)
+                {
+                    Material m = new Material(sh) { name = "Scorch " + i, hideFlags = HideFlags.DontSave };
+                    m.SetTexture("_MainTex", sheet != null ? sheet : (Texture)UiSkin.Soft);
+                    if (sheet != null) { m.mainTextureScale = new Vector2(0.5f, 0.5f); m.mainTextureOffset = new Vector2((i % 2) * 0.5f, (i / 2) * 0.5f); }
+                    m.SetFloat("_Boost", 1.4f);
+                    scorch[i] = m;
+                }
+            }
+            GameObject g = new GameObject("Scorch");
+            g.transform.SetParent(fire, false);
+            g.transform.localPosition = new Vector3(0f, 0.035f, 0f);
+            g.transform.localRotation = Quaternion.Euler(90f, Random.Range(0f, 360f), 0f);
+            g.transform.localScale = new Vector3(diameter * 1.15f, diameter * 1.15f, 1f);
+            g.AddComponent<MeshFilter>().sharedMesh = FlatQuad.Mesh;
+            MeshRenderer r = g.AddComponent<MeshRenderer>();
+            r.sharedMaterial = scorch[Random.Range(0, 4)];
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
 
         public bool Contains(Vector3 p) { return Art.FlatDistance(p, transform.position) <= radius; }
 
