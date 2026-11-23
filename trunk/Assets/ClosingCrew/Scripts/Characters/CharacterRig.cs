@@ -29,6 +29,30 @@ namespace ClosingCrew
         float flash;
         int facing = 1;
 
+        /// <summary>Shader property of the additive white hit flash (ClosingCrewSpriteFlash / SpriteRecolor).</summary>
+        public static readonly int FlashId = Shader.PropertyToID("_Flash");
+        /// <summary>Share of the hit flash drawn white before it fades through the red tint (LEV-22).</summary>
+        public const float WhiteShare = 0.4f;
+        /// <summary>How long a hit freezes the hit actor's own animation. Local and visual only: never Time.timeScale,
+        /// which would desync LAN (LEV-22, improvement 11).</summary>
+        public const float HitStopTime = 0.05f;
+
+        static readonly Color HitTint = new Color(1f, 0.25f, 0.18f);
+        static MaterialPropertyBlock flashBlock;
+        static Material flashMaterial;
+        static Shader plainSprite;
+
+        // While flashing, plain sprite parts borrow the shared flash material; this keeps each part's own material
+        // (null = not swapped) so it goes back when the flash ends. Parts whose shader already has _Flash (a
+        // customer's recoloured shirt) only get the property block; any other shader just gets the red tint.
+        Material[] ownMaterials;
+        bool whiteOn;
+        float whiteNow;
+
+        Animator hitStopAnimator;
+        float hitStopUntil, hitStopSpeed = 1f;
+        bool hitStopped;
+
         public float BoneUnit { get { return 1f; } }
 
         /// <summary>+1 faces screen-right, -1 faces screen-left (the sprite is mirrored).</summary>
@@ -76,6 +100,13 @@ namespace ClosingCrew
         void LateUpdate()
         {
             if (limbSwing < 0.999f) DampLimbSwing(limbSwing);
+            if (hitStopped && Time.time >= hitStopUntil) EndHitStop();
+        }
+
+        void OnDisable()
+        {
+            EndHitStop();
+            Flash(0f);
         }
 
         /// <summary>Scales the current z rotation of every arm/leg bone by k (call after the pose is evaluated).</summary>
@@ -135,23 +166,115 @@ namespace ClosingCrew
             r.enabled = sprite != null;
         }
 
-        /// <summary>Hit flash: tints every part toward red (amount 0..1). 0 restores the real colours.</summary>
+        /// <summary>Hit flash (amount 1 at the hit, down to 0). For the first <see cref="WhiteShare"/> of it every part
+        /// is lit pure white (an additive term, so it reads on dark floors too), then it fades through the red tint.
+        /// 0 restores the real colours and materials.</summary>
         public void Flash(float amount)
         {
             amount = Mathf.Clamp01(amount);
             if (amount <= 0f && flash <= 0f) return;
             flash = amount;
-            Color hit = new Color(1f, 0.25f, 0.18f);
+            float red = Mathf.Clamp01(amount / (1f - WhiteShare));
             for (int i = 0; i < parts.Count; i++)
             {
                 SpriteRenderer r = parts[i].renderer;
                 if (r == null) continue;
                 Color c;
                 if (!baseColors.TryGetValue(r, out c)) { c = r.color; baseColors[r] = c; }
-                Color f = Color.Lerp(c, hit, amount);
+                Color f = Color.Lerp(c, HitTint, red);
                 f.a = c.a; // translucent parts (an enemy's aura) stay translucent while flashing
                 r.color = f;
             }
+            SetWhite(amount > 1f - WhiteShare ? 1f : 0f, amount > 0f);
+        }
+
+        /// <summary>The white term now (0 or 1), for tests and the review tools.</summary>
+        public float WhiteFlash { get { return whiteNow; } }
+
+        void SetWhite(float white, bool flashing)
+        {
+            if (flashing && !whiteOn) BeginWhite();
+            if (!whiteOn || white == whiteNow) { if (!flashing) EndWhite(); return; }
+            whiteNow = white;
+            if (flashBlock == null) flashBlock = new MaterialPropertyBlock();
+            for (int i = 0; i < parts.Count; i++)
+            {
+                SpriteRenderer r = parts[i].renderer;
+                if (r == null || r.sharedMaterial == null || !r.sharedMaterial.HasProperty(FlashId)) continue;
+                r.GetPropertyBlock(flashBlock);
+                flashBlock.SetFloat(FlashId, white);
+                r.SetPropertyBlock(flashBlock);
+            }
+            if (!flashing) EndWhite();
+        }
+
+        /// <summary>Puts the plain sprite parts on the shared flash material (only on a hit, never per frame).</summary>
+        void BeginWhite()
+        {
+            whiteOn = true;
+            whiteNow = 0f;
+            if (flashMaterial == null)
+            {
+                Shader sh = Resources.Load<Shader>("ClosingCrewSpriteFlash");
+                if (sh != null && sh.isSupported) flashMaterial = new Material(sh) { name = "Character Hit Flash", hideFlags = HideFlags.DontSave };
+                plainSprite = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            }
+            if (flashMaterial == null || plainSprite == null) return;
+            if (ownMaterials == null || ownMaterials.Length != parts.Count) ownMaterials = new Material[parts.Count];
+            for (int i = 0; i < parts.Count; i++)
+            {
+                SpriteRenderer r = parts[i].renderer;
+                ownMaterials[i] = null;
+                if (r == null) continue;
+                Material m = r.sharedMaterial;
+                if (m == null || m.shader != plainSprite) continue;
+                ownMaterials[i] = m;
+                r.sharedMaterial = flashMaterial;
+            }
+        }
+
+        /// <summary>Clears the property blocks and gives every part its own material back.</summary>
+        void EndWhite()
+        {
+            if (!whiteOn) return;
+            whiteOn = false;
+            whiteNow = 0f;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                SpriteRenderer r = parts[i].renderer;
+                if (r == null) continue;
+                if (r.HasPropertyBlock()) r.SetPropertyBlock(null);
+                if (ownMaterials != null && i < ownMaterials.Length && ownMaterials[i] != null)
+                {
+                    if (r.sharedMaterial == flashMaterial) r.sharedMaterial = ownMaterials[i];
+                    ownMaterials[i] = null;
+                }
+            }
+        }
+
+        /// <summary>Hit-stop: freezes this rig's animation for <paramref name="seconds"/> (local and visual only; the
+        /// actor keeps moving and the simulation is untouched). A second hit while frozen just extends it.</summary>
+        public void HitStop(float seconds = HitStopTime)
+        {
+            if (hitStopAnimator == null) hitStopAnimator = GetComponent<Animator>();
+            if (hitStopAnimator == null || !isActiveAndEnabled) return;
+            if (!hitStopped)
+            {
+                hitStopSpeed = hitStopAnimator.speed;
+                hitStopAnimator.speed = 0f;
+                hitStopped = true;
+            }
+            hitStopUntil = Mathf.Max(hitStopUntil, Time.time + seconds);
+        }
+
+        public bool IsHitStopped { get { return hitStopped; } }
+
+        void EndHitStop()
+        {
+            if (!hitStopped) return;
+            hitStopped = false;
+            hitStopUntil = 0f;
+            if (hitStopAnimator != null) hitStopAnimator.speed = hitStopSpeed;
         }
 
         public bool IsFlashing { get { return flash > 0f; } }

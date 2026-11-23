@@ -532,6 +532,7 @@ namespace ClosingCrew
                     break;
             }
             Sfx.Play(SfxId.Pickup);
+            LootDrop.FeelGold(this, 0.4f); // LEV-22: weak gold pulse for the local player
             RefreshEquipmentVisuals();
             Destroy(l.gameObject);
             l.enabled = false;

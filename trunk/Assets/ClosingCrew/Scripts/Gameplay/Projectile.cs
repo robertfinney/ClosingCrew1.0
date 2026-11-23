@@ -21,6 +21,44 @@ namespace ClosingCrew
             GameManager gm = GameManager.Instance;
             if (parent == null || !parent.gameObject.activeInHierarchy || gm == null || gm.WorldRoot == null) return;
             Vfx.ShockImpact(parent, transform.position);
+            if (firedHere == 1 && NearATarget()) FeelHit(); // our own bolt despawned on a target: it hit
+        }
+
+        /// <summary>The weak green pulse when a bolt fired by a crew member played on this PC hits (LEV-22).</summary>
+        public static readonly Color HitPulse = new Color(0.3f, 1f, 0.4f);
+
+        static void FeelHit() { PostFx.Hit(HitPulse, 0.15f, 0.3f); }
+
+        // LAN client: 1 when the bolt appeared at a crew member played on this PC, -1 when not, 0 not checked yet.
+        int firedHere;
+
+        bool FiredHere()
+        {
+            GameManager gm = GameManager.Instance;
+            if (gm == null) return false;
+            CrewMember best = null;
+            float bestD = 2.5f;
+            for (int i = 0; i < gm.Crew.Count; i++)
+            {
+                CrewMember c = gm.Crew[i];
+                if (c == null || !c.IsAlive) continue;
+                float d = Art.FlatDistance(c.transform.position, transform.position);
+                if (d < bestD) { bestD = d; best = c; }
+            }
+            return best != null && Net.IsLocalSlot(best.slot);
+        }
+
+        /// <summary>LAN client: was the bolt on a target when the host removed it (a hit, not a fizzle)? The last
+        /// snapshot can trail the hit by a little, hence the margin.</summary>
+        bool NearATarget()
+        {
+            for (int i = 0; i < Hittable.All.Count; i++)
+            {
+                Hittable h = Hittable.All[i];
+                if (h == null || !h.Targetable || h.team == Team.Neutral || !GameConfig.CanHit(Team.Crew, h.team)) continue;
+                if (Art.FlatDistance(h.transform.position, transform.position) <= h.HitRadius + 1.2f) return true;
+            }
+            return false;
         }
 
         Vector3 direction;
@@ -46,7 +84,11 @@ namespace ClosingCrew
 
         void Update()
         {
-            if (!Net.Simulates) return; // LAN client: the host moves projectiles and applies hits
+            if (!Net.Simulates) // LAN client: the host moves projectiles and applies hits
+            {
+                if (firedHere == 0) firedHere = FiredHere() ? 1 : -1;
+                return;
+            }
             float step = speed * Time.deltaTime;
             transform.position += direction * step;
             life -= Time.deltaTime;
@@ -58,6 +100,7 @@ namespace ClosingCrew
                 {
                     h.ReceiveHit(damage, team, owner);
                     Vfx.ShockImpact(transform.parent, transform.position);
+                    if (owner != null && Net.IsLocalSlot(owner.slot)) FeelHit();
                     Vfx.ReleaseShockBolt(transform); // the orb / arcs / light go back to the VFX pool
                     Destroy(gameObject);
                     return;

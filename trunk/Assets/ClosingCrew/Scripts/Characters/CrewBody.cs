@@ -126,7 +126,15 @@ namespace ClosingCrew
             if (crew != null) crew.Acted -= OnActed;
         }
 
-        void OnDamaged(Health h, float amount) { hitFlash = CrewMemberInput.HitFlashTime; }
+        /// <summary>White-then-red hit flash and a 50 ms hit-stop on this body. LAN clients get it too: the host's
+        /// health drop raises Damaged through Health.SetReplicated.</summary>
+        void OnDamaged(Health h, float amount)
+        {
+            hitFlash = CrewMemberInput.HitFlashTime;
+            if (rig == null) return;
+            rig.Flash(1f);
+            rig.HitStop();
+        }
 
         void OnActed(CrewMember c, string action)
         {
