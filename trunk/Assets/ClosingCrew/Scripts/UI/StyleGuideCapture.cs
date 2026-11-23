@@ -86,6 +86,10 @@ namespace ClosingCrew
             NeonSign sign = gm.WorldRoot != null ? gm.WorldRoot.GetComponentInChildren<NeonSign>() : null;
             if (gm.Crew.Count > 0 && gm.Crew[0] != null) Teleport(gm.Crew[0], sign != null ? sign.transform.position + new Vector3(1.5f, 0f, -5.5f) : new Vector3(-2f, 0f, -28f));
             yield return new WaitForSeconds(1f);
+            // Frame the sign in the clear band left of centre, away from the HUD panels (evaluation D7): measure where it
+            // lands on screen and move the crew member (the camera follows) by the matching ground offset.
+            if (sign != null && gm.Crew.Count > 0 && gm.Crew[0] != null && FrameOnScreen(gm.Crew[0], sign.transform.position, SignViewport))
+                yield return new WaitForSeconds(1f);
             yield return Shot("05b_StoreFrontNight");
             // Three events at once: one banner line each (Studio Director decision).
             if (gm.Director != null)
@@ -97,13 +101,17 @@ namespace ClosingCrew
             if (gm.Crew.Count > 0 && gm.Crew[0] != null) Teleport(gm.Crew[0], NearStreetLight(gm, new Vector3(6f, 0f, -30f)));
             yield return new WaitForSeconds(0.3f);
             if (gm.Director != null && !gm.Director.active.Contains(NightEvent.Mist)) gm.Director.Trigger(NightEvent.Mist);
+            CapEvents(gm); // real play runs at most 3 events (LEV-18 N1)
             yield return new WaitForSeconds(1.2f);
             yield return Shot("06_MistFadingIn");
             yield return new WaitForSeconds(5f);
             yield return Shot("07_NightMist");
 
             gm.SetDayElapsedForReview(GameConfig.ClosingStart + 2f);
-            yield return new WaitForSeconds(4f);
+            yield return new WaitForSeconds(0.5f);
+            CapEvents(gm); // skipping past 2:00 fires the escalation event on top of the forced ones (N1)
+            yield return new WaitForSeconds(3.5f);
+            CapEvents(gm);
             yield return Shot("08_Closing");
 
             gm.ForceDefeatForReview("All crew members died before closing the store.");
@@ -112,6 +120,49 @@ namespace ClosingCrew
 
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit();
+        }
+
+        /// <summary>Where the store sign should sit on screen in 05b: left of centre, between the top and bottom panels.</summary>
+        static readonly Vector2 SignViewport = new Vector2(0.33f, 0.56f);
+
+        /// <summary>
+        /// Real play runs at most 3 events (1-2 at nightfall plus one at 2:00). The capture forces extra events for its
+        /// shots, so it trims the banner's list back to the 3 newest, always keeping the mist (LEV-18 N1). Review only:
+        /// the trimmed events' enemies stay in the world.
+        /// </summary>
+        static void CapEvents(GameManager gm)
+        {
+            if (gm.Director == null) return;
+            System.Collections.Generic.List<NightEvent> a = gm.Director.active;
+            for (int i = 0; a.Count > 3 && i < a.Count; )
+            {
+                if (a[i] == NightEvent.Mist) { i++; continue; }
+                a.RemoveAt(i);
+            }
+        }
+
+        /// <summary>
+        /// Moves the crew member (the camera follows it) so a world point lands at the given viewport position. The
+        /// orthographic view maps ground offsets to screen offsets linearly, so one 2x2 solve gives the move.
+        /// </summary>
+        static bool FrameOnScreen(CrewMember c, Vector3 world, Vector2 viewport)
+        {
+            Camera cam = CameraRig.Instance != null ? CameraRig.Instance.Cam : null;
+            if (cam == null) return false;
+            Vector3 p = c.transform.position;
+            Vector3 s = cam.WorldToViewportPoint(world);
+            Vector3 a = cam.WorldToViewportPoint(p);
+            Vector3 bx = cam.WorldToViewportPoint(p + Vector3.right);
+            Vector3 bz = cam.WorldToViewportPoint(p + Vector3.forward);
+            float j11 = bx.x - a.x, j21 = bx.y - a.y, j12 = bz.x - a.x, j22 = bz.y - a.y;
+            float det = j11 * j22 - j12 * j21;
+            if (Mathf.Abs(det) < 1e-6f) return false;
+            // Moving the crew by d moves the camera by d, so the sign shifts by -J d on screen.
+            float wx = s.x - viewport.x, wy = s.y - viewport.y;
+            float dx = (j22 * wx - j12 * wy) / det;
+            float dz = (-j21 * wx + j11 * wy) / det;
+            Teleport(c, p + new Vector3(dx, 0f, dz));
+            return true;
         }
 
         static void Teleport(CrewMember c, Vector3 p)
