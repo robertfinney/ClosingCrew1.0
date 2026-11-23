@@ -443,6 +443,28 @@ namespace ClosingCrew.Tests
         }
 
         [UnityTest]
+        public IEnumerator NeonSignHasAFaintRedReflectionOnTheGround()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            NeonSign sign = gm.WorldRoot.GetComponentInChildren<NeonSign>();
+            yield return null;
+            Assert.IsNotNull(sign.Reflection, "ground reflection quad (D6, improvement 13)");
+            Material m = sign.ReflectionMaterial;
+            Assert.IsNotNull(m);
+            Assert.AreSame(m, sign.Reflection.sharedMaterial, "one shared material");
+            Assert.AreEqual(Resources.Load<Shader>("ClosingCrewGlow"), m.shader, "additive glow shader");
+            Assert.AreEqual(UiSkin.Soft, m.GetTexture("_MainTex"), "soft sprite");
+            Assert.Greater(m.GetColor("_Color").r, 0.8f);
+            Assert.Less(m.GetColor("_Color").g, 0.3f, "red");
+            Assert.Greater(m.GetFloat("_Intensity"), 0f);
+            Assert.Less(m.GetFloat("_Intensity"), 1f, "faint, below the bloom threshold");
+            Transform r = sign.Reflection.transform;
+            Assert.Less(r.position.y, sign.transform.position.y - 2f, "lies on the ground below the sign");
+            Assert.Greater(Vector3.Dot(r.forward, Vector3.down), 0.99f, "flat on the ground");
+        }
+
+        [UnityTest]
         public IEnumerator MistGivesTheDepthTextureBackWhenItEnds()
         {
             GameManager gm = GameManager.Instance;

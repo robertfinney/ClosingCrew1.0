@@ -6,8 +6,9 @@ namespace ClosingCrew
     /// <summary>
     /// The store's red neon sign (Style Guide Agent item g.i): "Shop N Drop" in the game title font (Kingthings
     /// Serifique). It has a hot pink-white tube core over a red outer tube, an additive red halo and a red light that
-    /// washes the pylon, wall and ground, as in the HUD mockup. A faint hum flicker and a rare stutter keep it alive.
-    /// Built at runtime from its settings, so the map prefab holds no font or material copies.
+    /// washes the pylon, wall and ground, as in the HUD mockup. A faint red reflection lies on the asphalt in front of it
+    /// (D6, improvement 13). A faint hum flicker and a rare stutter keep it alive. Built at runtime from its settings, so
+    /// the map prefab holds no font or material copies.
     /// </summary>
     public class NeonSign : MonoBehaviour
     {
@@ -17,8 +18,8 @@ namespace ClosingCrew
 
         TextMesh core, tube;
         Light glow;
-        MeshRenderer halo;
-        Material haloMat, tubeMat;
+        MeshRenderer halo, reflection;
+        Material haloMat, tubeMat, reflectionMat;
         Font font;
         float baseLight, stutterUntil, nextStutter;
 
@@ -76,6 +77,7 @@ namespace ClosingCrew
                 haloMat.SetColor("_Color", neon);
                 haloMat.SetFloat("_Intensity", 0.9f);
                 halo.sharedMaterial = haloMat;
+                BuildReflection(glowShader, b);
             }
 
             GameObject lg = new GameObject("Neon Light");
@@ -88,6 +90,43 @@ namespace ClosingCrew
             glow.intensity = baseLight = 9f;
             glow.shadows = LightShadows.None;
             nextStutter = Time.time + Random.Range(6f, 14f);
+        }
+
+        /// <summary>
+        /// The sign's reflection on the ground: one flat additive quad (soft sprite, neon colour, low intensity) on the
+        /// ground below the sign, stretched out along the way the sign faces, like neon on damp asphalt.
+        /// </summary>
+        void BuildReflection(Shader glowShader, Bounds letters)
+        {
+            Vector3 facing = -transform.forward; // the sign faces -Z like the store front
+            facing.y = 0f;
+            if (facing.sqrMagnitude < 1e-4f) facing = Vector3.back;
+            facing.Normalize();
+            // Ground height: cast down in front of the pylon (not onto its own top); fall back to the pylon's foot. A hit
+            // well above the foot is a parked car or a prop, not the lot, so it is ignored.
+            Vector3 front = transform.position + facing * ReflectionReach;
+            float groundY = transform.parent != null ? transform.parent.position.y : transform.position.y - 4f;
+            RaycastHit hit;
+            if (Physics.Raycast(front, Vector3.down, out hit, 12f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && Mathf.Abs(hit.point.y - groundY) < 1f) groundY = hit.point.y;
+
+            GameObject r = new GameObject("Neon Reflection");
+            r.transform.SetParent(transform, false);
+            r.transform.position = new Vector3(front.x, groundY + 0.03f, front.z);
+            // The quad's face (-Z) points up; its Y axis runs along the facing, so Y scale stretches the streak outward.
+            r.transform.rotation = Quaternion.LookRotation(Vector3.down, facing);
+            Vector3 lossy = transform.lossyScale;
+            float width = letters.size.x * 1.1f + size, length = ReflectionReach * 2f;
+            r.transform.localScale = new Vector3(width / Mathf.Max(Mathf.Abs(lossy.x), 1e-4f), length / Mathf.Max(Mathf.Abs(lossy.z), 1e-4f), 1f);
+            r.AddComponent<MeshFilter>().sharedMesh = FlatQuad.Mesh;
+            reflection = r.AddComponent<MeshRenderer>();
+            reflection.shadowCastingMode = ShadowCastingMode.Off;
+            reflection.receiveShadows = false;
+            reflectionMat = new Material(glowShader) { name = "Neon Reflection", hideFlags = HideFlags.DontSave };
+            reflectionMat.SetTexture("_MainTex", UiSkin.Soft);
+            reflectionMat.SetColor("_Color", neon);
+            reflectionMat.SetFloat("_Intensity", ReflectionIntensity);
+            reflection.sharedMaterial = reflectionMat;
         }
 
         TextMesh Letters(string name, Font f, Color c, float z, float scale)
@@ -123,6 +162,7 @@ namespace ClosingCrew
             if (Time.time < stutterUntil) k *= Mathf.PerlinNoise(Time.time * 40f, 3.1f) > 0.45f ? 1f : 0.25f;
             if (glow != null) glow.intensity = baseLight * k;
             if (haloMat != null) haloMat.SetFloat("_Intensity", 0.9f * k);
+            if (reflectionMat != null) reflectionMat.SetFloat("_Intensity", ReflectionIntensity * k);
             if (tubeMat != null)
             {
                 if (font != null && tubeMat.mainTexture != font.material.mainTexture) tubeMat.mainTexture = font.material.mainTexture; // dynamic atlas rebuilt
@@ -135,10 +175,20 @@ namespace ClosingCrew
 
         public Material TubeMaterial { get { return tubeMat; } }
 
+        /// <summary>Additive strength of the ground reflection: faint, below the bloom threshold.</summary>
+        public const float ReflectionIntensity = 0.3f;
+
+        /// <summary>How far in front of the sign (metres) the reflection's centre lies; it stretches twice this.</summary>
+        const float ReflectionReach = 1.6f;
+
+        public MeshRenderer Reflection { get { return reflection; } }
+        public Material ReflectionMaterial { get { return reflectionMat; } }
+
         void OnDestroy()
         {
             if (haloMat != null) Destroy(haloMat);
             if (tubeMat != null) Destroy(tubeMat);
+            if (reflectionMat != null) Destroy(reflectionMat);
         }
     }
 }
