@@ -484,6 +484,21 @@ namespace ClosingCrew.Tests
             Assert.IsTrue(flash, "muzzle flash (improvement 6)");
         }
 
+        [Test]
+        public void MainMenuBackdropIsAMistyStoreAtNight()
+        {
+            Texture2D t = MenuBackdrop.Scene;
+            Assert.AreEqual(MenuBackdrop.Width, t.width);
+            Assert.AreEqual(MenuBackdrop.Height, t.height);
+            Color sky = MenuBackdrop.Sample(0.5f, 0.05f);
+            Assert.Less(sky.maxColorComponent, 0.06f, "dark night sky behind the title");
+            Color neon = MenuBackdrop.Sample(0.83f, 0.285f);
+            Assert.Greater(neon.r, neon.g + 0.3f, "the red neon pylon");
+            Color lamp = MenuBackdrop.Sample(0.05f, 0.36f);
+            Assert.Greater(lamp.r, 0.5f, "a sodium lamp head");
+            Assert.AreEqual(TextureWrapMode.Repeat, MenuBackdrop.Mist.wrapMode, "the drifting mist tiles");
+        }
+
         [UnityTest]
         public IEnumerator NightStoreLightsAreWarmPools()
         {

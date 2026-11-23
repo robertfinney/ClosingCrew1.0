@@ -240,6 +240,7 @@ namespace ClosingCrew
         void DrawMainMenu(GameManager gm)
         {
             Backdrop();
+            MenuBackdrop.Draw(vw, vh); // a dim, misty store silhouette behind the buttons (improvement 9, Studio Director)
             float cx = vw * 0.5f;
             // Game title: Kingsthings Serifique with a warm neon-red bloom.
             UiSkin.Glow(new Rect(cx - 640, 40, 1280, 260), new Color(0.9f, 0.2f, 0.1f, 0.28f));
