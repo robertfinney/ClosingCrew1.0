@@ -334,8 +334,8 @@ namespace ClosingCrew.Tests
             ParticleSystem[] systems = p.GetComponentsInChildren<ParticleSystem>();
             Assert.GreaterOrEqual(systems.Length, 2, "orb and arcs");
             foreach (ParticleSystem ps in systems) Assert.IsTrue(ps.isPlaying, ps.name + " playing");
-            TrailFollow trail = null;
-            foreach (TrailFollow t in Object.FindObjectsByType<TrailFollow>(FindObjectsSortMode.None)) if (t.target == p.transform) trail = t;
+            VfxPooled trail = null;
+            foreach (VfxPooled t in Object.FindObjectsByType<VfxPooled>(FindObjectsSortMode.None)) if (t.target == p.transform) trail = t;
             Assert.IsNotNull(trail, "a spark trail follows the bolt");
             Assert.IsTrue(trail.GetComponent<ParticleSystem>().isPlaying, "sparks playing");
             Light l = p.GetComponentInChildren<Light>();
@@ -349,7 +349,75 @@ namespace ClosingCrew.Tests
             Assert.Greater(Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Length, before - systems.Length, "impact burst spawned");
             Assert.IsTrue(trail != null, "the trail outlives the bolt, so its sparks fade instead of popping (D3)");
             yield return new WaitForSeconds(1.2f);
-            Assert.IsTrue(trail == null, "and then removes itself");
+            Assert.IsTrue(trail == null || !trail.gameObject.activeSelf, "and then removes itself (back to the VFX pool)");
+        }
+
+        // ---------------------------------------------------------------- LEV-21: VFX pool and enemy pre-warm (D11, improvement 12)
+
+        static Transform ActiveChild(Transform root, string name)
+        {
+            foreach (Transform t in root) if (t.name == name && t.gameObject.activeSelf) return t;
+            return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ShockBoltEffectsArePooledAndDieWithTheWorld()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Vector3 o = gm.Crew[0].transform.position + Vector3.up;
+            Projectile p1 = Projectile.Fire(gm.WorldRoot, o, Vector3.right, 0f, 1f, Team.Crew, null); // fizzles after 0.05 s
+            Transform head1 = p1.transform.Find("Bolt Fx");
+            Assert.IsNotNull(head1, "the bolt's orb / arcs / light");
+            Transform impact = null;
+            for (int i = 0; i < 120 && impact == null; i++) { yield return null; impact = ActiveChild(gm.WorldRoot, "Shock Impact"); }
+            Assert.IsNotNull(impact, "the first bolt bursts");
+            float t = 0f;
+            while (impact != null && impact.gameObject.activeSelf && t < 3f) { t += Time.deltaTime; yield return null; }
+            Assert.IsTrue(impact != null, "the burst is not destroyed");
+            Assert.IsFalse(impact.gameObject.activeSelf, "it goes back to the pool once its particles finish");
+            Assert.IsTrue(head1 != null && head1.parent == gm.WorldRoot && !head1.gameObject.activeSelf, "the bolt handed its head back to the pool");
+            Assert.Greater(Vfx.PooledCount, 0);
+
+            Projectile p2 = Projectile.Fire(gm.WorldRoot, o, Vector3.right, 0f, 1f, Team.Crew, null);
+            Assert.AreSame(head1, p2.transform.Find("Bolt Fx"), "the second bolt reuses the pooled head");
+            Assert.IsTrue(head1.gameObject.activeInHierarchy);
+            foreach (ParticleSystem ps in head1.GetComponentsInChildren<ParticleSystem>()) Assert.IsTrue(ps.isPlaying, ps.name + " playing again");
+            Transform impact2 = null;
+            for (int i = 0; i < 120 && impact2 == null; i++) { yield return null; impact2 = ActiveChild(gm.WorldRoot, "Shock Impact"); }
+            Assert.AreSame(impact, impact2, "the second bolt reuses the pooled impact burst");
+
+            gm.OpenMainMenu();
+            yield return null;
+            Assert.AreEqual(0, Vfx.PooledCount, "pooled effects die with the world");
+            Assert.IsTrue(impact == null && head1 == null, "nothing outlives the world");
+        }
+
+        [UnityTest]
+        public IEnumerator EnemyBodiesArePrewarmedAndDieWithTheWorld()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Assume.That(EnemyPrefabSet.Load() != null, "generated enemy prefabs");
+            for (int i = 0; i < 900 && !Enemy.PrewarmFull; i++) yield return null;
+            Assert.IsTrue(Enemy.PrewarmFull, "every generated prefab has spare bodies");
+            int before = Enemy.PrewarmedCount;
+            int hittables = Hittable.All.Count;
+            Vector3 at = gm.Crew[0].transform.position + Vector3.forward * 6f;
+            Enemy e = Enemy.Spawn(gm.WorldRoot, at, GameConfig.Zombie, false);
+            Assert.IsNotNull(e.Body, "a generated body");
+            Assert.AreEqual(before - 1, Enemy.PrewarmedCount, "the spawn took a pre-warmed body");
+            Assert.AreEqual(hittables + 1, Hittable.All.Count, "spares sleep; only the spawned body registers");
+            Assert.AreSame(gm.WorldRoot, e.transform.parent);
+            Assert.IsTrue(e.gameObject.activeInHierarchy);
+            Assert.AreEqual(at.x, e.transform.position.x, 1.5f, "spawned where asked (the agent may snap it onto the NavMesh)");
+            Assert.AreEqual(at.z, e.transform.position.z, 1.5f);
+            Assert.AreEqual(EnemyController.ControlMode.Puppet, e.Body.mode);
+            Assert.IsTrue(e.IsAlive);
+
+            gm.OpenMainMenu();
+            yield return null;
+            Assert.AreEqual(0, Enemy.PrewarmedCount, "spares die with the world");
         }
 
         // ---------------------------------------------------------------- LEV-9 revision (evaluation report)
@@ -386,7 +454,7 @@ namespace ClosingCrew.Tests
                 Object.Destroy(p.gameObject); // the host's snapshot no longer has it
                 yield return null;
                 bool burst = false;
-                foreach (Transform t in gm.WorldRoot) if (t.name == "Shock Impact") burst = true;
+                foreach (Transform t in gm.WorldRoot) if (t.name == "Shock Impact" && t.gameObject.activeSelf) burst = true;
                 Assert.IsTrue(burst, "impact burst on the client (D3)");
             }
             finally { Net.ResetStatics(); }
@@ -502,7 +570,7 @@ namespace ClosingCrew.Tests
 
             Projectile.Fire(gm.WorldRoot, gm.Crew[0].transform.position + Vector3.up, Vector3.right, 0f, 14f, Team.Crew, null);
             bool flash = false;
-            foreach (Transform t in gm.WorldRoot) if (t.name == "Muzzle Flash") flash = true;
+            foreach (Transform t in gm.WorldRoot) if (t.name == "Muzzle Flash" && t.gameObject.activeSelf) flash = true;
             Assert.IsTrue(flash, "muzzle flash (improvement 6)");
         }
 
