@@ -46,4 +46,17 @@ The stress row (30 enemies and 6 fires spawned at once) varies too much between 
    - True white hit flash, hit-stop and coloured pulses: Juice Artist.
    - Tracked capitals on button labels, the one-word flavour-line wrap (N2), repeatable perf runs (N3) and the LAN bolt edge case at day end (N4): Revisor.
 
-The build to play is `Builds/StyleGuideReview r19/Closing Crew.exe`.
+The build to play is `Builds/StyleGuideReview r21/Closing Crew.exe` (r19 was the build you signed off).
+
+## Update after sign-off (build r21)
+
+Signed off by the Studio Director. Since then:
+- the main menu backdrop is done;
+- every remaining Minor item is fixed by its owner (LEV-20 to LEV-23 under LEV-19). Details are in section 9 of the [revision log](StyleGuideRevisionLog.md).
+
+PlayMode: 234 of 234. The Final screenshots are refreshed from r21, plus two new ones:
+
+| | |
+|---|---|
+| ![Main menu](Captures/Final_5_MainMenu.png) | ![Day car lot](Captures/Final_6_CarLotDay.png) |
+| **Main menu backdrop** | **Day car lot, lighter asphalt** |

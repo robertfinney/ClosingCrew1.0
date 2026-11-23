@@ -112,3 +112,39 @@ The Evaluator recommended two fixes before the package goes out. Both were in th
 - **D7, fixed.** The capture frames the neon sign from its measured screen position ([Final 4](Captures/Final_4_NeonSign.png)).
 - **Re-captured in r19:** all 14 shots and the Final screenshots, with a fourth Final for the sign. The capture run played the roster's second character ("Bob") rather than "Bob Shazbot". The look is otherwise unchanged.
 - **Still open (Minor):** N2 (the flavour line can wrap a single word onto its second line), N3 (non-repeatable perf runs), N4 (a bolt in flight on a LAN client when the day ends), D6 day lot (Map Generation Agent), D11 pooling (Tech Director).
+
+## 9. Follow-ups after sign-off (LEV-19 to LEV-23, build r21)
+
+The Studio Director signed off on the style pass (LEV-3, LEV-8, LEV-9, LEV-17 and LEV-18 closed). They approved the main menu backdrop and the proposed owners for the remaining Minor items. Each owner got a Paperclip ticket under parent LEV-19. Hand-offs are in `Reviews/LEV-20_Handoff.md` to `LEV-23_Handoff.md`.
+
+| Item | Ticket / owner | Result |
+|---|---|---|
+| Main menu backdrop (improvement 9) | Windows session | **Done.** A dim, misty store silhouette at night: warm lit store front, red neon pylon, sodium lamps with pools, parked cars and two drifting mist layers. A soft veil keeps the buttons readable. It is painted in code once (`MenuBackdrop.cs`), with no per-frame cost. [Main menu](Captures/Final_5_MainMenu.png). |
+| D6 day lot | LEV-20, Style Guide Generation Agent (the Map Generation Agent isn't hired) | **Fixed.** Asphalt tiles lifted from about 0.17 to 0.31 sRGB average (measured on the rendered atlas). Streets lift with them. The day lot reads as daylit asphalt ([car lot](Captures/Final_6_CarLotDay.png)), and the night lot stays dark outside the lamp pools. |
+| Neon reflection on the asphalt (improvement 13) | LEV-20 | **Done.** A faint additive red streak on the ground in front of the pylon, flickering with the sign. |
+| D11 pooling | LEV-21, Tech Director | **Done.** The shock impact, muzzle flash and bolt particle sets are pooled, gradients are cached, and enemy bodies are pre-warmed (2 per prefab) at nightfall. Per-spawn cost: **1.5 ms per enemy** (max 2.1), fire 4.0 ms average (first one 23 ms). `TrailFollow` is removed (the pooled trail replaces it). Fire stays unpooled (`FirePatch` owns its systems). |
+| White hit flash (improvement 4) | LEV-22, Juice Artist | **Done.** A new `ClosingCrewSpriteFlash` shader adds a true white term for the first 40 % of the flash, then the existing red tint takes over. Plain sprite parts borrow one shared flash material only while flashing. Customers' recolour shader got the same term. |
+| Hit-stop (improvement 11) | LEV-22 | **Done.** Freezes only the hit actor's animator for 50 ms, never `Time.timeScale`. It runs on LAN clients through `Health.SetReplicated`. |
+| Green and gold pulses (improvement 10) | LEV-22 | **Done.** A weak green pulse when the local player's bolt hits, and gold for loot pickups and end-of-day cash. On LAN clients they use position checks (the host doesn't send who fired or picked up), noted in the hand-off. |
+| Tracked capitals on button labels (rule a) | LEV-23, Revisor | **Done** for every `UiSkin.Button`. The roster screen's uGUI buttons were already capitals; uGUI text has no letter spacing. |
+| N2 one-word wrap | LEV-23 | **Fixed.** Two-line flavour lines break at the space nearest the middle, cached per line. |
+| N3 repeatable perf runs | LEV-23 | **Fixed.** Each scenario seeds the random generator, and random night events are suppressed while measuring. Two r20 runs now agree within 1-3 fps on the first four rows. |
+| N4 LAN bolt at day end | LEV-23 | **Fixed.** Client bolts only burst while the game is Playing. |
+
+**Merging.** The four branches merged cleanly apart from two spots: `Projectile.cs` (LEV-21's pool release and LEV-22's green pulse; both kept) and `StyleGuideTests.cs` (both sides added tests; both kept). The PlayMode suite passed **234 of 234** on the first compile of the merged code, and again on r21.
+
+**Frame rate (r20, second run, 1080p):**
+
+| Scenario | Avg fps | 1 % low | Worst frame |
+|---|---|---|---|
+| Day, store interior | 269 | 189 | 23.6 ms |
+| Night, store interior | 260 | 184 | 6.0 ms |
+| Night + mist | 192 | 155 | 6.8 ms |
+| Night + mist, post OFF | 197 | 157 | 8.2 ms |
+| Stress (30 enemies + 6 fires at once) | 169 | 134 | 439 ms |
+
+- The day row's worst frame dropped from about 100 ms to 24 ms, thanks to pre-warming.
+- The first r20 run showed a one-off 2.6 s stall in the stress row. It didn't repeat.
+- The stress row still has one hitch of about 440 ms when 36 objects appear in a single frame. Spawning itself is only about 70 ms, so the rest is probably first-use cost, such as GPU pipeline creation for the new materials. Real play spawns one enemy every 0.25-0.35 s. Owner if it matters: Tech Director, with a shader warm-up at load.
+
+**Builds:** `StyleGuideReview r20` (merge build, frame rate) and `StyleGuideReview r21` (final, with the refined menu sign). The captures in `Revision/Captures/` and the Final screenshots are from r21.
