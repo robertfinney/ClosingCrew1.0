@@ -480,6 +480,7 @@ namespace ClosingCrew
             if (CameraRig.Instance != null) CameraRig.Instance.Snap(Layout.huddlePoint);
             ApplyLighting();
             if (Net.IsHost && NetSession.Instance != null) NetSession.Instance.SendWorldToAll();
+            ShaderWarmup.Run(WorldRoot); // build the night's shader pipelines now, not during the first horde
         }
 
         void DestroyWorld()

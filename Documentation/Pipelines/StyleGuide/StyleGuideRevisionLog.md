@@ -148,3 +148,23 @@ The Studio Director signed off on the style pass (LEV-3, LEV-8, LEV-9, LEV-17 an
 - The stress row still has one hitch of about 440 ms when 36 objects appear in a single frame. Spawning itself is only about 70 ms, so the rest is probably first-use cost, such as GPU pipeline creation for the new materials. Real play spawns one enemy every 0.25-0.35 s. Owner if it matters: Tech Director, with a shader warm-up at load.
 
 **Builds:** `StyleGuideReview r20` (merge build, frame rate) and `StyleGuideReview r21` (final, with the refined menu sign). The captures in `Revision/Captures/` and the Final screenshots are from r21.
+
+## 10. Shader warm-up at load (stress hitch, build r23)
+
+**What changed.**
+- `ShaderWarmup` runs each time a world is built (huddle, work day, LAN join). For about 1 s it draws a speck-sized copy, in front of the camera, of everything that first appears at night: every enemy sprite and mesh material (copied renderers; the prefabs are never instantiated, so nothing joins gameplay), the white hit-flash material, the fire (scorch decal, flames, embers) and the shock impact and muzzle flash. Then it removes them. This builds their GPU pipelines during the huddle, not during the first horde. Test: `WorldLoadWarmsUpTheNightsShadersWithoutTouchingGameplay`.
+- The stress measurement now keeps the crew alive. Before, 30 zombies and 6 fires could kill the crew mid-window, and the Game Over screen and world restart were measured as a stress frame.
+- The frame-rate report now notes, for each scenario, when the worst frame happened, how many GC collections ran, and whether the game left Playing.
+
+**Result.**
+- The first fire now costs **1.4 ms** (was 23 ms).
+- In the clean r23 run the stress row's worst frame is **9.1 ms** (was 439-472 ms), at 160 fps with a 127 fps 1 % low ([run b](Revision/Perf_r23b.md)).
+
+**Still open.** An intermittent multi-second stall in the stress row:
+- 2.5-3.4 s, seen in about 1 of 2 runs (r20 run a, r22 run b, r23 run a at 5.6 s into the window; [run a](Revision/Perf_r23a.md)).
+- Ruled out:
+  - shader first use: the warm-up is in place and the clean run has no hitch;
+  - Game Over: the game stayed in Playing;
+  - GC: no burst of collections;
+  - store damage: timed at 6-14 ms per damage state plus about 2 ms remesh.
+- Next diagnostic: Unity's frame timing stats (main thread vs render thread vs GPU) on the stalled frame, or a profiler capture from a development build.

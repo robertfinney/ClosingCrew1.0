@@ -76,6 +76,9 @@ namespace ClosingCrew
 
             SeedScenario(5);
             Vector3 c0 = gm.Crew.Count > 0 && gm.Crew[0] != null ? gm.Crew[0].transform.position : Vector3.zero;
+            // The crew can't die here: 30 zombies and 6 fires would otherwise end the day mid-measurement, and the Game
+            // Over screen and the world restart that follows would be measured as a "stress" frame.
+            foreach (CrewMember c in gm.Crew) if (c != null && c.health != null) c.health.invulnerable = true;
             // Per-spawn cost (D11, improvement 12): each Enemy.Spawn and FirePatch.Ignite timed on its own.
             SpawnTimer enemies = new SpawnTimer(), fires = new SpawnTimer();
             for (int i = 0; i < 30; i++)
@@ -100,6 +103,8 @@ namespace ClosingCrew
 
             md.AppendLine();
             md.AppendLine("Resolution " + Screen.width + "x" + Screen.height + ", vsync off, " + SystemInfo.graphicsDeviceName + ", " + SystemInfo.processorType + ".");
+            md.AppendLine();
+            foreach (string n in notes) md.AppendLine("- " + n);
             try
             {
                 string dir = Path.GetDirectoryName(file);
@@ -136,15 +141,28 @@ namespace ClosingCrew
             }
         }
 
+        readonly List<string> notes = new List<string>();
+
+
         IEnumerator Measure(string label, float seconds)
         {
             frames.Clear();
-            float end = Time.realtimeSinceStartup + seconds;
+            GameManager gm = GameManager.Instance;
+            GameState startState = gm != null ? gm.State : GameState.Playing;
+            bool stateChanged = false;
+            int gcBefore = System.GC.CollectionCount(0);
+            float worstAt = 0f, worstSoFar = 0f, startTime = Time.realtimeSinceStartup;
+            float end = startTime + seconds;
             while (Time.realtimeSinceStartup < end)
             {
                 yield return null;
-                frames.Add(Time.unscaledDeltaTime);
+                float dt = Time.unscaledDeltaTime;
+                if (dt > worstSoFar) { worstSoFar = dt; worstAt = Time.realtimeSinceStartup - startTime; }
+                frames.Add(dt);
+                if (gm != null && gm.State != startState) stateChanged = true;
             }
+            int gcs = System.GC.CollectionCount(0) - gcBefore;
+            notes.Add(label + ": worst frame at " + worstAt.ToString("0.00") + " s, " + gcs + " GC collections" + (stateChanged ? ", **the game left " + startState + " during the window**" : ""));
             if (frames.Count == 0) yield break;
             float sum = 0f, worst = 0f;
             foreach (float f in frames) { sum += f; if (f > worst) worst = f; }

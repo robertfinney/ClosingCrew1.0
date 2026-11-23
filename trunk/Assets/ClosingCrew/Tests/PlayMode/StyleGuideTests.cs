@@ -574,6 +574,25 @@ namespace ClosingCrew.Tests
             Assert.IsTrue(flash, "muzzle flash (improvement 6)");
         }
 
+        [UnityTest]
+        public IEnumerator WorldLoadWarmsUpTheNightsShadersWithoutTouchingGameplay()
+        {
+            GameManager gm = GameManager.Instance;
+            gm.GoToHuddle();
+            yield return null;
+            yield return null;
+            ShaderWarmup w = gm.WorldRoot.GetComponent<ShaderWarmup>();
+            Assert.IsNotNull(w, "the world runs a warm-up when it loads");
+            Assert.IsTrue(w.Running, "drawing the copies");
+            Assert.Greater(w.RendererCount, 10, "enemy bodies, the flash copy, fire and shock effects");
+            Assert.AreEqual(0, Enemy.All.Count, "warm-up bodies never join the enemy list");
+            foreach (Hittable h in Hittable.All) Assert.IsFalse(h.name.StartsWith("Warm-up"), "nor the hit tests");
+            Assert.AreEqual(0, FirePatch.All.Count, "the warm-up fire is not a real fire");
+            yield return new WaitForSecondsRealtime(ShaderWarmup.HoldSeconds + 0.3f);
+            Assert.IsFalse(w.Running);
+            Assert.IsNull(gm.WorldRoot.Find("Shader Warm-up"), "the copies are removed");
+        }
+
         [Test]
         public void MainMenuBackdropIsAMistyStoreAtNight()
         {

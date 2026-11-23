@@ -117,6 +117,16 @@ namespace ClosingCrew
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 
+        /// <summary>
+        /// The fire's look with no fire logic (no damage, no light, not in <see cref="All"/>), for
+        /// <see cref="ShaderWarmup"/>: the scorch decal and the flame and ember systems.
+        /// </summary>
+        public static void WarmUpVisuals(Transform at)
+        {
+            ScorchDecal(at, 2f);
+            Vfx.BuildFire(at, 1f);
+        }
+
         static Material[] scorch;
 
         /// <summary>A flat scorch-and-spill stain on the floor under the flames (evaluation D10), one of four frames.</summary>
