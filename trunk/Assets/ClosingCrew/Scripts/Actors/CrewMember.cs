@@ -93,6 +93,10 @@ namespace ClosingCrew
         string replicaTask;
         readonly float[] replicaCharge = new float[3];
         byte pickupActs, useActs;
+        byte swings;
+        /// <summary>Counts attacks (wraps at 256). The sprite body plays Attack each time it changes, so every swing
+        /// animates even when frames are long or swings come back to back; LAN snapshots carry it.</summary>
+        public byte Swings { get { return swings; } }
         public string DisplayName { get { return "P" + (slot + 1); } }
         /// <summary>The name typed in the CharacterEditor ("" if none). In a LAN game it comes from the player's own PC.</summary>
         public string CharacterName { get; set; }
@@ -304,6 +308,7 @@ namespace ClosingCrew
             WeaponDef w = CurrentWeapon;
             attackCooldown = w.cooldown;
             swingTimer = 0.15f;
+            swings++;
             GameManager gm = GameManager.Instance;
             Transform world = gm != null ? gm.WorldRoot : null;
             if (w.ranged)
@@ -340,10 +345,12 @@ namespace ClosingCrew
 
         void AnimateSwing(float dt)
         {
+            // The swing window runs out whether or not there is a primitive weapon model: the sprite crew have none,
+            // and IsSwinging used to stay true after their first swing (so only that swing animated).
+            if (swingTimer > 0f) swingTimer -= dt;
             if (weaponPivot == null) return;
             if (swingTimer > 0f)
             {
-                swingTimer -= dt;
                 float t = 1f - Mathf.Clamp01(swingTimer / 0.15f);
                 weaponPivot.localRotation = Quaternion.Euler(0f, Mathf.Lerp(-70f, 70f, t), 0f);
             }
@@ -819,6 +826,7 @@ namespace ClosingCrew
             for (int i = 0; i < 3; i++) w.Write((byte)Mathf.RoundToInt(ThrowCharge(i) * 255f));
             w.Write(pickupActs);
             w.Write(useActs);
+            w.Write(swings);
             w.Write(stamina.current);
         }
 
@@ -878,6 +886,7 @@ namespace ClosingCrew
             if (use != useActs && Acted != null) Acted(this, "UseItem");
             pickupActs = pick;
             useActs = use;
+            swings = r.ReadByte();
             stamina.SetReplicated(r.ReadSingle(), Time.time);
 
             if (gearChanged)

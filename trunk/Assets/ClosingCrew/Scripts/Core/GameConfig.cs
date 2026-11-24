@@ -119,7 +119,7 @@ namespace ClosingCrew
         // LAN multiplayer (GDD Technical Strategy: listen server on Unity Netcode for GameObjects)
         public const ushort NetGamePort = 7777;
         public const int NetDiscoveryPort = 47777;
-        public const int NetProtocolVersion = 3; // 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals)
+        public const int NetProtocolVersion = 4; // 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count
         public const float NetBeaconInterval = 1f;   // the host announces its lobby once a second
         public const float NetBeaconTimeout = 3.5f;  // a lobby leaves the browse list after this long without a beacon
         public const int NetConnectTimeoutMs = 1000;

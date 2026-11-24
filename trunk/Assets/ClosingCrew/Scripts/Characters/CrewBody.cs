@@ -21,7 +21,11 @@ namespace ClosingCrew
         public BodyType bodyType;
 
         Vector3 lastPosition;
-        bool wasSwinging, wasDodging;
+        bool wasDodging;
+        byte lastSwings;
+        static readonly int AttackState = Animator.StringToHash("Attack");
+        /// <summary>Blend into a fresh swing (the controller's Any State to Attack transition uses the same).</summary>
+        const float AttackBlend = 0.05f;
         float hitFlash;
 
         /// <summary>The look a player slot gets: the appearance saved by the CharacterEditor if there is one, otherwise
@@ -86,6 +90,7 @@ namespace ClosingCrew
             b.bodyType = look.body;
             b.rig.ApplyAppearance(look);
             b.lastPosition = crew.transform.position;
+            b.lastSwings = crew.Swings;
             return b;
         }
 
@@ -172,6 +177,24 @@ namespace ClosingCrew
             animator.SetTrigger(id);
         }
 
+        /// <summary>
+        /// Starts the Attack clip from its first frame now, also over a running swing or mid-blend. A trigger waits
+        /// while the Animator is blending (walk / idle, a swing's exit) and two swings in one blend merged into one,
+        /// so swings could go unanimated; a direct cross-fade cannot be dropped.
+        /// </summary>
+        void PlayAttack()
+        {
+            if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            animator.ResetTrigger(CrewMemberInput.AttackParam);
+            animator.ResetTrigger(CrewMemberInput.DodgeParam);
+            animator.ResetTrigger(CrewMemberInput.PickupParam);
+            animator.ResetTrigger(CrewMemberInput.UseItemParam);
+            animator.CrossFadeInFixedTime(AttackState, AttackBlend, 0, 0f);
+        }
+
+        /// <summary>Attack clips started for swings (tests).</summary>
+        public int AttacksPlayed { get; private set; }
+
         void LateUpdate()
         {
             if (crew == null || rig == null) return;
@@ -183,9 +206,12 @@ namespace ClosingCrew
             bool alive = crew.IsAlive;
             bool dodging = crew.IsDodging;
 
-            if (crew.IsSwinging && !wasSwinging && alive) Trigger(CrewMemberInput.AttackParam);
+            if (crew.Swings != lastSwings)
+            {
+                lastSwings = crew.Swings;
+                if (alive) { PlayAttack(); AttacksPlayed++; }
+            }
             if (dodging && !wasDodging && alive) Trigger(CrewMemberInput.DodgeParam);
-            wasSwinging = crew.IsSwinging;
             wasDodging = dodging;
 
             // 8-way facing: face, side profile or back of head, mirrored for screen-left.

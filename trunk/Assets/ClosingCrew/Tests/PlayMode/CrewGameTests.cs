@@ -184,6 +184,66 @@ namespace ClosingCrew.Tests
             Assert.IsTrue(InState(anim, "Downed"), "death does not play Downed");
         }
 
+        /// <summary>
+        /// Every melee swing plays the Attack animation from its start: holding the attack button standing and walking,
+        /// tapping it, and at a low frame rate, with each melee weapon (their cooldowns are shorter than, equal to and
+        /// longer than the 0.45 s Attack clip). A swing is counted when the crew member's attack cooldown restarts; an
+        /// Attack start when the Attack state is entered or restarts from the top.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EveryMeleeSwing_PlaysTheAttackAnimation()
+        {
+            CrewMember c = Gm.Crew[0];
+            Animator anim = c.Body.animator;
+            for (int i = 0; i < Gm.Crew.Count; i++) Gm.Crew[i].health.invulnerable = true;
+            System.Reflection.FieldInfo cooldown = typeof(CrewMember).GetField("attackCooldown", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.IsNotNull(cooldown);
+            Camera cam = CameraRig.Instance.Cam;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = cam.WorldToScreenPoint(c.transform.position + CameraRig.FlatRight * 4f + Vector3.up) });
+            yield return Seconds(0.3f);
+
+            var report = new System.Text.StringBuilder();
+            bool ok = true;
+            foreach (WeaponDef w in new[] { GameConfig.BoxCutter, GameConfig.BaseballBat, GameConfig.Crowbar, GameConfig.FireAxe })
+            {
+                c.weapons.Clear();
+                c.weapons.Add(w);
+                c.weaponIndex = 0;
+                c.SendMessage("RefreshEquipmentVisuals");
+                foreach (string mode in new[] { "hold", "hold+walk", "tap", "low fps" })
+                {
+                    int swings = 0, starts = 0, played = c.Body.AttacksPlayed;
+                    float prevCooldown = (float)cooldown.GetValue(c), prevPhase = -1f;
+                    float end = Time.time + 2.5f, settle = end + 0.7f;
+                    int frame = 0;
+                    if (mode == "low fps") Time.captureDeltaTime = 1f / 6f;
+                    while (Time.time < settle)
+                    {
+                        bool pressing = Time.time < end && (mode != "tap" || (frame / 3) % 4 == 0);
+                        Key[] keys = !pressing ? new Key[0] : mode == "hold+walk" ? new[] { Key.J, (frame / 40) % 2 == 0 ? Key.D : Key.A } : new[] { Key.J };
+                        InputSystem.QueueStateEvent(kb, new KeyboardState(keys));
+                        yield return null;
+                        frame++;
+                        float cd = (float)cooldown.GetValue(c);
+                        if (cd > prevCooldown + 0.01f) swings++;
+                        prevCooldown = cd;
+                        AnimatorStateInfo cur = anim.GetCurrentAnimatorStateInfo(0), next = anim.GetNextAnimatorStateInfo(0);
+                        float phase = next.IsName("Attack") ? next.normalizedTime : cur.IsName("Attack") ? cur.normalizedTime : -1f;
+                        if (phase >= 0f && (prevPhase < 0f || phase < prevPhase - 0.02f)) starts++;
+                        prevPhase = phase;
+                    }
+                    Time.captureDeltaTime = 0f;
+                    played = c.Body.AttacksPlayed - played;
+                    report.AppendLine(w.name + " " + mode + ": " + swings + " swings, " + starts + " Attack starts, " + played + " played by the body");
+                    if (swings == 0 || starts != swings || played != swings) ok = false;
+                }
+            }
+            InputSystem.QueueStateEvent(kb, new KeyboardState());
+            Debug.Log("Melee attack animation check:\n" + report);
+            Assert.IsFalse(c.IsSwinging, "the swing window ends after the last swing");
+            Assert.IsTrue(ok, "a melee swing did not play the Attack animation:\n" + report);
+        }
+
         [UnityTest]
         public IEnumerator Camera_ZoomsLikeCharacterReview_AndQCyclesWeapons()
         {
