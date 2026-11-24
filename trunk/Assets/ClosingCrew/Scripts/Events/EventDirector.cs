@@ -83,6 +83,7 @@ namespace ClosingCrew
                 case NightEvent.Mist: StartMist(); break;
                 case NightEvent.Tornado: Tornado.Spawn(transform, layout); break;
                 case NightEvent.AlienInvasion: AlienShip.Spawn(transform, layout); break;
+                case NightEvent.HellOnEarth: StartCoroutine(HellOnEarth()); break;
             }
         }
 
@@ -104,6 +105,52 @@ namespace ClosingCrew
                 Enemy.Spawn(transform, p, def, false);
                 yield return new WaitForSeconds(interval);
             }
+        }
+
+        /// <summary>Demons spawned by Hell on Earth across all its groups (tests: 2-5).</summary>
+        public int LastHellDemonCount { get; private set; }
+
+        /// <summary>
+        /// Hell on Earth: 2-5 demons split into 1-3 groups (every group at least one demon). Each group climbs out of
+        /// its own fiery portal in the ground, a couple of seconds apart, somewhere outside the store.
+        /// </summary>
+        IEnumerator HellOnEarth()
+        {
+            int demons = Random.Range(2, 6);
+            int groups = Mathf.Min(Random.Range(1, 4), demons);
+            int[] sizes = new int[groups];
+            for (int g = 0; g < groups; g++) sizes[g] = 1;
+            for (int i = groups; i < demons; i++) sizes[Random.Range(0, groups)]++;
+            LastHellDemonCount = demons;
+            List<Vector3> used = new List<Vector3>();
+            for (int g = 0; g < groups; g++)
+            {
+                Vector3 p = PortalPoint(used);
+                used.Add(p);
+                HellPortal.Spawn(transform, p, sizes[g]);
+                yield return new WaitForSeconds(Random.Range(1.5f, 3f));
+            }
+        }
+
+        /// <summary>A walkable spot outside the store for a hell portal, kept apart from the other portals.</summary>
+        Vector3 PortalPoint(List<Vector3> others)
+        {
+            Vector3 best = Vector3.zero;
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                Vector3 p;
+                if (layout != null && layout.ambushPoints.Count > 0)
+                    p = layout.ambushPoints[Random.Range(0, layout.ambushPoints.Count)] + new Vector3(Random.Range(-4f, 4f), 0f, Random.Range(-4f, 4f));
+                else p = new Vector3(Random.Range(-20f, 20f), 0f, Random.Range(-30f, -14f));
+                UnityEngine.AI.NavMeshHit hit;
+                if (UnityEngine.AI.NavMesh.SamplePosition(p, out hit, 6f, UnityEngine.AI.NavMesh.AllAreas)) p = hit.position;
+                p.y = 0f;
+                best = p;
+                bool clear = true;
+                foreach (Vector3 o in others) if (Art.FlatDistance(o, p) < HellPortal.Radius * 4f) { clear = false; break; }
+                if (clear) break;
+            }
+            return best;
         }
 
         IEnumerator RivalVans()

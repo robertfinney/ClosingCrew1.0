@@ -8,7 +8,7 @@ namespace ClosingCrew
 
     public enum DayPhase { Daytime, Nighttime, Closing }
 
-    public enum NightEvent { PanickedMob, AlienInvasion, Mist, ZombieOutbreak, Tornado, RivalStore }
+    public enum NightEvent { PanickedMob, AlienInvasion, Mist, ZombieOutbreak, Tornado, RivalStore, HellOnEarth }
 
     public class ProductDef
     {
@@ -119,7 +119,7 @@ namespace ClosingCrew
         // LAN multiplayer (GDD Technical Strategy: listen server on Unity Netcode for GameObjects)
         public const ushort NetGamePort = 7777;
         public const int NetDiscoveryPort = 47777;
-        public const int NetProtocolVersion = 2; // 2: sprint input + crew stamina
+        public const int NetProtocolVersion = 3; // 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals)
         public const float NetBeaconInterval = 1f;   // the host announces its lobby once a second
         public const float NetBeaconTimeout = 3.5f;  // a lobby leaves the browse list after this long without a beacon
         public const int NetConnectTimeoutMs = 1000;
@@ -167,6 +167,9 @@ namespace ClosingCrew
         public static readonly EnemyDef AlienTrooper = new EnemyDef { name = "Alien Shock Trooper", health = 5, speed = 3.6f, damage = 2, attackInterval = 1.4f, storeDamage = 6, xp = 3, aggroRange = 14, lootChance = 0.5f, scale = 1.1f, color = new Color(0.25f, 0.75f, 0.35f) };
         public static readonly EnemyDef TentacleBeast = new EnemyDef { name = "Tentacle Flesh Beast", health = 6, speed = 4.2f, damage = 2, attackInterval = 1.1f, storeDamage = 0, xp = 4, aggroRange = 7, lootChance = 0.6f, scale = 1.3f, color = new Color(0.45f, 0.15f, 0.35f) };
         public static readonly EnemyDef Zombie = new EnemyDef { name = "Frenzied Zombie", health = 2, speed = 2.8f, damage = 1, attackInterval = 1.2f, storeDamage = 3, xp = 1, aggroRange = 10, lootChance = 0.2f, scale = 1f, color = new Color(0.35f, 0.45f, 0.3f) };
+        /// <summary>Hell on Earth demons: tough and hard-hitting, they hunt every crew member and customer on the map
+        /// (long aggro range) and never bother with the store walls.</summary>
+        public static readonly EnemyDef Demon = new EnemyDef { name = "Hellspawn Demon", health = 8, speed = 3.6f, damage = 2, attackInterval = 1.3f, storeDamage = 0, xp = 4, aggroRange = 80, lootChance = 0.5f, scale = 1.15f, color = new Color(0.6f, 0.1f, 0.06f) };
         public static readonly EnemyDef RivalCrew = new EnemyDef { name = "Rival Store Crew", health = 4, speed = 3.8f, damage = 1, attackInterval = 1.0f, storeDamage = 4, xp = 2, aggroRange = 12, lootChance = 0.4f, scale = 1f, color = new Color(0.1f, 0.25f, 0.55f) };
 
         public static string EventName(NightEvent e)
@@ -179,6 +182,7 @@ namespace ClosingCrew
                 case NightEvent.ZombieOutbreak: return "Zombie outbreak";
                 case NightEvent.Tornado: return "Tornado";
                 case NightEvent.RivalStore: return "Fight with other grocery store";
+                case NightEvent.HellOnEarth: return "Hell on Earth";
             }
             return e.ToString();
         }
@@ -194,6 +198,7 @@ namespace ClosingCrew
                 case NightEvent.ZombieOutbreak: return "ZOMBIE OUTBREAK";
                 case NightEvent.Tornado: return "EF4 TORNADO";
                 case NightEvent.RivalStore: return "GROCERY WAR";
+                case NightEvent.HellOnEarth: return "HELL ON EARTH";
             }
             return e.ToString().ToUpperInvariant();
         }
@@ -212,6 +217,7 @@ namespace ClosingCrew
                 case NightEvent.ZombieOutbreak: return "“The regulars are back, and they're hungrier than ever. Check every face before you ring them up...”";
                 case NightEvent.Tornado: return "“The sky's gone green and the sirens won't stop. Grab something heavy and hold on...”";
                 case NightEvent.RivalStore: return "“Value Barn's night shift rolled up in vans. This town only needs one grocery store...”";
+                case NightEvent.HellOnEarth: return "“A portal to hell opens and demons spill forth...”";
             }
             return "";
         }

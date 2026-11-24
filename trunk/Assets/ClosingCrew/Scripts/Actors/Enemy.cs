@@ -118,7 +118,7 @@ namespace ClosingCrew
 
         /// <summary>Spare bodies kept ready per generated enemy prefab.</summary>
         public const int PrewarmPerPrefab = 2;
-        static readonly EnemyDef[] prewarmDefs = { GameConfig.Protester, GameConfig.RivalCrew, GameConfig.Zombie, GameConfig.AlienTrooper, GameConfig.TentacleBeast };
+        static readonly EnemyDef[] prewarmDefs = { GameConfig.Protester, GameConfig.RivalCrew, GameConfig.Zombie, GameConfig.AlienTrooper, GameConfig.TentacleBeast, GameConfig.Demon };
         static readonly Dictionary<GameObject, Stack<GameObject>> prewarmed = new Dictionary<GameObject, Stack<GameObject>>();
         static readonly List<GameObject> prewarmPrefabs = new List<GameObject>();
         static Transform prewarmRoot;
@@ -215,7 +215,7 @@ namespace ClosingCrew
                 return;
             }
             Art.Prim(PrimitiveType.Capsule, "Body", v, new Vector3(0f, 0.85f * s, 0f), new Vector3(0.7f, 0.65f, 0.6f) * s, def.color, false);
-            Color head = def == GameConfig.AlienTrooper ? new Color(0.5f, 0.9f, 0.5f) : def == GameConfig.Zombie ? new Color(0.5f, 0.6f, 0.45f) : new Color(0.8f, 0.65f, 0.5f);
+            Color head = def == GameConfig.AlienTrooper ? new Color(0.5f, 0.9f, 0.5f) : def == GameConfig.Zombie ? new Color(0.5f, 0.6f, 0.45f) : def == GameConfig.Demon ? new Color(0.7f, 0.15f, 0.08f) : new Color(0.8f, 0.65f, 0.5f);
             float hs = def == GameConfig.AlienTrooper ? 0.65f : 0.45f;
             Art.Prim(PrimitiveType.Sphere, "Head", v, new Vector3(0f, 1.6f * s, 0f), Vector3.one * hs * s, head, false);
             if (def == GameConfig.AlienTrooper)
@@ -232,6 +232,11 @@ namespace ClosingCrew
             else if (def == GameConfig.RivalCrew)
             {
                 Art.Box("Vest", v, new Vector3(0f, 1.0f, 0f), new Vector3(0.78f, 0.55f, 0.62f), new Color(0.9f, 0.85f, 0.2f), false);
+            }
+            else if (def == GameConfig.Demon)
+            {
+                Art.Box("HornL", v, new Vector3(-0.15f, 1.95f * s, 0f), new Vector3(0.08f, 0.3f, 0.08f), Art.Black, false);
+                Art.Box("HornR", v, new Vector3(0.15f, 1.95f * s, 0f), new Vector3(0.08f, 0.3f, 0.08f), Art.Black, false);
             }
             else if (def == GameConfig.Zombie)
             {

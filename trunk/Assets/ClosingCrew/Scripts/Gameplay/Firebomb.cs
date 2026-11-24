@@ -130,7 +130,7 @@ namespace ClosingCrew
         static Material[] scorch;
 
         /// <summary>A flat scorch-and-spill stain on the floor under the flames (evaluation D10), one of four frames.</summary>
-        static void ScorchDecal(Transform fire, float diameter)
+        public static void ScorchDecal(Transform fire, float diameter)
         {
             if (scorch == null)
             {

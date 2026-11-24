@@ -23,7 +23,7 @@ namespace ClosingCrew
         public GameObject[] aliens = new GameObject[0];
         [Tooltip("Mist ambushers.")]
         public GameObject[] beasts = new GameObject[0];
-        [Tooltip("Demons: generated but no night event spawns them yet.")]
+        [Tooltip("Hell on Earth demons (climb out of the fiery portals).")]
         public GameObject[] demons = new GameObject[0];
 
         static EnemyPrefabSet cached;
@@ -48,6 +48,7 @@ namespace ClosingCrew
             if (def == GameConfig.Zombie) return zombies;
             if (def == GameConfig.AlienTrooper) return aliens;
             if (def == GameConfig.TentacleBeast) return beasts;
+            if (def == GameConfig.Demon) return demons;
             return null;
         }
 

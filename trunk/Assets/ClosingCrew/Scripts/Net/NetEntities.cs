@@ -9,7 +9,7 @@ namespace ClosingCrew
     public enum NetKind : byte
     {
         Enemy = 1, Customer = 2, Pallet = 3, Box = 4, Cardboard = 5, Cart = 6, Loot = 7, Bottle = 8,
-        Fire = 9, Projectile = 10, Truck = 11, Ship = 12, Tornado = 13, Van = 14, Assist = 15,
+        Fire = 9, Projectile = 10, Truck = 11, Ship = 12, Tornado = 13, Van = 14, Assist = 15, Portal = 16,
     }
 
     /// <summary>The network id of a runtime-spawned object (host: assigned when first seen; client: from the host).</summary>
@@ -79,6 +79,7 @@ namespace ClosingCrew
             Add(AlienShip.All, NetKind.Ship);
             Add(Tornado.All, NetKind.Tornado);
             Add(RivalVan.All, NetKind.Van);
+            Add(HellPortal.All, NetKind.Portal);
             for (int i = 0; i < TaskZone.All.Count; i++)
             {
                 AssistTask a = TaskZone.All[i] as AssistTask;
@@ -330,6 +331,7 @@ namespace ClosingCrew
                 case NetKind.Ship: return root != null && gm.Layout != null ? AlienShip.Spawn(root, gm.Layout).gameObject : null;
                 case NetKind.Tornado: return root != null && gm.Layout != null ? Tornado.Spawn(root, gm.Layout).gameObject : null;
                 case NetKind.Van: return root != null ? RivalVan.Build(root, p).gameObject : null;
+                case NetKind.Portal: return root != null ? HellPortal.Spawn(root, p, 0).gameObject : null;
                 case NetKind.Assist:
                 {
                     NetEntity owner = Shown(r.ReadUInt16());

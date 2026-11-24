@@ -58,7 +58,7 @@ Main Menu -> MULTIPLAYER (LAN) -> Character Roster -> PROCEED -> LAN menu (Host 
 
 ### Work day (4:00)
 - **Daytime (1:00):** A freight truck arrives about 3 s in and drops 3 product pallets at the back door. Customers start shopping.
-- **Nighttime (3:00):** The event director fires 1-2 random events, then adds another one at the 2:00 mark. The six GDD events are panicked mob (15-30), alien invasion (troopers 1-3 at a time, tractor beam abducts customers), the mist (fog + 5-10 tentacle beasts ambushing outside), zombie outbreak (20-40), EF4 tornado (30 s), and fight with another grocery store (10-20 rival crew in vans).
+- **Nighttime (3:00):** The event director fires 1-2 random events, then adds another one at the 2:00 mark. The seven events are panicked mob (15-30), alien invasion (troopers 1-3 at a time, tractor beam abducts customers), the mist (fog + 5-10 tentacle beasts ambushing outside), zombie outbreak (20-40), EF4 tornado (30 s), fight with another grocery store (10-20 rival crew in vans), and Hell on Earth (2-5 demons in 1-3 groups climb out of fiery portals to hell that open in the ground, then hunt every crew member and customer; the portals burn with the Vodka fire and seal once their demons are out).
 - **Closing (the final minute of nighttime):** Mop spills, clean bathrooms and face products. To win, every item on the closing checklist must be done with at least one crew member alive.
 
 ### Store loop

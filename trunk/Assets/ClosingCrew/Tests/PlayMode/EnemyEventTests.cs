@@ -47,6 +47,7 @@ namespace ClosingCrew.Tests
             yield return null;
             CameraRig.ResetStatics();
             Enemy.All.Clear();
+            HellPortal.All.Clear();
         }
 
         static IEnumerator WaitUntil(System.Func<bool> condition, string what)
@@ -110,6 +111,66 @@ namespace ClosingCrew.Tests
             Assert.Greater(moved, 5, "hordes did not move");
             Time.timeScale = 1f;
             Capture();
+        }
+
+        [UnityTest]
+        public IEnumerator HellOnEarth_FieryPortalsReleaseDemons_WhichHuntTheCrewAndCustomers()
+        {
+            Assert.IsNotNull(Gm, "Bootstrap did not create the GameManager");
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.Director.suppressRandomEvents = true; // only this event runs
+            Gm.StartWorkDay();
+            for (int i = 0; i < Gm.Crew.Count; i++) Gm.Crew[i].health.invulnerable = true;
+            if (Gm.Store != null) Gm.Store.health = 1e6f;
+
+            Assert.AreEqual("Hell on Earth", GameConfig.EventName(NightEvent.HellOnEarth));
+            Assert.AreEqual("“A portal to hell opens and demons spill forth...”", GameConfig.EventDescription(NightEvent.HellOnEarth));
+            Assert.AreEqual(0f, GameConfig.Demon.storeDamage, "demons hunt people, not the store walls");
+            Gm.Director.Trigger(NightEvent.HellOnEarth);
+            Assert.IsTrue(Gm.Director.active.Contains(NightEvent.HellOnEarth));
+            int total = Gm.Director.LastHellDemonCount;
+            Assert.That(total, Is.InRange(2, 5), "2-5 demons");
+
+            yield return WaitUntil(() => HellPortal.All.Count > 0, "a hell portal");
+            HellPortal portal = HellPortal.All[0];
+            Assert.That(portal.DemonsLeft, Is.InRange(1, 5), "each group has at least one demon");
+            // The burning Vodka's fire: scorch decal, flipbook flames and embers, orange glow.
+            Assert.IsNotNull(portal.transform.Find("Scorch"), "scorch decal");
+            Assert.IsNotNull(portal.transform.Find("Flames"), "fire flames");
+            Assert.IsNotNull(portal.transform.Find("Embers"), "fire embers");
+            Assert.IsNotNull(portal.GetComponentInChildren<Light>(), "fire glow");
+
+            Time.timeScale = 4f;
+            HashSet<Enemy> demons = new HashSet<Enemy>();
+            int portalsSeen = 0;
+            HashSet<HellPortal> portals = new HashSet<HellPortal>();
+            bool walked = false, attacked = false;
+            float until = Time.realtimeSinceStartup + 120f;
+            while (Time.realtimeSinceStartup < until && !(demons.Count >= total && walked && attacked && HellPortal.All.Count == 0))
+            {
+                foreach (HellPortal hp in HellPortal.All) if (portals.Add(hp)) portalsSeen++;
+                foreach (Enemy e in Enemy.All)
+                {
+                    if (e == null || e.def != GameConfig.Demon) continue;
+                    if (demons.Add(e))
+                    {
+                        Assert.IsNotNull(e.Body, e.name + " is not a generated demon prefab");
+                        Assert.AreEqual(EnemyType.Demon, e.Body.enemyType);
+                        Assert.AreEqual(EnemyController.ControlMode.Puppet, e.Body.mode);
+                    }
+                    if (e.Body == null) continue;
+                    if (e.Body.State == EnemyController.EnemyState.Walk) walked = true;
+                    if (e.Body.State == EnemyController.EnemyState.Attack) attacked = true;
+                }
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Assert.AreEqual(total, demons.Count, "every demon climbed out");
+            Assert.That(portalsSeen, Is.InRange(1, 3), "1-3 groups, one portal each");
+            Assert.AreEqual(0, HellPortal.All.Count, "the portals seal themselves");
+            Assert.IsTrue(walked, "no demon went after anyone");
+            Assert.IsTrue(attacked, "no demon attacked a crew member or customer");
         }
 
         /// <summary>The night as the player sees it, for the pipeline README (Documentation/Pipelines/Enemy/Captures).</summary>
