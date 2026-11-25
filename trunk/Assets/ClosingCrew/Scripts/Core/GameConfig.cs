@@ -83,11 +83,14 @@ namespace ClosingCrew
     /// </summary>
     public static class GameConfig
     {
-        // Work day: 1 min daytime + 3 min nighttime, closing = last minute of nighttime. 4 min total.
-        public const float DaytimeLength = 60f;
-        public const float ClosingStart = 180f;
-        public const float WorkDayLength = 240f;
+        // Work day: 2 min daytime + 4 min nighttime, closing = last two minutes of nighttime. 6 min total.
+        public const float DaytimeLength = 120f;
+        public const float ClosingStart = 240f;
+        public const float WorkDayLength = 360f;
         public const float TruckArrival = 3f;
+        public const float StartCountdown = 3f;    // START WORK DAY counts 3, 2, 1 with the crew held still, then "Go!"
+        public const float GoDisplaySeconds = 1f;  // how long "Go!" stays up once play has started
+        public const float EndScreenSeconds = 10f; // the victory and game over screens' hold before moving on
 
         // Economy
         public const int SalesGoal = 1000;

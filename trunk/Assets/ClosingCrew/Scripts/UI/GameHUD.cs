@@ -108,6 +108,7 @@ namespace ClosingCrew
                 case GameState.Playing:
                     DrawWorldOverlays(gm);
                     DrawHud(gm);
+                    DrawCountdown(gm);
                     if (gm.Paused) DrawPause(gm);
                     break;
                 case GameState.Victory:
@@ -158,6 +159,38 @@ namespace ClosingCrew
             Vector3 sp = rig.Cam.WorldToScreenPoint(world);
             if (sp.z < 0f) return false;
             gui = new Vector2(sp.x / scale, (Screen.height - sp.y) / scale);
+            return true;
+        }
+
+        /// <summary>True while a world point projects inside the screen (in front of the camera).</summary>
+        bool OnScreen(Vector3 world)
+        {
+            CameraRig rig = CameraRig.Instance;
+            if (rig == null || rig.Cam == null) return false;
+            Vector3 sp = rig.Cam.WorldToScreenPoint(world);
+            return sp.z > 0f && sp.x >= 0f && sp.x <= Screen.width && sp.y >= 0f && sp.y <= Screen.height;
+        }
+
+        /// <summary>How far an edge arrow's centre sits in from the screen edge (virtual pixels).</summary>
+        const float EdgeArrowInset = 34f;
+
+        /// <summary>
+        /// When a world point is off the screen (or behind the camera), draws an arrow along the screen edge pointing
+        /// toward it and returns true; returns false (and draws nothing) while the point is on screen.
+        /// </summary>
+        bool EdgeArrowIfOffscreen(Vector3 world, float size, Color color)
+        {
+            CameraRig rig = CameraRig.Instance;
+            if (rig == null || rig.Cam == null || OnScreen(world)) return false;
+            Vector3 sp = rig.Cam.WorldToScreenPoint(world);
+            Vector2 p = new Vector2(sp.x / scale, (Screen.height - sp.y) / scale);
+            Vector2 c = new Vector2(vw * 0.5f, vh * 0.5f);
+            Vector2 d = p - c;
+            if (sp.z <= 0f) d = -d; // behind the camera the projection is mirrored
+            if (d.sqrMagnitude < 1e-4f) d = Vector2.up;
+            float hx = vw * 0.5f - EdgeArrowInset, hy = vh * 0.5f - EdgeArrowInset;
+            float t = Mathf.Min(hx / Mathf.Max(Mathf.Abs(d.x), 1e-4f), hy / Mathf.Max(Mathf.Abs(d.y), 1e-4f));
+            UiSkin.Arrow(c + d * t, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, size, color);
             return true;
         }
 
@@ -496,13 +529,13 @@ namespace ClosingCrew
             float cx = vw * 0.5f;
             Shadowed(new Rect(cx - 600, 40, 1200, 70), "HOW TO PLAY", h1, UiSkin.Bone);
             string text =
-                "GOAL: Survive the 4-minute work day and CLOSE THE STORE during the final minute. At least one crew member must be alive.\n\n" +
-                "DAYTIME (1:00): The freight truck drops product pallets at the back door. Attack pallets to break them into boxes. " +
+                "GOAL: Survive the 6-minute work day and CLOSE THE STORE during the final two minutes. At least one crew member must be alive.\n\n" +
+                "DAYTIME (2:00): The freight truck drops product pallets at the back door. Attack pallets to break them into boxes. " +
                 "Walk into a box to carry it, walk up to a shelf to set it on the edge (or load up to 4 boxes on a cart and push it to a shelf), attack it to open it, stand by the shelf to unload it, " +
                 "attack the empty box to flatten it (the cardboard lands on the nearest cart's lower shelf, or the floor). Cardboard you carry within 6 m of a cart goes on its shelf too. Carry the cardboard or push the cart to the baler, and stand there to bale it. Ring up customers at a register.\n\n" +
-                "NIGHTTIME (3:00): Events hit the store - mobs, zombies, aliens, the mist, tornadoes, rival grocery crews. " +
+                "NIGHTTIME (4:00): Events hit the store - mobs, zombies, aliens, the mist, tornadoes, rival grocery crews. " +
                 "Kill enemies for XP and loot (weapons, armor, products). Protect customers and the store (10,000 HP).\n\n" +
-                "CLOSING (last minute): Mop spills, clean the bathrooms, face products, return carts, check out every customer.\n\n" +
+                "CLOSING (last two minutes): Mop spills, clean the bathrooms, face products, return carts, check out every customer.\n\n" +
                 "KEYBOARD + MOUSE (P1): WASD move | Mouse aim | Left click attack (drops a carried box) | Space dodge | " +
                 "E pick up / equip / grab cart | 1-3 use item (hold to throw Vodka: it bursts into flames) | Q switch weapon (at the service desk: Q browse / E buy) | Mouse wheel zoom, Z reset zoom | Esc pause\n" +
                 "GAMEPAD (P2-P4): Left stick move | Right stick aim | X or RT attack | A dodge | Y interact | D-pad left/up/right items (hold to throw Vodka) | " +
@@ -522,7 +555,7 @@ namespace ClosingCrew
             UiSkin.Panel(panel);
             Shadowed(new Rect(cx - 500, 44, 1000, 60), "TEAM HUDDLE", h1, UiSkin.Bone);
             Fill(new Rect(cx - 160, 102, 320, 2), UiSkin.Gold);
-            Label(new Rect(cx - 500, 108, 1000, 34), "Today's sales goal: $" + gm.SalesGoal + "   ·   Work day: 4:00", center, UiSkin.GoldBright);
+            Label(new Rect(cx - 500, 108, 1000, 34), "Today's sales goal: $" + gm.SalesGoal + "   ·   Work day: " + Clock(GameConfig.WorkDayLength), center, UiSkin.GoldBright);
             float y = 148f;
             NetSession ns = NetSession.Instance;
             if (Net.IsClient)
@@ -560,7 +593,7 @@ namespace ClosingCrew
                 Label(new Rect(cx - 500, 406, 1000, 30), NetAddress.Describe(ns.LocalAddresses), centerSmall, UiSkin.GoldBright);
             }
             Label(new Rect(cx - 500, 312, 1000, 30), "Gamepads: press A to join (up to 4).  Enter / Start: begin the work day.  Esc: back.", centerSmall, UiSkin.BoneDim);
-            if (Btn(new Rect(cx - 240, vh - 130, 480, 80), "START WORK DAY", UiTone.Red)) gm.StartWorkDay();
+            if (Btn(new Rect(cx - 240, vh - 130, 480, 80), "START WORK DAY", UiTone.Red)) gm.BeginWorkDay();
             DrawFeed(gm);
         }
 
@@ -578,6 +611,23 @@ namespace ClosingCrew
         static readonly GUIContent endContent = new GUIContent();
 
         /// <summary>Victory, or the Game Over screen whose headline is set in the Bloody font (item c).</summary>
+        /// <summary>The start-of-day countdown, big in the middle of the screen: 3, 2, 1 (each pops in and settles), then "Go!".</summary>
+        void DrawCountdown(GameManager gm)
+        {
+            float left = gm.CountdownLeft;
+            if (left <= -GameConfig.GoDisplaySeconds) return;
+            bool go = left <= 0f;
+            string text = go ? "Go!" : Mathf.CeilToInt(left).ToString();
+            float phase = go ? Mathf.Clamp01(-left / GameConfig.GoDisplaySeconds) : Mathf.Clamp01(Mathf.CeilToInt(left) - left); // 0 -> 1 through each beat
+            float pop = 1f - Mathf.Pow(1f - Mathf.Clamp01(phase * 4f), 3f); // quick ease-out over the first quarter
+            int size = Mathf.RoundToInt(Mathf.Lerp(go ? 230f : 260f, go ? 190f : 180f, pop));
+            Color col = go ? new Color(0.62f, 0.95f, 0.45f) : UiSkin.GoldBright;
+            col.a = go ? 1f - phase * phase : 1f;
+            float cx = vw * 0.5f, cy = vh * 0.42f;
+            UiSkin.Glow(new Rect(cx - 320, cy - 200, 640, 400), new Color(0f, 0f, 0f, 0.35f * col.a));
+            UiSkin.Text(new Rect(cx - 600, cy - 180, 1200, 360), text, gameOver, col, size, true);
+        }
+
         void DrawEnd(GameManager gm)
         {
             bool win = gm.State == GameState.Victory;
@@ -606,6 +656,9 @@ namespace ClosingCrew
             UiSkin.Text(new Rect(details.x + 30, details.y + 18, details.width - 60, details.height - 36), gm.EndDetails, center, UiSkin.Bone, 22);
             string next = !win ? "Restarting in " : Net.IsNetworked ? "Back to the team huddle in " : "Returning to the main menu in ";
             Label(new Rect(cx - 600, details.yMax + 28, 1200, 40), next + Mathf.CeilToInt(gm.StateTimer) + "...", center, UiSkin.BoneDim);
+            // PROCEED / RESTART moves on now (the host's PC decides in a LAN game, so a client gets no button).
+            if (Net.Simulates && Btn(new Rect(cx - 200, details.yMax + 84, 400, 80), win ? "PROCEED" : "RESTART", win ? UiTone.Green : UiTone.Red))
+                gm.ProceedFromEndScreen();
         }
 
         // ------------------------------------------------------------------ gameplay HUD
@@ -989,10 +1042,21 @@ namespace ClosingCrew
 
         // ------------------------------------------------------------------ world-space overlays (tooltips)
 
+        const float TaskArrowSize = 40f;
+        const float EnemyArrowSize = 32f;
+        static readonly Color EnemyArrowColor = new Color(0.95f, 0.16f, 0.12f);
+
         void DrawWorldOverlays(GameManager gm)
         {
             Vector2 g;
             labelsPlaced.Clear();
+            // Enemies off screen: red edge arrows pointing at each one (drawn first so task arrows sit on top).
+            for (int i = 0; i < Enemy.All.Count; i++)
+            {
+                Enemy e = Enemy.All[i];
+                if (e != null && e.IsAlive) EdgeArrowIfOffscreen(e.transform.position + Vector3.up, EnemyArrowSize, EnemyArrowColor);
+            }
+
             // Tasks: label + progress bar
             for (int i = 0; i < TaskZone.All.Count; i++)
             {
@@ -1001,6 +1065,9 @@ namespace ClosingCrew
                 bool available = t.ShownAvailable;
                 bool isStation = t is ProductContainer || t is Baler || t is CheckoutLane;
                 if (!available && !isStation) continue;
+                // Off screen: an available task shows a white edge arrow instead of its text until it comes into view
+                // (an idle station just hides).
+                if (available ? EdgeArrowIfOffscreen(t.Anchor, TaskArrowSize, Color.white) : !OnScreen(t.Anchor)) continue;
                 if (!WorldToGui(t.Anchor + Vector3.up * 2.2f, out g)) continue;
                 Color col = available ? new Color(1f, 0.88f, 0.5f) : new Color(0.75f, 0.72f, 0.66f, 0.85f);
                 bool shown = WorldLabel(new Rect(g.x - 170, g.y - 28, 340, 26), t.ShownLabel, col);
@@ -1011,7 +1078,8 @@ namespace ClosingCrew
             for (int i = 0; i < ProductPallet.Pallets.Count; i++)
             {
                 ProductPallet p = ProductPallet.Pallets[i];
-                if (p != null && WorldToGui(p.transform.position + Vector3.up * 1.6f, out g))
+                if (p == null || EdgeArrowIfOffscreen(p.transform.position, TaskArrowSize, Color.white)) continue;
+                if (WorldToGui(p.transform.position + Vector3.up * 1.6f, out g))
                     WorldLabel(new Rect(g.x - 130, g.y - 13, 260, 26), "Pallet - attack! (" + p.hitsRemaining + ")", new Color(1f, 0.8f, 0.5f));
             }
 
@@ -1021,7 +1089,8 @@ namespace ClosingCrew
                 ProductBox b = ProductBox.Boxes[i];
                 if (b == null) continue;
                 string s = b.state == BoxState.StagedSealed ? "Attack to open" : b.state == BoxState.StagedEmpty ? "Attack to flatten" : "";
-                if (s.Length > 0 && WorldToGui(b.transform.position + Vector3.up * 1.0f, out g))
+                if (s.Length == 0 || EdgeArrowIfOffscreen(b.transform.position, TaskArrowSize, Color.white)) continue;
+                if (WorldToGui(b.transform.position + Vector3.up * 1.0f, out g))
                     WorldLabel(new Rect(g.x - 110, g.y - 13, 220, 26), s, new Color(1f, 0.75f, 0.45f));
             }
 
@@ -1043,9 +1112,18 @@ namespace ClosingCrew
                 if (c.pusher == null) WorldLabel(new Rect(g.x - 210, g.y - 13, 420, 26), "Stray cart [E]" + boxes, new Color(0.82f, 0.82f, 0.9f));
                 else if (boxes.Length > 0) WorldLabel(new Rect(g.x - 240, g.y - 13, 480, 26), "Cart" + boxes + (c.LoadCount > 0 ? " - push to a shelf" : " - push to the baler"), new Color(1f, 0.75f, 0.45f));
             }
+            // Cart corrals are the Collect Carts task's location: an off-screen corral gets a white edge arrow until enough
+            // carts are parked; once that task is done an off-screen corral just hides.
+            int parkedCarts = 0;
+            for (int i = 0; i < ShoppingCart.All.Count; i++) if (ShoppingCart.All[i] != null && ShoppingCart.All[i].parked) parkedCarts++;
+            bool cartsNeeded = parkedCarts < Mathf.Min(GameConfig.CartsToCollect, ShoppingCart.All.Count);
             for (int i = 0; i < ShoppingCart.Corrals.Count; i++)
-                if (WorldToGui(ShoppingCart.Corrals[i] + Vector3.up * 1.5f, out g))
+            {
+                Vector3 corral = ShoppingCart.Corrals[i];
+                if (cartsNeeded ? EdgeArrowIfOffscreen(corral, TaskArrowSize, Color.white) : !OnScreen(corral)) continue;
+                if (WorldToGui(corral + Vector3.up * 1.5f, out g))
                     WorldLabel(new Rect(g.x - 110, g.y - 13, 220, 26), "Cart Corral", new Color(1f, 0.62f, 0.35f));
+            }
             if (PurchaseCounter.Instance != null && WorldToGui(PurchaseCounter.Instance.transform.position + Vector3.up * 2f, out g))
                 WorldLabel(new Rect(g.x - 120, g.y - 13, 240, 26), "Service Desk (shop)", UiSkin.GoldBright);
 

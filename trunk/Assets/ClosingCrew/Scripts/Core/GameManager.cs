@@ -18,8 +18,9 @@ namespace ClosingCrew
     }
 
     /// <summary>
-    /// Runs one Closing Crew work day: Main Menu -> Team Huddle -> Work Day (Daytime 1:00, Nighttime 3:00,
-    /// Closing = final minute) -> Victory (3s, back to main menu) or Defeat (3s, the work day begins anew).
+    /// Runs one Closing Crew work day: Main Menu -> Team Huddle -> Work Day (Daytime 2:00, Nighttime 4:00,
+    /// Closing = final two minutes) -> Victory (10s, back to main menu) or Defeat (10s, the work day begins anew).
+    /// START WORK DAY (and each restart) opens with a 3, 2, 1, Go! countdown while the crew stands still.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -39,6 +40,13 @@ namespace ClosingCrew
         public string EndReason { get; private set; }
         public string EndDetails { get; private set; }
         public float StateTimer { get; private set; }
+
+        /// <summary>
+        /// The start-of-day countdown: above 0 the crew is held and the clock waits (the HUD shows 3, 2, 1); from 0 down to
+        /// -GoDisplaySeconds play has begun and the HUD shows "Go!"; it rests at -GoDisplaySeconds otherwise.
+        /// </summary>
+        public float CountdownLeft { get; private set; }
+        public bool CountingDown { get { return State == GameState.Playing && CountdownLeft > 0f; } }
 
         public readonly List<CrewMember> Crew = new List<CrewMember>();
         public readonly List<PlayerInputSource> JoinedInputs = new List<PlayerInputSource>();
@@ -373,15 +381,47 @@ namespace ClosingCrew
             Post("Team huddle! Gamepad players press A / Start to join.");
         }
 
-        public void StartWorkDay()
+        /// <summary>START WORK DAY: the day opens with the 3, 2, 1, Go! countdown, the crew held until "Go!".</summary>
+        public void BeginWorkDay() { StartWorkDay(GameConfig.StartCountdown); }
+
+        /// <summary>Starts the work day; with a countdown the crew is held still and the clock waits until it runs out.
+        /// Without one (tests, review tools) play starts at once.</summary>
+        public void StartWorkDay(float countdown = 0f)
         {
-            for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null) Crew[i].frozen = false;
+            bool hold = countdown > 0f;
+            for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null) Crew[i].frozen = hold;
             DayElapsed = 0f;
             Phase = DayPhase.Daytime;
             lastPhase = DayPhase.Daytime;
             State = GameState.Playing;
-            Post("The work day has started. Sales goal: $" + SalesGoal + ".");
+            CountdownLeft = hold ? countdown : -GameConfig.GoDisplaySeconds;
+            if (hold)
+            {
+                Post("Get ready...");
+                Sfx.Play(SfxId.CountdownTick); // "3"
+            }
+            else PostDayStarted();
             ApplyLighting();
+        }
+
+        void PostDayStarted() { Post("The work day has started. Sales goal: $" + SalesGoal + "."); }
+
+        /// <summary>Host / offline: runs the countdown. True while it still holds the day (3, 2, 1).</summary>
+        bool TickCountdown()
+        {
+            if (CountdownLeft <= -GameConfig.GoDisplaySeconds) return false;
+            float before = CountdownLeft;
+            CountdownLeft = Mathf.Max(-GameConfig.GoDisplaySeconds, CountdownLeft - Time.deltaTime);
+            if (before <= 0f) return false; // "Go!" is showing; the day is already running
+            if (CountdownLeft > 0f)
+            {
+                if (Mathf.CeilToInt(CountdownLeft) < Mathf.CeilToInt(before)) Sfx.Play(SfxId.CountdownTick); // "2", "1"
+                return true;
+            }
+            for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null) Crew[i].frozen = false;
+            Sfx.Play(SfxId.CountdownGo); // "Go!"
+            PostDayStarted();
+            return false;
         }
 
         /// <summary>Review captures and tests only (Style Guide pipeline): jumps the work-day clock.</summary>
@@ -406,7 +446,7 @@ namespace ClosingCrew
             DropDepartedPlayers();
             BuildWorld();
             SpawnCrew(false);
-            StartWorkDay();
+            BeginWorkDay();
         }
 
         public void Quit()
@@ -574,6 +614,7 @@ namespace ClosingCrew
             w.Write(StoreFunds);
             w.Write(TruckDelivered);
             w.Write(StateTimer);
+            w.Write(CountdownLeft);
             bool ended = State == GameState.Victory || State == GameState.Defeat;
             w.Write(ended ? EndReason ?? "" : "");
             w.Write(ended ? EndDetails ?? "" : "");
@@ -625,6 +666,7 @@ namespace ClosingCrew
             StoreFunds = r.ReadInt32();
             TruckDelivered = r.ReadBoolean();
             StateTimer = r.ReadSingle();
+            CountdownLeft = r.ReadSingle();
             string reason = r.ReadString(), details = r.ReadString();
             if (state == GameState.Victory || state == GameState.Defeat) { EndReason = reason; EndDetails = details; }
 
@@ -693,6 +735,7 @@ namespace ClosingCrew
                 case GameState.Playing: UpdatePlaying(); break;
                 case GameState.Victory:
                     if (!Net.Simulates) break; // LAN client: the host decides what comes next
+                    if (EndScreenSkipPressed()) StateTimer = 0f; // PROCEED (Enter / Start)
                     StateTimer -= Time.unscaledDeltaTime;
                     if (StateTimer <= 0f)
                     {
@@ -706,10 +749,31 @@ namespace ClosingCrew
                     break;
                 case GameState.Defeat:
                     if (!Net.Simulates) break;
+                    if (EndScreenSkipPressed()) StateTimer = 0f; // RESTART (Enter / Start)
                     StateTimer -= Time.unscaledDeltaTime;
                     if (StateTimer <= 0f) RestartWorkDay();
                     break;
             }
+        }
+
+        /// <summary>
+        /// PROCEED on the success screen / RESTART on the game over screen: moves on at once instead of waiting out the
+        /// timer (success: the team huddle on a LAN host, else the main menu; game over: the work day begins anew).
+        /// The host's PC (or an offline game) decides; a LAN client's call does nothing.
+        /// </summary>
+        public void ProceedFromEndScreen()
+        {
+            if (!Net.Simulates || (State != GameState.Victory && State != GameState.Defeat)) return;
+            StateTimer = 0f; // the end-state update moves on this frame, the same way the timer running out does
+        }
+
+        /// <summary>Enter on the keyboard or Start on any gamepad skips the end screen (A is dodge, so it is left alone).</summary>
+        static bool EndScreenSkipPressed()
+        {
+            Keyboard k = Keyboard.current;
+            if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) return true;
+            for (int i = 0; i < Gamepad.all.Count; i++) if (Gamepad.all[i].startButton.wasPressedThisFrame) return true;
+            return false;
         }
 
         void UpdateMainMenu()
@@ -755,7 +819,7 @@ namespace ClosingCrew
                 for (int j = 0; j < JoinedInputs.Count; j++) if (JoinedInputs[j].gamepad == pad) known = true;
                 if (known)
                 {
-                    if (pad.startButton.wasPressedThisFrame) { StartWorkDay(); return; }
+                    if (pad.startButton.wasPressedThisFrame) { BeginWorkDay(); return; }
                     continue;
                 }
                 if (JoinedInputs.Count >= GameConfig.MaxPlayers) continue;
@@ -767,7 +831,7 @@ namespace ClosingCrew
             }
 
             Keyboard k = Keyboard.current;
-            if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) StartWorkDay();
+            if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) BeginWorkDay();
             else if (k != null && k.escapeKey.wasPressedThisFrame) OpenMainMenu();
         }
 
@@ -779,6 +843,7 @@ namespace ClosingCrew
             }
             if (Paused && !Net.IsNetworked) return;
             if (!Net.Simulates) return; // LAN client: the day clock, spawns and outcomes come from the host
+            if (TickCountdown()) return; // 3, 2, 1: the crew is held and the clock waits
 
             DayElapsed += Time.deltaTime;
             Phase = DayElapsed < GameConfig.DaytimeLength ? DayPhase.Daytime : (DayElapsed < GameConfig.ClosingStart ? DayPhase.Nighttime : DayPhase.Closing);
@@ -905,7 +970,7 @@ namespace ClosingCrew
         void Victory()
         {
             State = GameState.Victory;
-            StateTimer = 3f;
+            StateTimer = GameConfig.EndScreenSeconds;
             int surplus = SurplusFunds;
             string details = "Sales $" + CurrentSales + " / goal $" + SalesGoal + "\n";
             if (CurrentSales >= SalesGoal)
@@ -968,7 +1033,7 @@ namespace ClosingCrew
         void Defeat(string reason)
         {
             State = GameState.Defeat;
-            StateTimer = 3f;
+            StateTimer = GameConfig.EndScreenSeconds;
             EndReason = "YOU LOSE";
             EndDetails = reason + "\nThe first work day begins anew...";
             Sfx.Play(SfxId.GameOver);

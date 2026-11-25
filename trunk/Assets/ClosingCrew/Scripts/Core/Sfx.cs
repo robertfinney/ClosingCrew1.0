@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ClosingCrew
 {
     // New ids go at the end: LAN sends the id as a byte.
-    public enum SfxId { Swing, Hit, Pickup, Error, Complete, LevelUp, Alarm, Cash, Death, Shot, DeathFemale, GameOver }
+    public enum SfxId { Swing, Hit, Pickup, Error, Complete, LevelUp, Alarm, Cash, Death, Shot, DeathFemale, GameOver, CountdownTick, CountdownGo }
 
     /// <summary>
     /// Game sound effects. Each SfxId loads Resources/Audio/Sfx/&lt;SfxId&gt;.wav plus any numbered variants
@@ -15,7 +15,8 @@ namespace ClosingCrew
     /// Error = UI_Error_Double_Tone_01, Complete = UI_Notification_Bright_Plucks_01,
     /// LevelUp = MUSIC_EFFECT_Solo_Xylophone_Positive_02, Alarm = UI_Notification_Double_Ding_Reverb_01 (alert chime),
     /// Cash = CASH_REGISTER_Cha-ching_02, Death = GROAN_Male_Hurt_Long, Shot = ZAP_Bright_02,
-    /// DeathFemale = VOICE_Female_36yo_Scream_15, GameOver = MUSIC_EFFECT_Platform_Negative_01 (YOU LOSE screen).
+    /// DeathFemale = VOICE_Female_36yo_Scream_15, GameOver = MUSIC_EFFECT_Platform_Negative_01 (YOU LOSE screen),
+    /// CountdownTick = UI_Beep_Single_Clean_Distinct (3, 2, 1), CountdownGo = UI_Beep_Double_Clean_Up ("Go!").
     /// </summary>
     public static class Sfx
     {
@@ -53,6 +54,8 @@ namespace ClosingCrew
             clips[SfxId.Death] = Make("death", 0.5f, t => Sq(Mathf.Lerp(200f, 50f, t), t) * (1f - t) * 0.3f);
             clips[SfxId.Shot] = Make("shot", 0.12f, t => Sine(Mathf.Lerp(1800f, 300f, t), t) * (1f - t) * 0.3f);
             clips[SfxId.GameOver] = Make("gameover", 1.2f, t => Sine(t < 0.33f ? 392f : (t < 0.66f ? 330f : 262f), t) * (1f - t) * 0.3f);
+            clips[SfxId.CountdownTick] = Make("countdown_tick", 0.12f, t => Sine(880f, t) * (1f - t) * 0.3f);
+            clips[SfxId.CountdownGo] = Make("countdown_go", 0.35f, t => Sine(t < 0.4f ? 1046f : 1568f, t) * (1f - t * 0.6f) * 0.35f);
             clips[SfxId.DeathFemale] = Make("death_female", 0.5f, t => Sq(Mathf.Lerp(400f, 100f, t), t) * (1f - t) * 0.3f);
 
             // Prefer the recorded clips (and their variants) from the Universal Sound FX pack.

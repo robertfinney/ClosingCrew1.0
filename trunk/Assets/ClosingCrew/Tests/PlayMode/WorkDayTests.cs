@@ -122,6 +122,70 @@ namespace ClosingCrew.Tests
         }
 
         [UnityTest]
+        public IEnumerator GameOver_Restart_BeginsTheDayAnewAtOnce()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.StartWorkDay();
+            yield return null;
+            Gm.ForceDefeatForReview("test");
+            Assert.AreEqual(GameState.Defeat, Gm.State);
+            Gm.ProceedFromEndScreen(); // RESTART
+            yield return null;
+            yield return null;
+            Assert.AreEqual(GameState.Playing, Gm.State, "RESTART starts the work day again without waiting 10 s");
+            Assert.IsTrue(Gm.CountingDown, "the restarted day opens with the countdown");
+        }
+
+        [UnityTest]
+        public IEnumerator Success_Proceed_ReturnsToTheMainMenuAtOnce()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.StartWorkDay();
+            yield return null;
+            // Victory pays salary into the save slots; keep the player's real saves untouched.
+            int[] money = new int[GameConfig.MaxPlayers];
+            for (int i = 0; i < money.Length; i++) money[i] = SaveData.LoadMoney(i);
+            int funds = SaveData.LoadStoreFunds();
+            try
+            {
+                typeof(GameManager).GetMethod("Victory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(Gm, null);
+                Assert.AreEqual(GameState.Victory, Gm.State);
+            }
+            finally
+            {
+                for (int i = 0; i < money.Length; i++) SaveData.SaveMoney(i, money[i]);
+                SaveData.SaveStoreFunds(funds);
+            }
+            Gm.ProceedFromEndScreen(); // PROCEED
+            yield return null;
+            yield return null;
+            Assert.AreEqual(GameState.MainMenu, Gm.State, "PROCEED moves on without waiting 10 s");
+        }
+
+        [UnityTest]
+        public IEnumerator StartWorkDay_CountsDown_ThenReleasesTheCrew()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.BeginWorkDay(); // what START WORK DAY does
+            Assert.AreEqual(GameState.Playing, Gm.State);
+            Assert.IsTrue(Gm.CountingDown, "the countdown starts at 3");
+            Assert.AreEqual(3, Mathf.CeilToInt(Gm.CountdownLeft));
+            yield return new WaitForSeconds(1.5f);
+            Assert.IsTrue(Gm.CountingDown, "still counting down after 1.5 s");
+            Assert.AreEqual(0f, Gm.DayElapsed, "the day clock waits for the countdown");
+            for (int i = 0; i < Gm.Crew.Count; i++) Assert.IsTrue(Gm.Crew[i].frozen, "crew held during the countdown");
+            yield return WaitUntil(() => !Gm.CountingDown, "the countdown to finish");
+            Assert.LessOrEqual(Gm.CountdownLeft, 0f, "Go! is showing");
+            for (int i = 0; i < Gm.Crew.Count; i++) Assert.IsFalse(Gm.Crew[i].frozen, "crew released at Go!");
+            yield return null;
+            yield return null;
+            Assert.Greater(Gm.DayElapsed, 0f, "the day clock runs after Go!");
+        }
+
+        [UnityTest]
         [Timeout(600000)]
         public IEnumerator LosePath_ReachesYouLose_ThenDayRestarts()
         {
@@ -131,7 +195,7 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(GameState.Defeat, Gm.State);
             Assert.AreEqual("YOU LOSE", Gm.EndReason);
 
-            // Defeat screen holds 3 unscaled seconds, then the work day begins anew.
+            // Defeat screen holds 10 unscaled seconds, then the work day begins anew (after the 3, 2, 1 countdown).
             yield return WaitUntil(() => Gm.State != GameState.Defeat, "the day to restart");
             Assert.AreEqual(GameState.Playing, Gm.State);
             Assert.Less(Gm.DayElapsed, 5f);

@@ -139,7 +139,7 @@ namespace ClosingCrew
 
         // ---------------------------------------------------------------- textures
 
-        static Texture2D frameMenu, frameHud, stud, panelFill, ribbon, soft, ring, check;
+        static Texture2D frameMenu, frameHud, stud, panelFill, ribbon, soft, ring, check, arrowFill, arrowEdge;
         static GUIStyle frameMenuStyle, frameHudStyle;
         static readonly Dictionary<UiButtonSet, Sprite> frameSprites = new Dictionary<UiButtonSet, Sprite>();
         static Sprite studSprite, panelSprite;
@@ -318,6 +318,60 @@ namespace ClosingCrew
                 check.Apply();
                 return check;
             }
+        }
+
+        /// <summary>An anti-aliased arrowhead pointing right (+x): the fill, and the same shape grown 3 px for its dark outline.</summary>
+        static void ArrowTextures()
+        {
+            if (arrowFill != null) return;
+            const int s = 64;
+            arrowFill = NewTex(s, s);
+            arrowEdge = NewTex(s, s);
+            Vector2[] v = { new Vector2(57, 32), new Vector2(11, 54), new Vector2(21, 32), new Vector2(11, 10) };
+            Color[] fill = new Color[s * s], edge = new Color[s * s];
+            for (int y = 0; y < s; y++)
+                for (int x = 0; x < s; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+                    // Signed distance to the notched arrowhead: the union of its two convex halves (tip-top-notch, tip-notch-bottom).
+                    float d = Mathf.Min(ConvexDist(p, v[0], v[1], v[2]), ConvexDist(p, v[0], v[2], v[3]));
+                    fill[y * s + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(0.5f - d));
+                    edge[y * s + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(3.5f - d));
+                }
+            arrowFill.SetPixels(fill);
+            arrowFill.Apply();
+            arrowEdge.SetPixels(edge);
+            arrowEdge.Apply();
+        }
+
+        /// <summary>Signed distance (negative inside) from p to a triangle, approximated by its edge half-planes.</summary>
+        static float ConvexDist(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        {
+            float sign = Mathf.Sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+            return Mathf.Max(EdgeDist(p, a, b, sign), Mathf.Max(EdgeDist(p, b, c, sign), EdgeDist(p, c, a, sign)));
+        }
+
+        static float EdgeDist(Vector2 p, Vector2 a, Vector2 b, float sign)
+        {
+            Vector2 e = (b - a).normalized;
+            return -sign * (e.x * (p.y - a.y) - e.y * (p.x - a.x));
+        }
+
+        /// <summary>
+        /// An off-screen indicator: an arrowhead of the given size centred on <paramref name="center"/> (GUI space),
+        /// pointing along <paramref name="angleDeg"/> (0 = right, 90 = down), tinted, with a dark outline.
+        /// </summary>
+        public static void Arrow(Vector2 center, float angleDeg, float size, Color c)
+        {
+            if (!Repaint) return;
+            ArrowTextures();
+            Matrix4x4 old = GUI.matrix;
+            // Rotate in the virtual canvas, then apply the canvas scale (GUIUtility.RotateAroundPivot misplaces the pivot under a scaled matrix).
+            GUI.matrix = old * Matrix4x4.TRS(new Vector3(center.x, center.y, 0f), Quaternion.Euler(0f, 0f, angleDeg), Vector3.one);
+            Rect r = new Rect(-size * 0.5f, -size * 0.5f, size, size);
+            Tex(r, arrowEdge, new Color(0f, 0f, 0f, 0.75f * c.a));
+            Tex(r, arrowFill, c);
+            GUI.matrix = old;
         }
 
         static float SegDist(Vector2 p, Vector2 a, Vector2 b)

@@ -54,7 +54,7 @@ namespace ClosingCrew
         {
             GameManager gm = GameManager.Instance;
             if (gm == null || gm.State != GameState.Playing || !nightStarted || escalated || !Net.Simulates) return;
-            if (gm.DayElapsed >= 120f && !suppressRandomEvents)
+            if (gm.DayElapsed >= GameConfig.DaytimeLength + 60f && !suppressRandomEvents) // one minute into the night
             {
                 escalated = true;
                 TriggerRandom();
