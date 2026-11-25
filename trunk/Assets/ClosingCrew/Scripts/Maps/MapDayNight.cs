@@ -16,13 +16,16 @@ namespace ClosingCrew
 
         void OnEnable() { Apply(); }
 
-        public void SetNight(bool on)
+        /// <summary>Night on or off; with <paramref name="fadeSeconds"/> the street lights fade up (or down) over that long.</summary>
+        public void SetNight(bool on, float fadeSeconds = 0f)
         {
             night = on;
-            Apply();
+            Apply(fadeSeconds);
         }
 
-        public void Apply()
+        public void Apply() { Apply(0f); }
+
+        public void Apply(float fadeSeconds)
         {
             if (controlEnvironment && sun != null)
             {
@@ -35,7 +38,7 @@ namespace ClosingCrew
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
                 RenderSettings.ambientLight = night ? nightAmbient : dayAmbient;
             }
-            foreach (StreetLight l in streetLights) if (l != null) l.SetOn(night);
+            foreach (StreetLight l in streetLights) if (l != null) l.SetOn(night, fadeSeconds);
         }
     }
 }

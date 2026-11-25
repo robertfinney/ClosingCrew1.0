@@ -90,7 +90,8 @@ namespace ClosingCrew
         public const float TruckArrival = 3f;
         public const float StartCountdown = 3f;    // START WORK DAY counts 3, 2, 1 with the crew held still, then "Go!"
         public const float GoDisplaySeconds = 1f;  // how long "Go!" stays up once play has started
-        public const float EndScreenSeconds = 10f; // the victory and game over screens' hold before moving on
+        public const float EndScreenSeconds = 10f;
+        public const float LightingBlendSeconds = 6f; // day -> night -> closing: sun, sky, ambient, grade and street lights fade over this // the victory and game over screens' hold before moving on
 
         // Economy
         public const int SalesGoal = 1000;

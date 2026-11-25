@@ -15,6 +15,95 @@ namespace ClosingCrew
     /// </summary>
     public static class MapStoreBuilder
     {
+        /// <summary>The store's rooms that need their own ceiling light (the sales floor is lit by the store's grid of fixtures).</summary>
+        public static readonly MapRoomKind[] LitStoreRooms =
+            { MapRoomKind.SalesFloor, MapRoomKind.Bathroom, MapRoomKind.BreakRoom, MapRoomKind.Freezer, MapRoomKind.BackRoom, MapRoomKind.LiquorShop };
+
+        /// <summary>
+        /// Every room inside the grocery store gets a ceiling light: a room with no point light over its floor (the
+        /// map's fixture grid misses the restrooms, the break room and the freezers) gets one at its centre, sized to
+        /// the room. Restrooms get cool fluorescent white, freezers icy blue-white, the rest the store's warm white.
+        /// </summary>
+        public static void LightEveryStoreRoom(GameObject map, MapInfo info, Bounds store)
+        {
+            Light[] existing = map.GetComponentsInChildren<Light>(true);
+            float ceiling = store.min.y + 3.5f;
+            foreach (MapRoomKind kind in LitStoreRooms)
+                foreach (MapRoom room in info.Rooms(kind))
+                {
+                    if (room == null) continue;
+                    Bounds rb = room.WorldBounds;
+                    if (!store.Contains(new Vector3(rb.center.x, store.center.y, rb.center.z))) continue; // the store's rooms only
+                    if (HasCeilingLight(existing, rb)) continue;
+                    Color c = kind == MapRoomKind.Bathroom ? new Color(0.92f, 0.95f, 1f)
+                            : kind == MapRoomKind.Freezer ? new Color(0.78f, 0.9f, 1f)
+                            : StoreWarmWhite;
+                    AddCeilingLight(room.transform, "Ceiling Light", new Vector3(rb.center.x, ceiling, rb.center.z), RoomLightRange(rb.size), c);
+                }
+
+            // The back room gets two more fixtures: one over the cardboard baler and one centred over the stacked
+            // (decorative) pallet boxes.
+            foreach (MapRoom baler in info.Rooms(MapRoomKind.Baler))
+            {
+                if (baler == null) continue;
+                Bounds bb = baler.WorldBounds;
+                if (!store.Contains(new Vector3(bb.center.x, store.center.y, bb.center.z))) continue;
+                AddCeilingLight(baler.transform, "Ceiling Light (Baler)", new Vector3(bb.center.x, ceiling, bb.center.z), 6f, StoreWarmWhite);
+            }
+            foreach (MapRoom back in info.Rooms(MapRoomKind.BackRoom))
+            {
+                Bounds boxes;
+                if (back == null || !store.Contains(new Vector3(back.WorldBounds.center.x, store.center.y, back.WorldBounds.center.z)) || !PalletBoxBounds(back, out boxes)) continue;
+                AddCeilingLight(back.transform, "Ceiling Light (Pallet Boxes)", new Vector3(boxes.center.x, ceiling, boxes.center.z), RoomLightRange(boxes.size), StoreWarmWhite);
+            }
+        }
+
+        static readonly Color StoreWarmWhite = new Color(1f, 0.72f, 0.42f); // the map's own ceiling fixtures (about 2700 K)
+
+        static float RoomLightRange(Vector3 size) { return Mathf.Clamp(Mathf.Max(size.x, size.z) * 0.8f + 2f, 5f, 14f); }
+
+        static void AddCeilingLight(Transform parent, string name, Vector3 position, float range, Color color)
+        {
+            GameObject g = new GameObject(name);
+            g.transform.SetParent(parent, false);
+            g.transform.position = position;
+            Light l = g.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.range = range;
+            l.intensity = 10f;
+            l.color = color;
+            l.shadows = LightShadows.None;
+        }
+
+        /// <summary>The footprint of the back room's stacked pallet boxes (the map's "Pallet" props, not the game's pallets).</summary>
+        public static bool PalletBoxBounds(MapRoom backRoom, out Bounds boxes)
+        {
+            boxes = new Bounds();
+            bool any = false;
+            foreach (Transform c in backRoom.transform)
+            {
+                if (c.name != "Pallet") continue;
+                Renderer r = c.GetComponent<Renderer>();
+                Bounds b = r != null ? r.bounds : new Bounds(c.position, Vector3.zero);
+                if (!any) { boxes = b; any = true; }
+                else boxes.Encapsulate(b);
+            }
+            return any;
+        }
+
+        /// <summary>A point light hangs over the room's floor (inside its footprint, not on a wall line).</summary>
+        public static bool HasCeilingLight(Light[] lights, Bounds room)
+        {
+            for (int i = 0; i < lights.Length; i++)
+            {
+                Light l = lights[i];
+                if (l == null || l.type != LightType.Point) continue;
+                Vector3 p = l.transform.position;
+                if (p.x > room.min.x + 0.25f && p.x < room.max.x - 0.25f && p.z > room.min.z + 0.25f && p.z < room.max.z - 0.25f) return true;
+            }
+            return false;
+        }
+
         /// <summary>Instantiates a map and lays the gameplay out on it. mapIndex &lt; 0 picks a random map.</summary>
         public static StoreLayout Build(Transform root, MapPrefabSet set, int mapIndex = -1)
         {
@@ -46,6 +135,7 @@ namespace ClosingCrew
             MapRoom storeRoom = info.Rooms(MapRoomKind.GroceryStore)[0];
             Transform storePivot = storeRoom.transform.parent; // "Grocery Store Building": local (0,0,0) = store centre
             Bounds sb = storeRoom.WorldBounds;
+            LightEveryStoreRoom(map, info, sb);
             System.Func<float, float, Vector3> SL = (x, z) =>
             {
                 Vector3 p = storePivot.TransformPoint(new Vector3(x - sb.size.x * 0.5f, 0f, z - sb.size.z * 0.5f)); // store-local metres from its south-west corner

@@ -429,6 +429,8 @@ namespace ClosingCrew
         {
             if (Net.IsClient) return; // the host owns the clock
             DayElapsed = Mathf.Clamp(seconds, 0f, GameConfig.WorkDayLength - 0.5f);
+            DayPhase jumpedTo = DayElapsed < GameConfig.DaytimeLength ? DayPhase.Daytime : (DayElapsed < GameConfig.ClosingStart ? DayPhase.Nighttime : DayPhase.Closing);
+            snapNextLighting = jumpedTo != Phase; // a review jump into another phase shows its lighting at once
         }
 
         /// <summary>Review captures and tests only (Style Guide pipeline): shows the Game Over screen.</summary>
@@ -694,18 +696,20 @@ namespace ClosingCrew
             if (state != GameState.Huddle && state != GameState.Playing && state != GameState.Victory && state != GameState.Defeat) return;
             if (WorldRoot == null) return;
             bool changed = state != State || phase != Phase;
+            bool phaseFade = state == State && state == GameState.Playing && phase != Phase; // dusk / closing fade like the host
             if (state == GameState.Victory && State != GameState.Victory) salaryToSave = true; // after the crew is read
             if (state != State && state != GameState.Playing) Paused = false;
             State = state;
             Phase = phase;
             lastPhase = phase;
-            if (changed) ApplyLighting();
+            if (changed) ApplyLighting(phaseFade);
         }
 
         // ------------------------------------------------------------------ Update
 
         void Update()
         {
+            UpdateLightingBlend();
             // The Character Editor is a uGUI canvas: it shows only on its own screen.
             if (menuEditor != null && menuEditor.gameObject.activeSelf && State != GameState.CharacterCreator)
                 menuEditor.gameObject.SetActive(false);
@@ -856,7 +860,7 @@ namespace ClosingCrew
                     if (Director != null) Director.StartNight();
                 }
                 lastPhase = Phase;
-                ApplyLighting();
+                ApplyLighting(true);
             }
 
             if (!truckSpawned && DayElapsed >= GameConfig.TruckArrival && Layout != null)
@@ -1047,45 +1051,99 @@ namespace ClosingCrew
         /// warm ceiling lights and the street lights' sodium pools are what you see by. Closing time adds a
         /// blood-red cast.
         /// </summary>
-        void ApplyLighting()
+        void ApplyLighting(bool smooth = false)
         {
-            Color bg;
-            Color ambient;
-            if (State == GameState.MainMenu || State == GameState.CharacterCreator || State == GameState.HowToPlay || State == GameState.Multiplayer || State == GameState.Options || State == GameState.Roster || WorldRoot == null)
-            {
-                bg = Art.Black;
-                ambient = new Color(0.3f, 0.28f, 0.27f);
-                if (sun != null) { sun.intensity = 0.6f; sun.color = new Color(0.8f, 0.6f, 0.5f); }
-            }
-            else if (State != GameState.Playing || Phase == DayPhase.Daytime)
-            {
-                bg = new Color(0.36f, 0.32f, 0.28f);
-                ambient = new Color(0.47f, 0.44f, 0.4f); // the day car lot read like night (evaluation D6)
-                if (sun != null) { sun.intensity = 1.4f; sun.color = new Color(1f, 0.86f, 0.68f); sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f); }
-            }
-            else if (Phase == DayPhase.Nighttime)
-            {
-                bg = new Color(0.015f, 0.02f, 0.035f);
-                ambient = new Color(0.075f, 0.085f, 0.115f);
-                if (sun != null) { sun.intensity = 0.14f; sun.color = new Color(0.45f, 0.55f, 0.85f); sun.transform.rotation = Quaternion.Euler(38f, -60f, 0f); }
-            }
-            else
-            {
-                bg = new Color(0.08f, 0.015f, 0.015f);
-                ambient = new Color(0.12f, 0.06f, 0.06f);
-                if (sun != null) { sun.intensity = 0.2f; sun.color = new Color(0.75f, 0.28f, 0.22f); sun.transform.rotation = Quaternion.Euler(30f, -70f, 0f); }
-            }
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = ambient;
+            if (snapNextLighting) { smooth = false; snapNextLighting = false; }
+            LightingLook target = TargetLook();
+            // A phase change during play fades from what is on screen now; everything else (menus, a new day) snaps.
+            lookFrom = smooth && hasLook ? lookNow : target;
+            lookTo = target;
+            lookBlend = smooth && hasLook ? 0f : 1f;
+            hasLook = true;
+            SetLook(lookBlend >= 1f ? target : lookFrom);
             // Post-processing mood (LEV-16): menus and the huddle read as day; play follows the phase and the mist.
             if (PostFx.Instance != null)
             {
                 bool playing = State == GameState.Playing || State == GameState.Victory || State == GameState.Defeat;
-                PostFx.Instance.SetMood(playing ? Phase : DayPhase.Daytime, playing && Director != null && Director.MistOn);
+                PostFx.Instance.SetMood(playing ? Phase : DayPhase.Daytime, playing && Director != null && Director.MistOn, smooth ? GameConfig.LightingBlendSeconds : PostFx.MoodBlendSeconds);
             }
-            if (CameraRig.Instance != null) CameraRig.Instance.SetBackground(bg);
-            // On a generated map the street lights come on with the night.
-            if (Layout != null && Layout.mapDayNight != null) Layout.mapDayNight.SetNight(State == GameState.Playing && Phase != DayPhase.Daytime);
+            // On a generated map the street lights come on with the night (fading up with the dusk).
+            if (Layout != null && Layout.mapDayNight != null)
+                Layout.mapDayNight.SetNight(State == GameState.Playing && Phase != DayPhase.Daytime, smooth ? GameConfig.LightingBlendSeconds : 0f);
+        }
+
+        /// <summary>Sky colour, ambient light and the sun: what <see cref="ApplyLighting"/> sets and fades between.</summary>
+        struct LightingLook
+        {
+            public Color bg, ambient, sunColor;
+            public float sunIntensity;
+            public Quaternion sunRotation;
+
+            public static LightingLook Lerp(LightingLook a, LightingLook b, float t)
+            {
+                return new LightingLook
+                {
+                    bg = Color.Lerp(a.bg, b.bg, t),
+                    ambient = Color.Lerp(a.ambient, b.ambient, t),
+                    sunColor = Color.Lerp(a.sunColor, b.sunColor, t),
+                    sunIntensity = Mathf.Lerp(a.sunIntensity, b.sunIntensity, t),
+                    sunRotation = Quaternion.Slerp(a.sunRotation, b.sunRotation, t),
+                };
+            }
+        }
+
+        LightingLook lookFrom, lookTo, lookNow;
+        float lookBlend = 1f;
+        bool hasLook, snapNextLighting;
+
+        /// <summary>0..1 through the current lighting fade (1 when settled).</summary>
+        public float LightingBlend { get { return lookBlend; } }
+
+        LightingLook TargetLook()
+        {
+            LightingLook k = new LightingLook { sunRotation = sun != null ? sun.transform.rotation : Quaternion.Euler(50f, -30f, 0f) };
+            if (State == GameState.MainMenu || State == GameState.CharacterCreator || State == GameState.HowToPlay || State == GameState.Multiplayer || State == GameState.Options || State == GameState.Roster || WorldRoot == null)
+            {
+                k.bg = Art.Black;
+                k.ambient = new Color(0.3f, 0.28f, 0.27f);
+                k.sunIntensity = 0.6f; k.sunColor = new Color(0.8f, 0.6f, 0.5f);
+            }
+            else if (State != GameState.Playing || Phase == DayPhase.Daytime)
+            {
+                k.bg = new Color(0.36f, 0.32f, 0.28f);
+                k.ambient = new Color(0.47f, 0.44f, 0.4f); // the day car lot read like night (evaluation D6)
+                k.sunIntensity = 1.4f; k.sunColor = new Color(1f, 0.86f, 0.68f); k.sunRotation = Quaternion.Euler(50f, -30f, 0f);
+            }
+            else if (Phase == DayPhase.Nighttime)
+            {
+                k.bg = new Color(0.015f, 0.02f, 0.035f);
+                k.ambient = new Color(0.075f, 0.085f, 0.115f);
+                k.sunIntensity = 0.14f; k.sunColor = new Color(0.45f, 0.55f, 0.85f); k.sunRotation = Quaternion.Euler(38f, -60f, 0f);
+            }
+            else
+            {
+                k.bg = new Color(0.08f, 0.015f, 0.015f);
+                k.ambient = new Color(0.12f, 0.06f, 0.06f);
+                k.sunIntensity = 0.2f; k.sunColor = new Color(0.75f, 0.28f, 0.22f); k.sunRotation = Quaternion.Euler(30f, -70f, 0f);
+            }
+            return k;
+        }
+
+        void SetLook(LightingLook k)
+        {
+            lookNow = k;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = k.ambient;
+            if (sun != null) { sun.intensity = k.sunIntensity; sun.color = k.sunColor; sun.transform.rotation = k.sunRotation; }
+            if (CameraRig.Instance != null) CameraRig.Instance.SetBackground(k.bg);
+        }
+
+        /// <summary>Advances a day -> night -> closing lighting fade (game time, so it holds while paused).</summary>
+        void UpdateLightingBlend()
+        {
+            if (lookBlend >= 1f) return;
+            lookBlend = Mathf.Min(1f, lookBlend + Time.deltaTime / GameConfig.LightingBlendSeconds);
+            SetLook(LightingLook.Lerp(lookFrom, lookTo, Mathf.SmoothStep(0f, 1f, lookBlend)));
         }
 
     }

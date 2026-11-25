@@ -122,6 +122,63 @@ namespace ClosingCrew.Tests
         }
 
         [UnityTest]
+        public IEnumerator EveryStoreRoom_HasACeilingLight()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Assert.IsNotNull(Gm.Layout.map, "a generated map is loaded");
+            Light[] lights = Gm.Layout.map.GetComponentsInChildren<Light>(true);
+            Bounds store = Gm.Layout.mapInfo.Rooms(MapRoomKind.GroceryStore)[0].WorldBounds;
+            int rooms = 0, baths = 0;
+            foreach (MapRoomKind kind in MapStoreBuilder.LitStoreRooms)
+                foreach (MapRoom room in Gm.Layout.mapInfo.Rooms(kind))
+                {
+                    Bounds rb = room.WorldBounds;
+                    if (!store.Contains(new Vector3(rb.center.x, store.center.y, rb.center.z))) continue;
+                    rooms++;
+                    if (kind == MapRoomKind.Bathroom) baths++;
+                    Assert.IsTrue(MapStoreBuilder.HasCeilingLight(lights, rb), room.name + " has no ceiling light");
+                }
+            Assert.AreEqual(3, baths, "three restrooms checked");
+            Assert.Greater(rooms, 6);
+
+            // The back room's extra fixtures: one over the baler, one centred over the stacked pallet boxes.
+            Bounds baler = Gm.Layout.mapInfo.Rooms(MapRoomKind.Baler)[0].WorldBounds;
+            Assert.IsTrue(LightAbove(lights, baler.center), "a light above the baler");
+            Bounds boxes;
+            Assert.IsTrue(MapStoreBuilder.PalletBoxBounds(Gm.Layout.mapInfo.Rooms(MapRoomKind.BackRoom)[0], out boxes), "back room pallet boxes");
+            Assert.IsTrue(LightAbove(lights, boxes.center), "a light centred over the pallet boxes");
+        }
+
+        static bool LightAbove(Light[] lights, Vector3 p)
+        {
+            foreach (Light l in lights)
+                if (l != null && l.type == LightType.Point && l.transform.position.y > p.y && new Vector2(l.transform.position.x - p.x, l.transform.position.z - p.z).magnitude < 0.5f) return true;
+            return false;
+        }
+
+        [UnityTest]
+        public IEnumerator Nightfall_FadesTheLightingInsteadOfSwitching()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.StartWorkDay();
+            yield return null;
+            float dayAmbient = RenderSettings.ambientLight.maxColorComponent;
+            Gm.SetDayElapsedForReview(GameConfig.DaytimeLength - 0.2f);
+            yield return WaitUntil(() => Gm.Phase == DayPhase.Nighttime, "nightfall");
+            yield return null;
+            float mid = RenderSettings.ambientLight.maxColorComponent;
+            Assert.Less(Gm.LightingBlend, 1f, "the dusk fade is under way");
+            Assert.Greater(mid, 0.2f, "not dark the instant night falls");
+            yield return new WaitForSeconds(GameConfig.LightingBlendSeconds + 0.5f);
+            Assert.AreEqual(1f, Gm.LightingBlend, "the fade settles");
+            Assert.Less(RenderSettings.ambientLight.maxColorComponent, 0.15f, "fully dark after the fade");
+            Assert.Less(RenderSettings.ambientLight.maxColorComponent, dayAmbient);
+            if (Gm.Layout.mapDayNight != null) Assert.IsTrue(Gm.Layout.mapDayNight.streetLights[0].IsOn, "street lights on at night");
+        }
+
+        [UnityTest]
         public IEnumerator GameOver_Restart_BeginsTheDayAnewAtOnce()
         {
             Gm.GoToHuddle();

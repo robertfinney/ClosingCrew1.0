@@ -69,6 +69,7 @@ namespace ClosingCrew
 
         PostFxMoodValues from, to, current;
         float blendStart = -100f;
+        float blendSeconds = MoodBlendSeconds;
         Color pulseTint = Color.red;
         float pulseStrength, pulseSeconds, pulseStart;
         bool dirty = true;
@@ -156,7 +157,10 @@ namespace ClosingCrew
 
         /// <summary>Blends to the grade for <paramref name="phase"/> (and mist) over <see cref="MoodBlendSeconds"/>.
         /// Calling it again with the same mood does nothing.</summary>
-        public void SetMood(DayPhase phase, bool mist)
+        public void SetMood(DayPhase phase, bool mist) { SetMood(phase, mist, MoodBlendSeconds); }
+
+        /// <summary>Blends to a mood over <paramref name="seconds"/> (the day -> night -> closing fades are slower).</summary>
+        public void SetMood(DayPhase phase, bool mist, float seconds)
         {
             PostFxMood m = new PostFxMood(phase, mist);
             if (m.phase == CurrentMood.phase && m.mist == CurrentMood.mist) return;
@@ -164,6 +168,7 @@ namespace ClosingCrew
             from = current;
             to = PostFxMoodValues.For(phase, mist);
             blendStart = Time.unscaledTime;
+            blendSeconds = Mathf.Max(0.01f, seconds);
             MoodBlend = 0f;
             dirty = true;
         }
@@ -205,7 +210,7 @@ namespace ClosingCrew
             float now = Time.unscaledTime;
             if (MoodBlend < 1f)
             {
-                MoodBlend = Mathf.Clamp01((now - blendStart) / MoodBlendSeconds);
+                MoodBlend = Mathf.Clamp01((now - blendStart) / blendSeconds);
                 float s = MoodBlend * MoodBlend * (3f - 2f * MoodBlend);
                 current = PostFxMoodValues.Lerp(from, to, s);
                 dirty = true;
