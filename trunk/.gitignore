@@ -9,6 +9,8 @@
 /[Bb]uild/
 /[Bb]uilds/
 /[Ll]ogs/
+# WebGL builds write Burst-generated code here (lib_burst_generated.cpp / .wasm)
+/[Dd]ata/
 /[Uu]ser[Ss]ettings/
 *.log
 
