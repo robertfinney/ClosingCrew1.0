@@ -96,7 +96,10 @@ namespace ClosingCrew
             return f;
         }
 
-        public string Description { get { return remote ? "LAN - " + remoteName : keyboardMouse ? "Keyboard + Mouse" : "Gamepad"; } }
+        public string Description { get { return remote ? RemoteKind + " - " + remoteName : keyboardMouse ? "Keyboard + Mouse" : "Gamepad"; } }
+
+        /// <summary>How a remote player is connected, for the huddle list.</summary>
+        static string RemoteKind { get { NetSession ns = NetSession.Instance; return ns != null && ns.IsOnline ? "Online" : "LAN"; } }
 
         Gamepad Pad { get { return gamepad != null && gamepad.added ? gamepad : null; } }
 

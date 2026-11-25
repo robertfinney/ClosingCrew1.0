@@ -130,7 +130,7 @@ namespace ClosingCrew
             Multiplayer = multiplayer;
             CharacterEditor.EnsureEventSystem();
             gameObject.SetActive(true);
-            subtitle.text = multiplayer ? "Multiplayer (LAN): choose who you bring to the store." : "Singleplayer: choose who works today's shift.";
+            subtitle.text = multiplayer ? "Multiplayer: choose who you bring to the store." : "Singleplayer: choose who works today's shift.";
             Refresh();
         }
 

@@ -41,10 +41,32 @@ namespace ClosingCrew.EditorTools
             // including ones that don't send Content-Encoding headers for .br files.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = true;
-            Build(path, BuildOptions.None, BuildTarget.WebGL);
+            // -ccDevelopment: a development build for diagnosing browser crashes (function names in stack traces,
+            // managed exceptions with C# stacks). The project's own settings are put back afterwards.
+            bool dev = System.Array.IndexOf(args, "-ccDevelopment") >= 0;
+            // -ccSymbols: a release build plus a symbols file, so a browser crash's wasm addresses can be named.
+            bool symbols = System.Array.IndexOf(args, "-ccSymbols") >= 0;
+            WebGLExceptionSupport exceptions = PlayerSettings.WebGL.exceptionSupport;
+            WebGLDebugSymbolMode symbolMode = PlayerSettings.WebGL.debugSymbolMode;
+            if (dev) PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithStacktrace;
+            if (symbols) PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.External;
+            bool ok;
+            try { ok = BuildPlayer(path, dev ? BuildOptions.Development : BuildOptions.None, BuildTarget.WebGL); }
+            finally
+            {
+                PlayerSettings.WebGL.exceptionSupport = exceptions;
+                PlayerSettings.WebGL.debugSymbolMode = symbolMode;
+            }
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
 
         static void Build(string path, BuildOptions buildOptions, BuildTarget target = BuildTarget.StandaloneWindows64)
+        {
+            bool ok = BuildPlayer(path, buildOptions, target);
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        static bool BuildPlayer(string path, BuildOptions buildOptions, BuildTarget target)
         {
             ArtMaterialAsset.Ensure(); // runtime primitives need it in the build (else magenta)
             List<string> scenes = new List<string>();
@@ -58,7 +80,7 @@ namespace ClosingCrew.EditorTools
             });
             bool ok = report.summary.result == BuildResult.Succeeded;
             Debug.Log("[ClosingCrew] " + target + " build " + (ok ? "done: " + path + " (" + report.summary.totalSize / (1024 * 1024) + " MB)" : "failed: " + report.summary.result));
-            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+            return ok;
         }
 
         [MenuItem("Closing Crew/Build LAN Test Player", false, 40)]

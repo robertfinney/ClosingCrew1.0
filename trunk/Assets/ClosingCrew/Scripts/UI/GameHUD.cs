@@ -20,7 +20,7 @@ namespace ClosingCrew
         float scale = 1f;
         float vw, vh;
 
-        // Multiplayer (LAN) screen
+        // Multiplayer screen (online and LAN)
         enum MpScreen { Home, Host, Browse, JoinIp, JoinCode }
         MpScreen mpScreen;
         bool mpOnline;          // the Host / Browse screens are for ONLINE (Relay) rather than LAN

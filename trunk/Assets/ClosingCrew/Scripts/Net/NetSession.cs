@@ -97,9 +97,22 @@ namespace ClosingCrew
 
         public static string DefaultLobbyName()
         {
-            string m = "";
-            try { m = Environment.MachineName; } catch (Exception) { }
+            string m = PlayerName();
             return NetProtocol.Clip(string.IsNullOrEmpty(m) ? "Closing Crew" : m + "'s store", GameConfig.NetMaxNameLength);
+        }
+
+        /// <summary>
+        /// How this player is named to others: the PC's name on Windows (as LAN always did); in the browser, which only
+        /// reports "emscripten", the selected roster character's name.
+        /// </summary>
+        static string PlayerName()
+        {
+            if (Application.platform == RuntimePlatform.WebGLPlayer)
+            {
+                CharacterAppearance c = CharacterRoster.Selected;
+                return c != null ? (c.characterName ?? "").Trim() : "";
+            }
+            try { return Environment.MachineName; } catch (Exception) { return ""; }
         }
 
         /// <summary>Called when the multiplayer screen opens: re-reads this PC's IP addresses.</summary>
@@ -185,7 +198,7 @@ namespace ClosingCrew
             State = Status.Hosting;
             ProgressText = null;
             if (!IsOnline) announcer = LanDiscovery.Host();
-            RefreshAddresses();
+            if (!IsOnline) RefreshAddresses(); // an online host shows its join code, not its IP
             GameManager gm = GameManager.Instance;
             if (gm != null) gm.GoToHuddle();
             GameManager.Post("Hosting \"" + LobbyName + "\"" + (IsPrivate ? " (private)" : "") +
@@ -498,7 +511,7 @@ namespace ClosingCrew
         static JoinRequest BuildJoinRequest(string password)
         {
             JoinRequest q = new JoinRequest { passwordHash = NetProtocol.HashPassword(password), money = SaveData.LoadMoney(0) };
-            try { q.playerName = NetProtocol.Clip(Environment.MachineName, GameConfig.NetMaxNameLength); } catch (Exception) { }
+            q.playerName = NetProtocol.Clip(PlayerName(), GameConfig.NetMaxNameLength);
             CrewDetails d = SaveData.LoadDetails(0);
             q.eye = d.eye; q.skin = d.skin; q.hairStyle = d.hairStyle; q.hairColor = d.hairColor; q.facialHair = d.facialHair;
             CharacterAppearance look;

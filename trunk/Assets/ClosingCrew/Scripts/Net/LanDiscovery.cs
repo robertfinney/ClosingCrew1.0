@@ -120,6 +120,9 @@ namespace ClosingCrew
         static List<IPAddress> BroadcastAddresses()
         {
             List<IPAddress> list = new List<IPAddress> { IPAddress.Broadcast };
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return list; // no network interfaces in a browser (see NetAddress.LocalIPv4)
+#endif
             try
             {
                 foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
@@ -152,6 +155,11 @@ namespace ClosingCrew
         /// </summary>
         public static List<string> LocalIPv4()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // A browser has no network interfaces to list: in the WebGL player these calls aren't compiled in, so they
+            // halt the game (an uncatchable "null function"), not throw. The browser build plays online only anyway.
+            return new List<string>();
+#else
             List<KeyValuePair<int, string>> found = new List<KeyValuePair<int, string>>();
             try
             {
@@ -179,6 +187,7 @@ namespace ClosingCrew
             List<string> result = new List<string>();
             for (int i = 0; i < found.Count; i++) if (!result.Contains(found[i].Value)) result.Add(found[i].Value);
             return result;
+#endif
         }
 
         static void AddCandidate(List<KeyValuePair<int, string>> found, IPAddress a, bool gateway)
