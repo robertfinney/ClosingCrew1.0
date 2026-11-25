@@ -10,9 +10,10 @@ namespace ClosingCrew
     /// <summary>A lobby heard on the LAN.</summary>
     public class LanLobby
     {
-        public string address;
+        public string address; // LAN: the host's IP; online: the session id
         public LobbyBeacon beacon;
         public float lastSeen;
+        public bool online;
     }
 
     /// <summary>

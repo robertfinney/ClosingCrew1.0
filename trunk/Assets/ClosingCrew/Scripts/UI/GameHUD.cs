@@ -21,8 +21,10 @@ namespace ClosingCrew
         float vw, vh;
 
         // Multiplayer (LAN) screen
-        enum MpScreen { Home, Host, Browse, JoinIp }
+        enum MpScreen { Home, Host, Browse, JoinIp, JoinCode }
         MpScreen mpScreen;
+        bool mpOnline;          // the Host / Browse screens are for ONLINE (Relay) rather than LAN
+        string mpCode = "";
         GameState lastState = GameState.MainMenu;
         string mpLobbyName, mpPassword = "", mpIp = "", mpJoinPassword = "";
         bool mpPrivate;
@@ -279,14 +281,14 @@ namespace ClosingCrew
             UiSkin.Glow(new Rect(cx - 640, 40, 1280, 260), new Color(0.9f, 0.2f, 0.1f, 0.28f));
             Shadowed(new Rect(cx - 760, 70, 1520, 170), "CLOSING CREW", title, UiSkin.Bone); // all capitals (Studio Director)
             Label(new Rect(cx - 600, 235, 1200, 40), "The crew of a grocery store must survive the end of the world.", center, UiSkin.Bone);
-            Label(new Rect(cx - 600, 275, 1200, 30), "Co-op Survival Post-Apocalyptic Roguelite  ·  1-4 players, local or LAN  ·  Prototype build", centerSmall, UiSkin.BoneDim);
+            Label(new Rect(cx - 600, 275, 1200, 30), "Co-op Survival Post-Apocalyptic Roguelite  ·  1-4 players, local, LAN or online  ·  Prototype build", centerSmall, UiSkin.BoneDim);
             Fill(new Rect(cx - 220, 318, 440, 2), UiSkin.Gold);
 
             float y = 350f;
             float w = 520f, h = 68f, step = 84f;
             if (Btn(new Rect(cx - w * 0.5f, y, w, h), "SINGLEPLAYER", UiTone.Red)) gm.OpenRoster(false); // the character roster first
             y += step;
-            if (Btn(new Rect(cx - w * 0.5f, y, w, h), "MULTIPLAYER (LAN)")) gm.OpenRoster(true);
+            if (Btn(new Rect(cx - w * 0.5f, y, w, h), "MULTIPLAYER")) gm.OpenRoster(true);
             y += step;
             if (Btn(new Rect(cx - w * 0.5f, y, w, h), "CHARACTER EDITOR")) gm.OpenCharacterCreator();
             y += step;
@@ -304,11 +306,18 @@ namespace ClosingCrew
 
         // ------------------------------------------------------------------ multiplayer (LAN)
 
-        void SetMpScreen(MpScreen s)
+        void SetMpScreen(MpScreen s) { SetMpScreen(s, mpOnline); }
+
+        void SetMpScreen(MpScreen s, bool online)
         {
             NetSession ns = NetSession.Get();
-            if (ns != null && s != MpScreen.Browse) ns.StopBrowsing();
-            if (ns != null && s == MpScreen.Browse) ns.StartBrowsing();
+            mpOnline = online || !NetSession.LanAvailable; // the browser build is online-only
+            if (ns != null)
+            {
+                if (s != MpScreen.Browse) ns.StopBrowsing();
+                else if (mpOnline) ns.StartBrowsingOnline();
+                else ns.StartBrowsing();
+            }
             if (s == MpScreen.Host && string.IsNullOrEmpty(mpLobbyName)) mpLobbyName = NetSession.DefaultLobbyName();
             mpSelected = null;
             mpScreen = s;
@@ -316,22 +325,27 @@ namespace ClosingCrew
 
         /// <summary>
         /// GDD Procedures: create a multiplayer game, or join a public or private lobby (private needs the host's
-        /// password). This PC's IP address shows at the top as soon as the screen opens.
+        /// password). ONLINE goes through Unity Relay (anywhere, and the only kind in the browser build); LAN is direct
+        /// on the local network, with this PC's IP address shown at the top.
         /// </summary>
         void DrawMultiplayer(GameManager gm)
         {
             NetSession ns = NetSession.Get();
             Backdrop();
             float cx = vw * 0.5f;
-            Shadowed(new Rect(cx - 600, 50, 1200, 70), "MULTIPLAYER (LAN)", h1, UiSkin.Bone);
-            Label(new Rect(cx - 700, 125, 1400, 36), NetAddress.Describe(ns != null ? ns.LocalAddresses : null), center, UiSkin.GoldBright);
+            bool lan = NetSession.LanAvailable;
+            Shadowed(new Rect(cx - 600, 50, 1200, 70), "MULTIPLAYER", h1, UiSkin.Bone);
+            string sub = mpScreen == MpScreen.Home ? (lan ? NetAddress.Describe(ns != null ? ns.LocalAddresses : null) : "Online play")
+                : mpOnline ? "ONLINE  ·  anywhere, through Unity Relay" : "LAN  ·  " + NetAddress.Describe(ns != null ? ns.LocalAddresses : null);
+            Label(new Rect(cx - 700, 125, 1400, 36), sub, center, UiSkin.GoldBright);
             if (ns != null && !string.IsNullOrEmpty(ns.LastError))
                 Label(new Rect(cx - 700, 165, 1400, 34), ns.LastError, center, new Color(1f, 0.4f, 0.35f));
             if (ns == null) return;
 
             if (ns.State == NetSession.Status.Connecting || ns.State == NetSession.Status.Connected)
             {
-                Label(new Rect(cx - 600, 330, 1200, 50), "Joining " + ns.HostAddress + " ...", center, UiSkin.Bone);
+                string waiting = !string.IsNullOrEmpty(ns.ProgressText) ? ns.ProgressText : "Joining " + ns.HostAddress + " ...";
+                Label(new Rect(cx - 600, 330, 1200, 50), waiting, center, UiSkin.Bone);
                 if (Btn(new Rect(cx - 200, 420, 400, 70), "CANCEL", UiTone.Blood)) ns.Stop();
                 return;
             }
@@ -341,16 +355,28 @@ namespace ClosingCrew
             switch (mpScreen)
             {
                 case MpScreen.Home:
-                    if (Btn(new Rect(cx - w * 0.5f, y, w, 70), "HOST GAME", UiTone.Red)) SetMpScreen(MpScreen.Host);
-                    y += 85;
-                    if (Btn(new Rect(cx - w * 0.5f, y, w, 70), "BROWSE LAN GAMES")) SetMpScreen(MpScreen.Browse);
-                    y += 85;
-                    if (Btn(new Rect(cx - w * 0.5f, y, w, 70), "JOIN BY IP ADDRESS")) SetMpScreen(MpScreen.JoinIp);
-                    y += 85;
-                    if (Btn(new Rect(cx - w * 0.5f, y, w, 70), "BACK")) gm.OpenRoster(true); // back to the character roster
-                    Label(new Rect(cx - 700, vh - 120, 1400, 30), "Up to " + GameConfig.MaxPlayers + " players. Everyone must be on the same local network.", centerSmall, UiSkin.BoneDim);
-                    Label(new Rect(cx - 700, vh - 88, 1400, 30), "The host's PC runs the work day. Allow Closing Crew through Windows Firewall when asked.", centerSmall, UiSkin.BoneDim);
+                {
+                    float colW = 520f;
+                    float onlineX = lan ? cx - colW - 30f : cx - colW * 0.5f;
+                    float lanX = cx + 30f;
+                    Label(new Rect(onlineX, y, colW, 40), "ONLINE", center, UiSkin.GoldBright);
+                    if (lan) Label(new Rect(lanX, y, colW, 40), "LAN", center, UiSkin.GoldBright);
+                    float by = y + 50f;
+                    if (Btn(new Rect(onlineX, by, colW, 70), "HOST ONLINE GAME", UiTone.Red)) SetMpScreen(MpScreen.Host, true);
+                    if (Btn(new Rect(onlineX, by + 85, colW, 70), "BROWSE ONLINE GAMES")) SetMpScreen(MpScreen.Browse, true);
+                    if (Btn(new Rect(onlineX, by + 170, colW, 70), "JOIN BY CODE")) SetMpScreen(MpScreen.JoinCode, true);
+                    if (lan)
+                    {
+                        if (Btn(new Rect(lanX, by, colW, 70), "HOST LAN GAME", UiTone.Red)) SetMpScreen(MpScreen.Host, false);
+                        if (Btn(new Rect(lanX, by + 85, colW, 70), "BROWSE LAN GAMES")) SetMpScreen(MpScreen.Browse, false);
+                        if (Btn(new Rect(lanX, by + 170, colW, 70), "JOIN BY IP ADDRESS")) SetMpScreen(MpScreen.JoinIp, false);
+                    }
+                    if (Btn(new Rect(cx - w * 0.5f, by + 275, w, 70), "BACK")) gm.OpenRoster(true); // back to the character roster
+                    Label(new Rect(cx - 700, vh - 120, 1400, 30), "Up to " + GameConfig.MaxPlayers + " players. ONLINE works anywhere: share the join code from your huddle.", centerSmall, UiSkin.BoneDim);
+                    Label(new Rect(cx - 700, vh - 88, 1400, 30), lan ? "LAN: everyone on the same network; allow Closing Crew through Windows Firewall when asked. The host runs the work day."
+                        : "The host's game runs the work day: keep its browser tab in front while you play.", centerSmall, UiSkin.BoneDim);
                     break;
+                }
 
                 case MpScreen.Host:
                     UiSkin.Panel(new Rect(cx - 460, y - 24, 920, mpPrivate ? 300 : 225));
@@ -367,9 +393,15 @@ namespace ClosingCrew
                         mpPassword = Field(new Rect(cx - 100, y, 520, 50), mpPassword, GameConfig.NetMaxPasswordLength, true);
                         y += 75;
                     }
-                    Label(new Rect(cx - 600, y, 1200, 30), mpPrivate ? "Players need this password to join." : "Anyone on your network can join.", centerSmall, UiSkin.BoneDim);
+                    string who = mpPrivate ? "Players need this password to join."
+                        : mpOnline ? "Anyone online can find and join your game." : "Anyone on your network can join.";
+                    Label(new Rect(cx - 600, y, 1200, 30), who, centerSmall, UiSkin.BoneDim);
                     y += 60;
-                    if (Btn(new Rect(cx - w * 0.5f, y, w, 70), "HOST", UiTone.Red)) ns.Host(mpLobbyName, mpPrivate, mpPassword);
+                    if (Btn(new Rect(cx - w * 0.5f, y, w, 70), mpOnline ? "HOST ONLINE" : "HOST", UiTone.Red))
+                    {
+                        if (mpOnline) ns.HostOnline(mpLobbyName, mpPrivate, mpPassword);
+                        else ns.Host(mpLobbyName, mpPrivate, mpPassword);
+                    }
                     y += 85;
                     if (Btn(new Rect(cx - w * 0.5f, y, w, 70), "BACK")) SetMpScreen(MpScreen.Home);
                     break;
@@ -392,18 +424,50 @@ namespace ClosingCrew
                     y += 85;
                     if (Btn(new Rect(cx - w * 0.5f, y, w, 70), "BACK")) SetMpScreen(MpScreen.Home);
                     break;
+
+                case MpScreen.JoinCode:
+                    UiSkin.Panel(new Rect(cx - 460, y - 24, 920, 160));
+                    Label(new Rect(cx - 420, y, 300, 50), "Join code", h2, UiSkin.Bone);
+                    mpCode = Field(new Rect(cx - 100, y, 520, 50), mpCode, 12);
+                    y += 75;
+                    Label(new Rect(cx - 420, y, 300, 50), "Password", h2, UiSkin.Bone);
+                    mpJoinPassword = Field(new Rect(cx - 100, y, 520, 50), mpJoinPassword, GameConfig.NetMaxPasswordLength, true);
+                    y += 60;
+                    Label(new Rect(cx - 600, y + 10, 1200, 30), "Ask the host for the join code shown in their huddle. Leave the password empty for a public lobby.", centerSmall, UiSkin.BoneDim);
+                    y += 60;
+                    if (Btn(new Rect(cx - w * 0.5f, y, w, 70), "JOIN", UiTone.Red)) ns.JoinOnline(mpCode, mpJoinPassword);
+                    y += 85;
+                    if (Btn(new Rect(cx - w * 0.5f, y, w, 70), "BACK")) SetMpScreen(MpScreen.Home);
+                    break;
             }
         }
 
         void DrawBrowse(NetSession ns, float cx, float y)
         {
-            LanDiscovery browser = ns.Browser;
-            if (browser != null && !string.IsNullOrEmpty(browser.Error))
-                Label(new Rect(cx - 700, y - 40, 1400, 30), browser.Error, centerSmall, new Color(1f, 0.4f, 0.35f));
-            List<LanLobby> lobbies = browser != null ? browser.Lobbies : null;
+            List<LanLobby> lobbies;
+            string error;
+            bool searching;
+            if (mpOnline)
+            {
+                OnlineBrowser ob = ns.OnlineBrowser;
+                lobbies = ob != null ? ob.Lobbies : null;
+                error = ob != null ? ob.Error : null;
+                searching = ob == null || ob.Searching;
+            }
+            else
+            {
+                LanDiscovery browser = ns.Browser;
+                lobbies = browser != null ? browser.Lobbies : null;
+                error = browser != null ? browser.Error : null;
+                searching = true;
+            }
+            if (!string.IsNullOrEmpty(error))
+                Label(new Rect(cx - 700, y - 40, 1400, 30), error, centerSmall, new Color(1f, 0.4f, 0.35f));
             if (lobbies == null || lobbies.Count == 0)
             {
-                Label(new Rect(cx - 600, y + 40, 1200, 40), "Looking for games on your network...", center, UiSkin.Bone);
+                string none = !mpOnline ? "Looking for games on your network..."
+                    : searching ? "Looking for online games..." : "No online games right now. Host one, or JOIN BY CODE.";
+                Label(new Rect(cx - 600, y + 40, 1200, 40), none, center, UiSkin.Bone);
             }
             else
             {
@@ -414,7 +478,7 @@ namespace ClosingCrew
                     Rect row = new Rect(cx - 640, y, 1280, 58);
                     UiSkin.HudPanel(row, mpSelected == l ? UiSkin.GoldBright : UiSkin.Gold);
                     Label(new Rect(row.x + 16, y + 9, 510, 40), b.name, body, UiSkin.Bone);
-                    Label(new Rect(row.x + 540, y + 14, 210, 30), l.address, small, UiSkin.BoneDim);
+                    Label(new Rect(row.x + 540, y + 14, 210, 30), l.online ? "online" : l.address, small, UiSkin.BoneDim);
                     Label(new Rect(row.x + 760, y + 14, 90, 30), b.players + "/" + b.maxPlayers, small, UiSkin.Bone);
                     Label(new Rect(row.x + 860, y + 14, 140, 30), b.isPrivate ? "PRIVATE" : "PUBLIC", small, b.isPrivate ? new Color(1f, 0.7f, 0.3f) : UiSkin.MoneyGreen);
                     string why = b.version != GameConfig.NetProtocolVersion ? "Other version" : !b.open ? "In progress" : b.players >= b.maxPlayers ? "Full" : null;
@@ -422,7 +486,7 @@ namespace ClosingCrew
                     else if (UiSkin.Button(new Rect(row.x + 1060, y + 7, 200, 44), "JOIN", UiButtonSet.Hud, UiTone.Red))
                     {
                         if (b.isPrivate) { mpSelected = l; mpJoinPassword = ""; }
-                        else ns.Join(l.address, b.port, "");
+                        else ns.JoinLobby(l, "");
                     }
                     y += 70;
                 }
@@ -433,7 +497,7 @@ namespace ClosingCrew
             {
                 Label(new Rect(cx - 640, y, 520, 50), "Password for " + mpSelected.beacon.name, h2, UiSkin.Bone);
                 mpJoinPassword = Field(new Rect(cx - 100, y, 400, 50), mpJoinPassword, GameConfig.NetMaxPasswordLength, true);
-                if (UiSkin.Button(new Rect(cx + 320, y, 200, 50), "JOIN", UiButtonSet.Hud, UiTone.Red)) ns.Join(mpSelected.address, mpSelected.beacon.port, mpJoinPassword);
+                if (UiSkin.Button(new Rect(cx + 320, y, 200, 50), "JOIN", UiButtonSet.Hud, UiTone.Red)) ns.JoinLobby(mpSelected, mpJoinPassword);
                 y += 70;
             }
             if (Btn(new Rect(cx - 280, Mathf.Max(y, vh - 140), 560, 70), "BACK")) SetMpScreen(MpScreen.Home);
@@ -540,8 +604,9 @@ namespace ClosingCrew
                 "E pick up / equip / grab cart | 1-3 use item (hold to throw Vodka: it bursts into flames) | Q switch weapon (at the service desk: Q browse / E buy) | Mouse wheel zoom, Z reset zoom | Esc pause\n" +
                 "GAMEPAD (P2-P4): Left stick move | Right stick aim | X or RT attack | A dodge | Y interact | D-pad left/up/right items (hold to throw Vodka) | " +
                 "D-pad down browse shop | LB/RB switch weapon | Start pause\n\n" +
-                "LAN (up to 4 players on the same network): MULTIPLAYER (LAN) shows your IP address. HOST GAME opens a public or private " +
-                "(password) lobby in your huddle; others BROWSE LAN GAMES or JOIN BY IP ADDRESS. The host's PC runs the work day and starts it.";
+                "MULTIPLAYER (up to 4 players): ONLINE works anywhere, the browser included. HOST ONLINE GAME opens a public or private " +
+                "(password) lobby and shows its join code in your huddle; others BROWSE ONLINE GAMES or JOIN BY CODE. LAN (Windows, same network): " +
+                "HOST LAN GAME, then others BROWSE LAN GAMES or JOIN BY IP ADDRESS. The host's game runs the work day and starts it.";
             Rect panel = new Rect(cx - 800, 125, 1600, 790);
             UiSkin.Panel(panel);
             UiSkin.Text(new Rect(panel.x + 36, panel.y + 26, panel.width - 72, panel.height - 52), text, body, UiSkin.Bone, 22);
@@ -560,7 +625,7 @@ namespace ClosingCrew
             NetSession ns = NetSession.Instance;
             if (Net.IsClient)
             {
-                Label(new Rect(cx - 500, y, 1000, 34), "LAN game at " + (ns != null ? ns.HostAddress : "?") + "   ·   You are P" + (Net.LocalSlots.Count > 0 ? Net.LocalSlots[0] + 1 : 0), center, UiSkin.Bone);
+                Label(new Rect(cx - 500, y, 1000, 34), (ns != null && ns.IsOnline ? "Online game" : "LAN game at " + (ns != null ? ns.HostAddress : "?")) + "   ·   You are P" + (Net.LocalSlots.Count > 0 ? Net.LocalSlots[0] + 1 : 0), center, UiSkin.Bone);
                 y += 40f;
                 Label(new Rect(cx - 500, y, 1000, 34), "Waiting for the host to start the work day...", center, UiSkin.BoneDim);
                 y += 44f;
@@ -590,7 +655,11 @@ namespace ClosingCrew
                 Rect hp = new Rect(cx - 520, 372, 1040, 72);
                 UiSkin.HudPanel(hp, UiSkin.Gold);
                 Label(new Rect(cx - 500, 376, 1000, 30), "Hosting \"" + ns.LobbyName + "\"  (" + (ns.IsPrivate ? "private, password needed" : "public") + ")", centerSmall, UiSkin.Bone);
-                Label(new Rect(cx - 500, 406, 1000, 30), NetAddress.Describe(ns.LocalAddresses), centerSmall, UiSkin.GoldBright);
+                string reach = ns.IsOnline ? "Join code: " + ns.JoinCode + "   (others pick JOIN BY CODE, or find you in BROWSE ONLINE GAMES)"
+                    : NetAddress.Describe(ns.LocalAddresses);
+                Label(new Rect(cx - 500, 406, 1000, 30), reach, centerSmall, UiSkin.GoldBright);
+                if (ns.IsOnline && Application.platform == RuntimePlatform.WebGLPlayer)
+                    Label(new Rect(cx - 500, 450, 1000, 30), "Keep this browser tab in front while hosting: a hidden tab pauses the game for everyone.", centerSmall, new Color(1f, 0.7f, 0.3f));
             }
             Label(new Rect(cx - 500, 312, 1000, 30), "Gamepads: press A to join (up to 4).  Enter / Start: begin the work day.  Esc: back.", centerSmall, UiSkin.BoneDim);
             if (Btn(new Rect(cx - 240, vh - 130, 480, 80), "START WORK DAY", UiTone.Red)) gm.BeginWorkDay();
