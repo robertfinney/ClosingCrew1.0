@@ -1,0 +1,4 @@
+Armor ID,Name,Damage Reduction,Damage Taken,Hit from 1-Damage Enemy,Hit from 2-Damage Enemy,Color (hex),How Obtained,Notes
+SafetyVest,Safety Vest,20%,80%,0.8,1.6,#E6801A,Enemy loot drop (any enemy except Alien Shock Trooper; 60% of armor drops),Uses the vest model on the crew body
+RiotArmor,Riot Armor,40%,60%,0.6,1.2,#262633,Enemy loot drop (any enemy except Alien Shock Trooper; 40% of armor drops),Uses the riot armor model on the crew body
+AlienPlating,Alien Plating,50%,50%,0.5,1.0,#4DCCB3,Alien Shock Trooper loot drop (every armor drop),Has no model of its own: shows the riot armor model on the crew body
