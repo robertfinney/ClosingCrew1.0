@@ -127,6 +127,19 @@ namespace ClosingCrew
         public const float BathroomTime = 4f;         // closing
         public const float FaceProductsTime = 2f;     // closing, one per shelf
 
+        // Crew task reach (how close a crew member stands to work the task)
+        public const float ShelfTaskRadius = 2.2f;
+        public const float ExpiredProductsRadius = 1.3f;
+        public const float CheckoutRadius = 1.3f;
+        public const float BalerRadius = 1.6f;
+        public const float MopRadius = 1.4f;
+        public const float BathroomRadius = 1.3f;
+        public const float FaceProductsRadius = 1.3f;
+        public const float CarryPickupReach = 1.1f;   // boxes and flattened cardboard are picked up this close
+        public const int CardboardCarryMax = 3;       // sheets a crew member carries
+        public const float BalerDepositExtra = 0.5f;  // carried cardboard drops into the baler within its radius plus this
+        public const float CartGrabReach = 2f;
+
         // Crew
         public const float CrewBaseHealth = 10f;
         public const float CrewBaseSpeed = 5f;

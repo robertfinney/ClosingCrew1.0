@@ -1,0 +1,16 @@
+﻿Task ID,Task,How,Time (s),Reach,Repeatable,Available,Count per Day,Result,Closing Checklist Item
+pallet,Break down pallet,Hit 3 times,,Weapon range,No,Once the truck drops the pallets (3 s in),3,2 product boxes,Break down product pallets
+carry,Carry box,Walk over it,,1.1,,After a pallet breaks,6,"Carried (move speed -10%), or loaded onto a cart (4 boxes)",
+stage,Place and open box,"Carry to a shelf, then hit once",,Weapon range,,Shelf has a free box slot and room for the box,6,Opened box on the shelf,
+container,Unload box onto shelf,Stand,3,2.2,Yes,Shelf has an open box and is not full,1 per shelf (3),+6 units (shelf holds 12),Unload products onto shelves
+flatten,Flatten empty box,Hit once,,Weapon range,,Box is empty,6,"Cardboard sheet: onto a cart within 6 (holds 6), else the floor",
+cardboard,Carry cardboard,Walk over it,,1.1,,Hands free (no box),,Up to 3 sheets; dropped into the baler within 2.1,
+baler,Bale cardboard,Stand,3,1.6,Yes,Cardboard is waiting in the baler,,1 bale from all the cardboard waiting,Flatten & bale cardboard
+carts,Collect carts,"Interact to grab, push into a corral",,2,,Any time,3 of 5,Parked in a corral (radius 3),Collect carts
+checkout,Checkout customer,Stand at a register,1.5 / 3,1.3,Yes,A customer is first in the lane's queue (second time: liquor ID check),1 per register on the map,Basket total added to sales,Checkout customers
+assist,Assist customer,Stand,1.5,1.8,No,A customer found an empty shelf and asked for help (35% chance; waits 15 s),,Customer gets a random product and heads to checkout,
+expired,Share expired products,Stand,2,1.3,No,Any time,2 (beside the first two shelves),Free random product for the crew member (no liquor; used at once if slots are full),
+buy,Buy product,Interact at the service desk (the shop key cycles the product),Instant,1.8,Yes,Any time; costs the product's price from the crew member's money,,Product to a free item slot (used at once if slots are full); price added to sales,
+mop,Mop floor,Stand,3,1.4,No,Closing,1 per spill (3 on the generated maps),Spill cleaned,Mop floors
+bathroom,Clean bathroom,Stand,4,1.3,No,Closing,1 per restroom on the map,Restroom cleaned,Clean bathrooms
+face,Face products,Stand,2,1.3,No,Closing,1 per shelf (3),Shelf faced,Face products

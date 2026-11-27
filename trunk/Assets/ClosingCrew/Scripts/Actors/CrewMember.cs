@@ -526,7 +526,7 @@ namespace ClosingCrew
 
             // Grab a cart
             ShoppingCart bestCart = null;
-            bestD = 2f;
+            bestD = GameConfig.CartGrabReach;
             for (int i = 0; i < ShoppingCart.All.Count; i++)
             {
                 ShoppingCart c = ShoppingCart.All[i];
@@ -590,7 +590,7 @@ namespace ClosingCrew
                 {
                     ProductBox b = ProductBox.Boxes[i];
                     if (b == null || b.state != BoxState.Loose) continue;
-                    if (Art.FlatDistance(b.transform.position, transform.position) <= 1.1f)
+                    if (Art.FlatDistance(b.transform.position, transform.position) <= GameConfig.CarryPickupReach)
                     {
                         carriedBox = b;
                         b.PickUp(carryPoint);
@@ -643,28 +643,28 @@ namespace ClosingCrew
             }
 
             // Pick up flattened cardboard (up to 3)
-            if (carriedBox == null && carriedCardboard < 3)
+            if (carriedBox == null && carriedCardboard < GameConfig.CardboardCarryMax)
             {
                 for (int i = Cardboard.All.Count - 1; i >= 0; i--)
                 {
                     Cardboard cb = Cardboard.All[i];
                     if (cb == null || !cb.enabled) continue;
                     if (cb.cart != null) continue; // cardboard on a cart stays there until the cart reaches the baler
-                    if (Art.FlatDistance(cb.transform.position, transform.position) <= 1.1f)
+                    if (Art.FlatDistance(cb.transform.position, transform.position) <= GameConfig.CarryPickupReach)
                     {
                         carriedCardboard++;
                         cb.enabled = false; // leaves the registry immediately
                         Destroy(cb.gameObject);
                         Sfx.Play(SfxId.Pickup, 0.5f);
                         RefreshEquipmentVisuals();
-                        if (carriedCardboard >= 3) break;
+                        if (carriedCardboard >= GameConfig.CardboardCarryMax) break;
                     }
                 }
             }
 
             // Deliver cardboard to the baler
             Baler baler = Baler.Instance;
-            if (carriedCardboard > 0 && baler != null && Art.FlatDistance(baler.Anchor, transform.position) <= baler.radius + 0.5f)
+            if (carriedCardboard > 0 && baler != null && Art.FlatDistance(baler.Anchor, transform.position) <= baler.radius + GameConfig.BalerDepositExtra)
             {
                 baler.Deposit(carriedCardboard);
                 carriedCardboard = 0;

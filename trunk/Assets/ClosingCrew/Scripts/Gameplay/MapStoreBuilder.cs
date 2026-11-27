@@ -184,7 +184,7 @@ namespace ClosingCrew
                 t.label = "Share expired products";
                 t.kind = "expired";
                 t.duration = GameConfig.ExpiredProductsTime;
-                t.radius = 1.3f;
+                t.radius = GameConfig.ExpiredProductsRadius;
                 t.dirtVisual = Art.Box("ExpiredStock", go.transform, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.4f, 0.5f), new Color(0.4f, 0.5f, 0.2f), false);
             }
 
@@ -198,7 +198,7 @@ namespace ClosingCrew
                 cl.label = "Register " + laneNo;
                 cl.kind = "checkout";
                 cl.duration = CheckoutLane.CheckoutTime;
-                cl.radius = 1.3f;
+                cl.radius = GameConfig.CheckoutRadius;
                 cl.repeatable = true;
                 cl.queueStart = c + new Vector3(1.1f, 0f, -0.8f);
                 cl.queueStep = new Vector3(0f, 0f, 1.2f);
@@ -217,7 +217,7 @@ namespace ClosingCrew
             baler.label = "Cardboard Baler";
             baler.kind = "baler";
             baler.duration = GameConfig.BalerTime;
-            baler.radius = 1.6f;
+            baler.radius = GameConfig.BalerRadius;
             baler.repeatable = true;
             baler.baleStack = Art.Empty("BaleStack", root, balerPos + new Vector3(-0.5f, 0f, 2.6f)).transform;
 
@@ -285,7 +285,7 @@ namespace ClosingCrew
             c.kind = "container";
             c.products = products;
             c.duration = GameConfig.ShelfUnloadTime;
-            c.radius = 2.2f;
+            c.radius = GameConfig.ShelfTaskRadius;
             c.repeatable = true;
             c.aisleAxis = go.transform.forward;                  // the shelf runs along its local z
             c.anchorOffset = access * 1.6f;                      // crew and customers stand in the aisle beside it

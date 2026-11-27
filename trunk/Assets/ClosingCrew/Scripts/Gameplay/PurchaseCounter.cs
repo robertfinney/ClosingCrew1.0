@@ -9,7 +9,8 @@ namespace ClosingCrew
     public class PurchaseCounter : MonoBehaviour
     {
         public static PurchaseCounter Instance;
-        public float radius = 1.8f;
+        public const float Reach = 1.8f;
+        public float radius = Reach;
 
         void OnEnable() { Instance = this; }
         void OnDisable() { if (Instance == this) Instance = null; }

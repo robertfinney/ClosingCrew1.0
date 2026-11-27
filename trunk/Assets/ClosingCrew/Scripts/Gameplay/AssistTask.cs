@@ -6,6 +6,7 @@ namespace ClosingCrew
     public class AssistTask : TaskZone
     {
         public const float AssistTime = 1.5f;
+        public const float AssistRadius = 1.8f;
 
         public Customer customer;
 
@@ -20,7 +21,7 @@ namespace ClosingCrew
             a.label = "Assist customer";
             a.kind = "assist";
             a.duration = AssistTime;
-            a.radius = 1.8f;
+            a.radius = AssistRadius;
             return a;
         }
 

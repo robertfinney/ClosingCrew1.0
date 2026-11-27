@@ -31,7 +31,7 @@ namespace ClosingCrew.EditorTools
             EditorUtility.RevealInFinder(Path.Combine(dir, "EnemyStats.csv"));
         }
 
-        /// <summary>Writes all nine CSVs and returns the Documentation folder.</summary>
+        /// <summary>Writes all ten CSVs and returns the Documentation folder.</summary>
         public static string ExportAll()
         {
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Documentation"));
@@ -45,6 +45,7 @@ namespace ClosingCrew.EditorTools
             Write(dir, "CustomerStats.csv", Customers());
             Write(dir, "StoreStats.csv", Store());
             Write(dir, "LootStats.csv", Loot());
+            Write(dir, "TaskStats.csv", Tasks());
             Debug.Log("Stats CSVs written to " + dir);
             return dir;
         }
@@ -425,6 +426,64 @@ namespace ClosingCrew.EditorTools
 
         /// <summary>A percentage with up to two decimals (33.33%, 1.56%, 25%).</summary>
         static string Pct1(float v) { return (v * 100f).ToString("0.##", Inv) + "%"; }
+
+        // ---------------------------------------------------------------- tasks
+
+        /// <summary>
+        /// One row per crew task, in the order a day plays them. "Stand" tasks fill while a crew member stands within
+        /// reach (no button; one task at a time, and two crew on one task fill it twice as fast); "Hit" tasks take
+        /// weapon hits; "Interact" uses the interact key.
+        /// </summary>
+        static List<string[]> Tasks()
+        {
+            int shelves = Defs<ShelfDef>().Count;
+            int boxes = GameConfig.PalletCount * GameConfig.BoxesPerPallet;
+            var rows = new List<string[]>();
+            rows.Add(new[] { "Task ID", "Task", "How", "Time (s)", "Reach", "Repeatable", "Available", "Count per Day", "Result", "Closing Checklist Item" });
+            System.Action<string, string, string, string, string, string, string, string, string, string> add =
+                (id, task, how, time, reach, rep, when, count, result, item) => rows.Add(new[] { id, task, how, time, reach, rep, when, count, result, item });
+
+            add("pallet", "Break down pallet", "Hit " + ProductPallet.HitsToBreak + " times", "", "Weapon range", "No",
+                "Once the truck drops the pallets (" + N(GameConfig.TruckArrival) + " s in)", GameConfig.PalletCount.ToString(Inv),
+                GameConfig.BoxesPerPallet + " product boxes", "Break down product pallets");
+            add("carry", "Carry box", "Walk over it", "", N(GameConfig.CarryPickupReach), "",
+                "After a pallet breaks", boxes.ToString(Inv),
+                "Carried (move speed -10%), or loaded onto a cart (" + ShoppingCart.Capacity + " boxes)", "");
+            add("stage", "Place and open box", "Carry to a shelf, then hit once", "", "Weapon range", "",
+                "Shelf has a free box slot and room for the box", boxes.ToString(Inv), "Opened box on the shelf", "");
+            add("container", "Unload box onto shelf", "Stand", N(GameConfig.ShelfUnloadTime), N(GameConfig.ShelfTaskRadius), "Yes",
+                "Shelf has an open box and is not full", "1 per shelf (" + shelves + ")",
+                "+" + GameConfig.UnitsPerBox + " units (shelf holds " + GameConfig.ContainerCapacity + ")", "Unload products onto shelves");
+            add("flatten", "Flatten empty box", "Hit once", "", "Weapon range", "",
+                "Box is empty", boxes.ToString(Inv),
+                "Cardboard sheet: onto a cart within " + N(ShoppingCart.CardboardReach) + " (holds " + ShoppingCart.CardboardCapacity + "), else the floor", "");
+            add("cardboard", "Carry cardboard", "Walk over it", "", N(GameConfig.CarryPickupReach), "",
+                "Hands free (no box)", "", "Up to " + GameConfig.CardboardCarryMax + " sheets; dropped into the baler within " + N(GameConfig.BalerRadius + GameConfig.BalerDepositExtra), "");
+            add("baler", "Bale cardboard", "Stand", N(GameConfig.BalerTime), N(GameConfig.BalerRadius), "Yes",
+                "Cardboard is waiting in the baler", "", "1 bale from all the cardboard waiting", "Flatten & bale cardboard");
+            add("carts", "Collect carts", "Interact to grab, push into a corral", "", N(GameConfig.CartGrabReach), "",
+                "Any time", GameConfig.CartsToCollect + " of " + (GameConfig.CartCount + GameConfig.ExtraLotCarts),
+                "Parked in a corral (radius " + N(ShoppingCart.CorralRadius) + ")", "Collect carts");
+            add("checkout", "Checkout customer", "Stand at a register", N(CheckoutLane.CheckoutTime) + " / " + N(CheckoutLane.LiquorCheckoutTime), N(GameConfig.CheckoutRadius), "Yes",
+                "A customer is first in the lane's queue (second time: liquor ID check)", "1 per register on the map",
+                "Basket total added to sales", "Checkout customers");
+            add("assist", "Assist customer", "Stand", N(AssistTask.AssistTime), N(AssistTask.AssistRadius), "No",
+                "A customer found an empty shelf and asked for help (" + Pct(Customer.HelpChance) + " chance; waits " + N(Customer.HelpWait) + " s)", "",
+                "Customer gets a random product and heads to checkout", "");
+            add("expired", "Share expired products", "Stand", N(GameConfig.ExpiredProductsTime), N(GameConfig.ExpiredProductsRadius), "No",
+                "Any time", "2 (beside the first two shelves)",
+                "Free random product for the crew member (no liquor; used at once if slots are full)", "");
+            add("buy", "Buy product", "Interact at the service desk (the shop key cycles the product)", "Instant", N(PurchaseCounter.Reach), "Yes",
+                "Any time; costs the product's price from the crew member's money", "",
+                "Product to a free item slot (used at once if slots are full); price added to sales", "");
+            add("mop", "Mop floor", "Stand", N(GameConfig.MopTime), N(GameConfig.MopRadius), "No",
+                "Closing", "1 per spill (3 on the generated maps)", "Spill cleaned", "Mop floors");
+            add("bathroom", "Clean bathroom", "Stand", N(GameConfig.BathroomTime), N(GameConfig.BathroomRadius), "No",
+                "Closing", "1 per restroom on the map", "Restroom cleaned", "Clean bathrooms");
+            add("face", "Face products", "Stand", N(GameConfig.FaceProductsTime), N(GameConfig.FaceProductsRadius), "No",
+                "Closing", "1 per shelf (" + shelves + ")", "Shelf faced", "Face products");
+            return rows;
+        }
 
         // ---------------------------------------------------------------- helpers
 

@@ -129,7 +129,7 @@ namespace ClosingCrew
                 t.label = "Share expired products";
                 t.kind = "expired";
                 t.duration = GameConfig.ExpiredProductsTime;
-                t.radius = 1.3f;
+                t.radius = GameConfig.ExpiredProductsRadius;
                 t.dirtVisual = Art.Box("ExpiredStock", go.transform, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.4f, 0.5f), new Color(0.4f, 0.5f, 0.2f), false);
             }
 
@@ -147,7 +147,7 @@ namespace ClosingCrew
                 lane.label = "Register";
                 lane.kind = "checkout";
                 lane.duration = CheckoutLane.CheckoutTime;
-                lane.radius = 1.3f;
+                lane.radius = GameConfig.CheckoutRadius;
                 lane.repeatable = true;
                 lane.queueStart = new Vector3(x + 1.2f, 0f, -6.8f);
                 lane.queueStep = new Vector3(0f, 0f, 1.3f);
@@ -166,7 +166,7 @@ namespace ClosingCrew
             baler.label = "Cardboard Baler";
             baler.kind = "baler";
             baler.duration = GameConfig.BalerTime;
-            baler.radius = 1.6f;
+            baler.radius = GameConfig.BalerRadius;
             baler.repeatable = true;
             baler.baleStack = Art.Empty("BaleStack", root, new Vector3(14f, 0f, 5.5f)).transform;
 
@@ -266,7 +266,7 @@ namespace ClosingCrew
             c.kind = "container";
             c.products = products;
             c.duration = GameConfig.ShelfUnloadTime;
-            c.radius = 2.2f;
+            c.radius = GameConfig.ShelfTaskRadius;
             c.repeatable = true;
             c.anchorOffset = new Vector3(1.6f, 0f, 0f);
             c.stageSlots = new[] { new Vector3(1.1f, 0f, -1.2f), new Vector3(1.1f, 0f, 1.2f) };
@@ -305,18 +305,18 @@ namespace ClosingCrew
         {
             for (int i = 0; i < L.spillPoints.Length; i++)
             {
-                TaskZone t = TaskZone.Create("Spill", L.root, L.spillPoints[i], "Mop floor", "mop", GameConfig.MopTime, 1.4f);
+                TaskZone t = TaskZone.Create("Spill", L.root, L.spillPoints[i], "Mop floor", "mop", GameConfig.MopTime, GameConfig.MopRadius);
                 t.dirtVisual = Art.Prim(PrimitiveType.Cylinder, "Puddle", t.transform, new Vector3(0f, 0.03f, 0f), new Vector3(1.6f, 0.01f, 1.2f), new Color(0.35f, 0.4f, 0.2f), false);
             }
             for (int i = 0; i < L.bathroomPoints.Length; i++)
             {
-                TaskZone t = TaskZone.Create("Restroom", L.root, L.bathroomPoints[i], "Clean bathroom", "bathroom", GameConfig.BathroomTime, 1.3f);
+                TaskZone t = TaskZone.Create("Restroom", L.root, L.bathroomPoints[i], "Clean bathroom", "bathroom", GameConfig.BathroomTime, GameConfig.BathroomRadius);
                 t.dirtVisual = Art.Box("Grime", t.transform, new Vector3(0f, 0.04f, 0f), new Vector3(1f, 0.02f, 1f), new Color(0.3f, 0.22f, 0.1f), false);
             }
             for (int i = 0; i < L.containers.Count; i++)
             {
                 ProductContainer c = L.containers[i];
-                TaskZone t = TaskZone.Create("FaceProducts", L.root, c.transform.position + new Vector3(-1.5f, 0f, 1.5f), "Face products: " + c.displayName, "face", GameConfig.FaceProductsTime, 1.3f);
+                TaskZone t = TaskZone.Create("FaceProducts", L.root, c.transform.position + new Vector3(-1.5f, 0f, 1.5f), "Face products: " + c.displayName, "face", GameConfig.FaceProductsTime, GameConfig.FaceProductsRadius);
                 t.dirtVisual = Art.Box("Messy", t.transform, new Vector3(0.6f, 1.75f, 0f), new Vector3(0.1f, 0.1f, 1.5f), new Color(0.9f, 0.2f, 0.2f), false);
             }
         }
