@@ -18,7 +18,7 @@ namespace ClosingCrew
         Vector3[] palletPoints;
         Phase phase;
         float timer;
-        const float Speed = 9f;
+        public const float Speed = 9f;
 
         public static Truck Spawn(Transform parent, Vector3 start, Vector3 stop, Vector3 exit, Vector3[] palletPoints)
         {

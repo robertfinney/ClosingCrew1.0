@@ -63,6 +63,13 @@ namespace ClosingCrew
         public Color color;
     }
 
+    /// <summary>A store shelf: its name and the products customers take from it.</summary>
+    public class ShelfDef
+    {
+        public string name;
+        public ProductDef[] products;
+    }
+
     public class EnemyDef
     {
         public string name;
@@ -110,6 +117,15 @@ namespace ClosingCrew
         public const int CartCount = 3;          // stray carts at fixed spots in front of the store
         public const int ExtraLotCarts = 2;      // more stray carts at random free spots in the parking lot
         public const int CartsToCollect = 3;     // Collect Carts is done once this many are in a corral (of 5)
+        public const int ExpiredProductPool = 5; // Share Expired Products gives one of the first this many AllProducts (no liquor)
+
+        // Crew task times (seconds of standing at the task)
+        public const float ShelfUnloadTime = 3f;      // per open box
+        public const float ExpiredProductsTime = 2f;
+        public const float BalerTime = 3f;
+        public const float MopTime = 3f;              // closing
+        public const float BathroomTime = 4f;         // closing
+        public const float FaceProductsTime = 2f;     // closing, one per shelf
 
         // Crew
         public const float CrewBaseHealth = 10f;
@@ -178,6 +194,10 @@ namespace ClosingCrew
         public static readonly ProductDef Beer = new ProductDef { name = "Beer", price = 8, tempHealth = 4, tempDuration = 30, liquor = true, color = new Color(0.85f, 0.6f, 0.1f) };
 
         public static readonly ProductDef[] AllProducts = { CandyBar, BeefJerky, TeriyakiBowl, EnergyDrink, Lasagna, Vodka, Wine, Beer };
+
+        public static readonly ShelfDef SnacksShelf = new ShelfDef { name = "Snacks Aisle", products = new[] { CandyBar, BeefJerky } };
+        public static readonly ShelfDef DeliShelf = new ShelfDef { name = "Deli & Drinks", products = new[] { TeriyakiBowl, Lasagna, EnergyDrink } };
+        public static readonly ShelfDef LiquorShelf = new ShelfDef { name = "Liquor Aisle", products = new[] { Vodka, Wine, Beer } };
 
         public static readonly WeaponDef BoxCutter = new WeaponDef { name = "Box Cutter", damage = 1f, range = 1.7f, arc = 110f, cooldown = 0.3f, color = new Color(0.8f, 0.6f, 0.1f) };
         public static readonly WeaponDef BaseballBat = new WeaponDef { name = "Baseball Bat", damage = 2f, range = 2.1f, arc = 140f, cooldown = 0.45f, color = new Color(0.6f, 0.4f, 0.2f) };

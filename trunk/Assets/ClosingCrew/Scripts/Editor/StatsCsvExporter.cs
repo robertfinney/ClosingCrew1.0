@@ -31,7 +31,7 @@ namespace ClosingCrew.EditorTools
             EditorUtility.RevealInFinder(Path.Combine(dir, "EnemyStats.csv"));
         }
 
-        /// <summary>Writes all seven CSVs and returns the Documentation folder.</summary>
+        /// <summary>Writes all eight CSVs and returns the Documentation folder.</summary>
         public static string ExportAll()
         {
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Documentation"));
@@ -43,6 +43,7 @@ namespace ClosingCrew.EditorTools
             Write(dir, "CrewStats.csv", Crew());
             Write(dir, "NightEventStats.csv", NightEvents());
             Write(dir, "CustomerStats.csv", Customers());
+            Write(dir, "StoreStats.csv", Store());
             Debug.Log("Stats CSVs written to " + dir);
             return dir;
         }
@@ -311,6 +312,78 @@ namespace ClosingCrew.EditorTools
             rows.Add(new[] { "Leaves Empty-Handed", "No items", "", "A customer with an empty basket walks out without paying" });
             rows.Add(new[] { "Closing Behavior", "Stop shopping", "", "When closing starts they head straight to checkout" });
             rows.Add(new[] { "Alien Abduction", "Radius " + N(AlienShip.BeamRadius), "units", "The alien ship's tractor beam takes customers (and their basket) away" });
+            return rows;
+        }
+
+        // ---------------------------------------------------------------- store and shelves
+
+        /// <summary>One stat / value table for the store: building, day, economy, delivery, shelves, carts, tasks, closing.</summary>
+        static List<string[]> Store()
+        {
+            var rows = new List<string[]>();
+            rows.Add(new[] { "Category", "Stat", "Value", "Unit", "Notes" });
+            System.Action<string, string, string, string, string> add = (c, s, v, u, n) => rows.Add(new[] { c, s, v, u, n });
+
+            // Building
+            add("Store Building", "Max Health", N(GameConfig.StoreMaxHealth), "HP", "Enemies hit it when no crew or customer is in range (see EnemyStats.csv); the tornado too");
+            add("Store Building", "Damage States", StoreStructure.DamageStates.ToString(Inv), "states", "One every " + N(StoreStructure.HealthPerState) + " HP lost; walls scorch and crack; at 0 HP the store collapses");
+            add("Store Building", "Repair", "Sales surplus", "HP", "On a won day that met the sales goal, every $ over the goal repairs 1 HP and goes to store funds");
+
+            // Work day
+            add("Work Day", "Work Day Length", N(GameConfig.WorkDayLength), "s", "Start countdown " + N(GameConfig.StartCountdown) + " s before the clock runs");
+            add("Work Day", "Daytime", "0-" + N(GameConfig.DaytimeLength), "s", "Customers shop; the truck delivers");
+            add("Work Day", "Nighttime", N(GameConfig.DaytimeLength) + "-" + N(GameConfig.ClosingStart), "s", "Night events start (see NightEventStats.csv)");
+            add("Work Day", "Closing", N(GameConfig.ClosingStart) + "-" + N(GameConfig.WorkDayLength), "s", "Closing tasks appear; no new customers");
+
+            // Economy
+            add("Economy", "Sales Goal", GameConfig.SalesGoal.ToString(Inv), "$", "Per day: customer checkouts and crew purchases count");
+            add("Economy", "Salary per Day", GameConfig.SalaryPerDay.ToString(Inv), "$", "To each crew member alive at the end of a won day");
+            add("Economy", "Max Money", GameConfig.MaxMoney.ToString(Inv), "$", "Per crew member");
+
+            // Delivery and stocking
+            int units = GameConfig.PalletCount * GameConfig.BoxesPerPallet * GameConfig.UnitsPerBox;
+            add("Delivery & Stocking", "Truck Arrival", N(GameConfig.TruckArrival), "s", "Into the work day; drives at speed " + N(Truck.Speed));
+            add("Delivery & Stocking", "Pallets per Truck", GameConfig.PalletCount.ToString(Inv), "pallets", "");
+            add("Delivery & Stocking", "Hits to Break a Pallet", ProductPallet.HitsToBreak.ToString(Inv), "hits", "Any crew weapon");
+            add("Delivery & Stocking", "Boxes per Pallet", GameConfig.BoxesPerPallet.ToString(Inv), "boxes", "");
+            add("Delivery & Stocking", "Units per Box", GameConfig.UnitsPerBox.ToString(Inv), "units", "");
+            add("Delivery & Stocking", "Units per Delivery", units.ToString(Inv), "units", "Pallets x boxes x units");
+            add("Delivery & Stocking", "Box Handling", "Stage, hit, unload, hit", "", "Place a box on a shelf, hit it to open, stand at the shelf to unload, hit the empty box to flatten it into cardboard");
+
+            // Shelves
+            add("Shelves", "Shelf Capacity", GameConfig.ContainerCapacity.ToString(Inv), "units", (GameConfig.ContainerCapacity / GameConfig.UnitsPerBox) + " boxes fill a shelf; customers take a random product from its list");
+            add("Shelves", "Box Slots per Shelf", "2", "boxes", "Staging spots beside each shelf");
+            foreach (KeyValuePair<string, ShelfDef> d in Defs<ShelfDef>())
+            {
+                var names = new List<string>();
+                foreach (ProductDef p in d.Value.products) names.Add(p.name);
+                add("Shelves", d.Value.name, string.Join(", ", names.ToArray()), "products", "");
+            }
+
+            // Carts
+            add("Carts", "Stray Carts", (GameConfig.CartCount + GameConfig.ExtraLotCarts).ToString(Inv), "carts", GameConfig.CartCount + " in front of the store + " + GameConfig.ExtraLotCarts + " at random spots in the lot");
+            add("Carts", "Carts to Collect", GameConfig.CartsToCollect.ToString(Inv), "carts", "Pushed into any corral (radius " + N(ShoppingCart.CorralRadius) + ")");
+            add("Carts", "Box Capacity", ShoppingCart.Capacity.ToString(Inv), "boxes", "Load from within " + N(ShoppingCart.LoadRadius));
+            add("Carts", "Cardboard Capacity", ShoppingCart.CardboardCapacity.ToString(Inv), "sheets", "Lower shelf; flattened boxes within " + N(ShoppingCart.CardboardReach) + " land on it");
+            add("Carts", "Push Speed", "-10%", "", "Crew move speed while pushing a cart (also while carrying a box)");
+
+            // Crew tasks
+            add("Crew Tasks", "Unload Box onto Shelf", N(GameConfig.ShelfUnloadTime), "s", "Per open box: +" + GameConfig.UnitsPerBox + " units");
+            add("Crew Tasks", "Checkout Customer", N(CheckoutLane.CheckoutTime) + " / " + N(CheckoutLane.LiquorCheckoutTime), "s", "Second time with liquor (ID check); see CustomerStats.csv");
+            add("Crew Tasks", "Assist Customer", N(AssistTask.AssistTime), "s", "When a customer asks for help");
+            var pool = new List<string>();
+            for (int i = 0; i < GameConfig.ExpiredProductPool && i < GameConfig.AllProducts.Length; i++) pool.Add(GameConfig.AllProducts[i].name);
+            add("Crew Tasks", "Share Expired Products", N(GameConfig.ExpiredProductsTime), "s", "Any time; gives the crew member a free random " + string.Join(" / ", pool.ToArray()));
+            add("Crew Tasks", "Bale Cardboard", N(GameConfig.BalerTime), "s", "Bales all the cardboard dropped at the baler");
+            add("Crew Tasks", "Mop Floor", N(GameConfig.MopTime), "s", "Closing; one per spill");
+            add("Crew Tasks", "Clean Bathroom", N(GameConfig.BathroomTime), "s", "Closing; one per restroom");
+            add("Crew Tasks", "Face Products", N(GameConfig.FaceProductsTime), "s", "Closing; one per shelf");
+            add("Crew Tasks", "Buy Product", "Instant", "", "At the service desk with the crew member's own money; counts toward sales");
+
+            // Closing checklist and outcomes
+            add("Closing Checklist", "Items", "8", "items", "Break down product pallets; Unload products onto shelves; Flatten & bale cardboard; Collect carts; Checkout customers; Mop floors; Clean bathrooms; Face products");
+            add("Outcome", "Win", "Checklist complete", "", "During closing (before " + N(GameConfig.WorkDayLength) + " s)");
+            add("Outcome", "Lose", "Any of", "", "All crew dead; store destroyed; work day ends before the store is closed");
             return rows;
         }
 

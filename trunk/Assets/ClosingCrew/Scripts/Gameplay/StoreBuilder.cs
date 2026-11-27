@@ -116,9 +116,9 @@ namespace ClosingCrew
             }
 
             // Product containers (shelves run along z, accessed from +x side)
-            BuildContainer(L, "Snacks Aisle", new Vector3(-5f, 0f, 1.5f), new[] { GameConfig.CandyBar, GameConfig.BeefJerky });
-            BuildContainer(L, "Deli & Drinks", new Vector3(1f, 0f, 1.5f), new[] { GameConfig.TeriyakiBowl, GameConfig.Lasagna, GameConfig.EnergyDrink });
-            BuildContainer(L, "Liquor Aisle", new Vector3(7f, 0f, 1.5f), new[] { GameConfig.Vodka, GameConfig.Wine, GameConfig.Beer });
+            BuildContainer(L, GameConfig.SnacksShelf, new Vector3(-5f, 0f, 1.5f));
+            BuildContainer(L, GameConfig.DeliShelf, new Vector3(1f, 0f, 1.5f));
+            BuildContainer(L, GameConfig.LiquorShelf, new Vector3(7f, 0f, 1.5f));
 
             // "Share Expired Products" tasks (available any time)
             for (int i = 0; i < 2; i++)
@@ -128,7 +128,7 @@ namespace ClosingCrew
                 ExpiredProductTask t = go.AddComponent<ExpiredProductTask>();
                 t.label = "Share expired products";
                 t.kind = "expired";
-                t.duration = 2f;
+                t.duration = GameConfig.ExpiredProductsTime;
                 t.radius = 1.3f;
                 t.dirtVisual = Art.Box("ExpiredStock", go.transform, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.4f, 0.5f), new Color(0.4f, 0.5f, 0.2f), false);
             }
@@ -146,7 +146,7 @@ namespace ClosingCrew
                 CheckoutLane lane = laneGo.AddComponent<CheckoutLane>();
                 lane.label = "Register";
                 lane.kind = "checkout";
-                lane.duration = 1.5f;
+                lane.duration = CheckoutLane.CheckoutTime;
                 lane.radius = 1.3f;
                 lane.repeatable = true;
                 lane.queueStart = new Vector3(x + 1.2f, 0f, -6.8f);
@@ -165,7 +165,7 @@ namespace ClosingCrew
             Baler baler = balerGo.AddComponent<Baler>();
             baler.label = "Cardboard Baler";
             baler.kind = "baler";
-            baler.duration = 3f;
+            baler.duration = GameConfig.BalerTime;
             baler.radius = 1.6f;
             baler.repeatable = true;
             baler.baleStack = Art.Empty("BaleStack", root, new Vector3(14f, 0f, 5.5f)).transform;
@@ -252,8 +252,10 @@ namespace ClosingCrew
             store.wallVisuals.Add(pivot);
         }
 
-        static void BuildContainer(StoreLayout L, string name, Vector3 center, ProductDef[] products)
+        static void BuildContainer(StoreLayout L, ShelfDef shelf, Vector3 center)
         {
+            string name = shelf.name;
+            ProductDef[] products = shelf.products;
             Vector3 size = new Vector3(1.2f, 1.6f, 6f);
             Art.Box("ShelfCollider", L.staticRoot, center + new Vector3(0f, size.y * 0.5f, 0f), size, Art.DarkGray, true);
             GameObject go = Art.Empty(name, L.root, center);
@@ -263,7 +265,7 @@ namespace ClosingCrew
             c.label = name;
             c.kind = "container";
             c.products = products;
-            c.duration = 3f;
+            c.duration = GameConfig.ShelfUnloadTime;
             c.radius = 2.2f;
             c.repeatable = true;
             c.anchorOffset = new Vector3(1.6f, 0f, 0f);
@@ -303,18 +305,18 @@ namespace ClosingCrew
         {
             for (int i = 0; i < L.spillPoints.Length; i++)
             {
-                TaskZone t = TaskZone.Create("Spill", L.root, L.spillPoints[i], "Mop floor", "mop", 3f, 1.4f);
+                TaskZone t = TaskZone.Create("Spill", L.root, L.spillPoints[i], "Mop floor", "mop", GameConfig.MopTime, 1.4f);
                 t.dirtVisual = Art.Prim(PrimitiveType.Cylinder, "Puddle", t.transform, new Vector3(0f, 0.03f, 0f), new Vector3(1.6f, 0.01f, 1.2f), new Color(0.35f, 0.4f, 0.2f), false);
             }
             for (int i = 0; i < L.bathroomPoints.Length; i++)
             {
-                TaskZone t = TaskZone.Create("Restroom", L.root, L.bathroomPoints[i], "Clean bathroom", "bathroom", 4f, 1.3f);
+                TaskZone t = TaskZone.Create("Restroom", L.root, L.bathroomPoints[i], "Clean bathroom", "bathroom", GameConfig.BathroomTime, 1.3f);
                 t.dirtVisual = Art.Box("Grime", t.transform, new Vector3(0f, 0.04f, 0f), new Vector3(1f, 0.02f, 1f), new Color(0.3f, 0.22f, 0.1f), false);
             }
             for (int i = 0; i < L.containers.Count; i++)
             {
                 ProductContainer c = L.containers[i];
-                TaskZone t = TaskZone.Create("FaceProducts", L.root, c.transform.position + new Vector3(-1.5f, 0f, 1.5f), "Face products: " + c.displayName, "face", 2f, 1.3f);
+                TaskZone t = TaskZone.Create("FaceProducts", L.root, c.transform.position + new Vector3(-1.5f, 0f, 1.5f), "Face products: " + c.displayName, "face", GameConfig.FaceProductsTime, 1.3f);
                 t.dirtVisual = Art.Box("Messy", t.transform, new Vector3(0.6f, 1.75f, 0f), new Vector3(0.1f, 0.1f, 1.5f), new Color(0.9f, 0.2f, 0.2f), false);
             }
         }

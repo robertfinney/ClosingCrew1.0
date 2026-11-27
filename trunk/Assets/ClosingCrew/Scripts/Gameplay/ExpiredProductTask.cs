@@ -10,7 +10,7 @@ namespace ClosingCrew
             base.OnCompleted(crew);
             if (crew != null)
             {
-                ProductDef p = GameConfig.AllProducts[Random.Range(0, 5)];
+                ProductDef p = GameConfig.AllProducts[Random.Range(0, GameConfig.ExpiredProductPool)];
                 crew.ReceiveProduct(p);
                 GameManager.Post(crew.DisplayName + " shared an expired " + p.name + ".");
             }

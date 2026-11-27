@@ -166,16 +166,16 @@ namespace ClosingCrew
             bool eastWest = info.aislesEastWest;
             if (eastWest)
             {
-                AddContainer(L, "Snacks Aisle", SL(11, 19.5f), 90f, Vector3.back, new[] { GameConfig.CandyBar, GameConfig.BeefJerky });
-                AddContainer(L, "Deli & Drinks", SL(34, 24.5f), 90f, Vector3.back, new[] { GameConfig.TeriyakiBowl, GameConfig.Lasagna, GameConfig.EnergyDrink });
+                AddContainer(L, GameConfig.SnacksShelf, SL(11, 19.5f), 90f, Vector3.back);
+                AddContainer(L, GameConfig.DeliShelf, SL(34, 24.5f), 90f, Vector3.back);
             }
             else
             {
-                AddContainer(L, "Snacks Aisle", SL(9, 22), 0f, Vector3.right, new[] { GameConfig.CandyBar, GameConfig.BeefJerky });
-                AddContainer(L, "Deli & Drinks", SL(24, 22), 0f, Vector3.right, new[] { GameConfig.TeriyakiBowl, GameConfig.Lasagna, GameConfig.EnergyDrink });
+                AddContainer(L, GameConfig.SnacksShelf, SL(9, 22), 0f, Vector3.right);
+                AddContainer(L, GameConfig.DeliShelf, SL(24, 22), 0f, Vector3.right);
             }
             // the liquor shop's back-wall bottle shelves
-            AddContainer(L, "Liquor Aisle", SL(56.5f, 15.65f), 90f, Vector3.back, new[] { GameConfig.Vodka, GameConfig.Wine, GameConfig.Beer });
+            AddContainer(L, GameConfig.LiquorShelf, SL(56.5f, 15.65f), 90f, Vector3.back);
             for (int k = 0; k < 2; k++)
             {
                 ProductContainer c = L.containers[k];
@@ -183,7 +183,7 @@ namespace ClosingCrew
                 ExpiredProductTask t = go.AddComponent<ExpiredProductTask>();
                 t.label = "Share expired products";
                 t.kind = "expired";
-                t.duration = 2f;
+                t.duration = GameConfig.ExpiredProductsTime;
                 t.radius = 1.3f;
                 t.dirtVisual = Art.Box("ExpiredStock", go.transform, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.4f, 0.5f), new Color(0.4f, 0.5f, 0.2f), false);
             }
@@ -197,7 +197,7 @@ namespace ClosingCrew
                 CheckoutLane cl = laneGo.AddComponent<CheckoutLane>();
                 cl.label = "Register " + laneNo;
                 cl.kind = "checkout";
-                cl.duration = 1.5f;
+                cl.duration = CheckoutLane.CheckoutTime;
                 cl.radius = 1.3f;
                 cl.repeatable = true;
                 cl.queueStart = c + new Vector3(1.1f, 0f, -0.8f);
@@ -216,7 +216,7 @@ namespace ClosingCrew
             Baler baler = balerGo.AddComponent<Baler>();
             baler.label = "Cardboard Baler";
             baler.kind = "baler";
-            baler.duration = 3f;
+            baler.duration = GameConfig.BalerTime;
             baler.radius = 1.6f;
             baler.repeatable = true;
             baler.baleStack = Art.Empty("BaleStack", root, balerPos + new Vector3(-0.5f, 0f, 2.6f)).transform;
@@ -273,8 +273,10 @@ namespace ClosingCrew
             return L;
         }
 
-        static void AddContainer(StoreLayout L, string name, Vector3 centre, float yaw, Vector3 access, ProductDef[] products)
+        static void AddContainer(StoreLayout L, ShelfDef shelf, Vector3 centre, float yaw, Vector3 access)
         {
+            string name = shelf.name;
+            ProductDef[] products = shelf.products;
             GameObject go = Art.Empty(name, L.root, centre);
             go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             ProductContainer c = go.AddComponent<ProductContainer>();
@@ -282,7 +284,7 @@ namespace ClosingCrew
             c.label = name;
             c.kind = "container";
             c.products = products;
-            c.duration = 3f;
+            c.duration = GameConfig.ShelfUnloadTime;
             c.radius = 2.2f;
             c.repeatable = true;
             c.aisleAxis = go.transform.forward;                  // the shelf runs along its local z

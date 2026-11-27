@@ -10,6 +10,8 @@ namespace ClosingCrew
     public class StoreStructure : MonoBehaviour
     {
         public static StoreStructure Instance;
+        public const int DamageStates = 10;  // the last one is collapse
+        public const float HealthPerState = GameConfig.StoreMaxHealth / DamageStates;
 
         public float health = GameConfig.StoreMaxHealth;
         public Bounds bounds;
@@ -35,7 +37,7 @@ namespace ClosingCrew
             get
             {
                 if (health <= 0f) return 10;
-                return Mathf.Clamp(10 - Mathf.CeilToInt(health / 1000f), 0, 9);
+                return Mathf.Clamp(10 - Mathf.CeilToInt(health / HealthPerState), 0, 9);
             }
         }
 

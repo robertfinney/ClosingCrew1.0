@@ -1,0 +1,40 @@
+﻿Category,Stat,Value,Unit,Notes
+Store Building,Max Health,10000,HP,Enemies hit it when no crew or customer is in range (see EnemyStats.csv); the tornado too
+Store Building,Damage States,10,states,One every 1000 HP lost; walls scorch and crack; at 0 HP the store collapses
+Store Building,Repair,Sales surplus,HP,"On a won day that met the sales goal, every $ over the goal repairs 1 HP and goes to store funds"
+Work Day,Work Day Length,360,s,Start countdown 3 s before the clock runs
+Work Day,Daytime,0-120,s,Customers shop; the truck delivers
+Work Day,Nighttime,120-240,s,Night events start (see NightEventStats.csv)
+Work Day,Closing,240-360,s,Closing tasks appear; no new customers
+Economy,Sales Goal,1000,$,Per day: customer checkouts and crew purchases count
+Economy,Salary per Day,40,$,To each crew member alive at the end of a won day
+Economy,Max Money,99999,$,Per crew member
+Delivery & Stocking,Truck Arrival,3,s,Into the work day; drives at speed 9
+Delivery & Stocking,Pallets per Truck,3,pallets,
+Delivery & Stocking,Hits to Break a Pallet,3,hits,Any crew weapon
+Delivery & Stocking,Boxes per Pallet,2,boxes,
+Delivery & Stocking,Units per Box,6,units,
+Delivery & Stocking,Units per Delivery,36,units,Pallets x boxes x units
+Delivery & Stocking,Box Handling,"Stage, hit, unload, hit",,"Place a box on a shelf, hit it to open, stand at the shelf to unload, hit the empty box to flatten it into cardboard"
+Shelves,Shelf Capacity,12,units,2 boxes fill a shelf; customers take a random product from its list
+Shelves,Box Slots per Shelf,2,boxes,Staging spots beside each shelf
+Shelves,Snacks Aisle,"Candy Bar, Beef Jerky",products,
+Shelves,Deli & Drinks,"Teriyaki Bowl, Lasagna, Energy Drink",products,
+Shelves,Liquor Aisle,"Vodka, Wine, Beer",products,
+Carts,Stray Carts,5,carts,3 in front of the store + 2 at random spots in the lot
+Carts,Carts to Collect,3,carts,Pushed into any corral (radius 3)
+Carts,Box Capacity,4,boxes,Load from within 1.6
+Carts,Cardboard Capacity,6,sheets,Lower shelf; flattened boxes within 6 land on it
+Carts,Push Speed,-10%,,Crew move speed while pushing a cart (also while carrying a box)
+Crew Tasks,Unload Box onto Shelf,3,s,Per open box: +6 units
+Crew Tasks,Checkout Customer,1.5 / 3,s,Second time with liquor (ID check); see CustomerStats.csv
+Crew Tasks,Assist Customer,1.5,s,When a customer asks for help
+Crew Tasks,Share Expired Products,2,s,Any time; gives the crew member a free random Candy Bar / Beef Jerky / Teriyaki Bowl / Energy Drink / Lasagna
+Crew Tasks,Bale Cardboard,3,s,Bales all the cardboard dropped at the baler
+Crew Tasks,Mop Floor,3,s,Closing; one per spill
+Crew Tasks,Clean Bathroom,4,s,Closing; one per restroom
+Crew Tasks,Face Products,2,s,Closing; one per shelf
+Crew Tasks,Buy Product,Instant,,At the service desk with the crew member's own money; counts toward sales
+Closing Checklist,Items,8,items,Break down product pallets; Unload products onto shelves; Flatten & bale cardboard; Collect carts; Checkout customers; Mop floors; Clean bathrooms; Face products
+Outcome,Win,Checklist complete,,During closing (before 360 s)
+Outcome,Lose,Any of,,All crew dead; store destroyed; work day ends before the store is closed

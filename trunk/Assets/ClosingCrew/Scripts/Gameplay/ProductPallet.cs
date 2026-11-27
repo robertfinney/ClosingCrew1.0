@@ -10,7 +10,8 @@ namespace ClosingCrew
     {
         public static readonly List<ProductPallet> Pallets = new List<ProductPallet>();
 
-        public int hitsRemaining = 3;
+        public const int HitsToBreak = 3;
+        public int hitsRemaining = HitsToBreak;
         bool broken;
         Transform visual;
         float wobble;
