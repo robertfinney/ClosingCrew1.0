@@ -1,0 +1,663 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace ClosingCrew.EditorTools
+{
+    /// <summary>
+    /// Item Generator Pipeline (Documentation/Pipelines/Items/Item Generator Pipeline.docx), batch 2.
+    /// Turns the Item Generation Agent's sprites (Tools/ItemArt/generate_item_parts.py -> Art/Items/Parts) into: sprite
+    /// imports (pivots from parts.json), one ItemDefinition per item (Art/Items/Definitions, from ItemCatalog and
+    /// GameConfig), Resources/ItemLibrary, the item clips (Idle, Pickup, Use) with Item.controller and its Use overrides,
+    /// the 33 prefabs (Prefabs/Items/CandyBar1..Beer3, Prefabs/Weapons/&lt;WeaponID&gt;, Prefabs/Armor/&lt;ArmorID&gt;) and the
+    /// ItemReview scene. Fails (batch exit code 1) when any ItemDefinition.Validate() reports an error.
+    /// Batch: Unity.exe -batchmode -projectPath trunk -executeMethod ClosingCrew.EditorTools.ItemPipelineBuilder.BuildAllBatch -quit
+    /// </summary>
+    public static class ItemPipelineBuilder
+    {
+        public const string ArtDir = "Assets/ClosingCrew/Art/Items";
+        public const string PartsDir = ArtDir + "/Parts";
+        public const string FxDir = ArtDir + "/Fx";
+        public const string AnimDir = ArtDir + "/Animations";
+        public const string DefinitionDir = ArtDir + "/Definitions";
+        public const string LibraryPath = "Assets/Resources/" + ItemLibrary.ResourcePath + ".asset";
+        public const string ControllerPath = AnimDir + "/Item.controller";
+        public const string ProductPrefabDir = "Assets/Prefabs/Items";
+        public const string WeaponPrefabDir = "Assets/Prefabs/Weapons";
+        public const string ArmorPrefabDir = "Assets/Prefabs/Armor";
+        public const string ScenePath = "Assets/ClosingCrew/Scenes/ItemReview.unity";
+        public const string ShadowSprite = "item_shadow", GlowSprite = "loot_glow";
+        public static readonly string[] States = { ItemVisual.IdleState, ItemVisual.PickupState, ItemVisual.UseState };
+        /// <summary>Same texture filtering as the crew parts (CharacterPipelineBuilder): trilinear with mipmaps, because
+        /// gameplay zoom draws the 400 PPU art many times smaller.</summary>
+        public const FilterMode SpriteFilter = FilterMode.Trilinear;
+
+        const string MotionPath = "Visual/Motion";
+
+        [Serializable] class Manifest { public float ppu; public float artUnit; public int iconSize; public SpriteMeta[] sprites; public ItemMeta[] items; }
+        [Serializable] class SpriteMeta { public string name; public string file; public string item; public string kind; public int width; public int height; public float pivotX; public float pivotY; }
+        [Serializable] class ItemMeta { public string id; public string world; public string icon; public string gear; }
+
+        [MenuItem("Closing Crew/Item Pipeline/Build All", false, 70)]
+        public static void BuildAll()
+        {
+            Manifest m = LoadManifest();
+            EnsureFolder(FxDir); EnsureFolder(AnimDir); EnsureFolder(DefinitionDir); EnsureFolder("Assets/Resources");
+            EnsureFolder(ProductPrefabDir); EnsureFolder(WeaponPrefabDir); EnsureFolder(ArmorPrefabDir);
+            ImportSprites(m);
+            BuildFxSprites();
+            List<ItemDefinition> defs = BuildDefinitions();
+            List<string> errors = ValidateAll(defs);
+            if (errors.Count > 0) throw new Exception("[ItemPipeline] " + errors.Count + " ItemDefinition error(s):\n" + string.Join("\n", errors.ToArray()));
+            BuildLibrary(defs);
+            Dictionary<ItemVisual.UseStyle, RuntimeAnimatorController> controllers = BuildAnimations();
+            List<GameObject> prefabs = new List<GameObject>();
+            foreach (ItemDefinition d in defs) prefabs.Add(BuildItemPrefab(d, controllers[ItemVisual.StyleOf(d)]));
+            BuildReviewScene(prefabs);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[ItemPipeline] Built " + defs.Count + " item definitions, " + LibraryPath + ", " + prefabs.Count + " prefabs and " + ScenePath);
+        }
+
+        public static void BuildAllBatch()
+        {
+            try { BuildAll(); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        static Manifest LoadManifest()
+        {
+            string path = PartsDir + "/parts.json";
+            if (!File.Exists(path)) throw new FileNotFoundException("Run Tools/ItemArt/generate_item_parts.py first", path);
+            return JsonUtility.FromJson<Manifest>(File.ReadAllText(path));
+        }
+
+        static void EnsureFolder(string path)
+        {
+            string[] parts = path.Split('/');
+            string cur = parts[0];
+            for (int i = 1; i < parts.Length; i++)
+            {
+                string next = cur + "/" + parts[i];
+                if (!AssetDatabase.IsValidFolder(next)) AssetDatabase.CreateFolder(cur, parts[i]);
+                cur = next;
+            }
+        }
+
+        /// <summary>The prefab folder of an item kind.</summary>
+        public static string PrefabDirFor(ItemKind k)
+        {
+            return k == ItemKind.Product ? ProductPrefabDir : k == ItemKind.Weapon ? WeaponPrefabDir : ArmorPrefabDir;
+        }
+
+        public static string PrefabPath(ItemDefinition d) { return PrefabDirFor(d.kind) + "/" + d.id + ".prefab"; }
+
+        /// <summary>Every item ID in review order: products (8 x 3 variants, catalog order), the weapons, the armor.</summary>
+        public static List<string> AllIds()
+        {
+            List<string> ids = new List<string>();
+            foreach (ItemCatalog.ProductEntry p in ItemCatalog.Products)
+                for (int v = 1; v <= ItemCatalog.VariantsPerProduct; v++) ids.Add(p.baseId + v);
+            foreach (ItemCatalog.WeaponEntry w in ItemCatalog.Weapons) ids.Add(w.id);
+            foreach (ItemCatalog.ArmorEntry a in ItemCatalog.Armor) ids.Add(a.id);
+            return ids;
+        }
+
+        // ---------------------------------------------------------------- 1. sprite import (pivot from parts.json)
+        static void ImportSprites(Manifest m)
+        {
+            AssetDatabase.Refresh();
+            foreach (SpriteMeta s in m.sprites)
+            {
+                string path = PartsDir + "/" + s.file;
+                TextureImporter ti = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (ti == null) throw new Exception("Missing item sprite " + path);
+                Import(ti, m.ppu, new Vector2(s.pivotX, s.pivotY));
+            }
+        }
+
+        static void Import(TextureImporter ti, float ppu, Vector2 pivot)
+        {
+            ti.textureType = TextureImporterType.Sprite;
+            ti.spriteImportMode = SpriteImportMode.Single;
+            ti.spritePixelsPerUnit = ppu;
+            ti.mipmapEnabled = true;
+            ti.mipMapsPreserveCoverage = true;
+            ti.alphaIsTransparency = true;
+            ti.textureCompression = TextureImporterCompression.Uncompressed;
+            ti.filterMode = SpriteFilter;
+            ti.wrapMode = TextureWrapMode.Clamp;
+            TextureImporterSettings st = new TextureImporterSettings();
+            ti.ReadTextureSettings(st);
+            st.spriteAlignment = (int)SpriteAlignment.Custom;
+            st.spritePivot = pivot;
+            st.spriteMeshType = SpriteMeshType.FullRect;
+            ti.SetTextureSettings(st);
+            ti.SaveAndReimport();
+        }
+
+        public static Sprite PartSprite(string name) { return AssetDatabase.LoadAssetAtPath<Sprite>(PartsDir + "/" + name + ".png"); }
+        public static Sprite FxSprite(string name) { return AssetDatabase.LoadAssetAtPath<Sprite>(FxDir + "/" + name + ".png"); }
+
+        // ---------------------------------------------------------------- 2. drop shadow and loot glow sprites (drawn here)
+        /// <summary>Writes Fx/item_shadow.png (a soft ellipse) and Fx/loot_glow.png (a soft ring), 1 world unit wide.</summary>
+        static void BuildFxSprites()
+        {
+            WriteFx(ShadowSprite, 256, 128, (u, v) =>
+            {
+                float r = Mathf.Sqrt(u * u + v * v);
+                float a = 1f - Mathf.SmoothStep(0.55f, 1f, r);
+                return new Color(0.03f, 0.025f, 0.02f, a * 0.55f);
+            });
+            WriteFx(GlowSprite, 256, 256, (u, v) =>
+            {
+                float r = Mathf.Sqrt(u * u + v * v);
+                float ring = Mathf.Exp(-Mathf.Pow((r - 0.72f) / 0.12f, 2f));      // the ring
+                float fill = 0.35f * (1f - Mathf.SmoothStep(0f, 0.75f, r));        // a faint pool inside it
+                return new Color(1f, 1f, 1f, Mathf.Clamp01(ring + fill) * (r < 1f ? 1f : 0f));
+            });
+            foreach (string n in new[] { ShadowSprite, GlowSprite })
+            {
+                string path = FxDir + "/" + n + ".png";
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                TextureImporter ti = (TextureImporter)AssetImporter.GetAtPath(path);
+                Import(ti, 256f, new Vector2(0.5f, 0.5f));
+            }
+        }
+
+        /// <summary>Paints a w x h texture; f gets u, v in -1..1 across the image.</summary>
+        static void WriteFx(string name, int w, int h, Func<float, float, Color> f)
+        {
+            Texture2D t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            Color[] px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    px[y * w + x] = f((x + 0.5f) / w * 2f - 1f, (y + 0.5f) / h * 2f - 1f);
+            t.SetPixels(px);
+            t.Apply();
+            File.WriteAllBytes(FxDir + "/" + name + ".png", t.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(t);
+        }
+
+        // ---------------------------------------------------------------- 3. item definitions (ItemCatalog + GameConfig)
+        static List<ItemDefinition> BuildDefinitions()
+        {
+            List<ItemDefinition> defs = new List<ItemDefinition>();
+            foreach (string id in AllIds())
+            {
+                string path = DefinitionDir + "/" + id + ".asset";
+                ItemDefinition d = AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
+                if (d == null)
+                {
+                    d = ScriptableObject.CreateInstance<ItemDefinition>();
+                    AssetDatabase.CreateAsset(d, path);
+                }
+                Fill(d, id);
+                d.name = id;
+                EditorUtility.SetDirty(d);
+                defs.Add(d);
+            }
+            return defs;
+        }
+
+        /// <summary>Writes every pipeline element of an item from ItemCatalog and the live GameConfig defs, plus its sprites.</summary>
+        public static void Fill(ItemDefinition d, string id)
+        {
+            string baseId; int variant; ItemKind kind;
+            if (!ItemCatalog.TryParse(id, out baseId, out variant, out kind)) throw new Exception("'" + id + "' is not in ItemCatalog");
+            d.id = id; d.baseId = baseId; d.variant = variant; d.kind = kind;
+            d.flavour = ""; d.category = ""; d.price = 0; d.heal = 0f; d.tempHp = 0f; d.tempHpDuration = 0f; d.speedBonus = 0f; d.speedBonusDuration = 0f;
+            d.liquor = false; d.throwable = false; d.flammable = false;
+            d.weaponType = ""; d.damage = 0f; d.range = 0f; d.arc = 0f; d.cooldown = 0f; d.projectileSpeed = 0f;
+            d.damageReduction = 0f; d.howObtained = ""; d.notes = ""; d.gearAngle = 0f;
+
+            switch (kind)
+            {
+                case ItemKind.Product:
+                {
+                    ItemCatalog.ProductEntry e = ItemCatalog.Product(baseId);
+                    ProductDef p = e.def;
+                    d.flavour = e.flavours[variant - 1];
+                    d.displayName = p.name + " (" + d.flavour + ")";
+                    d.category = e.category;
+                    CopyProduct(d, p);
+                    d.notes = Join(e.notes, e.variantNotes[variant - 1]);
+                    break;
+                }
+                case ItemKind.Weapon:
+                {
+                    ItemCatalog.WeaponEntry e = ItemCatalog.Weapon(baseId);
+                    d.weaponType = e.type;
+                    d.howObtained = e.howObtained;
+                    d.notes = e.notes;
+                    d.gearAngle = e.gearAngle;
+                    if (e.def == null) // Vodka Firebomb: the thrown Vodka (WeaponStats.csv row "Vodka (thrown)")
+                    {
+                        ProductDef p = ItemCatalog.FirebombProduct;
+                        d.displayName = p.name + " (thrown)";
+                        d.damage = GameConfig.FireDamagePerSecond;
+                        d.range = GameConfig.ThrowRange;
+                        d.projectileSpeed = GameConfig.ThrowSpeed;
+                        d.liquor = p.liquor;
+                        d.throwable = p.throwable;
+                        d.flammable = p.flammable;
+                        d.color = ItemCatalog.Hex(p.color);
+                    }
+                    else
+                    {
+                        WeaponDef w = e.def;
+                        d.displayName = w.name;
+                        d.damage = w.damage;
+                        d.range = w.range;
+                        d.arc = w.arc;
+                        d.cooldown = w.cooldown;
+                        d.projectileSpeed = w.ranged ? GameConfig.ProjectileSpeed : 0f;
+                        d.color = ItemCatalog.Hex(w.color);
+                    }
+                    break;
+                }
+                case ItemKind.Armor:
+                {
+                    ItemCatalog.ArmorEntry e = ItemCatalog.ArmorEntryFor(baseId);
+                    d.displayName = e.def.name;
+                    d.damageReduction = e.def.reduction;
+                    d.color = ItemCatalog.Hex(e.def.color);
+                    d.howObtained = e.howObtained;
+                    d.notes = e.notes;
+                    break;
+                }
+            }
+
+            d.worldSprite = PartSprite(ItemCatalog.WorldSprite(id));
+            d.icon = PartSprite(ItemCatalog.IconSprite(id));
+            d.gearSprite = kind == ItemKind.Product ? null : PartSprite(ItemCatalog.GearSprite(id));
+        }
+
+        static void CopyProduct(ItemDefinition d, ProductDef p)
+        {
+            d.price = p.price;
+            d.heal = p.heal;
+            d.tempHp = p.tempHealth;
+            d.tempHpDuration = p.tempDuration;
+            d.speedBonus = p.speedBonus;
+            d.speedBonusDuration = p.speedDuration;
+            d.liquor = p.liquor;
+            d.throwable = p.throwable;
+            d.flammable = p.flammable;
+            d.color = ItemCatalog.Hex(p.color);
+        }
+
+        static string Join(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a)) return b ?? "";
+            return string.IsNullOrEmpty(b) ? a : a + "; " + b;
+        }
+
+        /// <summary>Validate() of every definition plus the sprite checks, as "ID: error" lines.</summary>
+        public static List<string> ValidateAll(List<ItemDefinition> defs)
+        {
+            List<string> errors = new List<string>();
+            foreach (ItemDefinition d in defs)
+            {
+                foreach (string e in d.Validate()) errors.Add(d.id + ": " + e);
+                if (d.worldSprite == null) errors.Add(d.id + ": worldSprite " + ItemCatalog.WorldSprite(d.id) + " did not import");
+                if (d.icon == null) errors.Add(d.id + ": icon " + ItemCatalog.IconSprite(d.id) + " did not import");
+                if (d.kind != ItemKind.Product && d.gearSprite == null) errors.Add(d.id + ": gearSprite " + ItemCatalog.GearSprite(d.id) + " did not import");
+            }
+            return errors;
+        }
+
+        // ---------------------------------------------------------------- 4. library
+        static void BuildLibrary(List<ItemDefinition> defs)
+        {
+            ItemLibrary lib = AssetDatabase.LoadAssetAtPath<ItemLibrary>(LibraryPath);
+            if (lib == null)
+            {
+                lib = ScriptableObject.CreateInstance<ItemLibrary>();
+                AssetDatabase.CreateAsset(lib, LibraryPath);
+            }
+            lib.items = defs.ToArray();
+            EditorUtility.SetDirty(lib);
+            ItemLibrary.Reload();
+        }
+
+        // ---------------------------------------------------------------- 5. clips + controller
+        class Clip
+        {
+            public readonly AnimationClip clip;
+            public Clip(AnimationClip c) { clip = c; }
+
+            public Clip Curve(string path, Type type, string prop, params float[] tv)
+            {
+                Keyframe[] keys = new Keyframe[tv.Length / 2];
+                for (int i = 0; i < keys.Length; i++) keys[i] = new Keyframe(tv[i * 2], tv[i * 2 + 1]);
+                AnimationCurve curve = new AnimationCurve(keys);
+                for (int i = 0; i < keys.Length; i++)
+                {
+                    AnimationUtility.SetKeyLeftTangentMode(curve, i, AnimationUtility.TangentMode.ClampedAuto);
+                    AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.ClampedAuto);
+                }
+                AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, type, prop), curve);
+                return this;
+            }
+
+            public Clip PosX(string path, params float[] tv) { return Curve(path, typeof(Transform), "m_LocalPosition.x", tv); }
+            public Clip PosY(string path, params float[] tv) { return Curve(path, typeof(Transform), "m_LocalPosition.y", tv); }
+            public Clip Rot(string path, params float[] tv) { return Curve(path, typeof(Transform), "localEulerAnglesRaw.z", tv); }
+            public Clip ScaleX(string path, params float[] tv) { return Curve(path, typeof(Transform), "m_LocalScale.x", tv); }
+            public Clip ScaleY(string path, params float[] tv) { return Curve(path, typeof(Transform), "m_LocalScale.y", tv); }
+            /// <summary>Uniform scale of a flat ground sprite (its local x and y).</summary>
+            public Clip ScaleXY(string path, params float[] tv) { ScaleX(path, tv); return ScaleY(path, tv); }
+
+            /// <summary>A looping wave: rest + amp * sin(2 pi t / length + phase), n keys.</summary>
+            public Clip Wave(string path, string prop, float length, float rest, float amp, float phase, int n = 8)
+            {
+                float[] tv = new float[(n + 1) * 2];
+                for (int i = 0; i <= n; i++)
+                {
+                    tv[i * 2] = length * i / n;
+                    tv[i * 2 + 1] = rest + amp * Mathf.Sin(2f * Mathf.PI * i / n + phase);
+                }
+                return Curve(path, typeof(Transform), prop, tv);
+            }
+        }
+
+        static AnimationClip MakeClip(string name, bool loop, Action<Clip> build)
+        {
+            string path = AnimDir + "/" + name + ".anim";
+            AssetDatabase.DeleteAsset(path);
+            AnimationClip clip = new AnimationClip { frameRate = 30f, name = name };
+            build(new Clip(clip));
+            AnimationClipSettings s = AnimationUtility.GetAnimationClipSettings(clip);
+            s.loopTime = loop;
+            AnimationUtility.SetAnimationClipSettings(clip, s);
+            AssetDatabase.CreateAsset(clip, path);
+            return clip;
+        }
+
+        /// <summary>Item.controller (Idle, Pickup, Use = eat / drink / put on) and one override per other Use style.</summary>
+        static Dictionary<ItemVisual.UseStyle, RuntimeAnimatorController> BuildAnimations()
+        {
+            const float L = ItemVisual.RestLift;
+            const string M = MotionPath;
+
+            // Idle: a gentle bob with the shadow shrinking as the item rises, and a slow wobble about the item's base.
+            AnimationClip idle = MakeClip("Idle", true, c => c
+                .Wave(M, "m_LocalPosition.y", 2.4f, L + 0.04f, 0.04f, -Mathf.PI * 0.5f)
+                .Wave(M, "localEulerAnglesRaw.z", 2.4f, 0f, 3.5f, 0f)
+                .Wave("Shadow", "m_LocalScale.x", 2.4f, 0.93f, 0.07f, Mathf.PI * 0.5f)
+                .Wave("Shadow", "m_LocalScale.y", 2.4f, 0.93f, 0.07f, Mathf.PI * 0.5f));
+
+            // Pickup: pops up and swells, then shrinks out toward the crew; shadow and glow go with it.
+            AnimationClip pickup = MakeClip("Pickup", false, c => c
+                .PosY(M, 0f, L, 0.12f, L + 0.36f, 0.45f, L + 0.5f)
+                .ScaleX(M, 0f, 1f, 0.1f, 1.3f, 0.2f, 1.15f, 0.45f, 0f)
+                .ScaleY(M, 0f, 1f, 0.1f, 1.3f, 0.2f, 1.15f, 0.45f, 0f)
+                .Rot(M, 0f, 0f, 0.45f, 0f)
+                .ScaleXY("Shadow", 0f, 1f, 0.3f, 0f, 0.45f, 0f)
+                .ScaleXY("Glow", 0f, 1f, 0.15f, 1.6f, 0.35f, 0f, 0.45f, 0f));
+
+            // Use (eat / drink / put on): squash, stretch up and tip toward the mouth, settle.
+            AnimationClip use = MakeClip("Use", false, c => c
+                .ScaleX(M, 0f, 1f, 0.08f, 1.22f, 0.2f, 0.86f, 0.32f, 1.1f, 0.44f, 0.96f, 0.6f, 1f)
+                .ScaleY(M, 0f, 1f, 0.08f, 0.78f, 0.2f, 1.18f, 0.32f, 0.92f, 0.44f, 1.03f, 0.6f, 1f)
+                .PosY(M, 0f, L, 0.08f, L, 0.2f, L + 0.1f, 0.44f, L + 0.04f, 0.6f, L)
+                .Rot(M, 0f, 0f, 0.2f, 0f, 0.32f, -18f, 0.44f, -14f, 0.6f, 0f));
+
+            // Throw (Vodka Firebomb): wind-up squash, an arc with two spins, a burst on landing, then back in hand.
+            AnimationClip thrown = MakeClip("Use_Throw", false, c => c
+                .PosX(M, 0f, 0f, 0.1f, 0f, 0.3f, 0.5f, 0.55f, 1f, 0.6f, 1f, 0.62f, 0f, 0.95f, 0f)
+                .PosY(M, 0f, L, 0.1f, L - 0.03f, 0.3f, L + 0.55f, 0.55f, L, 0.95f, L)
+                .Rot(M, 0f, 0f, 0.1f, 12f, 0.3f, -340f, 0.55f, -720f, 0.6f, -720f, 0.62f, 0f, 0.95f, 0f)
+                .ScaleX(M, 0f, 1f, 0.1f, 1.15f, 0.2f, 1f, 0.55f, 1f, 0.58f, 1.5f, 0.62f, 0f, 0.75f, 0f, 0.95f, 1f)
+                .ScaleY(M, 0f, 1f, 0.1f, 0.85f, 0.2f, 1f, 0.55f, 1f, 0.58f, 0.6f, 0.62f, 0f, 0.75f, 0f, 0.95f, 1f));
+
+            // Swing (melee weapons): wind back, chop through, follow-through, recover.
+            AnimationClip swing = MakeClip("Use_Swing", false, c => c
+                .Rot(M, 0f, 0f, 0.14f, 40f, 0.26f, -75f, 0.34f, -60f, 0.5f, 0f)
+                .PosY(M, 0f, L, 0.14f, L + 0.04f, 0.26f, L - 0.03f, 0.5f, L)
+                .ScaleX(M, 0f, 1f, 0.14f, 0.95f, 0.26f, 1.08f, 0.5f, 1f));
+
+            // Fire (Shock Rifle): a sharp kick back and up, then settle.
+            AnimationClip fire = MakeClip("Use_Fire", false, c => c
+                .PosX(M, 0f, 0f, 0.04f, -0.12f, 0.12f, -0.06f, 0.4f, 0f)
+                .Rot(M, 0f, 0f, 0.04f, 10f, 0.3f, 0f, 0.4f, 0f)
+                .ScaleX(M, 0f, 1f, 0.04f, 1.08f, 0.2f, 1f, 0.4f, 1f)
+                .ScaleY(M, 0f, 1f, 0.04f, 0.94f, 0.2f, 1f, 0.4f, 1f));
+
+            AssetDatabase.DeleteAsset(ControllerPath);
+            AnimatorController ac = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            ac.AddParameter("Pickup", AnimatorControllerParameterType.Trigger);
+            ac.AddParameter("Use", AnimatorControllerParameterType.Trigger);
+            ac.AddParameter(ItemVisual.CollectedParamName, AnimatorControllerParameterType.Bool);
+            AnimatorStateMachine sm = ac.layers[0].stateMachine;
+            AnimatorState sIdle = State(sm, ItemVisual.IdleState, idle, new Vector3(300, 0));
+            AnimatorState sPickup = State(sm, ItemVisual.PickupState, pickup, new Vector3(150, 200));
+            AnimatorState sUse = State(sm, ItemVisual.UseState, use, new Vector3(450, 200));
+            sm.defaultState = sIdle;
+            AnyState(sm, sPickup, "Pickup", 0.03f);
+            AnyState(sm, sUse, "Use", 0.05f);
+            // A collected item stays shrunk out until ItemPickup destroys it; the review (P) pops it back.
+            AnimatorStateTransition back = sPickup.AddTransition(sIdle);
+            back.hasExitTime = true; back.exitTime = 1f; back.duration = 0f;
+            back.AddCondition(AnimatorConditionMode.IfNot, 0f, ItemVisual.CollectedParamName);
+            AnimatorStateTransition done = sUse.AddTransition(sIdle);
+            done.hasExitTime = true; done.exitTime = 1f; done.duration = 0.08f;
+            EditorUtility.SetDirty(ac);
+
+            Dictionary<ItemVisual.UseStyle, RuntimeAnimatorController> result = new Dictionary<ItemVisual.UseStyle, RuntimeAnimatorController> { { ItemVisual.UseStyle.Consume, ac } };
+            Dictionary<ItemVisual.UseStyle, AnimationClip> own = new Dictionary<ItemVisual.UseStyle, AnimationClip>
+            {
+                { ItemVisual.UseStyle.Throw, thrown }, { ItemVisual.UseStyle.Swing, swing }, { ItemVisual.UseStyle.Fire, fire },
+            };
+            foreach (KeyValuePair<ItemVisual.UseStyle, AnimationClip> kv in own)
+            {
+                string path = AnimDir + "/Item" + kv.Key + ".overrideController";
+                AssetDatabase.DeleteAsset(path);
+                AnimatorOverrideController oc = new AnimatorOverrideController(ac) { name = "Item" + kv.Key };
+                oc[use] = kv.Value;
+                AssetDatabase.CreateAsset(oc, path);
+                result[kv.Key] = oc;
+            }
+            return result;
+        }
+
+        static AnimatorState State(AnimatorStateMachine sm, string name, Motion m, Vector3 pos)
+        {
+            AnimatorState s = sm.AddState(name, pos);
+            s.motion = m;
+            s.writeDefaultValues = true;
+            return s;
+        }
+
+        static void AnyState(AnimatorStateMachine sm, AnimatorState s, string param, float duration)
+        {
+            AnimatorStateTransition t = sm.AddAnyStateTransition(s);
+            t.AddCondition(AnimatorConditionMode.If, 0f, param);
+            t.hasExitTime = false;
+            t.duration = duration;
+            t.canTransitionToSelf = true;
+        }
+
+        // ---------------------------------------------------------------- 6. item prefab
+        static GameObject Child(string name, Transform parent)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            return go;
+        }
+
+        static readonly Quaternion Flat = Quaternion.Euler(90f, 45f, 0f);
+
+        public static GameObject BuildItemPrefab(ItemDefinition d, RuntimeAnimatorController controller)
+        {
+            GameObject root = new GameObject(d.id);
+            ItemPickup pickup = root.AddComponent<ItemPickup>();
+            ItemVisual visual = root.AddComponent<ItemVisual>();
+            Animator animator = root.AddComponent<Animator>();
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+            float width = d.worldSprite != null ? d.worldSprite.bounds.size.x : 0.5f;
+            float ground = Mathf.Clamp(width * 0.9f, 0.3f, 1.1f);
+
+            GameObject shadow = Child("Shadow", root.transform);
+            shadow.transform.localPosition = new Vector3(0f, 0.01f, 0f);
+            shadow.transform.localRotation = Flat;
+            SpriteRenderer sr = shadow.AddComponent<SpriteRenderer>();
+            sr.sprite = FxSprite(ShadowSprite);
+            sr.sortingOrder = -10;
+            // The Idle and Pickup clips animate the Shadow and Glow scales, so their size is set on the renderers.
+            sr.drawMode = SpriteDrawMode.Sliced;
+            sr.size = new Vector2(ground, ground * 0.5f);
+
+            GameObject glow = Child("Glow", root.transform);
+            glow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+            glow.transform.localRotation = Flat;
+            SpriteRenderer gr = glow.AddComponent<SpriteRenderer>();
+            gr.sprite = FxSprite(GlowSprite);
+            gr.sortingOrder = -9;
+            gr.drawMode = SpriteDrawMode.Sliced;
+            gr.size = Vector2.one * ground * 1.35f;
+
+            GameObject vis = Child("Visual", root.transform);
+            CharacterBillboard bb = vis.AddComponent<CharacterBillboard>();
+            bb.depthBias = 0.25f;
+            bb.probeHalfWidth = Mathf.Max(0.15f, width * 0.5f);
+            GameObject motion = Child("Motion", vis.transform);
+            motion.transform.localPosition = new Vector3(0f, ItemVisual.RestLift, 0f);
+            GameObject spr = Child("Sprite", motion.transform);
+            SpriteRenderer itemRenderer = spr.AddComponent<SpriteRenderer>();
+            itemRenderer.sprite = d.worldSprite;
+
+            visual.definition = d;
+            visual.animator = animator;
+            visual.motion = motion.transform;
+            visual.sprite = itemRenderer;
+            visual.shadow = sr;
+            visual.glow = gr;
+            visual.Apply(d);
+            pickup.definition = d;
+            pickup.visual = visual;
+
+            if (d.kind != ItemKind.Product) root.AddComponent<GearMount>().Set(d);
+
+            string path = PrefabPath(d);
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            UnityEngine.Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        // ---------------------------------------------------------------- 7. human-review scene
+        static Material Mat(string name, Color c)
+        {
+            string path = ArtDir + "/" + name + ".mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Lit");
+                m = new Material(sh != null ? sh : Shader.Find("Standard"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.color = c;
+            return m;
+        }
+
+        static void BuildReviewScene(List<GameObject> prefabs)
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            GameObject light = new GameObject("Directional Light");
+            Light l = light.AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.color = new Color(1f, 0.82f, 0.62f);
+            l.intensity = 1.1f;
+            light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+
+            // Same ortho camera and dark lot ground as EnemyReview.
+            GameObject camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            Camera cam = camGo.AddComponent<Camera>();
+            camGo.AddComponent<AudioListener>();
+            cam.orthographic = true;
+            cam.orthographicSize = 8.6f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.05f, 0.04f, 0.035f);
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 120f;
+            camGo.transform.rotation = ItemReviewDirector.ViewRotation;
+            camGo.transform.position = Vector3.up * 0.3f - camGo.transform.forward * 30f;
+
+            GameObject plane = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            plane.name = "Ground";
+            plane.transform.localScale = new Vector3(6f, 1f, 6f);
+            plane.GetComponent<MeshRenderer>().sharedMaterial = Mat("ReviewGround", new Color(0.2f, 0.17f, 0.14f));
+
+            ItemReviewDirector director = new GameObject("Item Review Director").AddComponent<ItemReviewDirector>();
+            director.reviewCamera = cam;
+            director.basketSprite = PartSprite(ItemCatalog.BasketSprite);
+
+            // Rows: one per product (variants side by side), then weapons, then armor.
+            Material strip = Mat("ReviewRow", new Color(0.13f, 0.11f, 0.09f));
+            Vector3 right = Quaternion.Euler(0f, 45f, 0f) * Vector3.right;
+            int row = -1, col = 0;
+            string lastKey = null;
+            List<int> rowCounts = new List<int>();
+            foreach (GameObject p in prefabs)
+            {
+                ItemPickup ip = p.GetComponent<ItemPickup>();
+                string key = ItemReviewDirector.RowKey(ip.definition);
+                if (key != lastKey) { row++; col = 0; lastKey = key; rowCounts.Add(0); }
+                GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(p);
+                go.transform.position = ItemReviewDirector.GridPosition(row, col);
+                director.items.Add(go.GetComponent<ItemVisual>());
+                rowCounts[row]++;
+                col++;
+            }
+            for (int r = 0; r < rowCounts.Count; r++)
+            {
+                GameObject s = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                s.name = "Row " + r;
+                UnityEngine.Object.DestroyImmediate(s.GetComponent<Collider>());
+                Vector3 a = ItemReviewDirector.GridPosition(r, 0), b = ItemReviewDirector.GridPosition(r, rowCounts[r] - 1);
+                s.transform.position = (a + b) * 0.5f - right * 0.45f + Vector3.up * 0.005f;
+                s.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+                s.transform.localScale = new Vector3((rowCounts[r] - 1) * ItemReviewDirector.ColumnPitch + 2.2f, 0.01f, 1.6f);
+                s.GetComponent<MeshRenderer>().sharedMaterial = strip;
+            }
+
+            // Crew dummy (E equips the selected weapon or armor on it).
+            GameObject crewPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterPipelineBuilder.PrefabDir + "/Character1.prefab");
+            if (crewPrefab == null) throw new Exception("Run the Character Pipeline first: Character1.prefab is missing");
+            GameObject dummy = (GameObject)PrefabUtility.InstantiatePrefab(crewPrefab);
+            dummy.name = "Crew Dummy (Character1)";
+            dummy.transform.position = ItemReviewDirector.DummyPosition;
+            CrewMemberInput ci = dummy.GetComponent<CrewMemberInput>();
+            if (ci != null) ci.inputMode = CrewMemberInput.InputMode.None;
+            director.dummy = dummy;
+
+            // Customer holding the basket: the customers' body (Enemy1, see EnemyPrefabSet.mob) standing still.
+            GameObject custPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPipelineBuilder.PrefabDir + "/Enemy1.prefab");
+            if (custPrefab == null) throw new Exception("Run the Enemy Pipeline first: Enemy1.prefab is missing");
+            GameObject customer = (GameObject)PrefabUtility.InstantiatePrefab(custPrefab);
+            customer.name = "Customer (Enemy1 body)";
+            customer.transform.position = ItemReviewDirector.CustomerPosition;
+            EnemyController ec = customer.GetComponent<EnemyController>();
+            if (ec != null) ec.mode = EnemyController.ControlMode.Hold;
+            director.customer = customer;
+
+            // Cart: spawned at runtime (the game's cart is built from runtime materials) with two boxes.
+            GameObject spot = new GameObject("Cart Spot");
+            spot.transform.position = ItemReviewDirector.CartPosition;
+            spot.transform.rotation = Quaternion.Euler(0f, 135f, 0f); // length across the screen, open top toward the camera
+            director.cartSpot = spot.transform;
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+        }
+    }
+}
