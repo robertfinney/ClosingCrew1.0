@@ -1,0 +1,954 @@
+{
+ "artUnit": 0.005,
+ "iconSize": 128,
+ "items": [
+  {
+   "gear": "gear_AlienPlating",
+   "icon": "icon_AlienPlating",
+   "id": "AlienPlating",
+   "world": "world_AlienPlating"
+  },
+  {
+   "gear": "gear_BaseballBat",
+   "icon": "icon_BaseballBat",
+   "id": "BaseballBat",
+   "world": "world_BaseballBat"
+  },
+  {
+   "icon": "icon_BeefJerky1",
+   "id": "BeefJerky1",
+   "world": "world_BeefJerky1"
+  },
+  {
+   "icon": "icon_BeefJerky2",
+   "id": "BeefJerky2",
+   "world": "world_BeefJerky2"
+  },
+  {
+   "icon": "icon_BeefJerky3",
+   "id": "BeefJerky3",
+   "world": "world_BeefJerky3"
+  },
+  {
+   "icon": "icon_Beer1",
+   "id": "Beer1",
+   "world": "world_Beer1"
+  },
+  {
+   "icon": "icon_Beer2",
+   "id": "Beer2",
+   "world": "world_Beer2"
+  },
+  {
+   "icon": "icon_Beer3",
+   "id": "Beer3",
+   "world": "world_Beer3"
+  },
+  {
+   "gear": "gear_BoxCutter",
+   "icon": "icon_BoxCutter",
+   "id": "BoxCutter",
+   "world": "world_BoxCutter"
+  },
+  {
+   "icon": "icon_CandyBar1",
+   "id": "CandyBar1",
+   "world": "world_CandyBar1"
+  },
+  {
+   "icon": "icon_CandyBar2",
+   "id": "CandyBar2",
+   "world": "world_CandyBar2"
+  },
+  {
+   "icon": "icon_CandyBar3",
+   "id": "CandyBar3",
+   "world": "world_CandyBar3"
+  },
+  {
+   "gear": "gear_Crowbar",
+   "icon": "icon_Crowbar",
+   "id": "Crowbar",
+   "world": "world_Crowbar"
+  },
+  {
+   "icon": "icon_EnergyDrink1",
+   "id": "EnergyDrink1",
+   "world": "world_EnergyDrink1"
+  },
+  {
+   "icon": "icon_EnergyDrink2",
+   "id": "EnergyDrink2",
+   "world": "world_EnergyDrink2"
+  },
+  {
+   "icon": "icon_EnergyDrink3",
+   "id": "EnergyDrink3",
+   "world": "world_EnergyDrink3"
+  },
+  {
+   "gear": "gear_FireAxe",
+   "icon": "icon_FireAxe",
+   "id": "FireAxe",
+   "world": "world_FireAxe"
+  },
+  {
+   "icon": "icon_Lasagna1",
+   "id": "Lasagna1",
+   "world": "world_Lasagna1"
+  },
+  {
+   "icon": "icon_Lasagna2",
+   "id": "Lasagna2",
+   "world": "world_Lasagna2"
+  },
+  {
+   "icon": "icon_Lasagna3",
+   "id": "Lasagna3",
+   "world": "world_Lasagna3"
+  },
+  {
+   "gear": "gear_RiotArmor",
+   "icon": "icon_RiotArmor",
+   "id": "RiotArmor",
+   "world": "world_RiotArmor"
+  },
+  {
+   "gear": "gear_SafetyVest",
+   "icon": "icon_SafetyVest",
+   "id": "SafetyVest",
+   "world": "world_SafetyVest"
+  },
+  {
+   "gear": "gear_ShockRifle",
+   "icon": "icon_ShockRifle",
+   "id": "ShockRifle",
+   "world": "world_ShockRifle"
+  },
+  {
+   "icon": "icon_TeriyakiBowl1",
+   "id": "TeriyakiBowl1",
+   "world": "world_TeriyakiBowl1"
+  },
+  {
+   "icon": "icon_TeriyakiBowl2",
+   "id": "TeriyakiBowl2",
+   "world": "world_TeriyakiBowl2"
+  },
+  {
+   "icon": "icon_TeriyakiBowl3",
+   "id": "TeriyakiBowl3",
+   "world": "world_TeriyakiBowl3"
+  },
+  {
+   "icon": "icon_Vodka1",
+   "id": "Vodka1",
+   "world": "world_Vodka1"
+  },
+  {
+   "icon": "icon_Vodka2",
+   "id": "Vodka2",
+   "world": "world_Vodka2"
+  },
+  {
+   "icon": "icon_Vodka3",
+   "id": "Vodka3",
+   "world": "world_Vodka3"
+  },
+  {
+   "gear": "gear_VodkaFirebomb",
+   "icon": "icon_VodkaFirebomb",
+   "id": "VodkaFirebomb",
+   "world": "world_VodkaFirebomb"
+  },
+  {
+   "icon": "icon_Wine1",
+   "id": "Wine1",
+   "world": "world_Wine1"
+  },
+  {
+   "icon": "icon_Wine2",
+   "id": "Wine2",
+   "world": "world_Wine2"
+  },
+  {
+   "icon": "icon_Wine3",
+   "id": "Wine3",
+   "world": "world_Wine3"
+  }
+ ],
+ "ppu": 400,
+ "scale": 2,
+ "sprites": [
+  {
+   "file": "basket.png",
+   "height": 172,
+   "item": "Basket",
+   "kind": "world",
+   "name": "basket",
+   "pivotX": 0.5,
+   "pivotY": 0.10465,
+   "width": 196
+  },
+  {
+   "file": "basket_empty.png",
+   "height": 169,
+   "item": "Basket",
+   "kind": "world",
+   "name": "basket_empty",
+   "pivotX": 0.5,
+   "pivotY": 0.10664,
+   "width": 196
+  },
+  {
+   "file": "gear_AlienPlating.png",
+   "height": 292,
+   "item": "AlienPlating",
+   "kind": "gear",
+   "name": "gear_AlienPlating",
+   "pivotX": 0.5,
+   "pivotY": 0.06849,
+   "width": 208
+  },
+  {
+   "file": "gear_BaseballBat.png",
+   "height": 328,
+   "item": "BaseballBat",
+   "kind": "gear",
+   "name": "gear_BaseballBat",
+   "pivotX": 0.5,
+   "pivotY": 0.08537,
+   "width": 48
+  },
+  {
+   "file": "gear_BoxCutter.png",
+   "height": 140,
+   "item": "BoxCutter",
+   "kind": "gear",
+   "name": "gear_BoxCutter",
+   "pivotX": 0.45455,
+   "pivotY": 0.14286,
+   "width": 44
+  },
+  {
+   "file": "gear_Crowbar.png",
+   "height": 320,
+   "item": "Crowbar",
+   "kind": "gear",
+   "name": "gear_Crowbar",
+   "pivotX": 0.68421,
+   "pivotY": 0.0625,
+   "width": 76
+  },
+  {
+   "file": "gear_FireAxe.png",
+   "height": 308,
+   "item": "FireAxe",
+   "kind": "gear",
+   "name": "gear_FireAxe",
+   "pivotX": 0.23333,
+   "pivotY": 0.07792,
+   "width": 120
+  },
+  {
+   "file": "gear_RiotArmor.png",
+   "height": 292,
+   "item": "RiotArmor",
+   "kind": "gear",
+   "name": "gear_RiotArmor",
+   "pivotX": 0.5,
+   "pivotY": 0.06849,
+   "width": 208
+  },
+  {
+   "file": "gear_SafetyVest.png",
+   "height": 288,
+   "item": "SafetyVest",
+   "kind": "gear",
+   "name": "gear_SafetyVest",
+   "pivotX": 0.5,
+   "pivotY": 0.06944,
+   "width": 200
+  },
+  {
+   "file": "gear_ShockRifle.png",
+   "height": 472,
+   "item": "ShockRifle",
+   "kind": "gear",
+   "name": "gear_ShockRifle",
+   "pivotX": 0.48276,
+   "pivotY": 0.21186,
+   "width": 116
+  },
+  {
+   "file": "gear_VodkaFirebomb.png",
+   "height": 292,
+   "item": "VodkaFirebomb",
+   "kind": "gear",
+   "name": "gear_VodkaFirebomb",
+   "pivotX": 0.47826,
+   "pivotY": 0.23288,
+   "width": 92
+  },
+  {
+   "file": "icon_AlienPlating.png",
+   "height": 128,
+   "item": "AlienPlating",
+   "kind": "icon",
+   "name": "icon_AlienPlating",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_BaseballBat.png",
+   "height": 128,
+   "item": "BaseballBat",
+   "kind": "icon",
+   "name": "icon_BaseballBat",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_BeefJerky1.png",
+   "height": 128,
+   "item": "BeefJerky1",
+   "kind": "icon",
+   "name": "icon_BeefJerky1",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_BeefJerky2.png",
+   "height": 128,
+   "item": "BeefJerky2",
+   "kind": "icon",
+   "name": "icon_BeefJerky2",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_BeefJerky3.png",
+   "height": 128,
+   "item": "BeefJerky3",
+   "kind": "icon",
+   "name": "icon_BeefJerky3",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Beer1.png",
+   "height": 128,
+   "item": "Beer1",
+   "kind": "icon",
+   "name": "icon_Beer1",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Beer2.png",
+   "height": 128,
+   "item": "Beer2",
+   "kind": "icon",
+   "name": "icon_Beer2",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Beer3.png",
+   "height": 128,
+   "item": "Beer3",
+   "kind": "icon",
+   "name": "icon_Beer3",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_BoxCutter.png",
+   "height": 128,
+   "item": "BoxCutter",
+   "kind": "icon",
+   "name": "icon_BoxCutter",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_CandyBar1.png",
+   "height": 128,
+   "item": "CandyBar1",
+   "kind": "icon",
+   "name": "icon_CandyBar1",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_CandyBar2.png",
+   "height": 128,
+   "item": "CandyBar2",
+   "kind": "icon",
+   "name": "icon_CandyBar2",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_CandyBar3.png",
+   "height": 128,
+   "item": "CandyBar3",
+   "kind": "icon",
+   "name": "icon_CandyBar3",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Crowbar.png",
+   "height": 128,
+   "item": "Crowbar",
+   "kind": "icon",
+   "name": "icon_Crowbar",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_EnergyDrink1.png",
+   "height": 128,
+   "item": "EnergyDrink1",
+   "kind": "icon",
+   "name": "icon_EnergyDrink1",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_EnergyDrink2.png",
+   "height": 128,
+   "item": "EnergyDrink2",
+   "kind": "icon",
+   "name": "icon_EnergyDrink2",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_EnergyDrink3.png",
+   "height": 128,
+   "item": "EnergyDrink3",
+   "kind": "icon",
+   "name": "icon_EnergyDrink3",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_FireAxe.png",
+   "height": 128,
+   "item": "FireAxe",
+   "kind": "icon",
+   "name": "icon_FireAxe",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Lasagna1.png",
+   "height": 128,
+   "item": "Lasagna1",
+   "kind": "icon",
+   "name": "icon_Lasagna1",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Lasagna2.png",
+   "height": 128,
+   "item": "Lasagna2",
+   "kind": "icon",
+   "name": "icon_Lasagna2",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Lasagna3.png",
+   "height": 128,
+   "item": "Lasagna3",
+   "kind": "icon",
+   "name": "icon_Lasagna3",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_RiotArmor.png",
+   "height": 128,
+   "item": "RiotArmor",
+   "kind": "icon",
+   "name": "icon_RiotArmor",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_SafetyVest.png",
+   "height": 128,
+   "item": "SafetyVest",
+   "kind": "icon",
+   "name": "icon_SafetyVest",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_ShockRifle.png",
+   "height": 128,
+   "item": "ShockRifle",
+   "kind": "icon",
+   "name": "icon_ShockRifle",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_TeriyakiBowl1.png",
+   "height": 128,
+   "item": "TeriyakiBowl1",
+   "kind": "icon",
+   "name": "icon_TeriyakiBowl1",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_TeriyakiBowl2.png",
+   "height": 128,
+   "item": "TeriyakiBowl2",
+   "kind": "icon",
+   "name": "icon_TeriyakiBowl2",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_TeriyakiBowl3.png",
+   "height": 128,
+   "item": "TeriyakiBowl3",
+   "kind": "icon",
+   "name": "icon_TeriyakiBowl3",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Vodka1.png",
+   "height": 128,
+   "item": "Vodka1",
+   "kind": "icon",
+   "name": "icon_Vodka1",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Vodka2.png",
+   "height": 128,
+   "item": "Vodka2",
+   "kind": "icon",
+   "name": "icon_Vodka2",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Vodka3.png",
+   "height": 128,
+   "item": "Vodka3",
+   "kind": "icon",
+   "name": "icon_Vodka3",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_VodkaFirebomb.png",
+   "height": 128,
+   "item": "VodkaFirebomb",
+   "kind": "icon",
+   "name": "icon_VodkaFirebomb",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Wine1.png",
+   "height": 128,
+   "item": "Wine1",
+   "kind": "icon",
+   "name": "icon_Wine1",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Wine2.png",
+   "height": 128,
+   "item": "Wine2",
+   "kind": "icon",
+   "name": "icon_Wine2",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "icon_Wine3.png",
+   "height": 128,
+   "item": "Wine3",
+   "kind": "icon",
+   "name": "icon_Wine3",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "world_AlienPlating.png",
+   "height": 211,
+   "item": "AlienPlating",
+   "kind": "world",
+   "name": "world_AlienPlating",
+   "pivotX": 0.5,
+   "pivotY": 0.08523,
+   "width": 161
+  },
+  {
+   "file": "world_BaseballBat.png",
+   "height": 129,
+   "item": "BaseballBat",
+   "kind": "world",
+   "name": "world_BaseballBat",
+   "pivotX": 0.5,
+   "pivotY": 0.13934,
+   "width": 367
+  },
+  {
+   "file": "world_BeefJerky1.png",
+   "height": 204,
+   "item": "BeefJerky1",
+   "kind": "world",
+   "name": "world_BeefJerky1",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 164
+  },
+  {
+   "file": "world_BeefJerky2.png",
+   "height": 204,
+   "item": "BeefJerky2",
+   "kind": "world",
+   "name": "world_BeefJerky2",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 164
+  },
+  {
+   "file": "world_BeefJerky3.png",
+   "height": 204,
+   "item": "BeefJerky3",
+   "kind": "world",
+   "name": "world_BeefJerky3",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 164
+  },
+  {
+   "file": "world_Beer1.png",
+   "height": 186,
+   "item": "Beer1",
+   "kind": "world",
+   "name": "world_Beer1",
+   "pivotX": 0.5,
+   "pivotY": 0.09677,
+   "width": 132
+  },
+  {
+   "file": "world_Beer2.png",
+   "height": 204,
+   "item": "Beer2",
+   "kind": "world",
+   "name": "world_Beer2",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 110
+  },
+  {
+   "file": "world_Beer3.png",
+   "height": 198,
+   "item": "Beer3",
+   "kind": "world",
+   "name": "world_Beer3",
+   "pivotX": 0.5,
+   "pivotY": 0.09091,
+   "width": 116
+  },
+  {
+   "file": "world_BoxCutter.png",
+   "height": 104,
+   "item": "BoxCutter",
+   "kind": "world",
+   "name": "world_BoxCutter",
+   "pivotX": 0.5,
+   "pivotY": 0.17367,
+   "width": 182
+  },
+  {
+   "file": "world_CandyBar1.png",
+   "height": 89,
+   "item": "CandyBar1",
+   "kind": "world",
+   "name": "world_CandyBar1",
+   "pivotX": 0.5,
+   "pivotY": 0.20192,
+   "width": 204
+  },
+  {
+   "file": "world_CandyBar2.png",
+   "height": 96,
+   "item": "CandyBar2",
+   "kind": "world",
+   "name": "world_CandyBar2",
+   "pivotX": 0.5,
+   "pivotY": 0.1875,
+   "width": 204
+  },
+  {
+   "file": "world_CandyBar3.png",
+   "height": 82,
+   "item": "CandyBar3",
+   "kind": "world",
+   "name": "world_CandyBar3",
+   "pivotX": 0.5,
+   "pivotY": 0.21875,
+   "width": 204
+  },
+  {
+   "file": "world_Crowbar.png",
+   "height": 156,
+   "item": "Crowbar",
+   "kind": "world",
+   "name": "world_Crowbar",
+   "pivotX": 0.5,
+   "pivotY": 0.11554,
+   "width": 363
+  },
+  {
+   "file": "world_EnergyDrink1.png",
+   "height": 204,
+   "item": "EnergyDrink1",
+   "kind": "world",
+   "name": "world_EnergyDrink1",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 125
+  },
+  {
+   "file": "world_EnergyDrink2.png",
+   "height": 204,
+   "item": "EnergyDrink2",
+   "kind": "world",
+   "name": "world_EnergyDrink2",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 125
+  },
+  {
+   "file": "world_EnergyDrink3.png",
+   "height": 204,
+   "item": "EnergyDrink3",
+   "kind": "world",
+   "name": "world_EnergyDrink3",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 125
+  },
+  {
+   "file": "world_FireAxe.png",
+   "height": 208,
+   "item": "FireAxe",
+   "kind": "world",
+   "name": "world_FireAxe",
+   "pivotX": 0.5,
+   "pivotY": 0.08668,
+   "width": 360
+  },
+  {
+   "file": "world_Lasagna1.png",
+   "height": 130,
+   "item": "Lasagna1",
+   "kind": "world",
+   "name": "world_Lasagna1",
+   "pivotX": 0.5,
+   "pivotY": 0.13816,
+   "width": 204
+  },
+  {
+   "file": "world_Lasagna2.png",
+   "height": 130,
+   "item": "Lasagna2",
+   "kind": "world",
+   "name": "world_Lasagna2",
+   "pivotX": 0.5,
+   "pivotY": 0.13816,
+   "width": 204
+  },
+  {
+   "file": "world_Lasagna3.png",
+   "height": 130,
+   "item": "Lasagna3",
+   "kind": "world",
+   "name": "world_Lasagna3",
+   "pivotX": 0.5,
+   "pivotY": 0.13816,
+   "width": 204
+  },
+  {
+   "file": "world_RiotArmor.png",
+   "height": 211,
+   "item": "RiotArmor",
+   "kind": "world",
+   "name": "world_RiotArmor",
+   "pivotX": 0.5,
+   "pivotY": 0.08523,
+   "width": 161
+  },
+  {
+   "file": "world_SafetyVest.png",
+   "height": 209,
+   "item": "SafetyVest",
+   "kind": "world",
+   "name": "world_SafetyVest",
+   "pivotX": 0.5,
+   "pivotY": 0.08621,
+   "width": 156
+  },
+  {
+   "file": "world_ShockRifle.png",
+   "height": 201,
+   "item": "ShockRifle",
+   "kind": "world",
+   "name": "world_ShockRifle",
+   "pivotX": 0.5,
+   "pivotY": 0.08969,
+   "width": 518
+  },
+  {
+   "file": "world_TeriyakiBowl1.png",
+   "height": 155,
+   "item": "TeriyakiBowl1",
+   "kind": "world",
+   "name": "world_TeriyakiBowl1",
+   "pivotX": 0.5,
+   "pivotY": 0.11636,
+   "width": 204
+  },
+  {
+   "file": "world_TeriyakiBowl2.png",
+   "height": 155,
+   "item": "TeriyakiBowl2",
+   "kind": "world",
+   "name": "world_TeriyakiBowl2",
+   "pivotX": 0.5,
+   "pivotY": 0.11636,
+   "width": 204
+  },
+  {
+   "file": "world_TeriyakiBowl3.png",
+   "height": 155,
+   "item": "TeriyakiBowl3",
+   "kind": "world",
+   "name": "world_TeriyakiBowl3",
+   "pivotX": 0.5,
+   "pivotY": 0.11636,
+   "width": 204
+  },
+  {
+   "file": "world_Vodka1.png",
+   "height": 204,
+   "item": "Vodka1",
+   "kind": "world",
+   "name": "world_Vodka1",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 101
+  },
+  {
+   "file": "world_Vodka2.png",
+   "height": 204,
+   "item": "Vodka2",
+   "kind": "world",
+   "name": "world_Vodka2",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 101
+  },
+  {
+   "file": "world_Vodka3.png",
+   "height": 204,
+   "item": "Vodka3",
+   "kind": "world",
+   "name": "world_Vodka3",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 101
+  },
+  {
+   "file": "world_VodkaFirebomb.png",
+   "height": 328,
+   "item": "VodkaFirebomb",
+   "kind": "world",
+   "name": "world_VodkaFirebomb",
+   "pivotX": 0.5,
+   "pivotY": 0.05488,
+   "width": 128
+  },
+  {
+   "file": "world_Wine1.png",
+   "height": 204,
+   "item": "Wine1",
+   "kind": "world",
+   "name": "world_Wine1",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 105
+  },
+  {
+   "file": "world_Wine2.png",
+   "height": 204,
+   "item": "Wine2",
+   "kind": "world",
+   "name": "world_Wine2",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 105
+  },
+  {
+   "file": "world_Wine3.png",
+   "height": 204,
+   "item": "Wine3",
+   "kind": "world",
+   "name": "world_Wine3",
+   "pivotX": 0.5,
+   "pivotY": 0.08824,
+   "width": 105
+  }
+ ]
+}
