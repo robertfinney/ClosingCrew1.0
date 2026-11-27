@@ -1,4 +1,4 @@
-Product ID,Name,Category,Price ($),Heal (HP),Temp HP,Temp HP Duration (s),Speed Bonus,Speed Bonus Duration (s),Liquor (ID check),Throwable,Flammable,Color (hex),Notes
+﻿Product ID,Name,Category,Price ($),Heal (HP),Temp HP,Temp HP Duration (s),Speed Bonus,Speed Bonus Duration (s),Liquor (ID check),Throwable,Flammable,Color (hex),Notes
 CandyBar,Candy Bar,Food,2,1,0,0,10%,60,No,No,No,#8C451F,
 BeefJerky,Beef Jerky,Food,2,1,0,0,0%,0,No,No,No,#73331F,
 TeriyakiBowl,Teriyaki Bowl,Food,6,3,0,0,0%,0,No,No,No,#BF7326,

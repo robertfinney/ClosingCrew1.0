@@ -12,9 +12,12 @@ namespace ClosingCrew
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 
-        const float Lifetime = 30f;
-        const float Radius = 3.5f;
-        const float Speed = 5f;
+        public const float Lifetime = 30f;             // then it heads off the map
+        public const float Radius = 3.5f;
+        public const float Speed = 5f;
+        public const float TickInterval = 0.5f;
+        public const float TickDamage = 1f;            // to everyone in the funnel: crew, customers and enemies
+        public const float StoreDamagePerSecond = 80f; // while the funnel overlaps the store
 
         float age;
         float tickTimer;
@@ -65,14 +68,14 @@ namespace ClosingCrew
             tickTimer -= dt;
             if (tickTimer <= 0f)
             {
-                tickTimer = 0.5f;
+                tickTimer = TickInterval;
                 for (int i = Hittable.All.Count - 1; i >= 0; i--)
                 {
                     if (i >= Hittable.All.Count) continue;
                     Health h = Hittable.All[i] as Health;
                     if (h == null || h.IsDead) continue;
                     if (Art.FlatDistance(h.transform.position, transform.position) <= Radius)
-                        h.TakeDamage(1f, null);
+                        h.TakeDamage(TickDamage, null);
                 }
             }
 
@@ -82,7 +85,7 @@ namespace ClosingCrew
                 Bounds b = store.bounds;
                 b.Expand(new Vector3(Radius * 2f, 10f, Radius * 2f));
                 if (b.Contains(new Vector3(transform.position.x, b.center.y, transform.position.z)))
-                    store.Damage(80f * dt);
+                    store.Damage(StoreDamagePerSecond * dt);
             }
         }
     }

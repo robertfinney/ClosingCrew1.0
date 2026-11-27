@@ -11,7 +11,8 @@ namespace ClosingCrew.EditorTools
     /// <summary>
     /// Rewrites the stats CSVs in the repo's Documentation folder (next to trunk/) from the live definitions in
     /// <see cref="GameConfig"/>: every static EnemyDef, WeaponDef, ArmorDef and ProductDef field becomes a row (found by
-    /// reflection, so new definitions show up without touching this file), plus the crew level-progression table.
+    /// reflection, so new definitions show up without touching this file), plus the crew level-progression table and
+    /// one row per <see cref="NightEvent"/> (its numbers come from the event classes' constants).
     /// The descriptive columns (events, behaviour, how to get an item, notes) come from the tables below; a new
     /// definition gets blank cells there until it is added.
     /// Batch mode: Unity.exe -batchmode -quit -projectPath trunk -executeMethod ClosingCrew.EditorTools.StatsCsvExporter.ExportAll
@@ -30,7 +31,7 @@ namespace ClosingCrew.EditorTools
             EditorUtility.RevealInFinder(Path.Combine(dir, "EnemyStats.csv"));
         }
 
-        /// <summary>Writes all five CSVs and returns the Documentation folder.</summary>
+        /// <summary>Writes all six CSVs and returns the Documentation folder.</summary>
         public static string ExportAll()
         {
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Documentation"));
@@ -40,6 +41,7 @@ namespace ClosingCrew.EditorTools
             Write(dir, "ArmorStats.csv", Armor());
             Write(dir, "ProductStats.csv", Products());
             Write(dir, "CrewStats.csv", Crew());
+            Write(dir, "NightEventStats.csv", NightEvents());
             Debug.Log("Stats CSVs written to " + dir);
             return dir;
         }
@@ -219,6 +221,70 @@ namespace ClosingCrew.EditorTools
             return rows;
         }
 
+        // ---------------------------------------------------------------- night events
+
+        static List<string[]> NightEvents()
+        {
+            string scheduling = "Random pick: " + Range(EventDirector.OpeningEventsMin, EventDirector.OpeningEventsMax) + " when night falls, +1 more "
+                + N(EventDirector.EscalationDelay) + " s into the night; never the same event twice a night; at most " + EventDirector.MaxEnemies + " enemies alive at once";
+            string mapEdge = " s at a map-edge point (a new point every " + EventDirector.HordeEdgeGroup + ")";
+            var rows = new List<string[]>();
+            rows.Add(new[] { "Event ID", "Name", "Banner Title", "Enemies", "Enemy Count", "Spawn Pacing", "Hazard", "Duration", "Other Effects", "Scheduling", "Flavor Text" });
+            foreach (NightEvent e in System.Enum.GetValues(typeof(NightEvent)))
+            {
+                string enemies = "None", count = "", pacing = "", hazard = "", duration = "Rest of the night", other = "";
+                switch (e)
+                {
+                    case NightEvent.PanickedMob:
+                        enemies = GameConfig.Protester.name;
+                        count = Range(GameConfig.MobMin, GameConfig.MobMax);
+                        pacing = "One every " + N(EventDirector.MobSpawnInterval) + mapEdge;
+                        break;
+                    case NightEvent.ZombieOutbreak:
+                        enemies = GameConfig.Zombie.name;
+                        count = Range(GameConfig.ZombieMin, GameConfig.ZombieMax);
+                        pacing = "One every " + N(EventDirector.ZombieSpawnInterval) + mapEdge;
+                        break;
+                    case NightEvent.RivalStore:
+                        enemies = GameConfig.RivalCrew.name;
+                        count = Range(GameConfig.RivalMin, GameConfig.RivalMax) + " (" + GameConfig.RivalVans + " vans)";
+                        pacing = "Vans arrive one after another; one rival every " + N(EventDirector.RivalSpawnInterval) + " s beside the van";
+                        other = "Rival vans park near the map edge";
+                        break;
+                    case NightEvent.Mist:
+                        enemies = GameConfig.TentacleBeast.name;
+                        count = Range(GameConfig.BeastMin, GameConfig.BeastMax);
+                        pacing = "All at once at ambush points outside the store";
+                        other = "Fog fades in over " + N(MistVolume.FadeInSeconds) + " s and clears within " + N(MistVolume.RevealRadius) + " of each local player; beasts wait at their posts until prey comes close";
+                        break;
+                    case NightEvent.AlienInvasion:
+                        enemies = GameConfig.AlienTrooper.name;
+                        count = Range(GameConfig.AlienTrooperMin, GameConfig.AlienTrooperMax);
+                        pacing = "Ship drops 1-" + AlienShip.MaxTroopersPerDrop + " troopers after " + N(AlienShip.FirstDropDelay) + " s, then every " + N(AlienShip.DropInterval) + " s";
+                        hazard = "Tractor beam (radius " + N(AlienShip.BeamRadius) + ") abducts customers under the ship";
+                        duration = "Ship leaves " + N(AlienShip.LingerAfterDrops) + " s after its last drop; troopers stay";
+                        other = "Ship flies between random waypoints at speed " + N(AlienShip.FlySpeed);
+                        break;
+                    case NightEvent.Tornado:
+                        hazard = N(Tornado.TickDamage) + " damage every " + N(Tornado.TickInterval) + " s to everyone within radius " + N(Tornado.Radius)
+                            + " (crew, customers and enemies); " + N(Tornado.StoreDamagePerSecond) + " store damage per second while over the store";
+                        duration = N(Tornado.Lifetime) + " s, then it leaves the map";
+                        other = "Moves between random waypoints at speed " + N(Tornado.Speed);
+                        break;
+                    case NightEvent.HellOnEarth:
+                        enemies = GameConfig.Demon.name;
+                        count = Range(GameConfig.DemonMin, GameConfig.DemonMax) + " (1-" + GameConfig.HellPortalsMax + " portals)";
+                        pacing = "Portals open " + N(EventDirector.PortalGapMin) + "-" + N(EventDirector.PortalGapMax) + " s apart; each opens over "
+                            + N(HellPortal.OpenTime) + " s and releases a demon every " + N(HellPortal.SpawnInterval) + " s";
+                        duration = "Each portal closes " + N(HellPortal.LingerTime) + " s after its last demon (closing takes " + N(HellPortal.CloseTime) + " s); demons stay";
+                        other = "Fiery portals of radius " + N(HellPortal.Radius) + " in the ground outside the store";
+                        break;
+                }
+                rows.Add(new[] { e.ToString(), GameConfig.EventName(e), GameConfig.EventTitle(e), enemies, count, pacing, hazard, duration, other, scheduling, GameConfig.EventDescription(e) });
+            }
+            return rows;
+        }
+
         // ---------------------------------------------------------------- helpers
 
         /// <summary>The static fields of type T on GameConfig, in declaration order, keyed by field name.</summary>
@@ -248,7 +314,7 @@ namespace ClosingCrew.EditorTools
                 }
                 sb.Append('\n');
             }
-            File.WriteAllText(Path.Combine(dir, file), sb.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, file), sb.ToString(), new UTF8Encoding(true)); // BOM: Excel reads the curly quotes right
         }
 
         static string Escape(string s)

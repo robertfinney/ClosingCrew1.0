@@ -12,6 +12,13 @@ namespace ClosingCrew
     {
         public readonly List<NightEvent> active = new List<NightEvent>();
         public const int MaxEnemies = 70;
+        public const int OpeningEventsMin = 1, OpeningEventsMax = 2; // random events when night falls
+        public const float EscalationDelay = 60f;  // one more random event this long into the night
+        public const float MobSpawnInterval = 0.35f;
+        public const float ZombieSpawnInterval = 0.25f;
+        public const float RivalSpawnInterval = 0.3f;
+        public const int HordeEdgeGroup = 6;       // a horde picks a new map-edge spawn point every this many enemies
+        public const float PortalGapMin = 1.5f, PortalGapMax = 3f; // seconds between Hell on Earth portals
 
         StoreLayout layout;
         bool nightStarted;
@@ -46,7 +53,7 @@ namespace ClosingCrew
             if (nightStarted) return;
             nightStarted = true;
             if (suppressRandomEvents) return;
-            int count = Random.Range(1, 3) + 0; // 1-2 opening events
+            int count = Random.Range(OpeningEventsMin, OpeningEventsMax + 1);
             for (int i = 0; i < count; i++) TriggerRandom();
         }
 
@@ -54,7 +61,7 @@ namespace ClosingCrew
         {
             GameManager gm = GameManager.Instance;
             if (gm == null || gm.State != GameState.Playing || !nightStarted || escalated || !Net.Simulates) return;
-            if (gm.DayElapsed >= GameConfig.DaytimeLength + 60f && !suppressRandomEvents) // one minute into the night
+            if (gm.DayElapsed >= GameConfig.DaytimeLength + EscalationDelay && !suppressRandomEvents) // one minute into the night
             {
                 escalated = true;
                 TriggerRandom();
@@ -77,8 +84,8 @@ namespace ClosingCrew
             Sfx.Play(SfxId.Alarm);
             switch (e)
             {
-                case NightEvent.PanickedMob: StartCoroutine(Horde(GameConfig.Protester, Random.Range(GameConfig.MobMin, GameConfig.MobMax + 1), 0.35f, null)); break;
-                case NightEvent.ZombieOutbreak: StartCoroutine(Horde(GameConfig.Zombie, Random.Range(GameConfig.ZombieMin, GameConfig.ZombieMax + 1), 0.25f, null)); break;
+                case NightEvent.PanickedMob: StartCoroutine(Horde(GameConfig.Protester, Random.Range(GameConfig.MobMin, GameConfig.MobMax + 1), MobSpawnInterval, null)); break;
+                case NightEvent.ZombieOutbreak: StartCoroutine(Horde(GameConfig.Zombie, Random.Range(GameConfig.ZombieMin, GameConfig.ZombieMax + 1), ZombieSpawnInterval, null)); break;
                 case NightEvent.RivalStore: StartCoroutine(RivalVans()); break;
                 case NightEvent.Mist: StartMist(); break;
                 case NightEvent.Tornado: Tornado.Spawn(transform, layout); break;
@@ -100,7 +107,7 @@ namespace ClosingCrew
             for (int i = 0; i < count; i++)
             {
                 while (Enemy.All.Count >= MaxEnemies) yield return new WaitForSeconds(1f);
-                if (i % 6 == 0 && !origin.HasValue) spawn = EdgePoint();
+                if (i % HordeEdgeGroup == 0 && !origin.HasValue) spawn = EdgePoint();
                 Vector3 p = spawn + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f));
                 Enemy.Spawn(transform, p, def, false);
                 yield return new WaitForSeconds(interval);
@@ -128,7 +135,7 @@ namespace ClosingCrew
                 Vector3 p = PortalPoint(used);
                 used.Add(p);
                 HellPortal.Spawn(transform, p, sizes[g]);
-                yield return new WaitForSeconds(Random.Range(1.5f, 3f));
+                yield return new WaitForSeconds(Random.Range(PortalGapMin, PortalGapMax));
             }
         }
 
@@ -163,7 +170,7 @@ namespace ClosingCrew
                 p.y = 0f;
                 GameObject van = RivalVan.Build(transform, p).gameObject;
                 van.transform.rotation = Quaternion.LookRotation(Art.Flat(-p).normalized + Vector3.forward * 0.001f);
-                yield return StartCoroutine(Horde(GameConfig.RivalCrew, total / vans, 0.3f, p + van.transform.right * 2.5f));
+                yield return StartCoroutine(Horde(GameConfig.RivalCrew, total / vans, RivalSpawnInterval, p + van.transform.right * 2.5f));
             }
         }
 

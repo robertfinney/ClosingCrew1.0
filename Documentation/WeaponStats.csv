@@ -1,4 +1,4 @@
-Weapon ID,Name,Type,Damage per Hit,Range,Swing Arc (deg),Cooldown (s),Damage per Second,Projectile Speed,Color (hex),How Obtained,Notes
+﻿Weapon ID,Name,Type,Damage per Hit,Range,Swing Arc (deg),Cooldown (s),Damage per Second,Projectile Speed,Color (hex),How Obtained,Notes
 BoxCutter,Box Cutter,Melee,1,1.7,110,0.3,3.33,,#CC991A,Starting weapon (every crew member),Fallback when no other weapon is held
 BaseballBat,Baseball Bat,Melee,2,2.1,140,0.45,4.44,,#996633,Enemy loot drop (any enemy except Alien Shock Trooper),Widest arc
 Crowbar,Crowbar,Melee,2.5,1.9,110,0.45,5.56,,#991A1A,Enemy loot drop (any enemy except Alien Shock Trooper),

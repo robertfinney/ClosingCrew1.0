@@ -22,12 +22,17 @@ namespace ClosingCrew
             if (beam != null) beam.gameObject.SetActive(false);
         }
 
-        const float Height = 9f;
-        const float BeamRadius = 3f;
+        public const float Height = 9f;
+        public const float BeamRadius = 3f;          // customers under the beam are abducted
+        public const float FlySpeed = 6f;
+        public const float FirstDropDelay = 3f;
+        public const float DropInterval = 5f;
+        public const int MaxTroopersPerDrop = 3;
+        public const float LingerAfterDrops = 40f;   // then it flies away
 
         int troopersLeft;
         float dropTimer;
-        float lingerTimer = 40f;
+        float lingerTimer = LingerAfterDrops;
         Vector3 waypoint;
         Transform beam;
         Transform hull;
@@ -46,7 +51,7 @@ namespace ClosingCrew
             GameObject b = Art.Prim(PrimitiveType.Cylinder, "TractorBeam", go.transform, new Vector3(0f, -Height * 0.5f, 0f), new Vector3(BeamRadius * 2f, Height * 0.5f, BeamRadius * 2f), new Color(0.6f, 1f, 0.7f), false);
             s.beam = b.transform;
             s.troopersLeft = Random.Range(GameConfig.AlienTrooperMin, GameConfig.AlienTrooperMax + 1);
-            s.dropTimer = 3f;
+            s.dropTimer = FirstDropDelay;
             s.PickWaypoint();
             return s;
         }
@@ -71,15 +76,15 @@ namespace ClosingCrew
                 return;
             }
 
-            transform.position = Vector3.MoveTowards(transform.position, waypoint, 6f * dt);
+            transform.position = Vector3.MoveTowards(transform.position, waypoint, FlySpeed * dt);
             if ((transform.position - waypoint).sqrMagnitude < 1f) PickWaypoint();
 
             // Teleport troopers down
             dropTimer -= dt;
             if (troopersLeft > 0 && dropTimer <= 0f)
             {
-                dropTimer = 5f;
-                int n = Mathf.Min(troopersLeft, Random.Range(1, 4));
+                dropTimer = DropInterval;
+                int n = Mathf.Min(troopersLeft, Random.Range(1, MaxTroopersPerDrop + 1));
                 for (int i = 0; i < n; i++)
                 {
                     if (Enemy.All.Count >= EventDirector.MaxEnemies) break;
