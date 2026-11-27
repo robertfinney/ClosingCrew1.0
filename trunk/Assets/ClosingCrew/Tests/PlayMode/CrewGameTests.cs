@@ -101,7 +101,7 @@ namespace ClosingCrew.Tests
                 Assert.IsNull(c.transform.Find("Visual/Body"), "primitive body parts left over");
                 Assert.IsNotNull(c.Body.rig.Part("Head").sprite);
                 Assert.IsNotNull(c.Body.rig.Part("Weapon").sprite, "the box cutter is not in hand");
-                Assert.AreEqual("weapon_boxcutter", c.Body.rig.Part("Weapon").sprite.name);
+                Assert.AreEqual(GearName("BoxCutter", "weapon_boxcutter"), c.Body.rig.Part("Weapon").sprite.name);
             }
         }
 
@@ -174,7 +174,7 @@ namespace ClosingCrew.Tests
             Assert.IsTrue(c.Body.rig.IsFlashing, "no hit flash");
             c.armor = GameConfig.RiotArmor;
             c.SendMessage("RefreshEquipmentVisuals");
-            Assert.AreEqual("armor_riot", c.Body.rig.Part("Armor").sprite.name);
+            Assert.AreEqual(GearName("RiotArmor", "armor_riot"), c.Body.rig.Part("Armor").sprite.name);
             Capture("Game_Crew.png");
             // downed
             c.health.invulnerable = false;
@@ -292,7 +292,15 @@ namespace ClosingCrew.Tests
             InputSystem.QueueStateEvent(kb, new KeyboardState());
             yield return null;
             Assert.AreNotEqual(before, c.weaponIndex, "Q does not cycle weapons");
-            Assert.AreEqual("weapon_fireaxe", c.Body.rig.Part("Weapon").sprite.name, "the new weapon is not in hand");
+            Assert.AreEqual(GearName("FireAxe", "weapon_fireaxe"), c.Body.rig.Part("Weapon").sprite.name, "the new weapon is not in hand");
+        }
+
+        /// <summary>The item's gear sprite from the ItemLibrary (Item Generator Pipeline), or the character library's
+        /// sprite the crew wore before the library was built.</summary>
+        static string GearName(string itemId, string fallback)
+        {
+            ItemDefinition d = ItemLibrary.Get(itemId);
+            return d != null && d.gearSprite != null ? d.gearSprite.name : fallback;
         }
 
         static void Capture(string file)

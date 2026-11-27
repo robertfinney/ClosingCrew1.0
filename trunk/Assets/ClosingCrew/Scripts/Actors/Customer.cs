@@ -36,9 +36,60 @@ namespace ClosingCrew
         int emptyVisits;
         AssistTask assist;
         Transform basketVisual;
+        /// <summary>The 2D hand basket (Item Generator Pipeline), or null when the basket is today's red box.</summary>
+        SpriteRenderer basketSprite;
         public readonly List<ProductDef> basket = new List<ProductDef>();
+        /// <summary>Each basket product's cosmetic variant (1-3), in step with <see cref="basket"/>.</summary>
+        public readonly List<byte> basketVariants = new List<byte>();
         /// <summary>The shirt and skin colours rolled at spawn (sent to LAN clients).</summary>
         public int shirt, skin;
+
+        /// <summary>Where the basket's bottom hangs: screen-right of the customer, at hand height (world units).</summary>
+        public static readonly Vector2 BasketHand = new Vector2(0.32f, 0.42f);
+        /// <summary>The basket card's slide toward the camera: past the body card's 0.5 so it is drawn over the body.</summary>
+        public const float BasketBias = 0.6f;
+
+        /// <summary>The basket's sprite renderer (null when drawn as the old box).</summary>
+        public SpriteRenderer BasketSprite { get { return basketSprite; } }
+
+        /// <summary>A shopper holds a basket from spawn until they pay, give up or die.</summary>
+        static bool HoldsBasket(State s)
+        {
+            return s == State.ToShelf || s == State.Picking || s == State.NeedHelp || s == State.ToCheckout || s == State.Queued;
+        }
+
+        /// <summary>
+        /// Shows the basket. The 2D basket is held while shopping (basket_empty until something is in it); the old
+        /// box fallback only shows when it holds something, as before.
+        /// </summary>
+        void RefreshBasket(State s)
+        {
+            if (basketVisual == null) return;
+            bool show = basketSprite != null
+                ? HoldsBasket(s) || (basket.Count > 0 && s != State.Dead && s != State.Abducted)
+                : basket.Count > 0 && s != State.Dead;
+            if (basketVisual.gameObject.activeSelf != show) basketVisual.gameObject.SetActive(show);
+            if (show && basketSprite != null)
+            {
+                Sprite want = ItemSprites.Basket(basket.Count == 0);
+                if (want != null && basketSprite.sprite != want) basketSprite.sprite = want;
+            }
+        }
+
+        /// <summary>The cosmetic variant of basket item i (0 when unknown).</summary>
+        public byte BasketVariant(int i) { return i >= 0 && i < basketVariants.Count ? basketVariants[i] : ItemSprites.NoVariant; }
+
+        void AddToBasket(ProductDef p, byte variant)
+        {
+            basket.Add(p);
+            basketVariants.Add(variant);
+        }
+
+        void ClearBasket()
+        {
+            basket.Clear();
+            basketVariants.Clear();
+        }
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
@@ -119,7 +170,18 @@ namespace ClosingCrew
             c.skin = ki;
             c.Body = body;
             c.Look = look;
-            c.basketVisual = Art.Box("Basket", go.transform, new Vector3(0.42f, 0.72f, 0.12f), new Vector3(0.36f, 0.24f, 0.44f), Art.DeepRed, false).transform;
+            Sprite basketArt = ItemSprites.Basket(true);
+            if (basketArt != null)
+            {
+                // Held at the hand on the screen-right side, in front of the body card (it slides up to 0.5 toward the camera).
+                c.basketSprite = ItemSprites.Card("Basket", go.transform, Vector3.zero, basketArt, BasketBias);
+                ItemCard card = c.basketSprite.GetComponent<ItemCard>();
+                card.followScreen = true;
+                card.screenOffset = BasketHand;
+                card.Place();
+                c.basketVisual = c.basketSprite.transform;
+            }
+            else c.basketVisual = Art.Box("Basket", go.transform, new Vector3(0.42f, 0.72f, 0.12f), new Vector3(0.36f, 0.24f, 0.44f), Art.DeepRed, false).transform;
             c.basketVisual.gameObject.SetActive(false);
             c.health = go.GetComponent<Health>();
             if (c.health == null) c.health = go.AddComponent<Health>();
@@ -254,7 +316,8 @@ namespace ClosingCrew
                         for (int i = 0; i < want; i++)
                         {
                             ProductDef p;
-                            if (target != null && target.TakeUnit(out p)) { basket.Add(p); got++; }
+                            byte v;
+                            if (target != null && target.TakeUnit(out p, out v)) { AddToBasket(p, v); got++; }
                         }
                         if (got == 0)
                         {
@@ -283,7 +346,7 @@ namespace ClosingCrew
                     if (mover.Near(exitPoint, 1.5f)) Destroy(gameObject);
                     break;
             }
-            if (basketVisual != null) basketVisual.gameObject.SetActive(basket.Count > 0);
+            RefreshBasket(state);
         }
 
         void BeginNeedHelp()
@@ -303,7 +366,7 @@ namespace ClosingCrew
         public void Assisted()
         {
             assist = null;
-            basket.Add(GameConfig.AllProducts[Random.Range(0, GameConfig.AllProducts.Length)]);
+            AddToBasket(GameConfig.AllProducts[Random.Range(0, GameConfig.AllProducts.Length)], ItemSprites.RollVariant());
             GameManager.Post("Customer assisted.");
             FinishShopping();
         }
@@ -331,10 +394,11 @@ namespace ClosingCrew
 
         public void CheckedOut()
         {
-            basket.Clear();
+            ClearBasket();
             lane = null;
             state = State.Leaving;
             entered = true;
+            RefreshBasket(state);
         }
 
         public void Abduct()
@@ -342,10 +406,11 @@ namespace ClosingCrew
             if (!IsAbductable) return;
             if (lane != null) lane.Remove(this);
             lane = null;
-            basket.Clear();
+            ClearBasket();
             ClearAssist();
             mover.Disable();
             state = State.Abducted;
+            RefreshBasket(state);
             GameManager.Post("A customer was beamed up by the alien ship!");
         }
 
@@ -355,12 +420,13 @@ namespace ClosingCrew
         public float NetHealth { get { return health != null ? health.current : 0f; } }
 
         /// <summary>LAN client: the host's state for this customer (basket, dead or abducted).</summary>
-        public void ApplyNet(byte netState, List<ProductDef> items, float currentHealth)
+        /// <param name="variants">Each item's variant, in step with items (null: not sent).</param>
+        public void ApplyNet(byte netState, List<ProductDef> items, float currentHealth, List<byte> variants = null)
         {
             State s = (State)netState;
-            basket.Clear();
-            basket.AddRange(items);
-            if (basketVisual != null) basketVisual.gameObject.SetActive(basket.Count > 0 && s != State.Dead);
+            ClearBasket();
+            for (int i = 0; i < items.Count; i++) AddToBasket(items[i], variants != null && i < variants.Count ? variants[i] : ItemSprites.NoVariant);
+            RefreshBasket(s);
             if (health != null) health.SetReplicated(currentHealth, health.max, 0f, false);
             if (s == State.Dead && state != State.Dead) LieDown();
             state = s;
@@ -381,9 +447,10 @@ namespace ClosingCrew
         {
             if (lane != null) lane.Remove(this);
             lane = null;
-            basket.Clear();
+            ClearBasket();
             ClearAssist();
             state = State.Dead;
+            RefreshBasket(state);
             LieDown();
             Sfx.Play(SfxId.Death, 0.6f);
             Destroy(gameObject, 4f);

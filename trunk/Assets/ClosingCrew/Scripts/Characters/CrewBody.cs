@@ -147,24 +147,64 @@ namespace ClosingCrew
             else if (action == "UseItem") Trigger(CrewMemberInput.UseItemParam);
         }
 
-        /// <summary>Shows the equipped weapon and armour as the crew rig's gear sprites.</summary>
+        WeaponDef gearWeapon;
+        ArmorDef gearArmor;
+        bool gearSet, showingFirebomb;
+
+        /// <summary>The weapon shown on the Weapon bone now (the firebomb shows while a Vodka throw charges).</summary>
+        public Sprite WeaponSprite { get { SpriteRenderer r = rig != null ? rig.Part("Weapon") : null; return r != null ? r.sprite : null; } }
+        public Sprite ArmorSprite { get { SpriteRenderer r = rig != null ? rig.Part("Armor") : null; return r != null ? r.sprite : null; } }
+
+        /// <summary>
+        /// Shows the equipped weapon and armour as the crew rig's gear sprites: each item's gear sprite and hold angle
+        /// from the ItemLibrary (the Shock Rifle and Alien Plating have their own). Without the library, the character
+        /// library's sprites by catalog ID, as before.
+        /// </summary>
         public void SetGear(WeaponDef weapon, ArmorDef armor)
         {
-            if (rig == null || rig.library == null) return;
-            string w = weapon == null ? null : weapon.name;
-            string sprite = null;
-            float hold = -30f;
-            if (w != null)
-            {
-                if (w.Contains("Cutter")) sprite = "weapon_boxcutter";
-                else if (w.Contains("Bat")) { sprite = "weapon_bat"; hold = -35f; }
-                else if (w.Contains("Crowbar")) { sprite = "weapon_crowbar"; hold = -35f; }
-                else if (w.Contains("Axe")) sprite = "weapon_fireaxe";
-                else if (!weapon.ranged) { sprite = "weapon_crowbar"; hold = -35f; }   // other melee loot
-            }
-            rig.SetGear("Weapon", sprite != null ? rig.library.Get(sprite) : null, hold);
-            string a = armor == null ? null : armor.name.Contains("Vest") ? "armor_vest" : "armor_riot";
-            rig.SetGear("Armor", a != null ? rig.library.Get(a) : null);
+            gearWeapon = weapon;
+            gearArmor = armor;
+            gearSet = true;
+            ApplyGear();
+        }
+
+        // Fallback without the ItemLibrary: the character pipeline's gear sprites (no Shock Rifle; alien plating = riot armour).
+        static readonly string[] FallbackWeaponIds = { "BoxCutter", "BaseballBat", "Crowbar", "FireAxe" };
+        static readonly string[] FallbackWeaponSprites = { "weapon_boxcutter", "weapon_bat", "weapon_crowbar", "weapon_fireaxe" };
+        static readonly float[] FallbackWeaponHolds = { -30f, -35f, -35f, -30f };
+
+        void ApplyGear()
+        {
+            if (rig == null) return;
+            Sprite ws = null;
+            float hold = 0f;
+            bool found = showingFirebomb && ItemSprites.FirebombGear(out ws, out hold);
+            if (!found) found = ItemSprites.Gear(gearWeapon, out ws, out hold);
+            if (!found) FallbackWeapon(gearWeapon, out ws, out hold);
+            rig.SetGear("Weapon", ws, hold);
+            Sprite a = ItemSprites.Gear(gearArmor);
+            if (a == null && gearArmor != null && rig.library != null)
+                a = rig.library.Get(ItemCatalog.IdOf(gearArmor) == "SafetyVest" ? "armor_vest" : "armor_riot");
+            rig.SetGear("Armor", a);
+        }
+
+        void FallbackWeapon(WeaponDef weapon, out Sprite sprite, out float hold)
+        {
+            sprite = null;
+            hold = -30f;
+            if (weapon == null || rig.library == null) return;
+            int i = System.Array.IndexOf(FallbackWeaponIds, ItemCatalog.IdOf(weapon));
+            if (i < 0 && !weapon.ranged) i = 2; // other melee loot: the crowbar
+            if (i < 0) return;
+            sprite = rig.library.Get(FallbackWeaponSprites[i]);
+            hold = FallbackWeaponHolds[i];
+        }
+
+        /// <summary>True while any of the crew member's item keys is charging a throw.</summary>
+        bool ChargingThrow()
+        {
+            for (int i = 0; i < GameConfig.CrewItemSlots; i++) if (crew.ThrowCharge(i) > 0f) return true;
+            return false;
         }
 
         void Trigger(int id)
@@ -232,6 +272,14 @@ namespace ClosingCrew
                 animator.SetBool(CrewMemberInput.DownedParam, !alive);
             }
             rig.limbSwing = walking && !crew.IsPushingCart ? CharacterLook.WalkSwingFor(rig.Direction) : 1f;
+
+            // A charging Vodka throw shows the lit firebomb bottle in the hand.
+            bool charging = alive && ChargingThrow();
+            if (charging != showingFirebomb && gearSet)
+            {
+                showingFirebomb = charging;
+                ApplyGear();
+            }
 
             if (hitFlash > 0f) hitFlash -= Time.deltaTime;
             rig.Flash(hitFlash > 0f ? hitFlash / CrewMemberInput.HitFlashTime : 0f);

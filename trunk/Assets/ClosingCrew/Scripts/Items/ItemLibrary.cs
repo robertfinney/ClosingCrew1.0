@@ -15,6 +15,10 @@ namespace ClosingCrew
 
         public ItemDefinition[] items = new ItemDefinition[0];
 
+        [Header("Customer basket (Art/Items/Parts basket, basket_empty)")]
+        public Sprite basket;
+        public Sprite basketEmpty;
+
         static ItemLibrary instance;
         static bool loaded;
         Dictionary<string, ItemDefinition> byId;
@@ -88,5 +92,12 @@ namespace ClosingCrew
         public static Sprite Icon(ArmorDef armor) { return IconOf(For(armor)); }
 
         static Sprite IconOf(ItemDefinition d) { return d != null ? d.icon : null; }
+
+        /// <summary>The customer's hand basket (full, or the empty one), or null.</summary>
+        public static Sprite Basket(bool empty)
+        {
+            ItemLibrary lib = Load();
+            return lib == null ? null : empty ? lib.basketEmpty : lib.basket;
+        }
     }
 }

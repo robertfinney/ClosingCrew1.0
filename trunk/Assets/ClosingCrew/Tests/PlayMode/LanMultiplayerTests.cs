@@ -471,6 +471,7 @@ namespace ClosingCrew.Tests
             host.weaponIndex = 1;
             host.armor = GameConfig.RiotArmor;
             host.items[2] = GameConfig.Vodka;
+            host.itemVariants[2] = 3;
             host.money = 321;
             host.carriedCardboard = 2;
             host.health.invulnerable = false;
@@ -508,6 +509,7 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(2, shown.weapons.Count);
             Assert.AreEqual(GameConfig.RiotArmor, shown.armor);
             Assert.AreEqual(GameConfig.Vodka, shown.items[2]);
+            Assert.AreEqual(3, shown.itemVariants[2], "the item's variant (protocol 5)");
             Assert.IsNull(shown.items[0]);
             Assert.AreEqual(321, shown.money);
             Assert.AreEqual(2, shown.carriedCardboard);
@@ -543,16 +545,20 @@ namespace ClosingCrew.Tests
             zombie.GetComponent<Health>().TakeDamage(1f, null);
             Customer shopper = Customer.Spawn(root, c0 + new Vector3(0f, 0f, 6f), c0, c0);
             shopper.basket.Add(GameConfig.Beer);
+            shopper.basketVariants.Add(2);
             ProductPallet pallet = ProductPallet.Spawn(root, c0 + new Vector3(3f, 0f, 3f));
             pallet.ReceiveHit(1f, Team.Crew, host);
             ProductBox box = ProductBox.Spawn(root, c0 + new Vector3(-3f, 0f, 3f));
             Cardboard.Spawn(root, c0 + new Vector3(-3f, 0f, -3f));
             LootDrop.Spawn(root, c0 + new Vector3(2f, 0f, -2f), LootKind.Weapon, GameConfig.FireAxe, null, null);
+            LootDrop.Spawn(root, c0 + new Vector3(-2f, 0f, -2f), LootKind.Product, null, null, GameConfig.Wine, 3);
             FirePatch.Ignite(root, c0 + new Vector3(8f, 0f, 8f), host);
             Gm.Director.Trigger(NightEvent.Mist);
             Gm.Store.health = 7500f;
             ProductContainer shelf = ProductContainer.Containers[0];
             shelf.ApplyNet(5, false, 6);
+            var hostUnits = new List<string>();
+            for (int i = 0; i < 5; i++) { ProductDef up; byte uv; Assert.IsTrue(shelf.UnitAt(i, out up, out uv)); hostUnits.Add(up.name + uv); }
             yield return null;
             yield return null;
 
@@ -601,12 +607,25 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(shopper.shirt, shownShopper.shirt, "same shirt");
             Assert.AreEqual(shopper.skin, shownShopper.skin, "same skin");
             Assert.IsTrue(shownShopper.HasItems && shownShopper.HasLiquor, "the basket (beer) came across");
+            Assert.AreEqual(2, shownShopper.BasketVariant(0), "the basket item's variant");
             Assert.AreEqual(2, ProductPallet.Pallets[0].hitsRemaining, "the pallet was hit once");
-            Assert.AreEqual("Fire Axe", LootDrop.All[0].DisplayName);
+            LootDrop shownAxe = LootDrop.All.Find(l => l.kind == LootKind.Weapon);
+            Assert.IsNotNull(shownAxe);
+            Assert.AreEqual("Fire Axe", shownAxe.DisplayName);
+            LootDrop shownWine = LootDrop.All.Find(l => l.kind == LootKind.Product);
+            Assert.IsNotNull(shownWine, "the product loot");
+            Assert.AreEqual(GameConfig.Wine, shownWine.product);
+            Assert.AreEqual(3, shownWine.variant, "the loot's variant");
             Assert.IsTrue(Gm.Director.active.Contains(NightEvent.Mist), "the event shows on the HUD");
             Assert.IsTrue(RenderSettings.fog, "the mist rolls in for the client too");
             Assert.AreEqual(7500f, Gm.Store.health, 0.01f, "store health");
             Assert.AreEqual(5, ProductContainer.Containers[0].stock, "shelf stock");
+            for (int i = 0; i < 5; i++)
+            {
+                ProductDef up; byte uv;
+                Assert.IsTrue(ProductContainer.Containers[0].UnitAt(i, out up, out uv));
+                Assert.AreEqual(hostUnits[i], up.name + uv, "shelf unit " + i + ": same product and variant");
+            }
             Assert.IsTrue(Gm.Feed.Exists(f => f.text == "Smoke line for the client."), "the host's feed line");
             var clientList = new List<ChecklistItem>();
             Gm.GetChecklist(clientList);

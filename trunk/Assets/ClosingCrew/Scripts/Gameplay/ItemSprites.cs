@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>
+    /// The game's view of the Item Generator Pipeline's sprites (Batch 3, game integration): world sprites for loot and
+    /// shelves, UI icons for the HUD and the service desk, the crew-rig gear sprites and the customer's basket, plus the
+    /// product variant roll. Every lookup returns null when the ItemLibrary, the item or its sprite is missing, so each
+    /// caller keeps today's primitive drawing as its fallback. Lookups are cached per library and never allocate, so
+    /// OnGUI can call them every frame.
+    /// </summary>
+    public static class ItemSprites
+    {
+        /// <summary>A unit that never had a variant rolled (e.g. set directly by a test): shown as variant 1.</summary>
+        public const byte NoVariant = 0;
+
+        /// <summary>A product unit's cosmetic variant, 1..3. Stats never depend on it.</summary>
+        public static byte RollVariant() { return (byte)Random.Range(1, ItemCatalog.VariantsPerProduct + 1); }
+
+        /// <summary>The variant a unit shows: 0 (not rolled) and anything out of range fall back to 1..3.</summary>
+        public static int Shown(int variant) { return Mathf.Clamp(variant, 1, ItemCatalog.VariantsPerProduct); }
+
+        // ---------------------------------------------------------------- definitions (cached)
+
+        static ItemLibrary cachedFor;
+        static readonly Dictionary<ProductDef, ItemDefinition[]> products = new Dictionary<ProductDef, ItemDefinition[]>();
+        static readonly Dictionary<WeaponDef, ItemDefinition> weapons = new Dictionary<WeaponDef, ItemDefinition>();
+        static readonly Dictionary<ArmorDef, ItemDefinition> armors = new Dictionary<ArmorDef, ItemDefinition>();
+        static ItemDefinition firebomb;
+        static bool firebombLooked;
+
+        /// <summary>The library, dropping the caches when it was (re)built or went away.</summary>
+        static ItemLibrary Library()
+        {
+            ItemLibrary lib = ItemLibrary.Load();
+            if (lib != cachedFor)
+            {
+                cachedFor = lib;
+                products.Clear();
+                weapons.Clear();
+                armors.Clear();
+                firebomb = null;
+                firebombLooked = false;
+            }
+            return lib;
+        }
+
+        public static ItemDefinition Def(ProductDef p, int variant)
+        {
+            if (p == null || Library() == null) return null;
+            ItemDefinition[] v;
+            if (!products.TryGetValue(p, out v))
+            {
+                v = new ItemDefinition[ItemCatalog.VariantsPerProduct];
+                for (int i = 0; i < v.Length; i++) v[i] = ItemLibrary.For(p, i + 1);
+                products[p] = v;
+            }
+            return v[Shown(variant) - 1];
+        }
+
+        public static ItemDefinition Def(WeaponDef w)
+        {
+            if (w == null || Library() == null) return null;
+            ItemDefinition d;
+            if (!weapons.TryGetValue(w, out d)) weapons[w] = d = ItemLibrary.For(w);
+            return d;
+        }
+
+        public static ItemDefinition Def(ArmorDef a)
+        {
+            if (a == null || Library() == null) return null;
+            ItemDefinition d;
+            if (!armors.TryGetValue(a, out d)) armors[a] = d = ItemLibrary.For(a);
+            return d;
+        }
+
+        /// <summary>The Vodka Firebomb (the lit-rag bottle a charging Vodka throw shows).</summary>
+        public static ItemDefinition Firebomb
+        {
+            get
+            {
+                if (Library() == null) return null;
+                if (!firebombLooked) { firebomb = ItemLibrary.Get(ItemCatalog.VodkaFirebombId); firebombLooked = true; }
+                return firebomb;
+            }
+        }
+
+        // ---------------------------------------------------------------- sprites
+
+        public static Sprite World(ProductDef p, int variant) { ItemDefinition d = Def(p, variant); return d != null ? d.worldSprite : null; }
+        public static Sprite World(WeaponDef w) { ItemDefinition d = Def(w); return d != null ? d.worldSprite : null; }
+        public static Sprite World(ArmorDef a) { ItemDefinition d = Def(a); return d != null ? d.worldSprite : null; }
+
+        public static Sprite Icon(ProductDef p, int variant) { ItemDefinition d = Def(p, variant); return d != null ? d.icon : null; }
+        public static Sprite Icon(WeaponDef w) { ItemDefinition d = Def(w); return d != null ? d.icon : null; }
+        public static Sprite Icon(ArmorDef a) { ItemDefinition d = Def(a); return d != null ? d.icon : null; }
+        public static Sprite FirebombIcon { get { ItemDefinition d = Firebomb; return d != null ? d.icon : null; } }
+
+        /// <summary>A weapon's crew-rig sprite and hold angle on the Weapon bone. False when it has none.</summary>
+        public static bool Gear(WeaponDef w, out Sprite sprite, out float angle)
+        {
+            return GearOf(Def(w), out sprite, out angle);
+        }
+
+        /// <summary>The firebomb bottle on the Weapon bone, shown while a Vodka throw charges.</summary>
+        public static bool FirebombGear(out Sprite sprite, out float angle) { return GearOf(Firebomb, out sprite, out angle); }
+
+        public static Sprite Gear(ArmorDef a) { ItemDefinition d = Def(a); return d != null ? d.gearSprite : null; }
+
+        static bool GearOf(ItemDefinition d, out Sprite sprite, out float angle)
+        {
+            sprite = d != null ? d.gearSprite : null;
+            angle = d != null ? d.gearAngle : 0f;
+            return sprite != null;
+        }
+
+        /// <summary>The customer's hand basket; the empty one when nothing is in it yet. Null without the library.</summary>
+        public static Sprite Basket(bool empty)
+        {
+            Sprite s = ItemLibrary.Basket(empty);
+            return s != null || !empty ? s : ItemLibrary.Basket(false);
+        }
+
+        // ---------------------------------------------------------------- drawing
+
+        /// <summary>A billboarded world sprite under <paramref name="parent"/>, its bottom-centre pivot at localPos.</summary>
+        public static SpriteRenderer Card(string name, Transform parent, Vector3 localPos, Sprite sprite, float depthBias = 0f)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            SpriteRenderer r = go.AddComponent<SpriteRenderer>();
+            r.sprite = sprite;
+            ItemCard card = go.AddComponent<ItemCard>();
+            card.depthBias = depthBias;
+            card.Place();
+            return r;
+        }
+
+        /// <summary>
+        /// Draws a sprite into a GUI rect (OnGUI), kept square in the middle of the rect, through the sprite's rect UVs
+        /// so atlas-packed sprites work too. False (nothing drawn) when the sprite is missing.
+        /// </summary>
+        public static bool DrawIcon(Rect r, Sprite s)
+        {
+            if (s == null || s.texture == null) return false;
+            Texture2D t = s.texture;
+            Rect tr = s.textureRect;
+            Rect uv = new Rect(tr.x / t.width, tr.y / t.height, tr.width / t.width, tr.height / t.height);
+            float aspect = tr.height > 0f ? tr.width / tr.height : 1f;
+            Rect fit = r;
+            if (aspect > r.width / r.height) { fit.height = r.width / aspect; fit.y += (r.height - fit.height) * 0.5f; }
+            else { fit.width = r.height * aspect; fit.x += (r.width - fit.width) * 0.5f; }
+            GUI.DrawTextureWithTexCoords(fit, t, uv, true);
+            return true;
+        }
+    }
+}

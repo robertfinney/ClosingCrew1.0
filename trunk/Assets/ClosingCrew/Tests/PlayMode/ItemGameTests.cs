@@ -1,0 +1,372 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace ClosingCrew.Tests
+{
+    /// <summary>
+    /// Item Generator Pipeline, Batch 3 (game integration, LEV-27): loot, shelves, the hotbar, equipped gear and the
+    /// customer basket use the pipeline's sprites; the cart is an open-top basket; every product unit keeps its
+    /// cosmetic variant from the shelf or the loot drop to the customer's basket or the crew's slot and back out.
+    /// Needs the ItemLibrary built (Closing Crew > Item Pipeline > Build All).
+    /// </summary>
+    public class ItemGameTests
+    {
+        const string ScenePath = "Assets/ClosingCrew/Scenes/ClosingCrew.unity";
+        const string SceneName = "ClosingCrew";
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            Time.timeScale = 1f;
+            Random.InitState(1234);
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            yield return SceneManager.LoadSceneAsync(SceneName, LoadSceneMode.Single);
+#endif
+            yield return null;
+            yield return null;
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.StartWorkDay();
+            Crew.health.invulnerable = true;
+            if (Gm.Store != null) Gm.Store.health = 1e6f;
+            yield return null;
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            Time.timeScale = 1f;
+            if (GameManager.Instance != null) Object.Destroy(GameManager.Instance.gameObject);
+            yield return null;
+            Scene empty = SceneManager.CreateScene("ItemGameTests_Empty_" + Time.frameCount);
+            SceneManager.SetActiveScene(empty);
+            Scene store = SceneManager.GetSceneByName(SceneName);
+            if (store.IsValid() && store.isLoaded) yield return SceneManager.UnloadSceneAsync(store);
+        }
+
+        static GameManager Gm { get { return GameManager.Instance; } }
+        static CrewMember Crew { get { return Gm.Crew[0]; } }
+
+        static ItemLibrary Library()
+        {
+            ItemLibrary lib = ItemLibrary.Load();
+            Assert.IsNotNull(lib, "Resources/ItemLibrary is missing: run Closing Crew > Item Pipeline > Build All");
+            return lib;
+        }
+
+        static ItemDefinition Item(string id)
+        {
+            ItemDefinition d = Library().Find(id);
+            Assert.IsNotNull(d, "no item " + id + " in the ItemLibrary");
+            return d;
+        }
+
+        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds, string what)
+        {
+            float end = Time.time + seconds;
+            while (!condition())
+            {
+                if (Time.time > end) Assert.Fail("Timed out waiting for: " + what);
+                yield return null;
+            }
+        }
+
+        static void PickUp(CrewMember c, LootDrop l)
+        {
+            MethodInfo m = typeof(CrewMember).GetMethod("PickUpLoot", BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.IsNotNull(m, "CrewMember.PickUpLoot");
+            m.Invoke(c, new object[] { l });
+        }
+
+        static void ClearItems(CrewMember c)
+        {
+            for (int i = 0; i < c.items.Length; i++) { c.items[i] = null; c.itemVariants[i] = 0; }
+        }
+
+        // ------------------------------------------------------------------ loot
+
+        [UnityTest]
+        public IEnumerator Loot_IsTheItemsWorldSprite_WithTheGoldGlow()
+        {
+            Library();
+            Vector3 at = Crew.transform.position + new Vector3(30f, 0f, 30f);
+            LootDrop weapon = LootDrop.Spawn(Gm.WorldRoot, at, LootKind.Weapon, GameConfig.ShockRifle, null, null);
+            LootDrop armor = LootDrop.Spawn(Gm.WorldRoot, at + Vector3.right, LootKind.Armor, null, GameConfig.AlienPlating, null);
+            LootDrop product = LootDrop.Spawn(Gm.WorldRoot, at + Vector3.left, LootKind.Product, null, null, GameConfig.CandyBar, 2);
+            yield return null;
+
+            Assert.AreSame(Item("ShockRifle").worldSprite, weapon.Sprite != null ? weapon.Sprite.sprite : null, "the Shock Rifle loot");
+            Assert.AreSame(Item("AlienPlating").worldSprite, armor.Sprite != null ? armor.Sprite.sprite : null, "the Alien Plating loot");
+            Assert.AreSame(Item("CandyBar2").worldSprite, product.Sprite != null ? product.Sprite.sprite : null, "the product loot shows its variant");
+            Assert.AreEqual(2, product.variant);
+            foreach (LootDrop l in new[] { weapon, armor, product })
+            {
+                foreach (MeshRenderer r in l.GetComponentsInChildren<MeshRenderer>())
+                    Assert.AreEqual("Glow", r.name, "a primitive item box is left on the " + l.DisplayName + " loot");
+                Assert.IsNotNull(l.transform.Find("Visual/Glow"), "the gold glow");
+                Assert.IsNotNull(l.Sprite.GetComponent<ItemCard>(), "the sprite faces the camera");
+            }
+            LootDrop rolled = LootDrop.Spawn(Gm.WorldRoot, at + Vector3.forward, LootKind.Product, null, null, GameConfig.Beer);
+            Assert.That(rolled.variant, Is.InRange(1, 3), "loot rolls a variant when it spawns");
+            Assert.AreSame(Item("Beer" + rolled.variant).worldSprite, rolled.Sprite.sprite);
+        }
+
+        // ------------------------------------------------------------------ HUD
+
+        [Test]
+        public void Hotbar_ResolvesAnIcon_ForEveryProductVariantWeaponAndArmor()
+        {
+            Library();
+            foreach (ProductDef p in GameConfig.AllProducts)
+            {
+                var seen = new HashSet<Sprite>();
+                for (int v = 1; v <= ItemCatalog.VariantsPerProduct; v++)
+                {
+                    Sprite icon = GameHUD.SlotIcon(p, v, 0f);
+                    Assert.IsNotNull(icon, p.name + " variant " + v + " has no slot icon");
+                    Assert.AreSame(Item(ItemCatalog.ProductId(p, v)).icon, icon);
+                    Assert.IsTrue(seen.Add(icon), p.name + " variants share an icon");
+                    LootDrop l = LootDrop.Spawn(Gm.WorldRoot, new Vector3(300f, 0f, 300f), LootKind.Product, null, null, p, v);
+                    Assert.AreSame(icon, GameHUD.LootIcon(l), "the pickup prompt's icon");
+                    Object.DestroyImmediate(l.gameObject);
+                }
+                Assert.AreSame(GameHUD.SlotIcon(p, 1, 0f), GameHUD.SlotIcon(p, 0, 0f), "an unrolled unit shows variant 1");
+            }
+            foreach (WeaponDef w in NetDefs.Weapons)
+            {
+                Assert.IsNotNull(ItemSprites.Icon(w), w.name + " has no W slot icon");
+                Assert.AreSame(Item(ItemCatalog.IdOf(w)).icon, ItemSprites.Icon(w));
+            }
+            foreach (ArmorDef a in NetDefs.Armors)
+            {
+                Assert.IsNotNull(ItemSprites.Icon(a), a.name + " has no A slot icon");
+                Assert.AreSame(Item(ItemCatalog.IdOf(a)).icon, ItemSprites.Icon(a));
+            }
+            Assert.AreSame(Item(ItemCatalog.VodkaFirebombId).icon, GameHUD.SlotIcon(GameConfig.Vodka, 2, 0.5f), "a charging Vodka shows the firebomb");
+            Assert.AreSame(Item("Beer2").icon, GameHUD.SlotIcon(GameConfig.Beer, 2, 0.5f), "only throwables turn into the firebomb");
+        }
+
+        // ------------------------------------------------------------------ equipped gear
+
+        [UnityTest]
+        public IEnumerator SetGear_ShockRifleAndAlienPlating_ShowTheirOwnSprites()
+        {
+            Library();
+            CrewMember c = Crew;
+            Assert.IsNotNull(c.Body, "no crew sprite body (CrewPrefabSet)");
+            c.weapons.Add(GameConfig.ShockRifle);
+            c.weaponIndex = c.weapons.Count - 1;
+            c.armor = GameConfig.AlienPlating;
+            c.SendMessage("RefreshEquipmentVisuals");
+            ItemDefinition rifle = Item("ShockRifle"), plating = Item("AlienPlating");
+            Assert.AreEqual(Mathf.Repeat(rifle.gearAngle, 360f), Mathf.Repeat(c.Body.rig.Part("Weapon").transform.localEulerAngles.z, 360f), 0.1f, "its hold angle");
+            yield return null;
+
+            Assert.IsNotNull(rifle.gearSprite);
+            Assert.AreSame(rifle.gearSprite, c.Body.WeaponSprite, "the Shock Rifle is not in hand");
+            Assert.AreSame(plating.gearSprite, c.Body.ArmorSprite, "the Alien Plating is not worn");
+            Assert.AreNotSame(Item("RiotArmor").gearSprite, c.Body.ArmorSprite, "the Alien Plating borrows the riot armour");
+
+            c.armor = GameConfig.SafetyVest;
+            c.weaponIndex = 0;
+            c.SendMessage("RefreshEquipmentVisuals");
+            Assert.AreSame(Item("BoxCutter").gearSprite, c.Body.WeaponSprite);
+            Assert.AreSame(Item("SafetyVest").gearSprite, c.Body.ArmorSprite);
+
+            // A charging Vodka throw shows the firebomb bottle in the hand; releasing early drinks it and the weapon is back.
+            MethodInfo late = typeof(CrewBody).GetMethod("LateUpdate", BindingFlags.NonPublic | BindingFlags.Instance);
+            ClearItems(c);
+            c.items[0] = GameConfig.Vodka;
+            c.UpdateItemKey(0, true, true, 0.05f);
+            Assert.Greater(c.ThrowCharge(0), 0f, "the throw is charging");
+            late.Invoke(c.Body, null);
+            Assert.AreSame(Item(ItemCatalog.VodkaFirebombId).gearSprite, c.Body.WeaponSprite, "no firebomb while the throw charges");
+            c.UpdateItemKey(0, false, false, 0.05f);
+            late.Invoke(c.Body, null);
+            Assert.AreSame(Item("BoxCutter").gearSprite, c.Body.WeaponSprite, "the weapon is not back after the drink");
+        }
+
+        // ------------------------------------------------------------------ customer basket
+
+        [UnityTest]
+        public IEnumerator CustomerBasket_IsABillboardedSprite()
+        {
+            ItemLibrary lib = Library();
+            Assert.IsNotNull(lib.basket, "ItemLibrary.basket is not set by the builder");
+            Assert.IsNotNull(lib.basketEmpty, "ItemLibrary.basketEmpty is not set by the builder");
+            Vector3 at = Crew.transform.position + new Vector3(0f, 0f, 4f);
+            Customer shopper = Customer.Spawn(Gm.WorldRoot, at, at, at);
+            SpriteRenderer basket = shopper.BasketSprite;
+            Assert.IsNotNull(basket, "the basket is not a SpriteRenderer");
+            Assert.IsNotNull(basket.GetComponent<ItemCard>(), "the basket does not face the camera");
+            Assert.IsNull(basket.GetComponent<MeshFilter>(), "the basket is still the 3D box");
+
+            yield return WaitUntil(() => basket.gameObject.activeSelf, 2f, "the shopper to pick up a basket");
+            if (shopper.basket.Count == 0) Assert.AreSame(lib.basketEmpty, basket.sprite, "an empty basket shows basket_empty");
+            shopper.basket.Add(GameConfig.Beer);
+            shopper.basketVariants.Add(1);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(basket.gameObject.activeSelf);
+            Assert.AreSame(lib.basket, basket.sprite, "a basket with products shows the full basket");
+            Vector3 hand = shopper.transform.position + Vector3.up * Customer.BasketHand.y;
+            Assert.Less(Mathf.Abs(basket.transform.position.y - hand.y), Customer.BasketBias + 0.05f, "held at hand height");
+        }
+
+        // ------------------------------------------------------------------ cart
+
+        [UnityTest]
+        public IEnumerator Cart_IsOpenTopped_TheFirstTwoBoxesShowFromAboveAndFromTheCamera()
+        {
+            Camera cam = Camera.main;
+            Assert.IsNotNull(cam);
+            Vector3 camFwd = cam.transform.forward;
+            Vector3 flat = new Vector3(camFwd.x, 0f, camFwd.z).normalized;
+            ShoppingCart cart = ShoppingCart.Spawn(Gm.WorldRoot, new Vector3(400f, 0f, 400f));
+            cart.transform.rotation = Quaternion.LookRotation(-flat, Vector3.up); // the low front wall toward the camera
+            ProductBox[] boxes = { ProductBox.Spawn(Gm.WorldRoot, cart.transform.position), ProductBox.Spawn(Gm.WorldRoot, cart.transform.position) };
+            Assert.IsTrue(cart.Load(boxes[0]));
+            Assert.IsTrue(cart.Load(boxes[1]));
+            yield return null;
+
+            Assert.IsNull(cart.transform.Find("Basket"), "the solid basket cube is still there");
+            foreach (string part in new[] { "BasketFloor", "BasketBack", "BasketFront", "BasketLeft", "BasketRight", "Handle", "Base" })
+                Assert.IsNotNull(cart.transform.Find(part), "missing cart part " + part);
+            Assert.Less(ShoppingCart.FrontRim, ShoppingCart.BackRim, "the front wall is lower than the back");
+            for (int i = 0; i < 2; i++)
+            {
+                float y = boxes[i].transform.localPosition.y;
+                Assert.Greater(y, ShoppingCart.FloorTop, "box " + i + " sinks into the floor");
+                Assert.Less(y, ShoppingCart.FrontRim, "box " + i + " sits above the rim");
+            }
+
+            // Colliders on every drawn part (the game's cart has none), then look in.
+            foreach (MeshRenderer r in cart.GetComponentsInChildren<MeshRenderer>()) if (r.GetComponent<Collider>() == null) r.gameObject.AddComponent<BoxCollider>();
+            Physics.SyncTransforms();
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 top = boxes[i].transform.TransformPoint(new Vector3(0f, 0.55f, 0f));
+                Assert.IsTrue(FirstCartHit(top + Vector3.up * 3f, Vector3.down, cart, out Collider hit), "nothing under slot " + i);
+                Assert.IsTrue(hit.transform.IsChildOf(boxes[i].transform), "slot " + i + " from above hits the cart's " + hit.name + ", not the box");
+                Assert.IsTrue(FirstCartHit(top - camFwd * 10f, camFwd, cart, out hit), "nothing on the camera ray to slot " + i);
+                Assert.IsTrue(hit.transform.IsChildOf(boxes[i].transform), "the camera sees the cart's " + hit.name + " instead of box " + i);
+            }
+        }
+
+        /// <summary>The nearest hit on the cart or anything it carries along a ray.</summary>
+        static bool FirstCartHit(Vector3 from, Vector3 dir, ShoppingCart cart, out Collider hit)
+        {
+            hit = null;
+            float best = float.MaxValue;
+            foreach (RaycastHit h in Physics.RaycastAll(from, dir, 20f, ~0, QueryTriggerInteraction.Collide))
+            {
+                if (!h.collider.transform.IsChildOf(cart.transform) || h.distance >= best) continue;
+                best = h.distance;
+                hit = h.collider;
+            }
+            return hit != null;
+        }
+
+        // ------------------------------------------------------------------ variants
+
+        [Test]
+        public void ShelfUnits_KeepTheirVariant_WhenTaken()
+        {
+            ProductContainer shelf = ProductContainer.Containers[0];
+            int n = GameConfig.ContainerCapacity;
+            byte[] units = new byte[n];
+            var expected = new List<string>();
+            for (int i = 0; i < n; i++)
+            {
+                ProductDef p = shelf.products[i % shelf.products.Length];
+                int v = 1 + i % 3;
+                units[i] = (byte)((NetDefs.Product(p) << 2) | v);
+                expected.Add(p.name + v);
+            }
+            shelf.stock = n;
+            shelf.ApplyNetUnits(units, n);
+            if (ItemLibrary.Load() != null)
+                for (int i = 0; i < n; i++)
+                    Assert.AreSame(ItemSprites.World(shelf.products[i % shelf.products.Length], 1 + i % 3), shelf.StockSprite(i).sprite, "shelf slot " + i + " shows its unit's variant");
+
+            var taken = new List<string>();
+            ProductDef got;
+            byte variant;
+            while (shelf.TakeUnit(out got, out variant)) taken.Add(got.name + variant);
+            Assert.AreEqual(0, shelf.stock);
+            CollectionAssert.AreEquivalent(expected, taken, "the shelf's units (product and variant) are what came off it");
+        }
+
+        [UnityTest]
+        public IEnumerator Variant_SurvivesTheTrip_FromShelfToCustomer()
+        {
+            ProductContainer shelf = ProductContainer.Containers[0];
+            foreach (ProductContainer other in ProductContainer.Containers) other.stock = 0;
+            int n = GameConfig.ContainerCapacity;
+            byte[] units = new byte[n];
+            ProductDef only = shelf.products[0];
+            for (int i = 0; i < n; i++) units[i] = (byte)((NetDefs.Product(only) << 2) | 3); // every unit: variant 3
+            shelf.stock = n;
+            shelf.ApplyNetUnits(units, n);
+            ProductDef p;
+            byte v;
+            Assert.IsTrue(shelf.UnitAt(0, out p, out v));
+            Assert.AreEqual(3, v);
+
+            Vector3 spot = shelf.BrowseSpot();
+            Customer shopper = Customer.Spawn(Gm.WorldRoot, spot, spot, spot);
+            yield return WaitUntil(() => shopper == null || shopper.basket.Count > 0, 20f, "the customer to take a product");
+            Assert.IsNotNull(shopper, "the customer left");
+            Assert.AreEqual(shopper.basket.Count, shopper.basketVariants.Count, "every basket item has a variant");
+            for (int i = 0; i < shopper.basket.Count; i++)
+            {
+                Assert.AreSame(only, shopper.basket[i]);
+                Assert.AreEqual(3, shopper.BasketVariant(i), "the variant changed between the shelf and the basket");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Variant_SurvivesTheTrip_FromLootToSlotToDrop()
+        {
+            CrewMember c = Crew;
+            ClearItems(c);
+            LootDrop loot = LootDrop.Spawn(Gm.WorldRoot, c.transform.position, LootKind.Product, null, null, GameConfig.Lasagna, 2);
+            PickUp(c, loot);
+            Assert.AreSame(GameConfig.Lasagna, c.items[0]);
+            Assert.AreEqual(2, c.itemVariants[0], "picked up: the loot's variant");
+            yield return null;
+
+            int before = LootDrop.All.Count;
+            Assert.IsTrue(c.DropItem(0));
+            Assert.IsNull(c.items[0]);
+            Assert.AreEqual(0, c.itemVariants[0]);
+            Assert.AreEqual(before + 1, LootDrop.All.Count);
+            LootDrop dropped = LootDrop.All[LootDrop.All.Count - 1];
+            Assert.AreSame(GameConfig.Lasagna, dropped.product);
+            Assert.AreEqual(2, dropped.variant, "dropped: the slot's variant");
+            if (ItemLibrary.Load() != null) Assert.AreSame(Item("Lasagna2").worldSprite, dropped.Sprite.sprite);
+
+            PickUp(c, dropped);
+            Assert.AreEqual(2, c.itemVariants[0], "picked up again: still the same unit");
+            c.UseItem(0);
+            Assert.IsNull(c.items[0]);
+            Assert.AreEqual(0, c.itemVariants[0], "used: the slot's variant is cleared");
+
+            // A purchase rolls the unit's variant.
+            c.money = 1000;
+            PurchaseCounter counter = PurchaseCounter.Instance;
+            Assert.IsNotNull(counter);
+            counter.TryBuy(c);
+            Assert.IsNotNull(c.items[0]);
+            Assert.That(c.itemVariants[0], Is.InRange(1, 3), "a bought unit has a variant");
+        }
+    }
+}

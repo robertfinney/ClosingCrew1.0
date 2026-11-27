@@ -101,6 +101,11 @@ namespace ClosingCrew.Tests
                 Assert.AreSame(cart.transform, box.transform.parent, "a loaded box rides with the cart");
                 Assert.IsNull(Crew.carriedBox, "the crew member still holds the box");
                 Assert.AreEqual(k + 1, cart.load.Count);
+                if (k < 2) // the first layer stands on the open basket's floor, inside its walls (LEV-27)
+                {
+                    Assert.Greater(box.transform.localPosition.y, ShoppingCart.FloorTop, "box " + k + " sinks into the basket floor");
+                    Assert.Less(box.transform.localPosition.y, ShoppingCart.FrontRim, "box " + k + " sits above the basket rim");
+                }
             }
 
             // A full cart takes no more: the crew member keeps carrying the next box.
