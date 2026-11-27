@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: Wine2
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: Wine2
+  baseId: Wine
+  variant: 2
+  kind: 0
+  displayName: Wine (Merlot)
+  flavour: Merlot
+  category: Liquor
+  price: 10
+  heal: 0
+  tempHp: 5
+  tempHpDuration: 60
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 1
+  throwable: 0
+  flammable: 0
+  weaponType: 
+  damage: 0
+  range: 0
+  arc: 0
+  cooldown: 0
+  projectileSpeed: 0
+  damageReduction: 0
+  color: '#730D1F'
+  howObtained: 
+  notes: 'Merlot variant: Bordeaux bottle, gold capsule, oval label'
+  worldSprite: {fileID: 21300000, guid: 19d43a185972c334a84dc87daf50c977, type: 3}
+  icon: {fileID: 21300000, guid: f24fcf6702af8824c97c30335fade531, type: 3}
+  gearSprite: {fileID: 0}
+  gearAngle: 0

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: Crowbar
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: Crowbar
+  baseId: Crowbar
+  variant: 0
+  kind: 1
+  displayName: Crowbar
+  flavour: 
+  category: 
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: Melee
+  damage: 2.5
+  range: 1.9
+  arc: 110
+  cooldown: 0.45
+  projectileSpeed: 0
+  damageReduction: 0
+  color: '#991A1A'
+  howObtained: Enemy loot drop (any enemy except Alien Shock Trooper)
+  notes: 
+  worldSprite: {fileID: 21300000, guid: fd64666892c1eec44ad3a2f5fbc64998, type: 3}
+  icon: {fileID: 21300000, guid: 8a9783e3693de66469ebcde2ab4f8076, type: 3}
+  gearSprite: {fileID: 21300000, guid: 012bdebe0c7fad44ba5628e6802aa868, type: 3}
+  gearAngle: -35

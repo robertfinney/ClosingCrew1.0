@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: Beer3
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: Beer3
+  baseId: Beer
+  variant: 3
+  kind: 0
+  displayName: Beer (Stout)
+  flavour: Stout
+  category: Liquor
+  price: 8
+  heal: 0
+  tempHp: 4
+  tempHpDuration: 30
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 1
+  throwable: 0
+  flammable: 0
+  weaponType: 
+  damage: 0
+  range: 0
+  arc: 0
+  cooldown: 0
+  projectileSpeed: 0
+  damageReduction: 0
+  color: '#D9991A'
+  howObtained: 
+  notes: 'Stout variant: stubby dark bottle'
+  worldSprite: {fileID: 21300000, guid: 296dc026a3ff66c4c92f2e75ead47bdf, type: 3}
+  icon: {fileID: 21300000, guid: 4bb5b1e72b45caf4986c9b898635b201, type: 3}
+  gearSprite: {fileID: 0}
+  gearAngle: 0

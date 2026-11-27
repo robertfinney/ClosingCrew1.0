@@ -321,6 +321,9 @@ namespace ClosingCrew.EditorTools
                 AssetDatabase.CreateAsset(lib, LibraryPath);
             }
             lib.items = defs.ToArray();
+            // The customer's hand basket (LEV-27): the full and empty sprites from the item parts.
+            lib.basket = PartSprite("basket");
+            lib.basketEmpty = PartSprite("basket_empty");
             EditorUtility.SetDirty(lib);
             ItemLibrary.Reload();
         }
