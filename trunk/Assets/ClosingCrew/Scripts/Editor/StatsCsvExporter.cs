@@ -1,0 +1,268 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+
+namespace ClosingCrew.EditorTools
+{
+    /// <summary>
+    /// Rewrites the stats CSVs in the repo's Documentation folder (next to trunk/) from the live definitions in
+    /// <see cref="GameConfig"/>: every static EnemyDef, WeaponDef, ArmorDef and ProductDef field becomes a row (found by
+    /// reflection, so new definitions show up without touching this file), plus the crew level-progression table.
+    /// The descriptive columns (events, behaviour, how to get an item, notes) come from the tables below; a new
+    /// definition gets blank cells there until it is added.
+    /// Batch mode: Unity.exe -batchmode -quit -projectPath trunk -executeMethod ClosingCrew.EditorTools.StatsCsvExporter.ExportAll
+    /// </summary>
+    public static class StatsCsvExporter
+    {
+        /// <summary>Crew levels listed in CrewStats.csv (there is no level cap).</summary>
+        public const int CrewLevelsListed = 10;
+
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        [MenuItem("Closing Crew/Export Stats CSVs", false, 60)]
+        public static void ExportMenu()
+        {
+            string dir = ExportAll();
+            EditorUtility.RevealInFinder(Path.Combine(dir, "EnemyStats.csv"));
+        }
+
+        /// <summary>Writes all five CSVs and returns the Documentation folder.</summary>
+        public static string ExportAll()
+        {
+            string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Documentation"));
+            Directory.CreateDirectory(dir);
+            Write(dir, "EnemyStats.csv", Enemies());
+            Write(dir, "WeaponStats.csv", Weapons());
+            Write(dir, "ArmorStats.csv", Armor());
+            Write(dir, "ProductStats.csv", Products());
+            Write(dir, "CrewStats.csv", Crew());
+            Debug.Log("Stats CSVs written to " + dir);
+            return dir;
+        }
+
+        // ---------------------------------------------------------------- enemies
+
+        class EnemyNotes { public string evt, count, behavior; }
+
+        const string Hunter = "Hunts nearby crew/customers; otherwise attacks store walls";
+
+        static Dictionary<string, EnemyNotes> EnemyInfo()
+        {
+            return new Dictionary<string, EnemyNotes>
+            {
+                { "Protester", new EnemyNotes { evt = "Panicked Mob", count = Range(GameConfig.MobMin, GameConfig.MobMax), behavior = Hunter } },
+                { "RivalCrew", new EnemyNotes { evt = "Rival Store", count = Range(GameConfig.RivalMin, GameConfig.RivalMax) + " (" + GameConfig.RivalVans + " vans)", behavior = Hunter } },
+                { "Zombie", new EnemyNotes { evt = "Zombie Outbreak", count = Range(GameConfig.ZombieMin, GameConfig.ZombieMax), behavior = Hunter } },
+                { "AlienTrooper", new EnemyNotes { evt = "Alien Invasion", count = Range(GameConfig.AlienTrooperMin, GameConfig.AlienTrooperMax) + " (dropped by ship)", behavior = Hunter } },
+                { "TentacleBeast", new EnemyNotes { evt = "Mist", count = Range(GameConfig.BeastMin, GameConfig.BeastMax), behavior = "Ambusher: waits at post until prey comes close; never attacks store" } },
+                { "Demon", new EnemyNotes { evt = "Hell on Earth", count = Range(GameConfig.DemonMin, GameConfig.DemonMax) + " (1-" + GameConfig.HellPortalsMax + " portals)", behavior = "Hunts every crew member/customer on the map; never attacks store" } },
+            };
+        }
+
+        static List<string[]> Enemies()
+        {
+            Dictionary<string, EnemyNotes> info = EnemyInfo();
+            EnemyPrefabSet set = EnemyPrefabSet.Load();
+            var rows = new List<string[]>();
+            rows.Add(new[] { "Enemy ID", "Name", "Night Event", "Spawn Count", "Behavior", "Health", "Move Speed", "Damage", "Attack Interval (s)", "Damage per Second", "Store Damage per Hit", "XP", "Aggro Range", "Loot Chance", "Scale", "Color (hex)", "Prefab Variants", "Random Look per Spawn" });
+            foreach (KeyValuePair<string, EnemyDef> d in Defs<EnemyDef>())
+            {
+                EnemyDef e = d.Value;
+                EnemyNotes n;
+                info.TryGetValue(d.Key, out n);
+                GameObject[] prefabs = set != null ? set.For(e) : null;
+                rows.Add(new[]
+                {
+                    d.Key, e.name, n != null ? n.evt : "", n != null ? n.count : "", n != null ? n.behavior : "",
+                    N(e.health), N(e.speed), N(e.damage), F(e.attackInterval, "0.0#"), F(e.attackInterval > 0f ? e.damage / e.attackInterval : 0f, "0.00"),
+                    N(e.storeDamage), e.xp.ToString(Inv), N(e.aggroRange), F(e.lootChance, "0.00"), N(e.scale), Hex(e.color),
+                    (prefabs != null ? prefabs.Length : 0).ToString(Inv), YesNo(EnemyPrefabSet.RandomizesLook(e)),
+                });
+            }
+            return rows;
+        }
+
+        // ---------------------------------------------------------------- weapons
+
+        static List<string[]> Weapons()
+        {
+            const string meleeDrop = "Enemy loot drop (any enemy except Alien Shock Trooper)";
+            var notes = new Dictionary<string, string>
+            {
+                { "BoxCutter", "Fallback when no other weapon is held" },
+                { "ShockRifle", "Fires a projectile; range = max travel distance" },
+            };
+            var rows = new List<string[]>();
+            rows.Add(new[] { "Weapon ID", "Name", "Type", "Damage per Hit", "Range", "Swing Arc (deg)", "Cooldown (s)", "Damage per Second", "Projectile Speed", "Color (hex)", "How Obtained", "Notes" });
+            List<KeyValuePair<string, WeaponDef>> defs = Defs<WeaponDef>();
+            // Superlatives among the melee weapons, as in the hand-written notes.
+            WeaponDef widest = null, hardest = null;
+            foreach (KeyValuePair<string, WeaponDef> d in defs)
+            {
+                if (d.Value.ranged) continue;
+                if (widest == null || d.Value.arc > widest.arc) widest = d.Value;
+                if (hardest == null || d.Value.damage > hardest.damage) hardest = d.Value;
+            }
+            foreach (KeyValuePair<string, WeaponDef> d in defs)
+            {
+                WeaponDef w = d.Value;
+                string how = w == GameConfig.BoxCutter ? "Starting weapon (every crew member)"
+                    : w == GameConfig.ShockRifle ? "Alien Shock Trooper loot drop"
+                    : System.Array.IndexOf(GameConfig.MeleeDrops, w) >= 0 ? meleeDrop : "";
+                string note;
+                notes.TryGetValue(d.Key, out note);
+                if (string.IsNullOrEmpty(note)) note = w == hardest ? "Highest damage per hit" : w == widest ? "Widest arc" : "";
+                rows.Add(new[]
+                {
+                    d.Key, w.name, w.ranged ? "Ranged" : "Melee", N(w.damage), N(w.range), N(w.arc), N(w.cooldown),
+                    F(w.cooldown > 0f ? w.damage / w.cooldown : 0f, "0.00"), w.ranged ? N(GameConfig.ProjectileSpeed) : "",
+                    Hex(w.color), how, note,
+                });
+            }
+            // Thrown flammable products (Vodka) work as a weapon though they are products.
+            foreach (KeyValuePair<string, ProductDef> d in Defs<ProductDef>())
+            {
+                ProductDef p = d.Value;
+                if (!p.throwable || !p.flammable) continue;
+                rows.Add(new[]
+                {
+                    d.Key + "Firebomb", p.name + " (thrown)", "Thrown (fire area)",
+                    N(GameConfig.FireDamagePerSecond) + " per second (" + N(GameConfig.FireDamagePerSecond * GameConfig.FireDuration) + " total over " + N(GameConfig.FireDuration) + " s)",
+                    N(GameConfig.ThrowMinRange) + "-" + N(GameConfig.ThrowRange) + " (throw distance)", "", "", N(GameConfig.FireDamagePerSecond), N(GameConfig.ThrowSpeed),
+                    Hex(p.color), p.name + " product (e.g. from an enemy loot drop); hold item key " + N(GameConfig.ThrowHoldTime) + " s to throw",
+                    "Leaves a fire patch of radius " + N(GameConfig.FireRadius) + " for " + N(GameConfig.FireDuration) + " s; damage ticks every " + N(GameConfig.FireTick) + " s; tap to drink instead",
+                });
+            }
+            return rows;
+        }
+
+        // ---------------------------------------------------------------- armor
+
+        static List<string[]> Armor()
+        {
+            // LootDrop.Roll: aliens always drop Alien Plating; other enemies a vest 60% of the time, else riot armor.
+            var how = new Dictionary<string, string>
+            {
+                { "SafetyVest", "Enemy loot drop (any enemy except Alien Shock Trooper; 60% of armor drops)" },
+                { "RiotArmor", "Enemy loot drop (any enemy except Alien Shock Trooper; 40% of armor drops)" },
+                { "AlienPlating", "Alien Shock Trooper loot drop (every armor drop)" },
+            };
+            var rows = new List<string[]>();
+            rows.Add(new[] { "Armor ID", "Name", "Damage Reduction", "Damage Taken", "Hit from 1-Damage Enemy", "Hit from 2-Damage Enemy", "Color (hex)", "How Obtained", "Notes" });
+            foreach (KeyValuePair<string, ArmorDef> d in Defs<ArmorDef>())
+            {
+                ArmorDef a = d.Value;
+                float taken = 1f - Mathf.Clamp01(a.reduction);
+                string h;
+                how.TryGetValue(d.Key, out h);
+                // CrewBody shows the vest model for names with "Vest" and the riot armor model for everything else.
+                bool vest = a.name.Contains("Vest");
+                string note = vest ? "Uses the vest model on the crew body"
+                    : d.Key == "RiotArmor" ? "Uses the riot armor model on the crew body"
+                    : "Has no model of its own: shows the riot armor model on the crew body";
+                rows.Add(new[] { d.Key, a.name, Pct(a.reduction), Pct(taken), F(taken, "0.0#"), F(2f * taken, "0.0#"), Hex(a.color), h ?? "", note });
+            }
+            return rows;
+        }
+
+        // ---------------------------------------------------------------- products
+
+        static List<string[]> Products()
+        {
+            var rows = new List<string[]>();
+            rows.Add(new[] { "Product ID", "Name", "Category", "Price ($)", "Heal (HP)", "Temp HP", "Temp HP Duration (s)", "Speed Bonus", "Speed Bonus Duration (s)", "Liquor (ID check)", "Throwable", "Flammable", "Color (hex)", "Notes" });
+            List<KeyValuePair<string, ProductDef>> defs = Defs<ProductDef>();
+            ProductDef biggestHeal = null;
+            foreach (KeyValuePair<string, ProductDef> d in defs) if (biggestHeal == null || d.Value.heal > biggestHeal.heal) biggestHeal = d.Value;
+            foreach (KeyValuePair<string, ProductDef> d in defs)
+            {
+                ProductDef p = d.Value;
+                string category = p.liquor ? "Liquor" : p.name.Contains("Drink") ? "Drink" : "Food";
+                string note = p.throwable
+                    ? "Tap the item key to drink; hold " + N(GameConfig.ThrowHoldTime) + " s to throw" + (p.flammable ? " a firebomb (see WeaponStats.csv)" : "")
+                    : p == biggestHeal ? "Biggest heal" : "";
+                rows.Add(new[]
+                {
+                    d.Key, p.name, category, p.price.ToString(Inv), N(p.heal), N(p.tempHealth), N(p.tempDuration), Pct(p.speedBonus), N(p.speedDuration),
+                    YesNo(p.liquor), YesNo(p.throwable), YesNo(p.flammable), Hex(p.color), note,
+                });
+            }
+            return rows;
+        }
+
+        // ---------------------------------------------------------------- crew
+
+        static List<string[]> Crew()
+        {
+            var rows = new List<string[]>();
+            rows.Add(new[] { "Level", "XP to Next Level", "Total XP to Reach", "Max Health", "Walk Speed", "Fast Walk Speed", "Dodge Distance", "Dodge Duration (s)", "Dodge Cooldown (s)", "Dodge Stamina Cost", "Max Stamina", "Stamina Drain per Second (fast walk)", "Stamina Recovery per Second", "Item Slots", "Starting Weapon", "Starting Armor", "Salary per Day ($)" });
+            int total = 0;
+            for (int level = 1; level <= CrewLevelsListed; level++)
+            {
+                float health = GameConfig.CrewBaseHealth + GameConfig.LevelUpHealth * (level - 1);
+                float walk = GameConfig.CrewBaseSpeed + GameConfig.LevelUpSpeed * (level - 1);
+                float sprint = walk * GameConfig.CrewSprintSpeed / GameConfig.CrewBaseSpeed;
+                float dodge = walk * GameConfig.DodgeSpeedMultiplier * GameConfig.DodgeDuration;
+                rows.Add(new[]
+                {
+                    level.ToString(Inv), GameConfig.XpToNext(level).ToString(Inv), total.ToString(Inv), N(health),
+                    F(walk, "0.00"), F(sprint, "0.00"), F(dodge, "0.00"), N(GameConfig.DodgeDuration), N(GameConfig.DodgeCooldown),
+                    N(GameConfig.DodgeStaminaCost), N(GameConfig.CrewMaxStamina), N(GameConfig.StaminaDrainPerSecond), N(GameConfig.StaminaRecoverPerSecond),
+                    GameConfig.CrewItemSlots.ToString(Inv), GameConfig.BoxCutter.name, "None", GameConfig.SalaryPerDay.ToString(Inv),
+                });
+                total += GameConfig.XpToNext(level);
+            }
+            return rows;
+        }
+
+        // ---------------------------------------------------------------- helpers
+
+        /// <summary>The static fields of type T on GameConfig, in declaration order, keyed by field name.</summary>
+        static List<KeyValuePair<string, T>> Defs<T>() where T : class
+        {
+            var list = new List<KeyValuePair<string, T>>();
+            FieldInfo[] fields = typeof(GameConfig).GetFields(BindingFlags.Public | BindingFlags.Static);
+            System.Array.Sort(fields, (a, b) => a.MetadataToken.CompareTo(b.MetadataToken));
+            foreach (FieldInfo f in fields)
+                if (f.FieldType == typeof(T))
+                {
+                    T value = f.GetValue(null) as T;
+                    if (value != null) list.Add(new KeyValuePair<string, T>(f.Name, value));
+                }
+            return list;
+        }
+
+        static void Write(string dir, string file, List<string[]> rows)
+        {
+            var sb = new StringBuilder();
+            foreach (string[] row in rows)
+            {
+                for (int i = 0; i < row.Length; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    sb.Append(Escape(row[i]));
+                }
+                sb.Append('\n');
+            }
+            File.WriteAllText(Path.Combine(dir, file), sb.ToString(), new UTF8Encoding(false));
+        }
+
+        static string Escape(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            if (s.IndexOfAny(new[] { ',', '"', '\n', '\r' }) < 0) return s;
+            return "\"" + s.Replace("\"", "\"\"") + "\"";
+        }
+
+        static string N(float v) { return v.ToString("0.##", Inv); }
+        static string F(float v, string format) { return v.ToString(format, Inv); }
+        static string Pct(float v) { return Mathf.RoundToInt(v * 100f).ToString(Inv) + "%"; }
+        static string YesNo(bool b) { return b ? "Yes" : "No"; }
+        static string Range(int min, int max) { return min.ToString(Inv) + "-" + max.ToString(Inv); }
+        static string Hex(Color c) { return "#" + ColorUtility.ToHtmlStringRGB(c); }
+    }
+}

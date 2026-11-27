@@ -64,7 +64,7 @@ namespace ClosingCrew
         }
 
         Vector3 direction;
-        float speed = 20f;
+        float speed = GameConfig.ProjectileSpeed;
         float damage;
         float life;
         Team team;

@@ -20,7 +20,7 @@ namespace ClosingCrew
         public readonly List<WeaponDef> weapons = new List<WeaponDef>();
         public int weaponIndex;
         public ArmorDef armor;
-        public readonly ProductDef[] items = new ProductDef[3];
+        public readonly ProductDef[] items = new ProductDef[GameConfig.CrewItemSlots];
         public int money;
         public int shopIndex;
 
@@ -114,7 +114,7 @@ namespace ClosingCrew
             catch (System.Exception) { return ""; }
         }
         public WeaponDef CurrentWeapon { get { return weapons.Count == 0 ? GameConfig.BoxCutter : weapons[Mathf.Clamp(weaponIndex, 0, weapons.Count - 1)]; } }
-        public int XpToNext { get { return 3 + level * 3; } }
+        public int XpToNext { get { return GameConfig.XpToNext(level); } }
         public float MoveSpeed
         {
             get
@@ -224,7 +224,7 @@ namespace ClosingCrew
             {
                 IsSprinting = stamina.Step(false, false, dt, Time.time);
                 dodgeTimer -= dt;
-                Move(dodgeDir * MoveSpeed * 3f * dt);
+                Move(dodgeDir * MoveSpeed * GameConfig.DodgeSpeedMultiplier * dt);
                 if (dodgeTimer <= 0f) health.invulnerable = false;
             }
             else
@@ -234,8 +234,8 @@ namespace ClosingCrew
                 if (input.DodgePressed && dodgeCooldown <= 0f && stamina.TrySpend(GameConfig.DodgeStaminaCost, Time.time))
                 {
                     dodgeDir = move.sqrMagnitude > 0.01f ? move.normalized : facing;
-                    dodgeTimer = 0.2f;
-                    dodgeCooldown = 0.8f;
+                    dodgeTimer = GameConfig.DodgeDuration;
+                    dodgeCooldown = GameConfig.DodgeCooldown;
                     health.invulnerable = true;
                     Sfx.Play(SfxId.Swing, 0.6f);
                 }
@@ -367,9 +367,9 @@ namespace ClosingCrew
                 float oldHp = health.max;
                 float oldSpeed = baseSpeed;
                 level++;
-                health.max += 2f;
-                health.Heal(2f);
-                baseSpeed += 0.25f;
+                health.max += GameConfig.LevelUpHealth;
+                health.Heal(GameConfig.LevelUpHealth);
+                baseSpeed += GameConfig.LevelUpSpeed;
                 levelUpText = DisplayName + " reached LEVEL " + level + "\nHealth " + oldHp + " -> " + health.max + "\nMove Speed " + oldSpeed.ToString("0.00") + " -> " + baseSpeed.ToString("0.00");
                 levelUpUntil = Time.time + 3f;
                 Sfx.Play(SfxId.LevelUp);
@@ -845,7 +845,7 @@ namespace ClosingCrew
             int flags = r.ReadByte();
             health.SetReplicated(cur, max, temp, (flags & 1) != 0);
             swingTimer = (flags & 2) != 0 ? 0.15f : 0f;
-            dodgeTimer = (flags & 4) != 0 ? 0.2f : 0f;
+            dodgeTimer = (flags & 4) != 0 ? GameConfig.DodgeDuration : 0f;
             frozen = (flags & 8) != 0;
             replicaHasBox = (flags & 16) != 0;
             replicaPushing = (flags & 32) != 0;

@@ -2,8 +2,8 @@ Product ID,Name,Category,Price ($),Heal (HP),Temp HP,Temp HP Duration (s),Speed 
 CandyBar,Candy Bar,Food,2,1,0,0,10%,60,No,No,No,#8C451F,
 BeefJerky,Beef Jerky,Food,2,1,0,0,0%,0,No,No,No,#73331F,
 TeriyakiBowl,Teriyaki Bowl,Food,6,3,0,0,0%,0,No,No,No,#BF7326,
-EnergyDrink,Energy Drink,Drink,4,1,0,0,20%,60,No,No,No,#33B34D,
-Lasagna,Lasagna,Food,10,5,0,0,0%,0,No,No,No,#B3331F,Biggest heal
+EnergyDrink,Energy Drink,Drink,4,1,0,0,20%,60,No,No,No,#33B24C,
+Lasagna,Lasagna,Food,10,5,0,0,0%,0,No,No,No,#B2331F,Biggest heal
 Vodka,Vodka,Liquor,15,0,10,120,0%,0,Yes,Yes,Yes,#CCD9E6,Tap the item key to drink; hold 0.35 s to throw a firebomb (see WeaponStats.csv)
 Wine,Wine,Liquor,10,0,5,60,0%,0,Yes,No,No,#730D1F,
 Beer,Beer,Liquor,8,0,4,30,0%,0,Yes,No,No,#D9991A,

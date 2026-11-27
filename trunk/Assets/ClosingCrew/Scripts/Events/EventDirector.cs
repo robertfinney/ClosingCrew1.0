@@ -77,8 +77,8 @@ namespace ClosingCrew
             Sfx.Play(SfxId.Alarm);
             switch (e)
             {
-                case NightEvent.PanickedMob: StartCoroutine(Horde(GameConfig.Protester, Random.Range(15, 31), 0.35f, null)); break;
-                case NightEvent.ZombieOutbreak: StartCoroutine(Horde(GameConfig.Zombie, Random.Range(20, 41), 0.25f, null)); break;
+                case NightEvent.PanickedMob: StartCoroutine(Horde(GameConfig.Protester, Random.Range(GameConfig.MobMin, GameConfig.MobMax + 1), 0.35f, null)); break;
+                case NightEvent.ZombieOutbreak: StartCoroutine(Horde(GameConfig.Zombie, Random.Range(GameConfig.ZombieMin, GameConfig.ZombieMax + 1), 0.25f, null)); break;
                 case NightEvent.RivalStore: StartCoroutine(RivalVans()); break;
                 case NightEvent.Mist: StartMist(); break;
                 case NightEvent.Tornado: Tornado.Spawn(transform, layout); break;
@@ -116,8 +116,8 @@ namespace ClosingCrew
         /// </summary>
         IEnumerator HellOnEarth()
         {
-            int demons = Random.Range(2, 6);
-            int groups = Mathf.Min(Random.Range(1, 4), demons);
+            int demons = Random.Range(GameConfig.DemonMin, GameConfig.DemonMax + 1);
+            int groups = Mathf.Min(Random.Range(1, GameConfig.HellPortalsMax + 1), demons);
             int[] sizes = new int[groups];
             for (int g = 0; g < groups; g++) sizes[g] = 1;
             for (int i = groups; i < demons; i++) sizes[Random.Range(0, groups)]++;
@@ -155,8 +155,8 @@ namespace ClosingCrew
 
         IEnumerator RivalVans()
         {
-            int total = Random.Range(10, 21);
-            int vans = 2;
+            int total = Random.Range(GameConfig.RivalMin, GameConfig.RivalMax + 1);
+            int vans = GameConfig.RivalVans;
             for (int v = 0; v < vans; v++)
             {
                 Vector3 p = EdgePoint() * 0.8f;
@@ -217,7 +217,7 @@ namespace ClosingCrew
         void StartMist()
         {
             FogOn();
-            int count = Random.Range(5, 11);
+            int count = Random.Range(GameConfig.BeastMin, GameConfig.BeastMax + 1);
             for (int i = 0; i < count; i++)
             {
                 Vector3 p;

@@ -45,7 +45,7 @@ namespace ClosingCrew
             Art.Prim(PrimitiveType.Sphere, "Dome", s.hull, new Vector3(0f, 0.6f, 0f), new Vector3(2.5f, 1.5f, 2.5f), new Color(0.3f, 0.9f, 0.6f), false);
             GameObject b = Art.Prim(PrimitiveType.Cylinder, "TractorBeam", go.transform, new Vector3(0f, -Height * 0.5f, 0f), new Vector3(BeamRadius * 2f, Height * 0.5f, BeamRadius * 2f), new Color(0.6f, 1f, 0.7f), false);
             s.beam = b.transform;
-            s.troopersLeft = Random.Range(6, 13);
+            s.troopersLeft = Random.Range(GameConfig.AlienTrooperMin, GameConfig.AlienTrooperMax + 1);
             s.dropTimer = 3f;
             s.PickWaypoint();
             return s;

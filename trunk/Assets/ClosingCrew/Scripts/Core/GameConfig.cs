@@ -119,6 +119,24 @@ namespace ClosingCrew
         public const float StaminaFadeSeconds = 1f;       // the full bar fades out over this long
         public const float DodgeStaminaCost = 30f;        // per dodge; no dodge without enough stamina
         public const int MaxPlayers = 4;
+        public const int CrewItemSlots = 3;
+        public const float DodgeDuration = 0.2f;          // invulnerable for the whole dodge
+        public const float DodgeCooldown = 0.8f;
+        public const float DodgeSpeedMultiplier = 3f;     // times the current move speed
+        public const float LevelUpHealth = 2f;            // +max health (and healed by it) per level
+        public const float LevelUpSpeed = 0.25f;          // +base move speed per level
+        /// <summary>XP needed to go from this level to the next.</summary>
+        public static int XpToNext(int level) { return 3 + level * 3; }
+
+        // Night event spawn counts (min and max, both inclusive)
+        public const int MobMin = 15, MobMax = 30;
+        public const int ZombieMin = 20, ZombieMax = 40;
+        public const int RivalMin = 10, RivalMax = 20;
+        public const int RivalVans = 2;                   // the rivals split evenly between the vans
+        public const int BeastMin = 5, BeastMax = 10;
+        public const int AlienTrooperMin = 6, AlienTrooperMax = 12;
+        public const int DemonMin = 2, DemonMax = 5;
+        public const int HellPortalsMax = 3;              // demons split into 1..this many portal groups
 
         // LAN multiplayer (GDD Technical Strategy: listen server on Unity Netcode for GameObjects)
         public const ushort NetGamePort = 7777;
@@ -133,6 +151,8 @@ namespace ClosingCrew
         public const int NetMaxNameLength = 24;
         public const float NetSnapshotRate = 20f;   // host -> client game state, per second
         public const int NetMaxPasswordLength = 24;
+
+        public const float ProjectileSpeed = 20f;         // ranged weapon shots (Shock Rifle)
 
         // Throwing flammable products (GDD Products: Vodka "Flammable", "Self or throwable").
         // Tap the item key to drink; hold it this long to throw at the aim point instead.
