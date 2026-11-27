@@ -81,10 +81,38 @@ namespace ClosingCrew
         {
             GameObject go = Art.Empty("ShoppingCart", parent, position);
             go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            Art.TileBox("Basket", go.transform, new Vector3(0f, 0.75f, 0f), new Vector3(0.6f, 0.45f, 0.9f), VoxelTile.CartWire, Color.white);
+            BuildBasket(go.transform);
             Art.TileBox("Base", go.transform, new Vector3(0f, 0.25f, 0f), new Vector3(0.5f, 0.05f, 0.85f), VoxelTile.TreadPlate, Color.white);
             Art.TileBox("Handle", go.transform, new Vector3(0f, 1.0f, -0.5f), new Vector3(0.6f, 0.06f, 0.06f), VoxelTile.CartPlastic, Color.white);
             return go.AddComponent<ShoppingCart>();
+        }
+
+        /// <summary>Top of the basket floor: boxes in the first layer (Load slots 0 and 1, y 0.55) stand just above it.</summary>
+        public const float FloorTop = 0.54f;
+        /// <summary>Rim heights: the back (handle) wall is the tallest, the front the lowest, so the ortho camera sees in.</summary>
+        public const float BackRim = 1.0f, SideRim = 0.9f, FrontRim = 0.8f;
+        const float BasketHalfWidth = 0.3f, BasketHalfLength = 0.465f, Wire = 0.03f;
+
+        /// <summary>
+        /// The open-top wire basket: a floor and four thin CartWire walls, the front lower than the back, so the boxes
+        /// loaded in it stay visible from the game camera. Its parts are named Basket*.
+        /// </summary>
+        static void BuildBasket(Transform cart)
+        {
+            const float floor = 0.04f;
+            float len = BasketHalfLength * 2f + Wire;
+            Art.TileBox("BasketFloor", cart, new Vector3(0f, FloorTop - floor * 0.5f, 0f), new Vector3(BasketHalfWidth * 2f, floor, len), VoxelTile.CartWire, Color.white);
+            Wall("BasketBack", cart, new Vector3(0f, 0f, -BasketHalfLength), new Vector3(BasketHalfWidth * 2f, 0f, Wire), BackRim);
+            Wall("BasketFront", cart, new Vector3(0f, 0f, BasketHalfLength), new Vector3(BasketHalfWidth * 2f, 0f, Wire), FrontRim);
+            Wall("BasketLeft", cart, new Vector3(-BasketHalfWidth, 0f, 0f), new Vector3(Wire, 0f, len), SideRim);
+            Wall("BasketRight", cart, new Vector3(BasketHalfWidth, 0f, 0f), new Vector3(Wire, 0f, len), SideRim);
+        }
+
+        static void Wall(string name, Transform cart, Vector3 at, Vector3 size, float rim)
+        {
+            size.y = rim - FloorTop;
+            at.y = FloorTop + size.y * 0.5f;
+            Art.TileBox(name, cart, at, size, VoxelTile.CartWire, Color.white);
         }
 
         public void Grab(CrewMember crew)

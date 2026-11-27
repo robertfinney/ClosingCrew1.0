@@ -174,7 +174,7 @@ namespace ClosingCrew
         public const int NetDiscoveryPort = 47777;
         public const float NetOnlineBrowseInterval = 5f;   // BROWSE ONLINE GAMES asks the Lobby service this often
         public const float NetOnlinePropertyInterval = 5f; // an online host updates its lobby's player count / open flag at most this often
-        public const int NetProtocolVersion = 4; // 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count
+        public const int NetProtocolVersion = 5; // 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count; 5: product variant bytes (crew items, customer baskets, loot, shelf units)
         public const float NetBeaconInterval = 1f;   // the host announces its lobby once a second
         public const float NetBeaconTimeout = 3.5f;  // a lobby leaves the browse list after this long without a beacon
         public const int NetConnectTimeoutMs = 1000;

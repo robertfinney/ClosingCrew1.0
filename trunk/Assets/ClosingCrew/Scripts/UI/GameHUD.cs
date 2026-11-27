@@ -1005,8 +1005,11 @@ namespace ClosingCrew
             // W: weapon
             Rect ws = new Rect(sx, sy, s, s);
             UiSkin.HudPanel(ws, UiSkin.GoldBright);
-            Fill(new Rect(ws.x + 22, ws.y + 30, 44, 8), new Color(0.75f, 0.2f, 0.15f));
-            Fill(new Rect(ws.x + 40, ws.y + 30, 8, 40), new Color(0.45f, 0.3f, 0.18f));
+            if (!ItemSprites.DrawIcon(SlotArt(ws), ItemSprites.Icon(c.CurrentWeapon)))
+            {
+                Fill(new Rect(ws.x + 22, ws.y + 30, 44, 8), new Color(0.75f, 0.2f, 0.15f));
+                Fill(new Rect(ws.x + 40, ws.y + 30, 8, 40), new Color(0.45f, 0.3f, 0.18f));
+            }
             Label(new Rect(ws.x + 4, ws.y + s - 24, s - 8, 20), Abbrev(c.CurrentWeapon.name, 12), centerSmall, UiSkin.Bone);
             Label(new Rect(ws.x + 6, ws.y + 2, 20, 20), "W", keyStyle, UiSkin.GoldBright);
             // A: armor
@@ -1014,8 +1017,11 @@ namespace ClosingCrew
             UiSkin.HudPanel(asl, UiSkin.Gold);
             if (c.armor != null)
             {
-                Fill(new Rect(asl.x + 26, asl.y + 24, 36, 34), new Color(0.35f, 0.42f, 0.55f));
-                Fill(new Rect(asl.x + 34, asl.y + 24, 20, 6), new Color(0.75f, 0.78f, 0.85f));
+                if (!ItemSprites.DrawIcon(SlotArt(asl), ItemSprites.Icon(c.armor)))
+                {
+                    Fill(new Rect(asl.x + 26, asl.y + 24, 36, 34), new Color(0.35f, 0.42f, 0.55f));
+                    Fill(new Rect(asl.x + 34, asl.y + 24, 20, 6), new Color(0.75f, 0.78f, 0.85f));
+                }
                 Label(new Rect(asl.x + 4, asl.y + s - 24, s - 8, 20), "-" + Mathf.RoundToInt(c.armor.reduction * 100) + "%", centerSmall, UiSkin.Bone);
             }
             Label(new Rect(asl.x + 6, asl.y + 2, 20, 20), "A", keyStyle, UiSkin.Gold);
@@ -1025,13 +1031,17 @@ namespace ClosingCrew
                 Rect r = new Rect(sx + (s + 8) * 2 + 18 + i * (s + 8), sy, s, s);
                 ProductDef pd = c.items[i];
                 UiSkin.HudPanel(r, UiSkin.Gold);
+                float charge = c.ThrowCharge(i);
                 if (pd != null)
                 {
-                    Fill(new Rect(r.x + 30, r.y + 18, 28, 42), pd.color);
-                    Fill(new Rect(r.x + 30, r.y + 26, 28, 8), new Color(1f, 1f, 1f, 0.35f));
+                    // The unit's variant icon; a charging Vodka throw shows the lit firebomb.
+                    if (!ItemSprites.DrawIcon(SlotArt(r), SlotIcon(pd, c.itemVariants[i], charge)))
+                    {
+                        Fill(new Rect(r.x + 30, r.y + 18, 28, 42), pd.color);
+                        Fill(new Rect(r.x + 30, r.y + 26, 28, 8), new Color(1f, 1f, 1f, 0.35f));
+                    }
                     Label(new Rect(r.x + 4, r.y + s - 24, s - 8, 20), Abbrev(pd.name, 11), centerSmall, UiSkin.Bone);
                 }
-                float charge = c.ThrowCharge(i);
                 if (charge > 0f) Fill(new Rect(r.x + 4, r.y + s - 6, (s - 8) * charge, 4), new Color(1f, 0.55f, 0.1f));
                 Label(new Rect(r.x + 6, r.y + 2, 20, 20), (i + 1).ToString(), keyStyle, UiSkin.Gold);
             }
@@ -1039,6 +1049,36 @@ namespace ClosingCrew
             Label(new Rect(mx, p.y + 18, p.xMax - mx - 16, 44), "$" + c.money, moneyStyle, UiSkin.GoldBright);
             string weapon = c.CurrentWeapon.name + (c.weapons.Count > 1 ? " (" + (c.weaponIndex + 1) + "/" + c.weapons.Count + ")" : "");
             Label(new Rect(mx, p.y + 64, p.xMax - mx - 16, 30), weapon, centerSmall, UiSkin.BoneDim);
+        }
+
+        /// <summary>The art area of an 88 px hotbar slot: clear of the key hint (top left) and the label (bottom).</summary>
+        static Rect SlotArt(Rect slot) { return new Rect(slot.x + 18, slot.y + 12, slot.width - 36, slot.height - 38); }
+
+        /// <summary>
+        /// An item slot's icon: the product variant's icon, or the Vodka Firebomb's while a throw charges. Null without
+        /// the ItemLibrary (the slot draws today's colour block).
+        /// </summary>
+        public static Sprite SlotIcon(ProductDef pd, int variant, float throwCharge)
+        {
+            if (pd == null) return null;
+            if (throwCharge > 0f && pd.throwable)
+            {
+                Sprite bomb = ItemSprites.FirebombIcon;
+                if (bomb != null) return bomb;
+            }
+            return ItemSprites.Icon(pd, variant);
+        }
+
+        /// <summary>A loot drop's icon (its product variant, weapon or armor), or null.</summary>
+        public static Sprite LootIcon(LootDrop l)
+        {
+            if (l == null) return null;
+            switch (l.kind)
+            {
+                case LootKind.Weapon: return ItemSprites.Icon(l.weapon);
+                case LootKind.Armor: return ItemSprites.Icon(l.armor);
+                default: return ItemSprites.Icon(l.product, l.variant);
+            }
         }
 
         /// <summary>Bottom right: the rest of the crew, each with a portrait, name and a short health bar.</summary>
@@ -1085,9 +1125,15 @@ namespace ClosingCrew
                     ProductDef pd = GameConfig.AllProducts[Mathf.Clamp(c.shopIndex, 0, GameConfig.AllProducts.Length - 1)];
                     Rect sr = new Rect(cx - 320, y - 62, 640, 60);
                     UiSkin.HudPanel(sr, UiSkin.Rule(UiTone.Teal));
+                    // The product's three packagings (a purchase gets one of them at random; stats are the same).
+                    float tx = sr.x + 14;
+                    bool icons = false;
+                    for (int v = 1; v <= ItemCatalog.VariantsPerProduct; v++)
+                        icons |= ItemSprites.DrawIcon(new Rect(sr.x + 8 + (v - 1) * 34, sr.y + 13, 34, 34), ItemSprites.Icon(pd, v));
+                    if (icons) tx = sr.x + 8 + ItemCatalog.VariantsPerProduct * 34 + 8;
                     string keys = c.input != null && c.input.keyboardMouse ? "[Q] next  [E] buy" : "[D-pad down] next  [Y] buy";
-                    Label(new Rect(sr.x + 14, sr.y + 4, sr.width - 28, 26), who + "SERVICE DESK  " + keys, small, new Color(0.7f, 0.88f, 0.9f));
-                    Label(new Rect(sr.x + 14, sr.y + 30, sr.width - 28, 26), pd.name + "  $" + pd.price + "  - " + pd.ShopText, small, UiSkin.Bone);
+                    Label(new Rect(tx, sr.y + 4, sr.xMax - 14 - tx, 26), who + "SERVICE DESK  " + keys, small, new Color(0.7f, 0.88f, 0.9f));
+                    Label(new Rect(tx, sr.y + 30, sr.xMax - 14 - tx, 26), pd.name + "  $" + pd.price + "  - " + pd.ShopText, small, UiSkin.Bone);
                     y -= 68f;
                 }
                 if (Time.time < c.errorUntil)
@@ -1167,8 +1213,9 @@ namespace ClosingCrew
             for (int i = 0; i < LootDrop.All.Count; i++)
             {
                 LootDrop l = LootDrop.All[i];
-                if (l != null && WorldToGui(l.transform.position + Vector3.up * 1.2f, out g))
-                    WorldLabel(new Rect(g.x - 130, g.y - 13, 260, 26), l.DisplayName + " [E]", UiSkin.GoldBright);
+                if (l != null && WorldToGui(l.transform.position + Vector3.up * 1.2f, out g)
+                    && WorldLabel(new Rect(g.x - 130, g.y - 13, 260, 26), l.DisplayName + " [E]", UiSkin.GoldBright))
+                    ItemSprites.DrawIcon(new Rect(g.x - 18, g.y - 51, 36, 36), LootIcon(l)); // the pickup prompt's icon
             }
 
             // Carts

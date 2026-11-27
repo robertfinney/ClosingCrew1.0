@@ -21,6 +21,8 @@ namespace ClosingCrew
         public int weaponIndex;
         public ArmorDef armor;
         public readonly ProductDef[] items = new ProductDef[GameConfig.CrewItemSlots];
+        /// <summary>Each item slot's cosmetic product variant (1-3; 0 = not rolled, shown as 1). Stats never depend on it.</summary>
+        public readonly byte[] itemVariants = new byte[GameConfig.CrewItemSlots];
         public int money;
         public int shopIndex;
 
@@ -174,7 +176,7 @@ namespace ClosingCrew
             weapons.Add(GameConfig.BoxCutter);
             weaponIndex = 0;
             armor = null;
-            for (int i = 0; i < items.Length; i++) items[i] = null;
+            for (int i = 0; i < items.Length; i++) { items[i] = null; itemVariants[i] = ItemSprites.NoVariant; }
             RefreshEquipmentVisuals();
         }
 
@@ -396,13 +398,15 @@ namespace ClosingCrew
 
         // ---------------------------------------------------------------- Items
 
-        public void ReceiveProduct(ProductDef p)
+        /// <param name="variant">The unit's cosmetic variant (1-3) when it already has one (loot); 0 rolls one (a purchase).</param>
+        public void ReceiveProduct(ProductDef p, int variant = 0)
         {
             for (int i = 0; i < items.Length; i++)
             {
                 if (items[i] == null)
                 {
                     items[i] = p;
+                    itemVariants[i] = variant > 0 ? (byte)ItemSprites.Shown(variant) : ItemSprites.RollVariant();
                     Sfx.Play(SfxId.Pickup, 0.6f);
                     return;
                 }
@@ -453,6 +457,7 @@ namespace ClosingCrew
             if (items[i] == null) return;
             ProductDef p = items[i];
             items[i] = null;
+            itemVariants[i] = ItemSprites.NoVariant;
             itemHold[i] = -1f;
             Consume(p);
             RaiseActed("UseItem");
@@ -475,6 +480,7 @@ namespace ClosingCrew
             if (i < 0 || i >= items.Length || items[i] == null || !items[i].throwable) return false;
             ProductDef p = items[i];
             items[i] = null;
+            itemVariants[i] = ItemSprites.NoVariant;
             itemHold[i] = -1f;
             Vector3 to = Art.Flat(target - transform.position);
             if (to.sqrMagnitude > 0.01f) facing = to.normalized;
@@ -483,6 +489,23 @@ namespace ClosingCrew
             Sfx.Play(SfxId.Swing, 0.8f);
             RaiseActed("UseItem");
             GameManager.Post(DisplayName + " threw " + p.name + "!");
+            return true;
+        }
+
+        /// <summary>
+        /// Drops the product in slot i at the crew member's feet as loot, keeping its variant (picking it up again
+        /// gives back the same unit). False when the slot is empty. No key is bound to it yet.
+        /// </summary>
+        public bool DropItem(int i)
+        {
+            if (i < 0 || i >= items.Length || items[i] == null) return false;
+            ProductDef p = items[i];
+            int v = ItemSprites.Shown(itemVariants[i]);
+            items[i] = null;
+            itemVariants[i] = ItemSprites.NoVariant;
+            itemHold[i] = -1f;
+            GameManager gm = GameManager.Instance;
+            LootDrop.Spawn(gm != null ? gm.WorldRoot : null, transform.position + facing, LootKind.Product, null, null, p, v);
             return true;
         }
 
@@ -565,7 +588,7 @@ namespace ClosingCrew
                     bool hasSlot = false;
                     for (int i = 0; i < items.Length; i++) if (items[i] == null) hasSlot = true;
                     if (!hasSlot) { FlashError("Item slots full (use 1-3)"); Sfx.Play(SfxId.Error); return; }
-                    ReceiveProduct(l.product);
+                    ReceiveProduct(l.product, l.variant);
                     break;
             }
             Sfx.Play(SfxId.Pickup);
@@ -807,7 +830,7 @@ namespace ClosingCrew
             for (int i = 0; i < weapons.Count; i++) w.Write(NetDefs.Weapon(weapons[i]));
             w.Write((byte)weaponIndex);
             w.Write(NetDefs.Armor(armor));
-            for (int i = 0; i < items.Length; i++) w.Write(NetDefs.Product(items[i]));
+            for (int i = 0; i < items.Length; i++) { w.Write(NetDefs.Product(items[i])); w.Write(itemVariants[i]); }
             w.Write(money);
             w.Write((byte)shopIndex);
             w.Write((short)level);
@@ -864,7 +887,7 @@ namespace ClosingCrew
             if (wi != weaponIndex) gearChanged = true;
             ArmorDef a = NetDefs.Armor(r.ReadByte());
             if (a != armor) gearChanged = true;
-            for (int i = 0; i < items.Length; i++) items[i] = NetDefs.Product(r.ReadByte());
+            for (int i = 0; i < items.Length; i++) { items[i] = NetDefs.Product(r.ReadByte()); itemVariants[i] = r.ReadByte(); }
             money = r.ReadInt32();
             shopIndex = r.ReadByte();
             level = r.ReadInt16();

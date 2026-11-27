@@ -32,6 +32,11 @@ namespace ClosingCrew
         public WeaponDef weapon;
         public ArmorDef armor;
         public ProductDef product;
+        /// <summary>A product's cosmetic variant (1-3), kept through pickup and drop. 0 for weapons and armor.</summary>
+        public byte variant;
+
+        /// <summary>The item's world sprite, or null when the loot is drawn as today's primitive.</summary>
+        public SpriteRenderer Sprite { get; private set; }
 
         Transform visual;
         float despawnAt;
@@ -83,7 +88,8 @@ namespace ClosingCrew
             }
         }
 
-        public static LootDrop Spawn(Transform parent, Vector3 position, LootKind kind, WeaponDef w, ArmorDef a, ProductDef p)
+        /// <param name="variant">A product's variant (1-3); 0 rolls one. Ignored for weapons and armor.</param>
+        public static LootDrop Spawn(Transform parent, Vector3 position, LootKind kind, WeaponDef w, ArmorDef a, ProductDef p, int variant = 0)
         {
             position.y = 0f;
             GameObject go = Art.Empty("Loot", parent, position);
@@ -92,10 +98,14 @@ namespace ClosingCrew
             l.weapon = w;
             l.armor = a;
             l.product = p;
+            l.variant = kind == LootKind.Product ? (variant > 0 ? (byte)ItemSprites.Shown(variant) : ItemSprites.RollVariant()) : ItemSprites.NoVariant;
             l.despawnAt = Time.time + DespawnSeconds;
             l.visual = Art.Empty("Visual", go.transform, position).transform;
+            // The item's world sprite (Item Generator Pipeline); without it, today's coloured box.
+            Sprite sprite = kind == LootKind.Weapon ? ItemSprites.World(w) : kind == LootKind.Armor ? ItemSprites.World(a) : ItemSprites.World(p, l.variant);
             Color c = kind == LootKind.Weapon ? (w != null ? w.color : Color.white) : kind == LootKind.Armor ? (a != null ? a.color : Color.gray) : (p != null ? p.color : Color.white);
-            if (kind == LootKind.Weapon) Art.Box("Item", l.visual, new Vector3(0f, 0.6f, 0f), new Vector3(0.15f, 0.15f, 0.9f), c, false);
+            if (sprite != null) l.Sprite = ItemSprites.Card("Item", l.visual, new Vector3(0f, SpriteLift, 0f), sprite, 0.1f);
+            else if (kind == LootKind.Weapon) Art.Box("Item", l.visual, new Vector3(0f, 0.6f, 0f), new Vector3(0.15f, 0.15f, 0.9f), c, false);
             else if (kind == LootKind.Armor) Art.Box("Item", l.visual, new Vector3(0f, 0.6f, 0f), new Vector3(0.6f, 0.5f, 0.2f), c, false);
             else Art.Box("Item", l.visual, new Vector3(0f, 0.5f, 0f), new Vector3(0.3f, 0.35f, 0.3f), c, false);
             Art.Prim(PrimitiveType.Cylinder, "Glow", l.visual, new Vector3(0f, 0.02f, 0f), new Vector3(0.9f, 0.01f, 0.9f), new Color(0.9f, 0.75f, 0.2f), false);
@@ -124,11 +134,15 @@ namespace ClosingCrew
             }
         }
 
+        /// <summary>Height of a sprite's bottom over the glow (it bobs 0.1 up and down around it).</summary>
+        const float SpriteLift = 0.2f;
+
         void Update()
         {
             if (visual != null)
             {
-                visual.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
+                // A flat sprite faces the camera, so only the primitive spins; both bob.
+                if (Sprite == null) visual.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
                 visual.localPosition = new Vector3(0f, Mathf.Sin(Time.time * 3f) * 0.1f, 0f);
             }
             if (Time.time >= despawnAt && Net.Simulates) Destroy(gameObject); // LAN client: the host despawns loot

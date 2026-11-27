@@ -37,6 +37,9 @@ namespace ClosingCrew
 
         // Client
         static readonly Dictionary<ushort, NetEntity> shown = new Dictionary<ushort, NetEntity>();
+        static readonly List<ProductDef> netBasket = new List<ProductDef>();
+        static readonly List<byte> netBasketVariants = new List<byte>();
+        static readonly byte[] netUnits = new byte[GameConfig.ContainerCapacity];
 
         public static void ResetStatics()
         {
@@ -170,6 +173,7 @@ namespace ClosingCrew
                     LootDrop l = e.GetComponent<LootDrop>();
                     w.Write((byte)l.kind);
                     w.Write(l.kind == LootKind.Weapon ? NetDefs.Weapon(l.weapon) : l.kind == LootKind.Armor ? NetDefs.Armor(l.armor) : NetDefs.Product(l.product));
+                    w.Write(l.variant);
                     break;
                 case NetKind.Bottle:
                     w.Write(NetDefs.Product(GameConfig.Vodka)); // only Vodka can be thrown
@@ -200,7 +204,7 @@ namespace ClosingCrew
                     w.Write(c.NetState);
                     w.Write(c.NetHealth);
                     w.Write((byte)c.basket.Count);
-                    for (int i = 0; i < c.basket.Count; i++) w.Write(NetDefs.Product(c.basket[i]));
+                    for (int i = 0; i < c.basket.Count; i++) { w.Write(NetDefs.Product(c.basket[i])); w.Write(c.BasketVariant(i)); }
                     break;
                 case NetKind.Pallet:
                     w.Write((byte)Mathf.Max(0, e.GetComponent<ProductPallet>().hitsRemaining));
@@ -316,9 +320,10 @@ namespace ClosingCrew
                 {
                     LootKind lk = (LootKind)r.ReadByte();
                     byte def = r.ReadByte();
+                    byte variant = r.ReadByte();
                     if (root == null) return null;
                     return LootDrop.Spawn(root, p, lk, lk == LootKind.Weapon ? NetDefs.Weapon(def) : null,
-                        lk == LootKind.Armor ? NetDefs.Armor(def) : null, lk == LootKind.Product ? NetDefs.Product(def) : null).gameObject;
+                        lk == LootKind.Armor ? NetDefs.Armor(def) : null, lk == LootKind.Product ? NetDefs.Product(def) : null, variant).gameObject;
                 }
                 case NetKind.Bottle:
                 {
@@ -371,10 +376,16 @@ namespace ClosingCrew
                     byte state = r.ReadByte();
                     float hp = r.ReadSingle();
                     int n = r.ReadByte();
-                    List<ProductDef> items = new List<ProductDef>(n);
-                    for (int i = 0; i < n; i++) { ProductDef p = NetDefs.Product(r.ReadByte()); if (p != null) items.Add(p); }
+                    netBasket.Clear();
+                    netBasketVariants.Clear();
+                    for (int i = 0; i < n; i++)
+                    {
+                        ProductDef p = NetDefs.Product(r.ReadByte());
+                        byte v = r.ReadByte();
+                        if (p != null) { netBasket.Add(p); netBasketVariants.Add(v); }
+                    }
                     Customer c = e.GetComponent<Customer>();
-                    if (c != null) c.ApplyNet(state, items, hp);
+                    if (c != null) c.ApplyNet(state, netBasket, hp, netBasketVariants);
                     break;
                 }
                 case NetKind.Pallet:
@@ -465,7 +476,13 @@ namespace ClosingCrew
                     ProductContainer c = t as ProductContainer;
                     Baler b = t as Baler;
                     bw.Write((byte)(c != null ? 1 : b != null ? 2 : 0));
-                    if (c != null) { bw.Write((byte)c.stock); bw.Write(c.everFilled); bw.Write((byte)c.unloadedUnits); }
+                    if (c != null)
+                    {
+                        bw.Write((byte)c.stock); bw.Write(c.everFilled); bw.Write((byte)c.unloadedUnits);
+                        int units = c.WriteNetUnits(netUnits); // each unit on the shelf: product and variant
+                        bw.Write((byte)units);
+                        bw.Write(netUnits, 0, units);
+                    }
                     if (b != null) { bw.Write((byte)Mathf.Min(255, b.pending)); bw.Write((short)b.bales); }
                     bw.Flush();
                     w.Write((ushort)block.Length);
@@ -494,7 +511,13 @@ namespace ClosingCrew
                     int type = r.ReadByte();
                     ProductContainer c = t as ProductContainer;
                     Baler b = t as Baler;
-                    if (type == 1 && c != null) c.ApplyNet(r.ReadByte(), r.ReadBoolean(), r.ReadByte());
+                    if (type == 1 && c != null)
+                    {
+                        c.ApplyNet(r.ReadByte(), r.ReadBoolean(), r.ReadByte());
+                        int units = Mathf.Min(r.ReadByte(), netUnits.Length);
+                        for (int u = 0; u < units; u++) netUnits[u] = r.ReadByte();
+                        c.ApplyNetUnits(netUnits, units);
+                    }
                     else if (type == 2 && b != null) b.ApplyNet(r.ReadByte(), r.ReadInt16());
                 }
                 r.BaseStream.Position = end;
