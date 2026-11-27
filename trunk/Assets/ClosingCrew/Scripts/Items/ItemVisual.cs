@@ -6,12 +6,15 @@ namespace ClosingCrew
     /// The rig of an item prefab (Item Generator Pipeline). Hierarchy built by Closing Crew > Item Pipeline > Build All:
     /// <code>
     /// CandyBar2      ItemPickup, ItemVisual, Animator (Item.controller or a Use override)
-    ///   Shadow       soft drop shadow, flat on the ground
-    ///   Glow         loot glow ring, flat on the ground (pulsed here)
-    ///   Visual       CharacterBillboard: stands the sprite card up facing the ortho camera
+    ///   Shadow       flat on the ground (scaled by the clips)
+    ///     Fx         SpriteRenderer item_shadow, sized to the item's footprint
+    ///   Glow         flat on the ground, above the shadow (scaled by the clips)
+    ///     Fx         SpriteRenderer loot_glow ring, sized to the footprint (pulsed here)
+    ///   Visual       ItemCard: stands the sprite card up facing the ortho camera (no raycasts)
     ///     Motion     animated: idle bob and 2D wobble, pickup pop, use squash / throw arc / swing
     ///       Sprite   SpriteRenderer, world_&lt;ID&gt; (pivot = the item's base)
     /// </code>
+    /// LootDrop spawns this prefab in game (ItemDefinition.prefab); shelves and baskets use bare ItemCard sprites.
     /// Clips (Art/Items/Animations): Idle loops (bob + a slow wobble about the base: a flat sprite never spins edge-on),
     /// Pickup pops up then shrinks out, Use squashes and stretches (eat / drink / put on), throws in an arc with a spin
     /// (Vodka Firebomb), swings (melee) or recoils (Shock Rifle).
@@ -29,6 +32,13 @@ namespace ClosingCrew
         public const float RestLift = 0.06f;
         /// <summary>Length of the Pickup clip (ItemPickup destroys a collected item after it).</summary>
         public const float PickupLength = 0.45f;
+        /// <summary>Widest drop shadow and loot glow ring (world units): under a long weapon the glow stays a pickup
+        /// ring rather than an effect marker (D3). A product's glow is about 0.5.</summary>
+        public const float ShadowMax = 0.6f, GlowMax = 0.8f;
+        /// <summary>Peak glow scale of the Pickup clip (was 1.6).</summary>
+        public const float PickupGlowSwell = 1.2f;
+        /// <summary>Heights of the flat shadow and glow over the ground: the glow clearly above the shadow (D5).</summary>
+        public const float ShadowHeight = 0.01f, GlowHeight = 0.025f;
 
         /// <summary>Which Use clip an item plays (its controller: Item.controller or one of its overrides).</summary>
         public enum UseStyle { Consume, Throw, Swing, Fire }
@@ -56,20 +66,48 @@ namespace ClosingCrew
             return d.weaponType == "Ranged" ? UseStyle.Fire : UseStyle.Swing;
         }
 
-        /// <summary>Loot glow colour: the item's CSV colour pulled toward the HUD gold, so dark items (Riot Armor) still glow.</summary>
-        public static Color GlowColor(ItemDefinition d)
+        /// <summary>Items whose CSV colour is darker than this (Wine, Riot Armor, Crowbar) are dark on the night lot:
+        /// their glow is what carries them, so it is brighter and stronger (D10).</summary>
+        public const float DarkLuminance = 0.22f;
+        /// <summary>No loot glow is darker than this luminance.</summary>
+        public const float MinGlowLuminance = 0.62f;
+        /// <summary>Glow alpha multiplier for dark items.</summary>
+        public const float DarkGlowBoost = 1.45f;
+
+        public static float Luminance(Color c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; }
+
+        static Color CsvColor(ItemDefinition d)
         {
             Color c;
             if (d == null || string.IsNullOrEmpty(d.color) || !ColorUtility.TryParseHtmlString(d.color, out c)) c = UiSkin.GoldBright;
-            c = Color.Lerp(c, UiSkin.GoldBright, 0.55f);
+            return c;
+        }
+
+        /// <summary>True for an item that is hard to see on the dark lot (CSV colour below <see cref="DarkLuminance"/>).</summary>
+        public static bool IsDark(ItemDefinition d) { return d != null && Luminance(CsvColor(d)) < DarkLuminance; }
+
+        /// <summary>Loot glow colour: the item's CSV colour pulled toward the HUD gold, further for dark items, so every
+        /// glow is at least <see cref="MinGlowLuminance"/> bright.</summary>
+        public static Color GlowColor(ItemDefinition d)
+        {
+            Color gold = UiSkin.GoldBright;
+            Color c = Color.Lerp(CsvColor(d), gold, 0.55f);
+            float l = Luminance(c), lg = Luminance(gold);
+            if (l < MinGlowLuminance && lg > l) c = Color.Lerp(c, gold, Mathf.Clamp01((MinGlowLuminance - l) / (lg - l)));
             c.a = 1f;
             return c;
         }
+
+        /// <summary>Peak glow alpha: <see cref="glowAlpha"/>, boosted for dark items.</summary>
+        public float GlowAlphaFor(ItemDefinition d) { return IsDark(d) ? Mathf.Min(1f, glowAlpha * DarkGlowBoost) : glowAlpha; }
+
+        float peakAlpha = 0.6f;
 
         void OnEnable()
         {
             phase = Random.value * Mathf.PI * 2f;
             glowBase = GlowColor(definition);
+            peakAlpha = GlowAlphaFor(definition);
             SetGlow(lootGlow);
             if (Application.isPlaying && randomIdlePhase && animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
                 animator.Play(IdleState, 0, Random.value);
@@ -81,6 +119,7 @@ namespace ClosingCrew
             definition = d;
             if (sprite != null) sprite.sprite = d != null ? d.worldSprite : null;
             glowBase = GlowColor(d);
+            peakAlpha = GlowAlphaFor(d);
             SetGlow(lootGlow);
         }
 
@@ -90,7 +129,7 @@ namespace ClosingCrew
             if (glow == null) return;
             glow.enabled = on;
             Color c = glowBase;
-            c.a = glowAlpha;
+            c.a = peakAlpha;
             glow.color = c;
         }
 
@@ -98,7 +137,7 @@ namespace ClosingCrew
         {
             if (glow == null || !lootGlow) return;
             Color c = glowBase;
-            c.a = glowAlpha * (0.65f + 0.35f * Mathf.Sin(Time.time * glowPulseSpeed + phase));
+            c.a = peakAlpha * (0.65f + 0.35f * Mathf.Sin(Time.time * glowPulseSpeed + phase));
             glow.color = c;
         }
 

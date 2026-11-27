@@ -24,6 +24,7 @@ namespace ClosingCrew.EditorTools
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(OutDir);
+            foreach (string old in Directory.GetFiles(OutDir, "Row*.png")) File.Delete(old); // the row layout can change
             ItemReviewDirector director = OpenReview();
             Camera cam = MakeCamera(8.6f, ReviewBg);
             Pose(director, cam);
@@ -70,7 +71,9 @@ namespace ClosingCrew.EditorTools
         {
             cam.orthographicSize = orthoSize;
             cam.transform.position = focus - cam.transform.forward * 40f;
-            foreach (CharacterBillboard b in Object.FindObjectsByType<CharacterBillboard>(FindObjectsSortMode.None)) b.Apply(cam);
+            foreach (CharacterBillboard b in InScene<CharacterBillboard>()) b.Apply(cam);
+            ItemCard.ViewFrom(cam); // item prefabs face the camera through ItemCard (edit mode: no LateUpdate)
+            foreach (ItemCard c in InScene<ItemCard>()) c.Place();
             RenderTexture rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             cam.targetTexture = rt;
             cam.Render();
@@ -86,6 +89,16 @@ namespace ClosingCrew.EditorTools
             Object.DestroyImmediate(tex);
         }
 
+        /// <summary>Every T on a GameObject in an open scene (not prefab assets). Avoids the obsolete
+        /// FindObjectsSortMode overload (D11).</summary>
+        static List<T> InScene<T>() where T : Component
+        {
+            List<T> found = new List<T>();
+            foreach (T t in Resources.FindObjectsOfTypeAll<T>())
+                if (t != null && t.gameObject.scene.IsValid() && t.gameObject.activeInHierarchy) found.Add(t);
+            return found;
+        }
+
         static AnimationClip Clip(string name) { return AssetDatabase.LoadAssetAtPath<AnimationClip>(ItemPipelineBuilder.AnimDir + "/" + name + ".anim"); }
 
         /// <summary>Builds the scene's runtime decor and freezes every item at the same Idle frame.</summary>
@@ -99,6 +112,7 @@ namespace ClosingCrew.EditorTools
                 if (v == null) continue;
                 v.animator.enabled = false;
                 if (idle != null) idle.SampleAnimation(v.gameObject, idle.length * 0.25f);
+                v.Apply(v.definition); // edit mode runs no OnEnable: set the item's glow tint and strength here
                 v.SetGlow(true);
             }
         }
@@ -112,25 +126,18 @@ namespace ClosingCrew.EditorTools
             return b.center;
         }
 
-        /// <summary>One close-up per row (a product's three variants, the weapons, the armor).</summary>
+        /// <summary>One close-up per review row (a product's three variants, each half of the weapons, the armor).</summary>
         static void Rows(ItemReviewDirector d, Camera cam)
         {
-            Dictionary<string, List<ItemVisual>> rows = new Dictionary<string, List<ItemVisual>>();
-            List<string> order = new List<string>();
-            foreach (ItemVisual v in d.items)
+            List<ItemReviewDirector.Row> rows = ItemReviewDirector.Layout(d.items.ConvertAll(v => v != null ? v.definition : null));
+            for (int r = 0; r < rows.Count; r++)
             {
-                string key = ItemReviewDirector.RowKey(v.definition);
-                if (!rows.ContainsKey(key)) { rows[key] = new List<ItemVisual>(); order.Add(key); }
-                rows[key].Add(v);
-            }
-            for (int r = 0; r < order.Count; r++)
-            {
-                List<ItemVisual> row = rows[order[r]];
-                Vector3 c = (row[0].transform.position + row[row.Count - 1].transform.position) * 0.5f;
+                List<int> row = rows[r].items;
+                Vector3 c = (d.items[row[0]].transform.position + d.items[row[row.Count - 1]].transform.position) * 0.5f;
                 float widthScreen = (row.Count - 1) * ItemReviewDirector.ColumnPitch + 3.4f;
                 int w = 600 * row.Count + 400, h = 760;
                 float ortho = Mathf.Max(1.05f, widthScreen * h / w * 0.5f);
-                Render(cam, c + cam.transform.up * 0.05f - cam.transform.right * 0.5f, ortho, w, h, "Row" + (r + 1).ToString("00") + "_" + order[r] + ".png");
+                Render(cam, c + cam.transform.up * 0.05f - cam.transform.right * 0.5f, ortho, w, h, "Row" + (r + 1).ToString("00") + "_" + rows[r].name + ".png");
             }
         }
 

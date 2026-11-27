@@ -61,6 +61,30 @@ namespace ClosingCrew
         [Tooltip("Hold angle of the gear sprite on the Weapon bone.")]
         public float gearAngle;
 
+        [Header("Prefab")]
+        [Tooltip("The item's prefab (Prefabs/Items, Prefabs/Weapons or Prefabs/Armor): what LootDrop spawns. Set by Build All.")]
+        public ItemPickup prefab;
+
+        [System.NonSerialized] GearMount mount;
+        [System.NonSerialized] bool mountLooked;
+
+        void OnEnable() { mountLooked = false; }
+        void OnValidate() { mountLooked = false; }
+
+        /// <summary>The prefab's <see cref="GearMount"/> (weapons and armor), looked up once; null for products or without a prefab.</summary>
+        public GearMount Mount
+        {
+            get
+            {
+                if (!mountLooked)
+                {
+                    mount = prefab != null ? prefab.GetComponent<GearMount>() : null;
+                    mountLooked = true;
+                }
+                return mount;
+            }
+        }
+
         /// <summary>The live GameConfig product (for the Vodka Firebomb: the Vodka it is thrown from).</summary>
         public ProductDef Product
         {

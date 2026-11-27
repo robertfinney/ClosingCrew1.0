@@ -6,7 +6,8 @@ namespace ClosingCrew
 {
     /// <summary>
     /// Human-review harness for the ItemReview scene (Item Generator Pipeline). Rows top to bottom: one per product (its
-    /// three variants side by side), then the weapons, then the armor. Each item stands on the lot with its UI icon in a
+    /// three variants side by side), then the weapons (two rows of three), then the armor; no row is wider than
+    /// <see cref="MaxPerRow"/>, so the whole lineup fits the overview. Each item stands on the lot with its UI icon in a
     /// HUD slot frame to its left and a label plate (ID, name, key stats) under it. On the right: a crew dummy
     /// (Character1) that wears the equipped weapon and armor, a cart loaded with two boxes and a customer holding the
     /// basket. Tab / Shift+Tab or the arrow keys select, E equips the selected weapon or armor on the dummy, U plays Use,
@@ -20,7 +21,9 @@ namespace ClosingCrew
         public static readonly Quaternion ViewRotation = Quaternion.Euler(40f, 45f, 0f);
         public const float ColumnPitch = 2.3f;   // screen units between items in a row
         public const float RowPitch = 1.45f;     // screen units between rows
-        public const int Rows = 10;              // 8 products, weapons, armor
+        /// <summary>Most items in one review row: a product's three variants. Longer groups (the 6 weapons) wrap.</summary>
+        public const int MaxPerRow = 3;
+        public const int Rows = 11;              // 8 products, 2 weapon rows, armor
 
         public List<ItemVisual> items = new List<ItemVisual>();
         public Camera reviewCamera;
@@ -73,7 +76,7 @@ namespace ClosingCrew
             return Right * screenX + Forward * (screenY / Mathf.Sin(40f * Mathf.Deg2Rad));
         }
 
-        /// <summary>Ground position of an item: row 0 (top) .. 9, column 0.. (rows are left-aligned).</summary>
+        /// <summary>Ground position of an item: row 0 (top) .. Rows - 1, column 0 .. MaxPerRow - 1 (rows are left-aligned).</summary>
         public static Vector3 GridPosition(int row, int col)
         {
             return Ground((col - 2.5f) * ColumnPitch + 0.45f, ((Rows - 1) * 0.5f - row) * RowPitch);
@@ -98,24 +101,55 @@ namespace ClosingCrew
             return (p != null ? p.name : d.baseId).ToUpperInvariant();
         }
 
+        /// <summary>One review row: its items (indices into the review order), a file-safe name and a label.</summary>
+        public class Row
+        {
+            public string name;
+            public string label;
+            public readonly List<int> items = new List<int>();
+        }
+
+        /// <summary>
+        /// The review rows of items in review order (shared with the builder and the captures): a new row for every
+        /// product and every <see cref="MaxPerRow"/> items, so the 6 weapons wrap to "WEAPONS" and "WEAPONS (2)".
+        /// </summary>
+        public static List<Row> Layout(IList<ItemDefinition> defs)
+        {
+            List<Row> result = new List<Row>();
+            string last = null;
+            int part = 0;
+            for (int i = 0; i < defs.Count; i++)
+            {
+                string key = RowKey(defs[i]);
+                Row cur = result.Count > 0 ? result[result.Count - 1] : null;
+                if (cur == null || key != last || cur.items.Count >= MaxPerRow)
+                {
+                    part = key == last ? part + 1 : 1;
+                    last = key;
+                    cur = new Row
+                    {
+                        name = part == 1 ? key : key + part,
+                        label = part == 1 ? RowLabel(defs[i]) : RowLabel(defs[i]) + " (" + part + ")",
+                    };
+                    result.Add(cur);
+                }
+                cur.items.Add(i);
+            }
+            return result;
+        }
+
         void Awake() { BuildRows(); }
 
         void BuildRows()
         {
             rows.Clear();
             rowNames.Clear();
-            string last = null;
-            for (int i = 0; i < items.Count; i++)
+            List<ItemDefinition> defs = new List<ItemDefinition>();
+            for (int i = 0; i < items.Count; i++) defs.Add(items[i] != null ? items[i].definition : null);
+            foreach (Row r in Layout(defs))
             {
-                ItemDefinition d = items[i] != null ? items[i].definition : null;
-                string key = RowKey(d);
-                if (rows.Count == 0 || key != last)
-                {
-                    rows.Add(new List<int>());
-                    rowNames.Add(RowLabel(d));
-                    last = key;
-                }
-                rows[rows.Count - 1].Add(i);
+                rows.Add(r.items);
+                rowNames.Add(r.label);
             }
         }
 

@@ -106,10 +106,25 @@ namespace ClosingCrew
         /// <summary>The firebomb bottle on the Weapon bone, shown while a Vodka throw charges.</summary>
         public static bool FirebombGear(out Sprite sprite, out float angle) { return GearOf(Firebomb, out sprite, out angle); }
 
-        public static Sprite Gear(ArmorDef a) { ItemDefinition d = Def(a); return d != null ? d.gearSprite : null; }
+        public static Sprite Gear(ArmorDef a)
+        {
+            Sprite s;
+            float angle;
+            GearOf(Def(a), out s, out angle);
+            return s;
+        }
 
+        /// <summary>The gear as the item's prefab mounts it (its <see cref="GearMount"/>, so prefab edits reach the crew
+        /// rig); the definition's sprite and angle when there is no prefab.</summary>
         static bool GearOf(ItemDefinition d, out Sprite sprite, out float angle)
         {
+            GearMount m = d != null ? d.Mount : null;
+            if (m != null && m.gearSprite != null)
+            {
+                sprite = m.gearSprite;
+                angle = m.slot == GearSlot.Weapon ? m.holdAngle : 0f;
+                return true;
+            }
             sprite = d != null ? d.gearSprite : null;
             angle = d != null ? d.gearAngle : 0f;
             return sprite != null;

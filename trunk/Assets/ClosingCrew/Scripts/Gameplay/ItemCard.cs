@@ -64,6 +64,20 @@ namespace ClosingCrew
             viewFrame = Time.frameCount;
             Camera cam = Camera.main;
             if (cam == null) return; // keep the last view (or the prototype's 40 / 45 degree camera)
+            SetView(cam);
+        }
+
+        /// <summary>Places every card for this camera from now until the next frame (edit-mode captures, which have no
+        /// main camera and no frame tick), then call <see cref="Place"/>.</summary>
+        public static void ViewFrom(Camera cam)
+        {
+            if (cam == null) return;
+            viewFrame = Time.frameCount;
+            SetView(cam);
+        }
+
+        static void SetView(Camera cam)
+        {
             Vector3 fwd = cam.transform.forward;
             Vector3 flat = new Vector3(fwd.x, 0f, fwd.z);
             if (flat.sqrMagnitude < 1e-4f) return;

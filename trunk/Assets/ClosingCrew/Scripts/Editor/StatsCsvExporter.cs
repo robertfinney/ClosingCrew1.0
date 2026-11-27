@@ -165,11 +165,11 @@ namespace ClosingCrew.EditorTools
                 float taken = 1f - Mathf.Clamp01(a.reduction);
                 string h;
                 how.TryGetValue(d.Key, out h);
-                // CrewBody shows the vest model for names with "Vest" and the riot armor model for everything else.
+                // Every armor has its own gear sprite on the crew body (Item Pipeline gear_<ID>, CrewBody.ApplyGear).
                 bool vest = a.name.Contains("Vest");
                 string note = vest ? "Uses the vest model on the crew body"
                     : d.Key == "RiotArmor" ? "Uses the riot armor model on the crew body"
-                    : "Has no model of its own: shows the riot armor model on the crew body";
+                    : "Uses its own teal alien plate model on the crew body";
                 rows.Add(new[] { d.Key, a.name, Pct(a.reduction), Pct(taken), F(taken, "0.0#"), F(2f * taken, "0.0#"), Hex(a.color), h ?? "", note });
             }
             return rows;

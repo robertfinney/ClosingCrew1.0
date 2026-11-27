@@ -594,8 +594,7 @@ namespace ClosingCrew
             Sfx.Play(SfxId.Pickup);
             LootDrop.FeelGold(this, 0.4f); // LEV-22: weak gold pulse for the local player
             RefreshEquipmentVisuals();
-            Destroy(l.gameObject);
-            l.enabled = false;
+            l.Collect(); // the item's prefab plays its Pickup clip
         }
 
         public void ReleaseCart()

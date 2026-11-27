@@ -149,6 +149,17 @@ PRODUCT_MAX = 84     # longest side of a product world sprite in art units (0.42
 BASKET_WIDTH = 80    # the customer's basket is ~0.4 world units wide
 MARGIN = 9   # half the ink + halo + jag, around every tight bbox
 
+# Item Revision D10: dark items (CSV colour luminance < 0.22, ItemVisual.DarkLuminance) were carried only by the ink on
+# the night lot. Their world sprites get a wider, brighter halo ("halod"); the bbox grows by the extra halo width.
+DARK_WORLD = ("Wine", "RiotArmor", "Crowbar")
+DARK_MARGIN = 2
+
+def is_dark(iid):
+    return iid.rstrip("0123456789") in DARK_WORLD
+
+# Item Revision D9: gear drawn smaller than its world sprite (scaled about the grip at 0,0; the ink stays SW).
+GEAR_SCALE = {"VodkaFirebomb": 0.75}   # the bottle ran from the fist to the shoulder
+
 def grow(b, m=MARGIN):
     return (b[0] - m, b[1] - m, b[2] + m, b[3] + m)
 
@@ -159,14 +170,23 @@ def build():
         body, tight = fn()
         if kind in ("Weapon", "Armor"):
             gear_bbox = GEAR_BBOX[iid]
-            add("gear_" + iid, body, gear_bbox, "gear", iid)
+            gs = GEAR_SCALE.get(iid, 1.0)
+            if gs == 1.0:
+                add("gear_" + iid, body, gear_bbox, "gear", iid)
+            else:
+                K = 1.0 / gs
+                gbody, _ = fn()
+                K = 1.0
+                add("gear_" + iid, f'<g transform="scale({gs})">{gbody}</g>', tuple(v * gs for v in gear_bbox), "gear", iid)
         if kind == "Product":   # products fit the 0.3-0.45 world-unit target; redraw so the ink stays SW after scaling
             ws = min(1.0, PRODUCT_MAX / max(tight[2] - tight[0], tight[3] - tight[1]))
             K = 1.0 / ws
             body, _ = fn()
             K = 1.0
         wbody, wbox = place_world(body, tight, wa, ws)
-        add("world_" + iid, wbody, grow(wbox), "world", iid, halo="halo", under=ground(wbox[2] - wbox[0]))
+        dark = is_dark(iid)
+        add("world_" + iid, wbody, grow(wbox, MARGIN + (DARK_MARGIN if dark else 0)), "world", iid,
+            halo="halod" if dark else "halo", under=ground(wbox[2] - wbox[0]))
         k, tr = icon_transform(tight, ia)
         K = max(1.0, ICON_INK / (SW * k))
         ibody, _ = fn()
@@ -540,6 +560,10 @@ DEFS = f"""<defs>
 <filter id="halo" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
   <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/>
   <feFlood flood-color="{HALO}" flood-opacity="0.8"/><feComposite in2="d" operator="in" result="h"/>
+  <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="halod" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+  <feMorphology in="SourceAlpha" operator="dilate" radius="3.8" result="d"/>
+  <feFlood flood-color="{HALO}" flood-opacity="0.95"/><feComposite in2="d" operator="in" result="h"/>
   <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <filter id="haloi" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
   <feMorphology in="SourceAlpha" operator="dilate" radius="1.4" result="d"/>

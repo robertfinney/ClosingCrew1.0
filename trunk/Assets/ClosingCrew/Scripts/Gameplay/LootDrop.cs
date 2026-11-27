@@ -38,6 +38,11 @@ namespace ClosingCrew
         /// <summary>The item's world sprite, or null when the loot is drawn as today's primitive.</summary>
         public SpriteRenderer Sprite { get; private set; }
 
+        /// <summary>The item's prefab (ItemDefinition.prefab) spawned under this loot: its rig, glow, Idle bob and Pickup
+        /// clip. Null only before the Item Pipeline has built the prefabs.</summary>
+        public ItemPickup Item { get; private set; }
+
+        /// <summary>Fallback drawing only (no prefab): bobbed and, for the primitive, spun here.</summary>
         Transform visual;
         float despawnAt;
 
@@ -100,9 +105,23 @@ namespace ClosingCrew
             l.product = p;
             l.variant = kind == LootKind.Product ? (variant > 0 ? (byte)ItemSprites.Shown(variant) : ItemSprites.RollVariant()) : ItemSprites.NoVariant;
             l.despawnAt = Time.time + DespawnSeconds;
+
+            // The item's prefab (Item Generator Pipeline): the single source of truth for how loot looks and animates.
+            ItemDefinition def = kind == LootKind.Weapon ? ItemSprites.Def(w) : kind == LootKind.Armor ? ItemSprites.Def(a) : ItemSprites.Def(p, l.variant);
+            if (def != null && def.prefab != null)
+            {
+                l.Item = Instantiate(def.prefab, go.transform);
+                l.Item.name = "Item";
+                l.Item.transform.localPosition = Vector3.zero;
+                l.Item.transform.localRotation = Quaternion.identity;
+                ItemVisual iv = l.Item.visual;
+                if (iv != null) l.Sprite = iv.sprite;
+                return l;
+            }
+
+            // Fallback (prefabs not built yet): a bare sprite card, or today's coloured box, over a gold disc.
             l.visual = Art.Empty("Visual", go.transform, position).transform;
-            // The item's world sprite (Item Generator Pipeline); without it, today's coloured box.
-            Sprite sprite = kind == LootKind.Weapon ? ItemSprites.World(w) : kind == LootKind.Armor ? ItemSprites.World(a) : ItemSprites.World(p, l.variant);
+            Sprite sprite = def != null ? def.worldSprite : null;
             Color c = kind == LootKind.Weapon ? (w != null ? w.color : Color.white) : kind == LootKind.Armor ? (a != null ? a.color : Color.gray) : (p != null ? p.color : Color.white);
             if (sprite != null) l.Sprite = ItemSprites.Card("Item", l.visual, new Vector3(0f, SpriteLift, 0f), sprite, 0.1f);
             else if (kind == LootKind.Weapon) Art.Box("Item", l.visual, new Vector3(0f, 0.6f, 0f), new Vector3(0.15f, 0.15f, 0.9f), c, false);
@@ -134,12 +153,38 @@ namespace ClosingCrew
             }
         }
 
+        /// <summary>
+        /// A crew member took the loot: it leaves <see cref="All"/> (and the host's next snapshot) now, and the item's
+        /// prefab plays its Pickup clip on the spot, then removes itself (<see cref="ItemPickup.Collect"/>).
+        /// </summary>
+        public void Collect()
+        {
+            enabled = false;
+            ReleaseItem();
+            Destroy(gameObject);
+        }
+
+        /// <summary>LAN client: the host removed this loot. Unless it timed out, a crew member took it: play the Pickup clip.</summary>
+        public void OnNetDespawn()
+        {
+            if (Time.time < despawnAt - 1f) ReleaseItem();
+        }
+
+        /// <summary>Hands the item's prefab to the world so its Pickup clip outlives this loot.</summary>
+        void ReleaseItem()
+        {
+            if (Item == null || Item.Collected) return;
+            Item.transform.SetParent(transform.parent, true);
+            Item.Collect();
+            Item = null;
+        }
+
         /// <summary>Height of a sprite's bottom over the glow (it bobs 0.1 up and down around it).</summary>
         const float SpriteLift = 0.2f;
 
         void Update()
         {
-            if (visual != null)
+            if (visual != null) // the fallback drawing (a prefab bobs with its own Idle clip)
             {
                 // A flat sprite faces the camera, so only the primitive spins; both bob.
                 if (Sprite == null) visual.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);

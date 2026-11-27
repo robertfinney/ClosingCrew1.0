@@ -93,8 +93,10 @@ namespace ClosingCrew.Tests
 
         // ------------------------------------------------------------------ loot
 
+        /// <summary>D1 / D4 (I1): loot is the item's prefab (its rig, flat tinted glow and Idle clip), not a bare card
+        /// over the old lit gold cylinder.</summary>
         [UnityTest]
-        public IEnumerator Loot_IsTheItemsWorldSprite_WithTheGoldGlow()
+        public IEnumerator Loot_IsTheItemsPrefab_WithItsFlatTintedGlow()
         {
             Library();
             Vector3 at = Crew.transform.position + new Vector3(30f, 0f, 30f);
@@ -107,16 +109,65 @@ namespace ClosingCrew.Tests
             Assert.AreSame(Item("AlienPlating").worldSprite, armor.Sprite != null ? armor.Sprite.sprite : null, "the Alien Plating loot");
             Assert.AreSame(Item("CandyBar2").worldSprite, product.Sprite != null ? product.Sprite.sprite : null, "the product loot shows its variant");
             Assert.AreEqual(2, product.variant);
-            foreach (LootDrop l in new[] { weapon, armor, product })
+            string[] ids = { "ShockRifle", "AlienPlating", "CandyBar2" };
+            LootDrop[] loot = { weapon, armor, product };
+            for (int i = 0; i < loot.Length; i++)
             {
-                foreach (MeshRenderer r in l.GetComponentsInChildren<MeshRenderer>())
-                    Assert.AreEqual("Glow", r.name, "a primitive item box is left on the " + l.DisplayName + " loot");
-                Assert.IsNotNull(l.transform.Find("Visual/Glow"), "the gold glow");
-                Assert.IsNotNull(l.Sprite.GetComponent<ItemCard>(), "the sprite faces the camera");
+                LootDrop l = loot[i];
+                ItemDefinition d = Item(ids[i]);
+                Assert.IsNotNull(l.Item, l.DisplayName + " loot is not the item's prefab (D1)");
+                Assert.AreSame(d, l.Item.definition, l.DisplayName + " loot spawned the wrong prefab");
+                Assert.IsTrue(l.Item.transform.IsChildOf(l.transform));
+                ItemVisual v = l.Item.visual;
+                Assert.IsNotNull(v);
+                Assert.AreSame(v.sprite, l.Sprite, "LootDrop.Sprite is the prefab's sprite");
+                Assert.IsTrue(v.InState(ItemVisual.IdleState), l.DisplayName + " does not play its Idle clip");
+                Assert.IsEmpty(l.GetComponentsInChildren<MeshRenderer>(), l.DisplayName + ": a primitive (box or the gold cylinder, D4) is left on the loot");
+                Assert.IsTrue(v.glow.enabled, l.DisplayName + " glow is off");
+                Color want = ItemVisual.GlowColor(d), got = v.glow.color;
+                Assert.AreEqual(want.r, got.r, 0.01f, l.DisplayName + " glow is not the item's tint");
+                Assert.AreEqual(want.g, got.g, 0.01f, l.DisplayName + " glow is not the item's tint");
+                Assert.AreEqual(want.b, got.b, 0.01f, l.DisplayName + " glow is not the item's tint");
+                Assert.IsNotNull(l.Item.transform.Find("Visual").GetComponent<ItemCard>(), "the sprite faces the camera");
             }
             LootDrop rolled = LootDrop.Spawn(Gm.WorldRoot, at + Vector3.forward, LootKind.Product, null, null, GameConfig.Beer);
             Assert.That(rolled.variant, Is.InRange(1, 3), "loot rolls a variant when it spawns");
             Assert.AreSame(Item("Beer" + rolled.variant).worldSprite, rolled.Sprite.sprite);
+            Assert.AreSame(Item("Beer" + rolled.variant), rolled.Item.definition);
+        }
+
+        /// <summary>D1 (I1): picking loot up plays the prefab's Pickup clip (ItemPickup.Collect); the loot itself leaves
+        /// LootDrop.All (and the host's snapshot) at once. A LAN client plays the clip when the host removes the loot.</summary>
+        [UnityTest]
+        public IEnumerator PickingUpLoot_PlaysThePrefabsPickupClip()
+        {
+            Library();
+            CrewMember c = Crew;
+            ClearItems(c);
+            LootDrop loot = LootDrop.Spawn(Gm.WorldRoot, c.transform.position, LootKind.Product, null, null, GameConfig.EnergyDrink, 3);
+            ItemPickup item = loot.Item;
+            Assert.IsNotNull(item, "no prefab on the loot");
+            yield return null;
+
+            PickUp(c, loot);
+            Assert.IsFalse(LootDrop.All.Contains(loot), "picked-up loot is still listed");
+            Assert.AreEqual(3, c.itemVariants[0]);
+            Assert.IsTrue(item.Collected, "ItemPickup.Collect was not called");
+            Assert.IsFalse(item.visual.glow.enabled, "the glow stays on while it is picked up");
+            yield return null;
+            yield return null;
+            Assert.IsTrue(item != null && item.visual.InState(ItemVisual.PickupState), "the Pickup clip does not play");
+            float end = Time.time + ItemVisual.PickupLength + 0.3f;
+            while (Time.time < end) yield return null;
+            Assert.IsTrue(item == null, "the item is not removed after its Pickup clip");
+
+            // LAN client: the host removed loot a crew member took.
+            LootDrop remote = LootDrop.Spawn(Gm.WorldRoot, c.transform.position + Vector3.forward * 3f, LootKind.Weapon, GameConfig.Crowbar, null, null);
+            ItemPickup remoteItem = remote.Item;
+            remote.OnNetDespawn();
+            Assert.IsTrue(remoteItem.Collected, "a client does not play the Pickup clip");
+            Assert.IsFalse(remoteItem.transform.IsChildOf(remote.transform), "the clip must outlive the despawned loot");
+            Object.Destroy(remote.gameObject);
         }
 
         // ------------------------------------------------------------------ HUD
@@ -192,6 +243,50 @@ namespace ClosingCrew.Tests
             c.UpdateItemKey(0, false, false, 0.05f);
             late.Invoke(c.Body, null);
             Assert.AreSame(Item("BoxCutter").gearSprite, c.Body.WeaponSprite, "the weapon is not back after the drink");
+        }
+
+        /// <summary>D1 (I1): the crew rig's gear comes from the item prefab's GearMount, so a prefab edit reaches the game.</summary>
+        [Test]
+        public void Gear_ComesFromThePrefabsGearMount()
+        {
+            Library();
+            foreach (string id in new[] { "ShockRifle", "FireAxe", "AlienPlating" })
+            {
+                GearMount m = Item(id).Mount;
+                Assert.IsNotNull(m, id + " prefab has no GearMount");
+                Assert.AreSame(Item(id).prefab.GetComponent<GearMount>(), m);
+            }
+            Sprite s;
+            float angle;
+            Assert.IsTrue(ItemSprites.Gear(GameConfig.ShockRifle, out s, out angle));
+            Assert.AreSame(Item("ShockRifle").Mount.gearSprite, s);
+            Assert.AreEqual(Item("ShockRifle").Mount.holdAngle, angle, 0.001f);
+            Assert.AreSame(Item("AlienPlating").Mount.gearSprite, ItemSprites.Gear(GameConfig.AlienPlating));
+
+            // A mount that differs from its definition wins.
+            ItemDefinition d = ScriptableObject.CreateInstance<ItemDefinition>();
+            GameObject prefab = new GameObject("Mount Test");
+            try
+            {
+                d.kind = ItemKind.Weapon;
+                d.gearSprite = Item("BoxCutter").gearSprite;
+                d.gearAngle = -30f;
+                d.prefab = prefab.AddComponent<ItemPickup>();
+                GearMount mount = prefab.AddComponent<GearMount>();
+                mount.slot = GearSlot.Weapon;
+                mount.gearSprite = Item("FireAxe").gearSprite;
+                mount.holdAngle = 12f;
+                object[] args = { d, null, 0f };
+                bool ok = (bool)typeof(ItemSprites).GetMethod("GearOf", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, args);
+                Assert.IsTrue(ok);
+                Assert.AreSame(mount.gearSprite, args[1], "the definition's gear sprite was used instead of the prefab's mount");
+                Assert.AreEqual(12f, (float)args[2], 0.001f, "the definition's hold angle was used instead of the prefab's mount");
+            }
+            finally
+            {
+                Object.DestroyImmediate(prefab);
+                Object.DestroyImmediate(d);
+            }
         }
 
         // ------------------------------------------------------------------ customer basket
