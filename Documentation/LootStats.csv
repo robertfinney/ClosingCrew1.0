@@ -1,0 +1,76 @@
+﻿Enemy ID,Enemy,Enemy Loot Chance,Drop Kind,Kind Share,Item,Item Share within Kind,Chance per Kill,Notes
+Protester,Angry Protester,25%,Product,50%,Candy Bar,12.5%,1.56%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Product,50%,Beef Jerky,12.5%,1.56%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Product,50%,Teriyaki Bowl,12.5%,1.56%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Product,50%,Energy Drink,12.5%,1.56%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Product,50%,Lasagna,12.5%,1.56%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Product,50%,Vodka,12.5%,1.56%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Product,50%,Wine,12.5%,1.56%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Product,50%,Beer,12.5%,1.56%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,30%,Baseball Bat,33.33%,2.5%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,30%,Crowbar,33.33%,2.5%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,30%,Fire Axe,33.33%,2.5%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Armor,20%,Safety Vest,60%,3%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Armor,20%,Riot Armor,40%,2%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
+AlienTrooper,Alien Shock Trooper,50%,Product,50%,Candy Bar,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+AlienTrooper,Alien Shock Trooper,50%,Product,50%,Beef Jerky,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+AlienTrooper,Alien Shock Trooper,50%,Product,50%,Teriyaki Bowl,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+AlienTrooper,Alien Shock Trooper,50%,Product,50%,Energy Drink,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+AlienTrooper,Alien Shock Trooper,50%,Product,50%,Lasagna,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+AlienTrooper,Alien Shock Trooper,50%,Product,50%,Vodka,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+AlienTrooper,Alien Shock Trooper,50%,Product,50%,Wine,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+AlienTrooper,Alien Shock Trooper,50%,Product,50%,Beer,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+AlienTrooper,Alien Shock Trooper,50%,Weapon,30%,Shock Rifle,100%,15%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+AlienTrooper,Alien Shock Trooper,50%,Armor,20%,Alien Plating,100%,10%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Product,50%,Candy Bar,12.5%,3.75%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Product,50%,Beef Jerky,12.5%,3.75%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Product,50%,Teriyaki Bowl,12.5%,3.75%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Product,50%,Energy Drink,12.5%,3.75%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Product,50%,Lasagna,12.5%,3.75%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Product,50%,Vodka,12.5%,3.75%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Product,50%,Wine,12.5%,3.75%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Product,50%,Beer,12.5%,3.75%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,30%,Baseball Bat,33.33%,6%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,30%,Crowbar,33.33%,6%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,30%,Fire Axe,33.33%,6%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Armor,20%,Safety Vest,60%,7.2%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Armor,20%,Riot Armor,40%,4.8%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Product,50%,Candy Bar,12.5%,1.25%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Product,50%,Beef Jerky,12.5%,1.25%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Product,50%,Teriyaki Bowl,12.5%,1.25%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Product,50%,Energy Drink,12.5%,1.25%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Product,50%,Lasagna,12.5%,1.25%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Product,50%,Vodka,12.5%,1.25%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Product,50%,Wine,12.5%,1.25%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Product,50%,Beer,12.5%,1.25%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,30%,Baseball Bat,33.33%,2%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,30%,Crowbar,33.33%,2%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,30%,Fire Axe,33.33%,2%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Armor,20%,Safety Vest,60%,2.4%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Armor,20%,Riot Armor,40%,1.6%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Product,50%,Candy Bar,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Product,50%,Beef Jerky,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Product,50%,Teriyaki Bowl,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Product,50%,Energy Drink,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Product,50%,Lasagna,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Product,50%,Vodka,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Product,50%,Wine,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Product,50%,Beer,12.5%,3.13%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,30%,Baseball Bat,33.33%,5%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,30%,Crowbar,33.33%,5%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,30%,Fire Axe,33.33%,5%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Armor,20%,Safety Vest,60%,6%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Armor,20%,Riot Armor,40%,4%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Product,50%,Candy Bar,12.5%,2.5%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Product,50%,Beef Jerky,12.5%,2.5%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Product,50%,Teriyaki Bowl,12.5%,2.5%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Product,50%,Energy Drink,12.5%,2.5%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Product,50%,Lasagna,12.5%,2.5%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Product,50%,Vodka,12.5%,2.5%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Product,50%,Wine,12.5%,2.5%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Product,50%,Beer,12.5%,2.5%,Needs a free item slot (3); see ProductStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,30%,Baseball Bat,33.33%,4%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,30%,Crowbar,33.33%,4%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,30%,Fire Axe,33.33%,4%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Armor,20%,Safety Vest,60%,4.8%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Armor,20%,Riot Armor,40%,3.2%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s

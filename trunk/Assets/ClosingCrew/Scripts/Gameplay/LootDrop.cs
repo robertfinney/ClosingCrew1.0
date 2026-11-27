@@ -13,6 +13,21 @@ namespace ClosingCrew
     {
         public static readonly List<LootDrop> All = new List<LootDrop>();
 
+        /// <summary>Of an enemy's loot drops: products this share, weapons the next share, armor the rest.</summary>
+        public const float ProductShare = 0.5f;
+        public const float WeaponShare = 0.3f;
+        /// <summary>Armor drops (not from aliens): a Safety Vest this often, else Riot Armor.</summary>
+        public const float VestShare = 0.6f;
+        public const float DespawnSeconds = 60f;
+        public const float PickupReach = 1.8f;
+
+        /// <summary>Alien Shock Troopers drop alien gear (Shock Rifle, Alien Plating) instead of the usual weapons and armor.</summary>
+        public static bool DropsAlienGear(EnemyDef def) { return def == GameConfig.AlienTrooper; }
+
+        /// <summary>The weapons an enemy's weapon drop picks from (evenly).</summary>
+        public static WeaponDef[] WeaponDrops(EnemyDef def) { return DropsAlienGear(def) ? AlienWeapons : GameConfig.MeleeDrops; }
+        static readonly WeaponDef[] AlienWeapons = { GameConfig.ShockRifle };
+
         public LootKind kind;
         public WeaponDef weapon;
         public ArmorDef armor;
@@ -44,7 +59,7 @@ namespace ClosingCrew
             GameManager gm = GameManager.Instance;
             if (parent == null || !parent.gameObject.activeInHierarchy || gm == null || gm.WorldRoot == null) return;
             CrewMember best = null;
-            float bestD = 1.8f;
+            float bestD = PickupReach;
             for (int i = 0; i < gm.Crew.Count; i++)
             {
                 CrewMember c = gm.Crew[i];
@@ -77,7 +92,7 @@ namespace ClosingCrew
             l.weapon = w;
             l.armor = a;
             l.product = p;
-            l.despawnAt = Time.time + 60f;
+            l.despawnAt = Time.time + DespawnSeconds;
             l.visual = Art.Empty("Visual", go.transform, position).transform;
             Color c = kind == LootKind.Weapon ? (w != null ? w.color : Color.white) : kind == LootKind.Armor ? (a != null ? a.color : Color.gray) : (p != null ? p.color : Color.white);
             if (kind == LootKind.Weapon) Art.Box("Item", l.visual, new Vector3(0f, 0.6f, 0f), new Vector3(0.15f, 0.15f, 0.9f), c, false);
@@ -92,18 +107,19 @@ namespace ClosingCrew
         {
             if (Random.value > def.lootChance) return;
             float r = Random.value;
-            if (r < 0.5f)
+            if (r < ProductShare)
             {
                 Spawn(parent, position, LootKind.Product, null, null, GameConfig.AllProducts[Random.Range(0, GameConfig.AllProducts.Length)]);
             }
-            else if (r < 0.8f)
+            else if (r < ProductShare + WeaponShare)
             {
-                WeaponDef w = def == GameConfig.AlienTrooper ? GameConfig.ShockRifle : GameConfig.MeleeDrops[Random.Range(0, GameConfig.MeleeDrops.Length)];
+                WeaponDef[] options = WeaponDrops(def);
+                WeaponDef w = options.Length == 1 ? options[0] : options[Random.Range(0, options.Length)];
                 Spawn(parent, position, LootKind.Weapon, w, null, null);
             }
             else
             {
-                ArmorDef a = def == GameConfig.AlienTrooper ? GameConfig.AlienPlating : (Random.value < 0.6f ? GameConfig.SafetyVest : GameConfig.RiotArmor);
+                ArmorDef a = DropsAlienGear(def) ? GameConfig.AlienPlating : (Random.value < VestShare ? GameConfig.SafetyVest : GameConfig.RiotArmor);
                 Spawn(parent, position, LootKind.Armor, null, a, null);
             }
         }

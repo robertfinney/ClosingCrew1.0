@@ -31,7 +31,7 @@ namespace ClosingCrew.EditorTools
             EditorUtility.RevealInFinder(Path.Combine(dir, "EnemyStats.csv"));
         }
 
-        /// <summary>Writes all eight CSVs and returns the Documentation folder.</summary>
+        /// <summary>Writes all nine CSVs and returns the Documentation folder.</summary>
         public static string ExportAll()
         {
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Documentation"));
@@ -44,6 +44,7 @@ namespace ClosingCrew.EditorTools
             Write(dir, "NightEventStats.csv", NightEvents());
             Write(dir, "CustomerStats.csv", Customers());
             Write(dir, "StoreStats.csv", Store());
+            Write(dir, "LootStats.csv", Loot());
             Debug.Log("Stats CSVs written to " + dir);
             return dir;
         }
@@ -151,8 +152,8 @@ namespace ClosingCrew.EditorTools
             // LootDrop.Roll: aliens always drop Alien Plating; other enemies a vest 60% of the time, else riot armor.
             var how = new Dictionary<string, string>
             {
-                { "SafetyVest", "Enemy loot drop (any enemy except Alien Shock Trooper; 60% of armor drops)" },
-                { "RiotArmor", "Enemy loot drop (any enemy except Alien Shock Trooper; 40% of armor drops)" },
+                { "SafetyVest", "Enemy loot drop (any enemy except Alien Shock Trooper; " + Pct(LootDrop.VestShare) + " of armor drops)" },
+                { "RiotArmor", "Enemy loot drop (any enemy except Alien Shock Trooper; " + Pct(1f - LootDrop.VestShare) + " of armor drops)" },
                 { "AlienPlating", "Alien Shock Trooper loot drop (every armor drop)" },
             };
             var rows = new List<string[]>();
@@ -386,6 +387,44 @@ namespace ClosingCrew.EditorTools
             add("Outcome", "Lose", "Any of", "", "All crew dead; store destroyed; work day ends before the store is closed");
             return rows;
         }
+
+        // ---------------------------------------------------------------- loot
+
+        /// <summary>One row per enemy and item it can drop, with the chance per kill (mirrors LootDrop.Roll).</summary>
+        static List<string[]> Loot()
+        {
+            string productRule = "Needs a free item slot (" + GameConfig.CrewItemSlots + "); see ProductStats.csv";
+            string weaponRule = "Added to the crew member's weapons and equipped; see WeaponStats.csv";
+            string armorRule = "Replaces worn armor (the old one is dropped); see ArmorStats.csv";
+            string common = "; pick up within " + N(LootDrop.PickupReach) + "; despawns after " + N(LootDrop.DespawnSeconds) + " s";
+            float armorShare = 1f - LootDrop.ProductShare - LootDrop.WeaponShare;
+
+            var rows = new List<string[]>();
+            rows.Add(new[] { "Enemy ID", "Enemy", "Enemy Loot Chance", "Drop Kind", "Kind Share", "Item", "Item Share within Kind", "Chance per Kill", "Notes" });
+            foreach (KeyValuePair<string, EnemyDef> d in Defs<EnemyDef>())
+            {
+                EnemyDef e = d.Value;
+                System.Action<string, float, string, float, string> add = (kind, kindShare, item, itemShare, rule) =>
+                    rows.Add(new[] { d.Key, e.name, Pct(e.lootChance), kind, Pct(kindShare), item, Pct1(itemShare), Pct1(e.lootChance * kindShare * itemShare), rule + common });
+
+                ProductDef[] products = GameConfig.AllProducts;
+                foreach (ProductDef p in products) add("Product", LootDrop.ProductShare, p.name, 1f / products.Length, productRule);
+
+                WeaponDef[] weapons = LootDrop.WeaponDrops(e);
+                foreach (WeaponDef w in weapons) add("Weapon", LootDrop.WeaponShare, w.name, 1f / weapons.Length, weaponRule);
+
+                if (LootDrop.DropsAlienGear(e)) add("Armor", armorShare, GameConfig.AlienPlating.name, 1f, armorRule);
+                else
+                {
+                    add("Armor", armorShare, GameConfig.SafetyVest.name, LootDrop.VestShare, armorRule);
+                    add("Armor", armorShare, GameConfig.RiotArmor.name, 1f - LootDrop.VestShare, armorRule);
+                }
+            }
+            return rows;
+        }
+
+        /// <summary>A percentage with up to two decimals (33.33%, 1.56%, 25%).</summary>
+        static string Pct1(float v) { return (v * 100f).ToString("0.##", Inv) + "%"; }
 
         // ---------------------------------------------------------------- helpers
 

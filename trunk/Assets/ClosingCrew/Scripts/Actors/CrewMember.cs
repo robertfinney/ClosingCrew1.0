@@ -514,7 +514,7 @@ namespace ClosingCrew
 
             // Loot pickup
             LootDrop bestLoot = null;
-            float bestD = 1.8f;
+            float bestD = LootDrop.PickupReach;
             for (int i = 0; i < LootDrop.All.Count; i++)
             {
                 LootDrop l = LootDrop.All[i];
