@@ -1,0 +1,625 @@
+"""Closing Crew - Item Generation Agent: item sprite generator.
+
+Draws every item in the Closing Crew art style (Darkest Dungeon direction: heavy jagged black ink, flat muted
+colour blocks, angular hatched shadow slabs, a warm rim line on the lit side) and renders each sprite to its own
+transparent PNG through headless Microsoft Edge. Built on Tools/CharacterArt/generate_parts.py: same ink, helpers,
+filters, render path, SCALE and PPU, so items sit at the crew's scale (1 art unit = 0.005 world units).
+
+Per item it writes:
+  world_<ID>  loot drop / shelf / held view, 3/4 front, ground-contact base, pivot at the bottom centre.
+              Products are ~0.3-0.45 world units; weapons are their true length (lying on the ground).
+  icon_<ID>   UI icon: a 64 x 64 art-unit square rendered at 128 x 128 px, pivot centre, item filling ~80 %,
+              angled for drama, with a heavier ink weight so it still reads at 64 px.
+  gear_<ID>   weapons and armour only: the crew-rig sprite (grip at 0,0, blade up; armour pivot = Torso joint).
+              The four melee weapons, the vest and the riot armour keep the exact bboxes and pivots of
+              weapon_* / armor_* in CharacterArt/generate_parts.py so CrewBody.SetGear stays aligned.
+plus basket and basket_empty (the customer's 2D hand basket).
+
+World sprites and icons get a light ink halo (filter #halo) so dark items still read on the dark parking lot
+(Enemy pipeline defect D1). Gear sprites do not: they sit on the crew body like the existing gear.
+
+The item IDs and variant flavours here mirror Scripts/Items/ItemCatalog.cs (the C# source of truth for stats).
+
+usage: python generate_item_parts.py <output dir> [name prefixes...]     (needs Microsoft Edge)
+       python generate_item_parts.py <output dir> --json-only [prefixes]  (writes parts.json from the bboxes, no Edge)
+       python generate_item_parts.py <output dir> --svg-only [prefixes]   (writes .svg previews, no Edge)
+With prefixes only matching sprites are rendered; their entries are merged into an existing parts.json.
+"""
+import json, math, os, subprocess, sys, concurrent.futures as cf
+
+EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+SCALE = 2            # px per art unit (same as the crew parts)
+PPU = 400            # Unity pixels per unit -> 1 art unit = 0.005 world units
+INK = "#15110c"
+SW = 7               # heavy ink outline (art units), the crew's weight
+RIM = "#e07a4a"      # warm rim line on the lit (screen-left) side, as on the crew torso
+HALO = "#efdcb4"     # light ink halo around world sprites and icons (Enemy D1: read on the dark lot)
+WHITE = "#f4f2ee"
+ICON_BOX = 32        # icon bbox half-size in art units -> 64 units x SCALE 2 = 128 px
+ICON_FILL = 0.8      # share of the icon the item fills
+ICON_INK = 4.6       # target ink width inside the icon (art units of the 128 px canvas) - heavier than world
+
+K = 1.0              # ink multiplier while drawing (1 for world/gear, >1 for icons so lines survive 64 px)
+
+def pts(p):
+    return " ".join(f"{x:.1f},{y:.1f}" for x, y in p)
+
+def P(p, fill, sw=SW, extra=""):
+    return f'<polygon points="{pts(p)}" fill="{fill}" stroke="{INK}" stroke-width="{sw * K:.2f}" stroke-linejoin="miter" stroke-miterlimit="3" {extra}/>'
+
+def slab(p, op=0.38, hatch=True):
+    o = f'<polygon points="{pts(p)}" fill="#000" opacity="{op}"/>'
+    if hatch:
+        o += f'<polygon points="{pts(p)}" fill="url(#hatch)"/>'
+    return o
+
+def line(d, w=3, op=1.0, col=INK):
+    return f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w * K:.2f}" opacity="{op}" stroke-linecap="square"/>'
+
+def path(d, fill, sw=SW, extra=""):
+    return f'<path d="{d}" fill="{fill}" stroke="{INK}" stroke-width="{sw * K:.2f}" stroke-linejoin="miter" stroke-miterlimit="3" {extra}/>'
+
+def ell(cx, cy, rx, ry, fill, sw=SW, extra=""):
+    return f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{fill}" stroke="{INK}" stroke-width="{sw * K:.2f}" {extra}/>'
+
+def dot(cx, cy, r, fill, op=1.0):
+    return f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill}" opacity="{op}"/>'
+
+def flat(p, fill, op=1.0):
+    return f'<polygon points="{pts(p)}" fill="{fill}" opacity="{op}"/>'
+
+def rgb(h):
+    h = h.lstrip("#")
+    return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+
+def shade(h, f):
+    """Darker (f < 1) or lighter towards white (f > 1) version of a hex colour."""
+    c = rgb(h)
+    c = [v * f for v in c] if f <= 1 else [v + (255 - v) * (f - 1) for v in c]
+    return "#" + "".join(f"{max(0, min(255, int(round(v)))):02x}" for v in c)
+
+def sym(half):
+    """Mirror a half profile [(halfwidth, y), ...] listed bottom to top into a closed polygon."""
+    return [(-w, y) for w, y in half] + [(w, y) for w, y in reversed(half)]
+
+def cuboid(x0, x1, y0, y1, d, front, top=None, side=None):
+    """A box in 3/4 view: front face x0..x1 / y0 (top) .. y1 (bottom), receding up-right by depth d."""
+    ox, oy = d * 0.6, -d * 0.5
+    top = top or shade(front, 1.18)
+    side = side or shade(front, 0.7)
+    o = P([(x1, y1), (x1 + ox, y1 + oy), (x1 + ox, y0 + oy), (x1, y0)], side)
+    o += slab([(x1, y1), (x1 + ox, y1 + oy), (x1 + ox, y0 + oy), (x1, y0)], 0.3)
+    o += P([(x0, y0), (x1, y0), (x1 + ox, y0 + oy), (x0 + ox, y0 + oy)], top)
+    o += P([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], front)
+    return o
+
+def can(cx, r, top, bot, body, lid="#b8bcc4", ry=None):
+    """An upright cylinder (can or tub) with an elliptical lid; returns the body + lid svg."""
+    ry = ry or r * 0.3
+    x0, x1 = cx - r, cx + r
+    o = path(f"M{x0},{top} L{x0},{bot - ry} A{r},{ry} 0 0 0 {x1},{bot - ry} L{x1},{top} Z", body)
+    o += slab([(cx + r * 0.45, top + 2), (x1, top), (x1, bot - ry), (cx + r * 0.6, bot - ry * 0.2)], 0.38)
+    o += ell(cx, top, r, ry, lid, SW * 0.8)
+    return o
+
+def ground(w, op=0.45):
+    """Contact shadow under a world sprite (drawn outside the halo)."""
+    return flat([(-w * 0.55, 1), (-w * 0.35, -3), (w * 0.4, -3), (w * 0.58, 1), (w * 0.38, 4), (-w * 0.4, 4)], "#000", op)
+
+# ------------------------------------------------------------------ registry
+PARTS = {}   # name -> {"body", "bbox", "halo", "under", "kind", "item"}
+ITEMS = []   # (id, kind, draw, icon angle, world angle, world scale)
+
+def add(name, body, bbox, kind, item, halo=None, under=""):
+    PARTS[name] = {"body": body, "bbox": bbox, "halo": halo, "under": under, "kind": kind, "item": item}
+
+def item(iid, kind, icon_angle=-10, world_angle=0, world_scale=1.0):
+    """Registers a drawing: fn() -> (svg body, tight bbox (minx, miny, maxx, maxy)) with the pivot/grip at 0,0."""
+    def deco(fn):
+        ITEMS.append((iid, kind, fn, icon_angle, world_angle, world_scale))
+        return fn
+    return deco
+
+def rotated_box(bbox, angle, scale):
+    minx, miny, maxx, maxy = bbox
+    a = math.radians(angle)
+    c, s = math.cos(a), math.sin(a)
+    xs, ys = [], []
+    for x, y in ((minx, miny), (maxx, miny), (maxx, maxy), (minx, maxy)):
+        xs.append((x * c - y * s) * scale)
+        ys.append((x * s + y * c) * scale)
+    return min(xs), min(ys), max(xs), max(ys)
+
+def place_world(body, bbox, angle, scale):
+    """Rotate/scale the drawing so its bottom sits on y = 0 and it is centred on x = 0 (pivot bottom centre)."""
+    minx, miny, maxx, maxy = rotated_box(bbox, angle, scale)
+    tx, ty = -(minx + maxx) / 2, -maxy
+    w, h = maxx - minx, maxy - miny
+    g = f'<g transform="translate({tx:.2f},{ty:.2f}) rotate({angle}) scale({scale})">{body}</g>'
+    return g, (-w / 2, -h, w / 2, 0.0)
+
+def icon_transform(bbox, angle):
+    minx, miny, maxx, maxy = bbox
+    cx, cy = (minx + maxx) / 2, (miny + maxy) / 2
+    rminx, rminy, rmaxx, rmaxy = rotated_box((minx - cx, miny - cy, maxx - cx, maxy - cy), angle, 1)
+    k = ICON_FILL * 2 * ICON_BOX / max(rmaxx - rminx, rmaxy - rminy)
+    return k, f"rotate({angle}) scale({k:.4f}) translate({-cx:.2f},{-cy:.2f})"
+
+PRODUCT_MAX = 84     # longest side of a product world sprite in art units (0.42 world units)
+BASKET_WIDTH = 80    # the customer's basket is ~0.4 world units wide
+MARGIN = 9   # half the ink + halo + jag, around every tight bbox
+
+def grow(b, m=MARGIN):
+    return (b[0] - m, b[1] - m, b[2] + m, b[3] + m)
+
+def build():
+    global K
+    for iid, kind, fn, ia, wa, ws in ITEMS:
+        K = 1.0
+        body, tight = fn()
+        if kind in ("Weapon", "Armor"):
+            gear_bbox = GEAR_BBOX[iid]
+            add("gear_" + iid, body, gear_bbox, "gear", iid)
+        if kind == "Product":   # products fit the 0.3-0.45 world-unit target; redraw so the ink stays SW after scaling
+            ws = min(1.0, PRODUCT_MAX / max(tight[2] - tight[0], tight[3] - tight[1]))
+            K = 1.0 / ws
+            body, _ = fn()
+            K = 1.0
+        wbody, wbox = place_world(body, tight, wa, ws)
+        add("world_" + iid, wbody, grow(wbox), "world", iid, halo="halo", under=ground(wbox[2] - wbox[0]))
+        k, tr = icon_transform(tight, ia)
+        K = max(1.0, ICON_INK / (SW * k))
+        ibody, _ = fn()
+        K = 1.0
+        add("icon_" + iid, f'<g transform="{tr}">{ibody}</g>', (-ICON_BOX, -ICON_BOX, ICON_BOX, ICON_BOX), "icon", iid, halo="haloi")
+    for name, fn in BASKETS:
+        _, tight = fn()
+        ws = BASKET_WIDTH / (tight[2] - tight[0])
+        K = 1.0 / ws
+        body, _ = fn()
+        K = 1.0
+        wbody, wbox = place_world(body, tight, 0, ws)
+        add(name, wbody, grow(wbox), "world", "Basket", halo="halo", under=ground(wbox[2] - wbox[0]))
+
+# ------------------------------------------------------------------ product variants (IDs mirror ItemCatalog.cs)
+BASE = {"CandyBar": "#8C451F", "BeefJerky": "#73331F", "TeriyakiBowl": "#BF7326", "EnergyDrink": "#33B24C",
+        "Lasagna": "#B2331F", "Vodka": "#CCD9E6", "Wine": "#730D1F", "Beer": "#D9991A"}
+FLAVOURS = {
+    "CandyBar": ("Caramel Nougat", "Peanut Crunch", "Dark Cocoa"),
+    "BeefJerky": ("Original", "Teriyaki", "Hot Pepper"),
+    "TeriyakiBowl": ("Chicken", "Beef", "Tofu"),
+    "EnergyDrink": ("Lime Surge", "Berry Blitz", "Citrus Volt"),
+    "Lasagna": ("Classic Beef", "Four Cheese", "Spinach"),
+    "Vodka": ("Classic", "Citrus", "Pepper"),
+    "Wine": ("Cabernet", "Merlot", "Pinot Noir"),
+    "Beer": ("Lager", "Amber", "Stout"),          # can, long-neck bottle, stubby bottle
+}
+
+def product(base):
+    def deco(fn):
+        for v in (1, 2, 3):
+            item(f"{base}{v}", "Product", icon_angle=(-12, 9, -6)[v - 1])(lambda v=v: fn(v))
+        return fn
+    return deco
+
+# --- Candy Bar: a wrapped bar lying on its back, crimped ends, a flavour band across the middle
+@product("CandyBar")
+def candybar(v):
+    c = BASE["CandyBar"]
+    band = ("#e0a93a", "#d2462a", "#3a1e12")[v - 1]
+    h = (20, 24, 16)[v - 1]                        # shape accent: standard, chunky peanut bar, slim dark bar
+    o = cuboid(-36, 34, -h, 0, 16, c)
+    for x0, s in ((-36, -1), (34, 1)):              # crimped foil ends
+        xs = x0 + s * 7
+        o += P([(x0, -h - 1), (xs, -h - 3), (xs - s * 2, -h * 0.66), (xs, -h * 0.33), (xs - s * 2, 1), (x0, 0)], "#c8c0b0", 4)
+    o += P([(-14, -h), (12, -h), (12, 0), (-14, 0)], band, 4)                 # front of the label band
+    o += P([(-14, -h), (12, -h), (21.6, -h - 8), (-4.4, -h - 8)], shade(band, 1.2), 4)
+    if v == 1:   # caramel nougat: caramel drip off the band, nougat cream stripe
+        o += path(f"M-30,-{h} L-14,-{h} L-14,-{h - 6} Q-17,-{h - 10} -20,-{h - 6} Q-24,-{h - 12} -27,-{h - 6} Z", "#e8b04a", 3)
+        o += line(f"M-10,-{h * 0.5:.1f} L8,-{h * 0.5:.1f}", 4, 1, "#f6e2b0")
+    elif v == 2:  # peanut crunch: peanuts on the band, bumpy chunks along the top face
+        o += ell(-5, -h * 0.5, 4.5, 3, "#d8a868", 2.5) + ell(4, -h * 0.5, 4.5, 3, "#d8a868", 2.5)
+        for x in (-26, -20, 18, 24):
+            o += P([(x, -h - 2), (x + 3, -h - 7), (x + 6, -h - 2)], "#c89050", 2.5)
+    else:         # dark cocoa: cocoa bean on the band, a cream pinstripe
+        o += ell(-1, -h * 0.5, 6, 4, "#6a3a1e", 2.5) + line(f"M-6,-{h * 0.5:.1f} L4,-{h * 0.5:.1f}", 1.6, 0.9, "#c8a080")
+        o += line(f"M-30,-3 L-16,-3 M14,-3 L28,-3", 2.5, 0.9, "#e8d8b8")
+    o += line(f"M-34,-{h - 3} L-34,-3", 3, 0.85, RIM)
+    return o, (-44, -h - 10, 54, 1)
+
+# --- Beef Jerky: a stand-up resealable pouch with a jerky window
+@product("BeefJerky")
+def jerky(v):
+    c = BASE["BeefJerky"]
+    label = ("#c8a26a", "#2a1a14", "#c8281e")[v - 1]
+    o = P([(28, 0), (36, -6), (34, -80), (26, -76)], shade(c, 0.65)) + slab([(28, 0), (36, -6), (34, -80), (26, -76)], 0.3)   # gusset
+    o += P([(-28, 0), (28, 0), (26, -76), (-26, -76)], c)
+    o += P([(-26, -76), (26, -76), (26, -86), (-26, -86)], shade(c, 1.15), 4)   # zip strip
+    o += line("M-26,-79 L26,-79", 2.5, 0.8) + P([(18, -86), (22, -86), (20, -81)], INK, 2)   # zip + tear notch
+    o += P([(-24, -66), (24, -66), (24, -40), (-24, -40)], label, 4)             # flavour label
+    o += path("M-16,-30 Q0,-36 16,-30 L14,-10 Q0,-6 -14,-10 Z", "#3a1a10", 4)   # window on the jerky strips
+    o += line("M-11,-28 L-6,-12 M-2,-30 L2,-10 M7,-28 L10,-12", 3, 0.9, "#8a4a2a")
+    if v == 1:   # original: smoke wisps + brand bars
+        o += line("M-18,-58 L10,-58 M-18,-50 L4,-50", 4, 0.9, INK) + line("M14,-62 Q20,-56 14,-50 Q8,-46 16,-42", 2.5, 0.8)
+    elif v == 2:  # teriyaki: orange sauce swoosh + sesame
+        o += path("M-24,-48 Q0,-62 24,-58 L24,-52 Q0,-54 -24,-42 Z", "#e0782a", 2.5)
+        for x, y in ((-14, -60), (-6, -62), (4, -60), (12, -62)):
+            o += f'<ellipse cx="{x}" cy="{y}" rx="1.8" ry="1" fill="#f0e2c0"/>'
+    else:         # hot pepper: chili + flame
+        o += path("M-16,-50 Q-4,-48 6,-58 Q10,-62 8,-56 Q2,-44 -14,-46 Z", "#7a0e0a", 2.5) + line("M6,-58 L10,-63", 2.5, 1, "#2a6a1a")
+        o += path("M14,-44 Q10,-54 16,-62 Q18,-54 22,-56 Q22,-48 18,-44 Z", "#f0a020", 2.5)
+    o += slab([(10, 0), (28, 0), (26, -76), (14, -76), (18, -40)], 0.32)
+    o += line("M-25,-72 L-26,-6", 3, 0.85, RIM)
+    return o, (-30, -88, 38, 1)
+
+# --- Teriyaki Bowl: a takeout bowl with a clear dome lid, rice and a topping
+@product("TeriyakiBowl")
+def bowl(v):
+    c = BASE["TeriyakiBowl"]
+    sleeve = ("#d24a1e", "#4a2412", "#4a8a2a")[v - 1]
+    o = P([(-40, -28), (40, -28), (30, 0), (-30, 0)], "#221c1a")                # black bowl
+    o += P([(-37, -20), (37, -20), (33, -9), (-33, -9)], c, 4)                  # sleeve band in the base colour
+    o += P([(-8, -20), (8, -20), (7, -9), (-7, -9)], sleeve, 3)                  # flavour tab
+    o += slab([(14, -28), (40, -28), (30, 0), (12, 0)], 0.35)
+    o += ell(0, -28, 41, 10, "#f4f0e4", SW * 0.8)                                 # rice
+    if v == 1:   # chicken: glazed chunks + green onion
+        for x, y in ((-20, -30), (-8, -33), (6, -31), (18, -29), (-2, -26)):
+            o += P([(x - 5, y + 2), (x - 3, y - 4), (x + 4, y - 4), (x + 6, y + 1), (x + 1, y + 4)], shade(c, 0.85), 2.5)
+        o += dot(-14, -26, 1.8, "#3a9a2a") + dot(12, -25, 1.8, "#3a9a2a") + dot(0, -36, 1.8, "#3a9a2a")
+    elif v == 2:  # beef: dark strips + sesame
+        for x, y in ((-22, -30), (-6, -33), (10, -30)):
+            o += P([(x - 8, y + 2), (x + 8, y - 3), (x + 9, y + 1), (x - 7, y + 5)], "#5a2a14", 2.5)
+        for x, y in ((-12, -26), (2, -27), (16, -26), (-2, -36)):
+            o += f'<ellipse cx="{x}" cy="{y}" rx="1.8" ry="1" fill="#f0e2c0"/>'
+    else:         # tofu: pale cubes + broccoli
+        for x, y in ((-20, -30), (-6, -32), (8, -30)):
+            o += P([(x - 4, y + 3), (x - 4, y - 3), (x + 4, y - 3), (x + 4, y + 3)], "#efe3c0", 2.5)
+        o += ell(20, -31, 6, 4, "#3a8a2a", 2.5) + ell(-2, -26, 5, 3, "#3a8a2a", 2.5)
+    o += path("M-41,-28 Q-38,-56 0,-60 Q38,-56 41,-28", "#dfeaf0", SW * 0.7, 'fill-opacity="0.28"')   # dome lid
+    o += line("M-28,-44 Q-18,-54 -4,-56", 3, 0.9, "#ffffff")
+    o += line("M-38,-26 L-29,-3", 3, 0.85, RIM)
+    return o, (-46, -64, 46, 1)
+
+# --- Energy Drink: a tall slim can in the base green with a flavour stripe
+@product("EnergyDrink")
+def energy(v):
+    c = BASE["EnergyDrink"]
+    acc = ("#d8e83a", "#7a2a8c", "#f08a1a")[v - 1]
+    o = can(0, 16, -80, 0, c)
+    o += path("M-16,-34 L16,-52 L16,-38 L-16,-20 Z", acc, 3.5)                  # flavour stripe
+    if v == 1:   # lime wedge
+        o += path("M-10,-62 A10,10 0 0 0 10,-62 Z", "#9ad03a", 3) + line("M0,-62 L-5,-55 M0,-62 L5,-55", 2, 0.9, "#f4f8d0")
+    elif v == 2:  # berries
+        o += dot(-5, -60, 5, INK) + dot(-5, -60, 3.6, "#5a1a7a") + dot(5, -62, 5, INK) + dot(5, -62, 3.6, "#8a2a9a") + dot(0, -54, 5, INK) + dot(0, -54, 3.6, "#6a1a6a")
+    else:         # citrus volt: lightning bolt
+        o += P([(2, -72), (-7, -58), (-1, -58), (-4, -48), (7, -63), (1, -63)], "#ffd23a", 3)
+    o += f'<rect x="-4" y="-84" width="8" height="4" fill="#8a8e98" stroke="{INK}" stroke-width="{2 * K:.2f}"/>'   # tab
+    o += line("M-13,-76 L-13,-8", 3, 0.85, RIM) + line("M-9,-74 L-9,-60", 2.5, 0.8, "#ffffff")
+    return o, (-24, -90, 24, 1)
+
+# --- Lasagna: a frozen meal box with a photo of the slice on the front
+@product("Lasagna")
+def lasagna(v):
+    c = BASE["Lasagna"]
+    band = ("#7a1a10", "#e8c23a", "#3a7a2a")[v - 1]
+    o = cuboid(-40, 32, -32, 0, 24, c)
+    o += P([(-36, -28), (2, -28), (2, -6), (-36, -6)], "#f0e2c0", 4)          # photo frame
+    layers = {1: ("#e8c468", "#8a1a10", "#e8c468", "#6a2a14"), 2: ("#e8c468", "#f4e8b0", "#e8c468", "#f0d060"),
+              3: ("#e8c468", "#3a7a2a", "#e8c468", "#5a9a3a")}[v]
+    for i, col in enumerate(layers):                                            # the slice, layer by layer
+        y = -24 + i * 4.5
+        o += flat([(-32, y), (-2, y), (-2, y + 4.5), (-32, y + 4.5)], col)
+    o += line("M-32,-24 L-2,-24 L-2,-6 L-32,-6 Z", 2.5, 1)
+    o += P([(6, -28), (28, -28), (28, -18), (6, -18)], band, 3)                  # flavour band
+    if v == 1:
+        o += dot(-24, -19, 1.6, "#4a1a0a") + dot(-12, -20, 1.6, "#4a1a0a") + dot(-18, -11, 1.6, "#4a1a0a")
+        o += line("M8,-12 L26,-12 M8,-7 L20,-7", 3, 0.9, "#f0e2c0")
+    elif v == 2:  # four cheese: four cheese dots
+        for i in range(4):
+            o += dot(10 + i * 5.5, -10, 2.4, "#f4d040")
+    else:         # spinach leaf
+        o += path("M10,-6 Q14,-16 26,-14 Q22,-4 10,-6 Z", "#4a9a2a", 2.5) + line("M10,-6 L24,-13", 1.6, 0.9, "#d0f0b0")
+    o += line("M-38,-30 L-38,-2", 3, 0.85, RIM)
+    return o, (-46, -54, 52, 1)
+
+# --- Vodka: tall clear-blue glass, a coloured cap and a flavour label
+VODKA = sym([(14, 0), (14, -58), (12, -64), (6, -72), (5, -88)])
+
+@product("Vodka")
+def vodka(v):
+    c = BASE["Vodka"]
+    cap, label = (("#b8bcc4", "#24365a"), ("#e8c23a", "#e8c23a"), ("#b2231a", "#1e1a18"))[v - 1]
+    o = P(VODKA, c)
+    o += flat([(-11, -6), (11, -6), (11, -52), (-11, -52)], "#e8f0f8", 0.55)   # spirit inside
+    o += P([(-5.5, -86), (5.5, -86), (5.5, -98), (-5.5, -98)], cap, 4)
+    o += P([(-14, -48), (14, -48), (14, -22), (-14, -22)], label, 4)
+    if v == 1:   # classic: white crest chevron + star
+        o += P([(-8, -40), (0, -44), (8, -40), (8, -36), (0, -40), (-8, -36)], "#f4f2ee", 2)
+        o += line("M-8,-28 L8,-28", 3, 0.9, "#f4f2ee")
+    elif v == 2:  # citrus: lemon slice
+        o += ell(0, -35, 8, 8, "#fff09a", 3) + line("M0,-43 L0,-27 M-7,-35 L7,-35 M-5,-41 L5,-29 M5,-41 L-5,-29", 1.6, 0.8, "#e8c23a")
+    else:         # pepper: red chili pod floating in the bottle, red label stripe
+        o += line("M-14,-30 L14,-30", 3, 1, "#b2231a")
+        o += P([(-2, -66), (3, -64), (6, -58), (4, -51), (1, -50), (2, -57), (-1, -62)], "#c8281e", 2.5) + line("M-2,-66 L-4,-69", 2.5, 1, "#2a6a1a")
+        o += P([(-3, -18), (2, -16), (5, -10), (3, -4), (0, -4), (1, -10), (-2, -14)], "#c8281e", 2.5)
+    o += slab([(6, 0), (14, 0), (14, -58), (12, -64), (6, -72), (5, -88), (2, -88), (8, -58)], 0.3)
+    o += line("M-10,-56 L-10,-6", 3, 0.9, "#ffffff") + line("M-13,-62 L-13,-4", 2.5, 0.75, RIM)
+    return o, (-20, -102, 20, 1)
+
+# --- Wine: dark red glass; Cabernet and Merlot in Bordeaux bottles, Pinot Noir in a sloped Burgundy bottle
+BORDEAUX = sym([(13, 0), (13, -58), (11, -64), (5, -70), (4.5, -96)])
+BURGUNDY = sym([(15, 0), (15, -44), (11, -58), (5, -72), (4.5, -96)])
+
+@product("Wine")
+def wine(v):
+    c = BASE["Wine"]
+    shape = BURGUNDY if v == 3 else BORDEAUX
+    capsule = ("#5a0a14", "#c8a23a", "#15110c")[v - 1]
+    o = P(shape, c)
+    o += P([(-5, -80), (5, -80), (5, -98), (-5, -98)], capsule, 4)
+    if v == 1:   # cabernet: cream label, grape cluster
+        o += P([(-13, -46), (13, -46), (13, -20), (-13, -20)], "#efe3c8", 4)
+        for x, y in ((-4, -38), (4, -38), (0, -32), (-4, -26), (4, -26)):
+            o += dot(x, y + 2, 3, INK) + dot(x, y + 2, 2.1, "#5a0a24")
+    elif v == 2:  # merlot: oval gold-rimmed label, leaf
+        o += ell(0, -33, 12, 13, "#efe3c8", 4) + line("M-9,-33 A9,10 0 1 0 9,-33 A9,10 0 1 0 -9,-33", 1.6, 1, capsule)
+        o += path("M-5,-30 Q0,-42 6,-36 Q2,-28 -5,-30 Z", "#6a8a2a", 2)
+    else:         # pinot noir: tall narrow black label, gold pinstripe
+        o += P([(-9, -52), (9, -52), (9, -14), (-9, -14)], "#1e1a18", 4)
+        o += line("M-6,-46 L6,-46 M-6,-20 L6,-20", 1.8, 1, "#c8a23a") + dot(0, -33, 3, "#c8a23a")
+    o += slab([(5, 0), (14, 0), (14, -50), (5, -70), (4.5, -96), (2, -96), (8, -50)], 0.35)
+    o += line("M-9,-56 L-9,-6", 3, 0.9, "#ff9aa8") + line("M-12,-60 L-12,-4", 2.5, 0.75, RIM)
+    return o, (-21, -102, 21, 1)
+
+# --- Beer: a lager can, an amber long-neck, a dark stubby stout
+LONGNECK = sym([(12, 0), (12, -46), (8, -56), (4, -64), (4, -80)])
+STUBBY = sym([(14, 0), (14, -42), (10, -52), (5, -58), (5, -70)])
+
+@product("Beer")
+def beer(v):
+    c = BASE["Beer"]
+    if v == 1:   # lager can: gold can, white band with hop cone
+        o = can(0, 16, -64, 0, c)
+        o += P([(-16, -44), (16, -44), (16, -26), (-16, -26)], "#f4f0e4", 3.5)
+        o += path("M0,-42 Q6,-38 4,-30 L0,-28 L-4,-30 Q-6,-38 0,-42 Z", "#5a8a2a", 2)
+        o += f'<rect x="-4" y="-68" width="8" height="4" fill="#8a8e98" stroke="{INK}" stroke-width="{2 * K:.2f}"/>'
+        o += line("M-13,-60 L-13,-8", 3, 0.85, RIM)
+        return o, (-24, -74, 24, 1)
+    glass, shape, top = (("#8a4a14", LONGNECK, -80), ("#2a1a10", STUBBY, -70))[v - 2]
+    o = P(shape, glass)
+    o += P([(-5.5, top + 2), (5.5, top + 2), (5.5, top - 6), (-5.5, top - 6)], "#c8c0b0", 3.5)   # crown cap
+    if v == 2:   # amber: gold label, red stripe, neck label
+        o += P([(-12, -40), (12, -40), (12, -16), (-12, -16)], c, 4) + line("M-12,-28 L12,-28", 4, 1, "#b2231a")
+        o += P([(-4.5, -66), (4.5, -66), (4.5, -58), (-4.5, -58)], c, 2.5)
+    else:         # stout: cream label in a gold frame, black harp-ish band
+        o += P([(-14, -38), (14, -38), (14, -12), (-14, -12)], "#efe3c8", 4) + line("M-12,-36 L12,-36 L12,-14 L-12,-14 Z", 2, 1, c)
+        o += P([(-6, -30), (6, -30), (6, -20), (-6, -20)], INK, 2)
+    o += slab([(5, 0), (13, 0), (13, -44), (5, -60), (4, top), (2, top), (8, -44)], 0.32)
+    o += line("M-8,-46 L-8,-6", 3, 0.9, "#ffd890" if v == 2 else "#8a6a50") + line("M-11,-44 L-11,-4", 2.5, 0.8, RIM)
+    return o, (-20, top - 10, 20, 1)
+
+# ------------------------------------------------------------------ weapons (gear frame: grip at 0,0, blade up)
+GEAR_BBOX = {
+    "BoxCutter": (-10, -60, 12, 10),          # == weapon_boxcutter
+    "BaseballBat": (-12, -150, 12, 14),       # == weapon_bat
+    "Crowbar": (-26, -150, 12, 10),           # == weapon_crowbar
+    "FireAxe": (-14, -142, 46, 12),           # == weapon_fireaxe
+    "ShockRifle": (-28, -186, 30, 50),
+    "VodkaFirebomb": (-22, -112, 24, 34),
+    "SafetyVest": (-50, -134, 50, 10),        # == armor_vest
+    "RiotArmor": (-52, -136, 52, 10),         # == armor_riot
+    "AlienPlating": (-52, -136, 52, 10),      # same frame as armor_riot
+}
+
+@item("BoxCutter", "Weapon", icon_angle=40, world_angle=80)
+def boxcutter():
+    o = P([(-5, 4), (5, 4), (5, -34), (-5, -34)], "#c8902a") + P([(-4, -34), (4, -34), (2, -54), (-4, -46)], "#9a9a96", 3.5)
+    o += slab([(1, 4), (5, 4), (5, -34), (1, -34)], 0.35, False)
+    o += line("M-2,-36 L-2,-46", 1.6, 0.9, "#ffffff") + line("M-3,0 L-3,-30", 2.5, 0.8, RIM) + line("M-5,-14 L5,-14 M-5,-20 L5,-20", 2, 0.6)
+    return o, GEAR_BBOX["BoxCutter"]
+
+@item("BaseballBat", "Weapon", icon_angle=40, world_angle=82)
+def bat():
+    o = P([(-4, 10), (4, 10), (9, -110), (9, -140), (0, -146), (-9, -140), (-9, -110)], "#996633")
+    o += slab([(1, 10), (4, 10), (9, -110), (9, -140), (2, -144)], 0.4) + P([(-5, 10), (5, 10), (5, -6), (-5, -6)], "#1a120c", 3.5)
+    o += line("M-6,-108 L-6,-136", 3, 0.85, RIM) + line("M-3,-60 L-5,-100", 2.5, 0.6)
+    return o, GEAR_BBOX["BaseballBat"]
+
+@item("Crowbar", "Weapon", icon_angle=40, world_angle=82)
+def crowbar():
+    o = P([(-3.5, 6), (3.5, 6), (3.5, -130), (-3.5, -130)], "#2c2e34", 4.5) + P([(-3.5, -130), (3.5, -130), (-8, -146), (-20, -144), (-18, -138), (-8, -138)], "#2c2e34", 4.5)
+    o += line("M-1,0 L-1,-124", 2.5, 0.8, "#8a8e98") + P([(-4, 6), (4, 6), (4, -10), (-4, -10)], "#991A1A", 3)
+    return o, GEAR_BBOX["Crowbar"]
+
+@item("FireAxe", "Weapon", icon_angle=35, world_angle=80)
+def fireaxe():
+    o = P([(-4, 8), (4, 8), (4, -126), (-4, -126)], "#4a2e1a") + P([(4, -136), (36, -142), (42, -110), (4, -112)], "#BF1A0D")
+    o += P([(30, -141), (40, -142), (44, -108), (36, -110)], "#8a8680", 3.5) + P([(-4, -132), (-14, -126), (-12, -118), (-4, -118)], "#8a1a12", 4)
+    o += slab([(1, 8), (4, 8), (4, -126), (1, -126)], 0.35, False) + slab([(6, -122), (40, -124), (42, -110), (4, -112)], 0.3, False)
+    o += line("M38,-136 L41,-114", 2, 0.9, "#ffffff") + line("M-2,-4 L-2,-120", 2.5, 0.8, RIM)
+    return o, GEAR_BBOX["FireAxe"]
+
+TEAL = "#33E699"
+
+@item("ShockRifle", "Weapon", icon_angle=45, world_angle=84)
+def shockrifle():
+    # Alien two-hand rifle: grip at 0,0, stock below, receiver + power cell, three teal coils, forked emitter.
+    o = P([(-6, 6), (8, 6), (14, 44), (-8, 46), (-12, 30)], "#2a3436")                       # stock
+    o += slab([(2, 6), (8, 6), (14, 44), (4, 45)], 0.35)
+    o += P([(-12, 8), (12, 6), (15, -66), (-11, -70)], "#3a4a4c")                             # receiver
+    o += P([(-7, -14), (7, -14), (7, -44), (-7, -44)], "#123a30", 4)                          # power cell window
+    o += flat([(-4, -18), (4, -18), (4, -40), (-4, -40)], TEAL, 0.9) + line("M-2,-20 L-2,-38", 2, 1, "#d8fff0")
+    o += P([(-11, -52), (-26, -48), (-26, -38), (-11, -40)], "#2a3436", 4)                    # front grip (second hand)
+    o += P([(-5, -70), (5, -70), (4, -160), (-4, -160)], "#24302f", 5)                        # barrel
+    for y in (-84, -106, -128):                                                               # coils
+        o += P([(-11, y + 5), (11, y + 3), (11, y - 5), (-11, y - 3)], TEAL, 4)
+        o += line(f"M-8,{y} L8,{y - 2}", 2, 1, "#d8fff0")
+    o += P([(-4, -158), (-11, -166), (-9, -182), (-5, -168), (5, -168), (9, -182), (11, -166), (4, -158)], "#3a4a4c", 4)   # emitter fork
+    o += dot(-9, -181, 3.2, TEAL) + dot(9, -181, 3.2, TEAL) + dot(0, -170, 3.6, "#d8fff0", 0.9)
+    o += slab([(4, 6), (12, 6), (15, -66), (5, -68)], 0.38)
+    o += line("M-9,4 L-8,-62", 3, 0.85, RIM)
+    return o, GEAR_BBOX["ShockRifle"]
+
+@item("VodkaFirebomb", "Weapon", icon_angle=20, world_angle=0)
+def firebomb():
+    # The thrown form of Vodka: bottle held round the body (grip at 0,0), a lit rag stuffed in the neck.
+    c = BASE["Vodka"]
+    body = [(x, y + 28) for x, y in VODKA]
+    o = P(body, c) + flat([(-11, 22), (11, 22), (11, -14), (-11, -14)], "#e8f0f8", 0.55)
+    o += P([(-14, -20), (14, -20), (14, 6), (-14, 6)], "#24365a", 4) + line("M-8,-8 L8,-8", 3, 0.9, "#f4f2ee")
+    o += P([(-5, -58), (5, -58), (9, -66), (3, -70), (-2, -64), (-9, -68)], "#c8b48a", 4)   # rag in the neck
+    o += P([(-9, -68), (-14, -78), (-8, -76), (-4, -70)], "#a8946a", 3.5)                     # loose rag end
+    o += path("M-12,-70 Q-18,-86 -8,-96 Q-8,-88 -2,-90 Q-4,-102 6,-110 Q6,-98 14,-94 Q20,-82 12,-70 Z", "#f07a1a", 4)   # flame
+    o += path("M-6,-72 Q-8,-82 -2,-86 Q0,-80 4,-84 Q10,-78 6,-72 Z", "#ffd23a", 2.5)
+    o += slab([(6, 28), (14, 28), (14, -30), (12, -36), (6, -44), (5, -58), (2, -58), (8, -30)], 0.3)
+    o += line("M-10,-28 L-10,22", 3, 0.9, "#ffffff") + line("M-13,-34 L-13,24", 2.5, 0.75, RIM)
+    return o, GEAR_BBOX["VodkaFirebomb"]
+
+# ------------------------------------------------------------------ armour (gear frame: Torso joint at 0,0)
+@item("SafetyVest", "Armor", icon_angle=-6, world_angle=0, world_scale=0.6)
+def vest():
+    v = [(-34, -6), (34, -6), (36, -40), (42, -104), (30, -118), (14, -110), (12, -60), (-12, -60), (-14, -110), (-30, -118), (-42, -104), (-36, -40)]
+    o = P(v, "#E6801A") + slab([(14, -110), (30, -118), (42, -104), (36, -40), (34, -6), (16, -6), (20, -50)], 0.4)
+    for y in (-44, -24):                                                                      # reflective stripes
+        o += f'<rect x="-36" y="{y}" width="72" height="9" fill="#d8d4c8" stroke="{INK}" stroke-width="{2.5 * K:.2f}"/>'
+        o += line(f"M-32,{y + 3} L30,{y + 3}", 1.6, 0.9, "#ffffff")
+    o += line("M0,-60 L0,-8", 3, 0.8) + line("M-38,-100 L-34,-44 L-33,-10", 3.5, 0.8, "#ffc07a")
+    return o, GEAR_BBOX["SafetyVest"]
+
+@item("RiotArmor", "Armor", icon_angle=-6, world_angle=0, world_scale=0.6)
+def riot():
+    o = P([(-36, -4), (36, -4), (40, -60), (46, -110), (16, -124), (-16, -124), (-46, -110), (-40, -60)], "#262633")
+    o += P([(-30, -110), (30, -110), (28, -64), (-28, -64)], "#3a3c4a", 4) + P([(-28, -58), (28, -58), (26, -10), (-26, -10)], "#3a3c4a", 4)
+    o += slab([(10, -122), (46, -110), (40, -60), (36, -4), (14, -4), (18, -60)], 0.45) + line("M-20,-96 L20,-96 M-18,-40 L18,-40", 3, 0.7, "#8a8e98")
+    o += line("M-42,-106 L-37,-60 L-34,-8", 3.5, 0.85, "#7a86a0")                             # cold rim so the black plate reads
+    return o, GEAR_BBOX["RiotArmor"]
+
+@item("AlienPlating", "Armor", icon_angle=-6, world_angle=0, world_scale=0.6)
+def alienplating():
+    a, dark, glow = "#4CCCB2", "#1f3a38", "#b8fff0"
+    o = P([(-36, -4), (36, -4), (40, -60), (46, -110), (16, -124), (-16, -124), (-46, -110), (-40, -60)], dark)
+    for i, y in enumerate((-110, -88, -66, -44)):                                              # overlapping chevron segments
+        w = 40 - i * 3
+        o += P([(-w, y), (0, y + 8), (w, y), (w - 2, y + 16), (0, y + 24), (-w + 2, y + 16)], a, 4.5)
+        o += line(f"M{-w + 6},{y + 14} L0,{y + 21} L{w - 6},{y + 14}", 2, 0.9, glow)
+    o += P([(-24, -24), (24, -24), (22, -8), (-22, -8)], a, 4)                                 # belly plate
+    o += ell(0, -96, 7, 7, glow, 3.5) + dot(0, -96, 3, "#ffffff")                              # core
+    o += slab([(12, -122), (46, -110), (40, -60), (36, -4), (14, -4), (20, -60)], 0.42)
+    o += line("M-42,-106 L-37,-60 L-34,-8", 3.5, 0.85, glow)
+    return o, GEAR_BBOX["AlienPlating"]
+
+# ------------------------------------------------------------------ customer hand basket
+def basket(full):
+    red, dark = "#c8281e", "#7a1410"
+    o = line("M-30,-52 Q0,-104 30,-52", 9) + line("M-30,-52 Q0,-104 30,-52", 3.5, 1, "#b8bcc4")   # wire handle
+    o += P([(-44, -44), (-38, -54), (38, -54), (44, -44)], dark)                               # inside back wall
+    if full:   # product tops: a vodka neck, an energy-drink lid, a candy bar
+        o += P(sym([(5, -40), (5, -76)]), BASE["Vodka"], 4) + P([(-5.5, -74), (5.5, -74), (5.5, -84), (-5.5, -84)], "#b8bcc4", 3)
+        o += P([(-34, -40), (-34, -62), (-10, -62), (-10, -40)], BASE["EnergyDrink"], 4) + ell(-22, -62, 12, 4, "#b8bcc4", 4)
+        o += P([(8, -52), (34, -72), (40, -64), (16, -42)], BASE["CandyBar"], 4) + P([(18, -58), (26, -64), (30, -58), (22, -52)], "#e0a93a", 2.5)
+    else:      # the empty floor
+        o += P([(-38, -44), (38, -44), (34, -40), (-34, -40)], shade(dark, 0.7), 4)
+    o += P([(-44, -44), (44, -44), (34, 0), (-34, 0)], red)                                    # front wall
+    for i in range(5):                                                                         # moulded slots
+        x = -26 + i * 13
+        o += P([(x - 4, -36), (x + 4, -36), (x + 3, -10), (x - 3, -10)], dark, 3)
+    o += P([(-46, -48), (46, -48), (45, -41), (-45, -41)], shade(red, 1.15), 4)               # rim
+    o += slab([(14, -44), (44, -44), (34, 0), (12, 0)], 0.35)
+    o += line("M-42,-38 L-33,-4", 3, 0.85, RIM)
+    return o, (-50, -84 if full else -82, 50, 1)
+
+BASKETS = [("basket", lambda: basket(True)), ("basket_empty", lambda: basket(False))]
+
+# ------------------------------------------------------------------ render
+DEFS = f"""<defs>
+<filter id="jag" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+  <feTurbulence type="turbulence" baseFrequency="0.12" numOctaves="1" seed="2" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+  <line x1="0" y1="0" x2="0" y2="4.5" stroke="{INK}" stroke-width="1.1" opacity="0.55"/></pattern>
+<filter id="halo" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+  <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/>
+  <feFlood flood-color="{HALO}" flood-opacity="0.8"/><feComposite in2="d" operator="in" result="h"/>
+  <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="haloi" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+  <feMorphology in="SourceAlpha" operator="dilate" radius="1.4" result="d"/>
+  <feFlood flood-color="{HALO}" flood-opacity="0.8"/><feComposite in2="d" operator="in" result="h"/>
+  <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>"""
+
+def svg_of(p):
+    minx, miny, maxx, maxy = p["bbox"]
+    w, h = maxx - minx, maxy - miny
+    pw, ph = int(round(w * SCALE)), int(round(h * SCALE))
+    inner = f'<g filter="url(#jag)">{p["body"]}</g>'
+    if p["halo"]:
+        inner = f'{p["under"]}<g filter="url(#{p["halo"]})">{inner}</g>'
+    return pw, ph, (f'<svg xmlns="http://www.w3.org/2000/svg" width="{pw}" height="{ph}" viewBox="{minx} {miny} {w} {h}">'
+                    f'{DEFS}{inner}</svg>')
+
+def meta(name, p):
+    minx, miny, maxx, maxy = p["bbox"]
+    w, h = maxx - minx, maxy - miny
+    return {"file": name + ".png", "width": int(round(w * SCALE)), "height": int(round(h * SCALE)),
+            "pivotX": round((0 - minx) / w, 5), "pivotY": round(1 - (0 - miny) / h, 5), "kind": p["kind"], "item": p["item"]}
+
+def render(name, p, outdir):
+    pw, ph, svg = svg_of(p)
+    html = os.path.join(outdir, "_" + name + ".html")
+    with open(html, "w", encoding="utf-8") as f:
+        f.write('<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}</style></head><body>' + svg + "</body></html>")
+    png = os.path.join(outdir, name + ".png")
+    subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--default-background-color=00000000",
+                    f"--user-data-dir={os.path.join(outdir, '_edge_' + name)}",
+                    f"--window-size={pw},{ph}", f"--screenshot={png}", "file:///" + html.replace("\\", "/")],
+                   capture_output=True, timeout=120)
+    os.remove(html)
+    import shutil
+    shutil.rmtree(os.path.join(outdir, "_edge_" + name), ignore_errors=True)
+    if not os.path.exists(png):
+        raise RuntimeError("render failed: " + name)
+    return name, meta(name, p)
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        sys.exit(__doc__)
+    outdir = os.path.abspath(args[0])
+    json_only, svg_only = "--json-only" in args, "--svg-only" in args
+    prefixes = [a for a in args[1:] if not a.startswith("--")]
+    os.makedirs(outdir, exist_ok=True)
+    build()
+    todo = {k: v for k, v in PARTS.items() if not prefixes or any(k.startswith(x) for x in prefixes)}
+    sprites = {}
+    manifest_path = os.path.join(outdir, "parts.json")
+    if prefixes and os.path.exists(manifest_path):   # partial re-render: keep the other sprites' entries
+        with open(manifest_path, encoding="utf-8") as f:
+            for s in json.load(f).get("sprites", []):
+                sprites[s.pop("name")] = s
+    if json_only:
+        for name, p in todo.items():
+            sprites[name] = meta(name, p)
+    elif svg_only:
+        for name, p in todo.items():
+            with open(os.path.join(outdir, name + ".svg"), "w", encoding="utf-8") as f:
+                f.write(svg_of(p)[2])
+            sprites[name] = meta(name, p)
+        print("wrote", len(todo), "svg previews")
+    else:
+        with cf.ThreadPoolExecutor(max_workers=6) as ex:
+            for name, m in ex.map(lambda kv: render(kv[0], kv[1], outdir), todo.items()):
+                sprites[name] = m
+                print("rendered", name, m["width"], "x", m["height"])
+    items = {}
+    for name, m in sprites.items():
+        if m.get("kind") in ("world", "icon", "gear") and m.get("item") != "Basket":
+            items.setdefault(m["item"], {})[m["kind"]] = name
+    manifest = {"ppu": PPU, "scale": SCALE, "artUnit": 1.0 / (PPU / SCALE), "iconSize": 2 * ICON_BOX * SCALE,
+                "sprites": [dict(name=k, **v) for k, v in sorted(sprites.items())],
+                "items": [dict(id=k, **v) for k, v in sorted(items.items())]}
+    with open(manifest_path, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=1, sort_keys=True)
+    print("wrote", len(todo), "sprites" if not json_only else "sprite entries", "+ parts.json (" + str(len(sprites)) + " total)")
+
+if __name__ == "__main__":
+    main()
