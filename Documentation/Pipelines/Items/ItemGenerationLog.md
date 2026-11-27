@@ -98,3 +98,115 @@ The base colour of each product stays at its CSV hex. Variants change only the l
 - **Gear alignment on the crew rig not checked.** The four melee weapons and two armors keep the old bboxes, so they should line up as before. `CrewBody.SetGear` still uses the old `weapon_*`/`armor_*` names until Batch 3.
 - **ShockRifle hold angle (-90°) not tested** in the front and back views.
 - **No `.asset` files built.** Batch 2 builds `Resources/ItemLibrary.asset` and the item definitions. The `.meta` GUIDs for the new scripts were generated here.
+
+## Batch 2 (LEV-26): item rig and animations, prefab builder, ItemReview scene, tests and captures
+
+Branch `ticket/LEV-26-item-prefabs`, from `main` at 5f79008d (Batch 1 merged, sprites rendered).
+
+### How to run (Windows, Unity 6000.6.5f1)
+
+1. **Closing Crew > Item Pipeline > Build All**, or in batch mode `Unity.exe -batchmode -projectPath trunk -executeMethod ClosingCrew.EditorTools.ItemPipelineBuilder.BuildAllBatch -quit`. The batch exits with code 1 if any `ItemDefinition.Validate()` reports an error or a sprite fails to import. The Character and Enemy pipelines must have been built first, because the review scene uses `Character1` and `Enemy1`.
+2. Run the `ItemPipelineTests` PlayMode tests.
+3. **Closing Crew > Item Pipeline > Capture Review Images**, or `ClosingCrew.EditorTools.ItemPipelineCapture.CaptureAllBatch`. The images are written to `Documentation/Pipelines/Items/Captures/`.
+
+### Item rig (`Scripts/Items/`)
+
+- **`ItemPickup`** sits on every prefab root. It references the prefab's `ItemDefinition` and `ItemVisual`.
+  - `InReach(point)` checks the pickup radius (1.2, measured flat).
+  - `Collect()` plays Pickup with `Collected` set, so the item stays shrunk, then destroys the item after `ItemVisual.PickupLength`.
+- **`ItemVisual`** holds the rig: `Root (ItemPickup, ItemVisual, Animator) > Shadow, Glow, Visual (CharacterBillboard) > Motion > Sprite`.
+  - The sprite card stands upright facing the ortho camera, exactly like the crew. `depthBias` is 0.25 and the probe width follows the sprite.
+  - **Shadow** is a soft ellipse lying flat on the ground (`Fx/item_shadow.png`).
+  - **Glow** is a soft ring lying flat on the ground (`Fx/loot_glow.png`). Its colour is the CSV colour pulled 55 % toward the HUD gold, so dark items such as the Riot Armor still read. Its alpha pulses in code. `SetGlow(false)` turns it off for shelf, cart and basket use.
+  - Shadow and Glow size is set on the renderers (sliced draw mode) at 0.9 × the sprite width, clamped to 0.3–1.1. This leaves the transform scale free for the clips.
+  - `PlayUse()`, `PlayPickup(collected)` and `InState(state)` drive and query the animator.
+- **`GearMount`** is on every weapon (6) and armor (3) prefab. It holds `slot` (Weapon or Armor), `gearSprite` (`gear_<ID>`), `gripPivot` (the sprite's imported pivot, normalised) and `holdAngle` (`ItemCatalog` `gearAngle`; armor uses 0).
+  - `ApplyTo(CharacterRig)` and `Clear(rig, slot)` are the calls `CrewBody.SetGear` can use in Batch 3.
+
+### Animations (`Art/Items/Animations/`)
+
+There is one `Item.controller` with states **Idle** (default), **Pickup** and **Use**:
+
+- Parameters: `Pickup` (trigger), `Use` (trigger) and `Collected` (bool).
+- Pickup and Use are entered from Any State.
+- Use returns to Idle on exit time.
+- Pickup returns to Idle only when `Collected` is false, which is how the review replays it.
+
+| Clip | Length | What it does |
+|---|---|---|
+| `Idle` | 2.4 s loop | Bobs the sprite 0.08 up. A slow ±3.5° 2D wobble rocks it about its base, so a flat sprite never spins edge-on. The shadow shrinks to 0.86 as the item rises. |
+| `Pickup` | 0.45 s | Pops up 0.36 and swells to 1.3, then shrinks to 0 while rising. The shadow fades out by 0.3 s. The glow flares to 1.6, then goes out. |
+| `Use` | 0.6 s | Eat, drink or put on: squashes to 1.22 × 0.78, stretches to 0.86 × 1.18, tips 18° toward the mouth, then settles. |
+| `Use_Throw` | 0.95 s | Vodka Firebomb: a wind-up squash, then an arc 1.0 across and 0.55 up with two full spins. It bursts (1.5 → 0) on landing, then reappears in hand. |
+| `Use_Swing` | 0.5 s | Melee weapons: winds back 40°, chops to −75°, follows through, then recovers. |
+| `Use_Fire` | 0.4 s | Shock Rifle: kicks back 0.12 and up 10°, then settles. |
+
+- **Use clip per item.** The base controller's own Use clip covers products and armor. The weapons get `ItemThrow`, `ItemSwing` and `ItemFire` `.overrideController` assets that replace Use, so every prefab has the same state names. `ItemVisual.StyleOf(def)` picks the controller.
+- **Vodka.** The product's Use is the drink. Its throw form is the `VodkaFirebomb` prefab, which uses `Use_Throw`.
+
+### Builder (`Editor/ItemPipelineBuilder.cs`)
+
+1. **Imports** `Art/Items/Parts/*.png` with the pivots from `parts.json`, at PPU 400.
+   - It uses the **same filter as the crew parts**: `CharacterPipelineBuilder` imports with trilinear filtering and mipmaps, not point filtering. Point filtering aliases badly when game zoom shows 400 PPU art about 9× smaller.
+   - This is one constant, `ItemPipelineBuilder.SpriteFilter`, if the Studio Director wants point filtering.
+2. **Draws** `Art/Items/Fx/item_shadow.png` and `loot_glow.png` in code and imports them.
+3. **Creates** `Art/Items/Definitions/<ID>.asset` for all 33 items with `ItemPipelineBuilder.Fill`. Every value comes from `ItemCatalog` and the live `GameConfig` defs:
+   - **Products:** the name is `Candy Bar (Peanut Crunch)`. Notes are the catalog note plus the variant note.
+   - **Vodka Firebomb:** named `Vodka (thrown)`, as in WeaponStats.csv. Its values come from `FireDamagePerSecond`, `ThrowRange`, `ThrowSpeed` and Vodka's flags and colour.
+   - **Sprites:** `world_`, `icon_`, and `gear_` for weapons and armor.
+4. **Validates** every definition and checks its sprites. On any error it throws, which makes the batch exit with code 1.
+5. **Builds** `Assets/Resources/ItemLibrary.asset` with the items in review order.
+6. **Builds** the clips, `Item.controller` and the three overrides.
+7. **Builds** the prefabs: `Prefabs/Items/CandyBar1`..`Beer3` (24), `Prefabs/Weapons/<WeaponID>` (6) and `Prefabs/Armor/<ArmorID>` (3).
+8. **Builds** `Assets/ClosingCrew/Scenes/ItemReview.unity`.
+   - It uses the same ortho camera (40°/45°) and dark lot ground as EnemyReview, plus darker row strips.
+   - Products get one row each with the three variants side by side, followed by a weapons row and an armor row.
+   - On the right are the crew dummy (`Character1`, input None), a customer (`Enemy1`, the customers' body, in Hold) holding the basket, and a cart spot.
+
+### Review scene (`Items/ItemReviewDirector.cs`)
+
+- **Built in `BuildDecor()` at Start.** Each item's UI icon sits in a `UiSkin` HUD slot frame (sliced `UiSkin.FrameSprite(Hud)` over the panel fill) to the left of the world sprite. A label plate below shows the ID, the name and the key stats from the definition. Row labels use the title font.
+  - These pieces use UiSkin's runtime sprites and fonts and `ShoppingCart.Spawn`, so they are not saved in the scene. The capture tool calls `BuildDecor()` in edit mode.
+- **Cart and basket:**
+  - The cart is the game's `ShoppingCart.Spawn` loaded with two `ProductBox`es, so LEV-27's concave cart shows up here after the merge.
+  - The customer holds the `basket` sprite in the rig's Item slot, hung so the handle sits in the hand.
+- **Controls:**
+  - **Tab** / **Shift+Tab** or **←/→** select an item, and **↑/↓** move to the same column in another row.
+  - **E** equips the selected weapon or armor on the dummy and focuses the camera on it. Products answer "used, not equipped".
+  - **U** plays Use and **P** plays Pickup.
+  - **O** toggles the overview (ortho 8.6). **G** switches to game zoom (ortho 12).
+  - The mouse wheel zooms (1.2–10), and **Z** resets the zoom.
+- **HUD:** the header shows the full definition (kind, category, stats, colour swatch, notes), the current animator state and the dummy's gear.
+
+### Captures (`Editor/ItemPipelineCapture.cs`)
+
+All of these go to `Documentation/Pipelines/Items/Captures/`:
+
+- `ItemLineup.png` shows the whole scene.
+- `Row01_CandyBar.png` … `Row10_Armor.png` show each row close up.
+- `Gear_<ID>.png` shows the dummy wearing each weapon and armor (9 images).
+- `AnimationSheet.png` shows Idle, Pickup, Use (Candy Bar, Vodka), Throw, Swing and Fire at 6 frames each.
+- `GameZoom_LootOnLot_Ortho12.png` shows all 33 items scattered round a crew member on the lot colour at ortho 12.
+
+### Tests (`Tests/PlayMode/ItemPipelineTests.cs`)
+
+- **Prefabs:** all 33 exist with the right names, in the right folders, with exact folder counts (24, 6 and 3). Each has ItemPickup, ItemVisual, Animator and controller, a billboard, a shadow and a glow.
+- **Definitions:** every definition validates and is the same object as its library entry. Validation catches a drifted price.
+- **Sprites:** every icon and world sprite is non-null and shown by its prefab.
+- **Variants:** the three variants of each product have distinct sprites and textures, distinct flavours and identical stats.
+- **Gear:** the gear sprites and `GearMount`s are correct for all 6 weapons and 3 armor, and Alien Plating has its own sprite.
+- **Clips:** all clips exist, Idle loops, and the Use style mapping is correct.
+- **Animation playback:** Idle bobs and wobbles, Use squashes and stretches and returns to Idle, and Pickup pops and shrinks. The firebomb arcs and spins, the axe swings and the rifle kicks. `Collect()` destroys the item.
+- **Review scene:** it contains every item in order and in rows, plus the dummy, the customer with the basket and the cart with two boxes. E puts the Shock Rifle and Alien Plating on the dummy, products don't equip, and U plays Use.
+
+### Scope and ownership
+
+- **New files only:** `ItemVisual`, `ItemPickup`, `GearMount`, `ItemReviewDirector`, `ItemPipelineBuilder`, `ItemPipelineCapture` and `ItemPipelineTests`.
+- `ItemDefinition`, `ItemLibrary` and `ItemCatalog` are **unchanged**.
+- No gameplay, UI or net file was touched (those belong to LEV-27).
+
+### Not verified in the container (no Unity)
+
+- **C# not compiled.** It was checked by hand against the project's sources and Unity 6 APIs.
+- **The builder, the tests and the captures have not been run.** No `.asset`, `.prefab`, `.anim`, `.controller` or `.unity` files are in this branch. The builder creates them on Windows.
+- **Layout constants are untuned.** TextMesh line heights (`characterSize = lineHeight * 10 / 64`), the slot and plate sizes, the basket hang offset on the customer's hand and the capture framings were set from the sprite sizes in `parts.json` and still need a look in the captures.
