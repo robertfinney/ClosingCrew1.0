@@ -99,9 +99,13 @@ namespace ClosingCrew.Tests
                 Assert.IsNotNull(a, e.Key + " has no Animator");
                 Assert.IsNotNull(a.runtimeAnimatorController, e.Key + " Animator has no controller");
                 Assert.AreSame(a, v.animator);
-                Assert.IsNotNull(p.transform.Find("Visual").GetComponent<CharacterBillboard>(), e.Key + " sprite card is not billboarded");
+                // I2: the prefab's card is the same ItemCard as shelf stock and baskets (no per-frame raycasts).
+                Assert.IsNotNull(p.transform.Find("Visual").GetComponent<ItemCard>(), e.Key + " sprite card is not an ItemCard");
+                Assert.IsNull(p.GetComponentInChildren<CharacterBillboard>(true), e.Key + " still ray-probes with a CharacterBillboard");
                 Assert.IsNotNull(v.shadow, e.Key + " shadow");
                 Assert.IsNotNull(v.glow, e.Key + " loot glow");
+                // I1 / D1: the definition points back at its prefab, which is what LootDrop spawns.
+                Assert.AreSame(ip, ip.definition.prefab, e.Key + ": ItemDefinition.prefab is not this prefab");
             }
             Assert.AreEqual(24, AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Items" }).Length, "Prefabs/Items holds exactly the 24 product variants");
             Assert.AreEqual(6, AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Weapons" }).Length, "Prefabs/Weapons holds exactly the 6 weapons");
@@ -215,6 +219,87 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(3, armorGear.Count);
             Assert.AreNotSame(armorGear[1], armorGear[2], "Alien Plating has its own gear sprite (no longer the riot armor's)");
             Assert.AreNotSame(armorGear[0], armorGear[1]);
+        }
+
+        /// <summary>D3 / D5 (I3): shadow and glow sized from the footprint and capped, drawn without sliced mode, the glow
+        /// clearly above the shadow; the Pickup clip swells the glow by 1.2 at most.</summary>
+        [Test]
+        public void GlowAndShadow_CappedToTheFootprint_NoSlicedSeam()
+        {
+            float productGlow = 0f, widestGlow = 0f;
+            foreach (KeyValuePair<string, ItemKind> e in Expected())
+            {
+                ItemVisual v = Prefab(e.Key, e.Value).GetComponent<ItemVisual>();
+                foreach (SpriteRenderer r in new[] { v.shadow, v.glow })
+                {
+                    Assert.IsNotNull(r.sprite, e.Key + " " + r.transform.parent.name + " sprite");
+                    Assert.AreEqual(SpriteDrawMode.Simple, r.drawMode, e.Key + " " + r.transform.parent.name + " is sliced (the dark seam, D5)");
+                    Assert.AreEqual("Fx", r.name, e.Key + ": the clips scale the " + r.transform.parent.name + " node, the size sits on its Fx child");
+                }
+                float glow = v.glow.sprite.bounds.size.x * v.glow.transform.localScale.x * v.glow.transform.parent.localScale.x;
+                float shadow = v.shadow.sprite.bounds.size.x * v.shadow.transform.localScale.x * v.shadow.transform.parent.localScale.x;
+                Assert.LessOrEqual(glow, ItemVisual.GlowMax + 0.001f, e.Key + " glow is oversized (D3)");
+                Assert.LessOrEqual(shadow, ItemVisual.ShadowMax + 0.001f, e.Key + " shadow is oversized (D3)");
+                Assert.Greater(glow, shadow, e.Key + ": the glow ring shows round the shadow");
+                Assert.GreaterOrEqual(v.glow.transform.parent.localPosition.y - v.shadow.transform.parent.localPosition.y, 0.01f, e.Key + ": glow and shadow nearly coplanar (D5)");
+                Assert.Greater(v.glow.sortingOrder, v.shadow.sortingOrder, e.Key + ": the glow draws over the shadow");
+                if (e.Value == ItemKind.Product) productGlow = Mathf.Max(productGlow, glow);
+                widestGlow = Mathf.Max(widestGlow, glow);
+            }
+            Assert.LessOrEqual(widestGlow, productGlow * 1.8f, "a weapon's glow dwarfs a product's (was about 3x)");
+
+            AnimationClip pickup = AssetDatabase.LoadAssetAtPath<AnimationClip>(AnimDir + "Pickup.anim");
+            AnimationCurve swell = AnimationUtility.GetEditorCurve(pickup, EditorCurveBinding.FloatCurve("Glow", typeof(Transform), "m_LocalScale.x"));
+            Assert.IsNotNull(swell, "the Pickup clip scales the glow");
+            float peak = 0f;
+            foreach (Keyframe k in swell.keys) peak = Mathf.Max(peak, k.value);
+            Assert.LessOrEqual(peak, ItemVisual.PickupGlowSwell + 0.001f, "the Pickup clip swells the glow past 1.2 (D3)");
+        }
+
+        /// <summary>D10 (I5): Wine, Riot Armor and the Crowbar glow brighter and stronger; every glow is bright.</summary>
+        [Test]
+        public void DarkItems_GlowBrighterAndStronger()
+        {
+            HashSet<string> dark = new HashSet<string> { "Wine1", "Wine2", "Wine3", "RiotArmor", "Crowbar" };
+            foreach (KeyValuePair<string, ItemKind> e in Expected())
+            {
+                ItemDefinition d = Def(e.Key, e.Value);
+                ItemVisual v = Prefab(e.Key, e.Value).GetComponent<ItemVisual>();
+                Assert.AreEqual(dark.Contains(e.Key), ItemVisual.IsDark(d), e.Key + " dark");
+                Assert.GreaterOrEqual(ItemVisual.Luminance(ItemVisual.GlowColor(d)), ItemVisual.MinGlowLuminance - 0.005f, e.Key + " glow is too dark for the night lot");
+                if (dark.Contains(e.Key)) Assert.Greater(v.GlowAlphaFor(d), v.glowAlpha, e.Key + " glow is not boosted");
+                else Assert.AreEqual(v.glowAlpha, v.GlowAlphaFor(d), 1e-4f, e.Key + " glow is boosted");
+            }
+        }
+
+        /// <summary>D2 (I6): no review row is wider than three items; the six weapons wrap to two rows of three.</summary>
+        [Test]
+        public void ReviewLayout_EveryRowAtMostThree_WeaponsWrap()
+        {
+            List<ItemDefinition> defs = Expected().ConvertAll(e => Def(e.Key, e.Value));
+            List<ItemReviewDirector.Row> rows = ItemReviewDirector.Layout(defs);
+            Assert.AreEqual(ItemReviewDirector.Rows, rows.Count, "8 products + 2 weapon rows + armor");
+            int next = 0;
+            foreach (ItemReviewDirector.Row r in rows)
+            {
+                Assert.That(r.items.Count, Is.InRange(1, ItemReviewDirector.MaxPerRow), r.name);
+                foreach (int i in r.items) Assert.AreEqual(next++, i, "rows keep the review order");
+                for (int i = 1; i < r.items.Count; i++)
+                    Assert.AreEqual(ItemReviewDirector.RowKey(defs[r.items[0]]), ItemReviewDirector.RowKey(defs[r.items[i]]), r.name + " mixes groups");
+            }
+            Assert.AreEqual(defs.Count, next);
+            Assert.AreEqual("Weapons", rows[8].name);
+            Assert.AreEqual("Weapons2", rows[9].name);
+            Assert.AreEqual("WEAPONS (2)", rows[9].label);
+            Assert.AreEqual(3, rows[8].items.Count);
+            Assert.AreEqual(3, rows[9].items.Count);
+            Assert.AreEqual("Armor", rows[10].name);
+
+            // The last column's label plate (2.15 wide, 0.45 left of its item) clears the crew dummy and the cart.
+            Vector3 right = Quaternion.Euler(0f, 45f, 0f) * Vector3.right;
+            float plateRight = Vector3.Dot(ItemReviewDirector.GridPosition(0, ItemReviewDirector.MaxPerRow - 1), right) - 0.45f + 2.15f * 0.5f;
+            Assert.Less(plateRight, Vector3.Dot(ItemReviewDirector.CartPosition, right) - 1f, "the lineup runs into the cart");
+            Assert.Less(plateRight, Vector3.Dot(ItemReviewDirector.DummyPosition, right) - 1f, "the lineup runs into the crew dummy");
         }
 
         [Test]
@@ -371,6 +456,17 @@ namespace ClosingCrew.Tests
                     }
                     if (p > 0) Assert.Greater(Vector3.Dot(director.items[(p - 1) * 3].transform.position, fwd), depth + 1f, "one row per product");
                 }
+
+                // I6 (D2): the final arrangement. Every item stands on its slot of the wrapped layout (weapons in two rows
+                // of three), so the whole lineup fits the overview with nothing clipped.
+                List<ItemReviewDirector.Row> rows = ItemReviewDirector.Layout(director.items.ConvertAll(v => v.definition));
+                Assert.AreEqual(ItemReviewDirector.Rows, rows.Count);
+                for (int r = 0; r < rows.Count; r++)
+                    for (int c = 0; c < rows[r].items.Count; c++)
+                    {
+                        Vector3 want = ItemReviewDirector.GridPosition(r, c), got = director.items[rows[r].items[c]].transform.position;
+                        Assert.Less(Vector3.Distance(want, got), 0.01f, rows[r].name + " column " + c + ": rebuild the scene (Item Pipeline > Build All)");
+                    }
 
                 Assert.IsNotNull(director.dummy, "crew dummy");
                 Assert.IsNotNull(director.DummyRig, "crew dummy rig");

@@ -58,6 +58,7 @@ namespace ClosingCrew.EditorTools
             Dictionary<ItemVisual.UseStyle, RuntimeAnimatorController> controllers = BuildAnimations();
             List<GameObject> prefabs = new List<GameObject>();
             foreach (ItemDefinition d in defs) prefabs.Add(BuildItemPrefab(d, controllers[ItemVisual.StyleOf(d)]));
+            LinkPrefabs(defs, prefabs);
             BuildReviewScene(prefabs);
             AssetDatabase.SaveAssets();
             Debug.Log("[ItemPipeline] Built " + defs.Count + " item definitions, " + LibraryPath + ", " + prefabs.Count + " prefabs and " + ScenePath);
@@ -311,6 +312,21 @@ namespace ClosingCrew.EditorTools
             return errors;
         }
 
+        /// <summary>Points each definition at its prefab (what LootDrop spawns in game) and checks the link both ways.</summary>
+        static void LinkPrefabs(List<ItemDefinition> defs, List<GameObject> prefabs)
+        {
+            List<string> errors = new List<string>();
+            for (int i = 0; i < defs.Count; i++)
+            {
+                ItemPickup p = prefabs[i] != null ? prefabs[i].GetComponent<ItemPickup>() : null;
+                defs[i].prefab = p;
+                EditorUtility.SetDirty(defs[i]);
+                if (p == null) errors.Add(defs[i].id + ": prefab " + PrefabPath(defs[i]) + " has no ItemPickup");
+                else if (p.definition != defs[i]) errors.Add(defs[i].id + ": prefab " + PrefabPath(defs[i]) + " holds another definition");
+            }
+            if (errors.Count > 0) throw new Exception("[ItemPipeline] " + errors.Count + " prefab link error(s):\n" + string.Join("\n", errors.ToArray()));
+        }
+
         // ---------------------------------------------------------------- 4. library
         static void BuildLibrary(List<ItemDefinition> defs)
         {
@@ -402,7 +418,7 @@ namespace ClosingCrew.EditorTools
                 .ScaleY(M, 0f, 1f, 0.1f, 1.3f, 0.2f, 1.15f, 0.45f, 0f)
                 .Rot(M, 0f, 0f, 0.45f, 0f)
                 .ScaleXY("Shadow", 0f, 1f, 0.3f, 0f, 0.45f, 0f)
-                .ScaleXY("Glow", 0f, 1f, 0.15f, 1.6f, 0.35f, 0f, 0.45f, 0f));
+                .ScaleXY("Glow", 0f, 1f, 0.15f, PickupGlowSwell, 0.35f, 0f, 0.45f, 0f));
 
             // Use (eat / drink / put on): squash, stretch up and tip toward the mouth, settle.
             AnimationClip use = MakeClip("Use", false, c => c
@@ -496,6 +512,40 @@ namespace ClosingCrew.EditorTools
 
         static readonly Quaternion Flat = Quaternion.Euler(90f, 45f, 0f);
 
+        /// <summary>How far an item's card slides toward the camera (ItemCard.depthBias).</summary>
+        public const float CardDepthBias = 0.25f;
+        const float PickupGlowSwell = ItemVisual.PickupGlowSwell, ShadowHeight = ItemVisual.ShadowHeight, GlowHeight = ItemVisual.GlowHeight;
+
+        /// <summary>Drop shadow width from the item's footprint: 0.9 of its sprite width, 0.3 .. ShadowMax (D3).</summary>
+        public static float ShadowWidth(Sprite world)
+        {
+            float width = world != null ? world.bounds.size.x : 0.5f;
+            return Mathf.Clamp(width * 0.9f, 0.3f, ItemVisual.ShadowMax);
+        }
+
+        /// <summary>Loot glow ring width: a little wider than the shadow, 0.45 .. GlowMax (D3).</summary>
+        public static float GlowWidth(Sprite world) { return Mathf.Clamp(ShadowWidth(world) * 1.35f, 0.45f, ItemVisual.GlowMax); }
+
+        /// <summary>
+        /// A flat ground sprite: the named node lies flat (the clips scale it about 1), its "Fx" child draws the sprite
+        /// in Simple mode, scaled to size (world units). Sliced mode on these borderless FX sprites drew a dark seam
+        /// across the glow (D5).
+        /// </summary>
+        static SpriteRenderer FlatFx(string name, Transform root, float height, Sprite s, Vector2 size, int order)
+        {
+            GameObject node = Child(name, root);
+            node.transform.localPosition = new Vector3(0f, height, 0f);
+            node.transform.localRotation = Flat;
+            GameObject fx = Child("Fx", node.transform);
+            SpriteRenderer r = fx.AddComponent<SpriteRenderer>();
+            r.sprite = s;
+            r.sortingOrder = order;
+            r.drawMode = SpriteDrawMode.Simple;
+            Vector2 b = s != null ? (Vector2)s.bounds.size : Vector2.one;
+            fx.transform.localScale = new Vector3(size.x / b.x, size.y / b.y, 1f);
+            return r;
+        }
+
         public static GameObject BuildItemPrefab(ItemDefinition d, RuntimeAnimatorController controller)
         {
             GameObject root = new GameObject(d.id);
@@ -506,32 +556,16 @@ namespace ClosingCrew.EditorTools
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
-            float width = d.worldSprite != null ? d.worldSprite.bounds.size.x : 0.5f;
-            float ground = Mathf.Clamp(width * 0.9f, 0.3f, 1.1f);
+            float shadowW = ShadowWidth(d.worldSprite), glowW = GlowWidth(d.worldSprite);
+            SpriteRenderer sr = FlatFx("Shadow", root.transform, ShadowHeight, FxSprite(ShadowSprite), new Vector2(shadowW, shadowW * 0.5f), -10);
+            SpriteRenderer gr = FlatFx("Glow", root.transform, GlowHeight, FxSprite(GlowSprite), new Vector2(glowW, glowW), -9);
 
-            GameObject shadow = Child("Shadow", root.transform);
-            shadow.transform.localPosition = new Vector3(0f, 0.01f, 0f);
-            shadow.transform.localRotation = Flat;
-            SpriteRenderer sr = shadow.AddComponent<SpriteRenderer>();
-            sr.sprite = FxSprite(ShadowSprite);
-            sr.sortingOrder = -10;
-            // The Idle and Pickup clips animate the Shadow and Glow scales, so their size is set on the renderers.
-            sr.drawMode = SpriteDrawMode.Sliced;
-            sr.size = new Vector2(ground, ground * 0.5f);
-
-            GameObject glow = Child("Glow", root.transform);
-            glow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
-            glow.transform.localRotation = Flat;
-            SpriteRenderer gr = glow.AddComponent<SpriteRenderer>();
-            gr.sprite = FxSprite(GlowSprite);
-            gr.sortingOrder = -9;
-            gr.drawMode = SpriteDrawMode.Sliced;
-            gr.size = Vector2.one * ground * 1.35f;
-
+            // The same camera-facing card as shelf stock and baskets (ItemCard: no per-frame raycasts). Built facing the
+            // review camera so the scene and edit-mode captures look right before ItemCard places it.
             GameObject vis = Child("Visual", root.transform);
-            CharacterBillboard bb = vis.AddComponent<CharacterBillboard>();
-            bb.depthBias = 0.25f;
-            bb.probeHalfWidth = Mathf.Max(0.15f, width * 0.5f);
+            vis.AddComponent<ItemCard>().depthBias = CardDepthBias;
+            vis.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            vis.transform.localScale = new Vector3(1f, 1f / Mathf.Cos(40f * Mathf.Deg2Rad), 1f);
             GameObject motion = Child("Motion", vis.transform);
             motion.transform.localPosition = new Vector3(0f, ItemVisual.RestLift, 0f);
             GameObject spr = Child("Sprite", motion.transform);
@@ -605,32 +639,28 @@ namespace ClosingCrew.EditorTools
             director.reviewCamera = cam;
             director.basketSprite = PartSprite(ItemCatalog.BasketSprite);
 
-            // Rows: one per product (variants side by side), then weapons, then armor.
+            // Rows (ItemReviewDirector.Layout): one per product (variants side by side), the weapons in two rows of
+            // three, then the armor. Every row is at most MaxPerRow wide, so the overview shows every item uncut.
             Material strip = Mat("ReviewRow", new Color(0.13f, 0.11f, 0.09f));
             Vector3 right = Quaternion.Euler(0f, 45f, 0f) * Vector3.right;
-            int row = -1, col = 0;
-            string lastKey = null;
-            List<int> rowCounts = new List<int>();
-            foreach (GameObject p in prefabs)
+            List<ItemDefinition> defs = prefabs.ConvertAll(p => p.GetComponent<ItemPickup>().definition);
+            List<ItemReviewDirector.Row> rows = ItemReviewDirector.Layout(defs);
+            for (int r = 0; r < rows.Count; r++)
             {
-                ItemPickup ip = p.GetComponent<ItemPickup>();
-                string key = ItemReviewDirector.RowKey(ip.definition);
-                if (key != lastKey) { row++; col = 0; lastKey = key; rowCounts.Add(0); }
-                GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(p);
-                go.transform.position = ItemReviewDirector.GridPosition(row, col);
-                director.items.Add(go.GetComponent<ItemVisual>());
-                rowCounts[row]++;
-                col++;
-            }
-            for (int r = 0; r < rowCounts.Count; r++)
-            {
+                List<int> row = rows[r].items;
+                for (int c = 0; c < row.Count; c++)
+                {
+                    GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[row[c]]);
+                    go.transform.position = ItemReviewDirector.GridPosition(r, c);
+                    director.items.Add(go.GetComponent<ItemVisual>());
+                }
                 GameObject s = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                s.name = "Row " + r;
+                s.name = "Row " + r + " " + rows[r].name;
                 UnityEngine.Object.DestroyImmediate(s.GetComponent<Collider>());
-                Vector3 a = ItemReviewDirector.GridPosition(r, 0), b = ItemReviewDirector.GridPosition(r, rowCounts[r] - 1);
+                Vector3 a = ItemReviewDirector.GridPosition(r, 0), b = ItemReviewDirector.GridPosition(r, row.Count - 1);
                 s.transform.position = (a + b) * 0.5f - right * 0.45f + Vector3.up * 0.005f;
                 s.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
-                s.transform.localScale = new Vector3((rowCounts[r] - 1) * ItemReviewDirector.ColumnPitch + 2.2f, 0.01f, 1.6f);
+                s.transform.localScale = new Vector3((row.Count - 1) * ItemReviewDirector.ColumnPitch + 2.2f, 0.01f, 1.6f);
                 s.GetComponent<MeshRenderer>().sharedMaterial = strip;
             }
 

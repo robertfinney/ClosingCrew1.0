@@ -80,7 +80,7 @@ namespace ClosingCrew
             new WeaponEntry { id = "BaseballBat", def = GameConfig.BaseballBat, type = "Melee", howObtained = MeleeDrop, notes = "Widest arc", gearAngle = -35f },
             new WeaponEntry { id = "Crowbar", def = GameConfig.Crowbar, type = "Melee", howObtained = MeleeDrop, notes = "", gearAngle = -35f },
             new WeaponEntry { id = "FireAxe", def = GameConfig.FireAxe, type = "Melee", howObtained = MeleeDrop, notes = "Highest damage per hit", gearAngle = -30f },
-            new WeaponEntry { id = "ShockRifle", def = GameConfig.ShockRifle, type = "Ranged", howObtained = "Alien Shock Trooper loot drop", notes = "Fires a projectile; range = max travel distance", gearAngle = -90f },
+            new WeaponEntry { id = "ShockRifle", def = GameConfig.ShockRifle, type = "Ranged", howObtained = "Alien Shock Trooper loot drop", notes = "Fires a projectile; range = max travel distance", gearAngle = -75f },
             new WeaponEntry { id = VodkaFirebombId, def = null, type = "Thrown (fire area)",
                 howObtained = "Vodka product (e.g. from an enemy loot drop); hold item key " + N(GameConfig.ThrowHoldTime) + " s to throw",
                 notes = "Leaves a fire patch of radius " + N(GameConfig.FireRadius) + " for " + N(GameConfig.FireDuration) + " s; damage ticks every " + N(GameConfig.FireTick) + " s; tap to drink instead",

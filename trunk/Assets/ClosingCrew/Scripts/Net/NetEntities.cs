@@ -265,6 +265,7 @@ namespace ClosingCrew
                     shown.Remove(id);
                     if (e != null)
                     {
+                        if (e.kind == NetKind.Loot) { LootDrop l = e.GetComponent<LootDrop>(); if (l != null) l.OnNetDespawn(); } // picked up: the Pickup clip
                         e.gameObject.SetActive(false); // leaves every registry this frame
                         Object.Destroy(e.gameObject);
                     }
