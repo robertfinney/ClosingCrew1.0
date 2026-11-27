@@ -10,6 +10,8 @@ namespace ClosingCrew
     public class CheckoutLane : TaskZone
     {
         public static readonly List<CheckoutLane> Lanes = new List<CheckoutLane>();
+        public const float CheckoutTime = 1.5f;
+        public const float LiquorCheckoutTime = 3f; // ID check
 
         public Vector3 queueStart;
         public Vector3 queueStep = new Vector3(0f, 0f, 1.2f);
@@ -73,7 +75,7 @@ namespace ClosingCrew
             {
                 currentHead = h;
                 progress = 0f;
-                if (h != null) duration = h.HasLiquor ? 3f : 1.5f;
+                if (h != null) duration = h.HasLiquor ? LiquorCheckoutTime : CheckoutTime;
             }
         }
 

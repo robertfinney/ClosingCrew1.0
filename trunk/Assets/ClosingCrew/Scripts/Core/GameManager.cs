@@ -515,7 +515,7 @@ namespace ClosingCrew
             TruckDelivered = false;
             truckSpawned = false;
             closingSpawned = false;
-            customerTimer = 4f;
+            customerTimer = GameConfig.FirstCustomerDelay;
             DayElapsed = 0f;
             Phase = DayPhase.Daytime;
             Feed.Clear();
@@ -897,7 +897,7 @@ namespace ClosingCrew
             if (Layout == null || Phase == DayPhase.Closing) return;
             customerTimer -= Time.deltaTime;
             if (customerTimer > 0f) return;
-            customerTimer = Random.Range(4f, 7f);
+            customerTimer = Random.Range(GameConfig.CustomerSpawnIntervalMin, GameConfig.CustomerSpawnIntervalMax);
             if (Customer.All.Count >= GameConfig.MaxCustomers || Layout.customerSpawns.Count == 0) return;
             Vector3 p = Layout.customerSpawns[Random.Range(0, Layout.customerSpawns.Count)];
             Customer.Spawn(WorldRoot, p, Layout.frontDoorInside, p);

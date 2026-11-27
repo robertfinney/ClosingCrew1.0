@@ -11,6 +11,15 @@ namespace ClosingCrew
     {
         public static readonly List<Customer> All = new List<Customer>();
 
+        public const float MaxHealth = 4f;
+        public const float SpeedMin = 2.4f, SpeedMax = 3.2f;
+        public const int ShelvesMin = 1, ShelvesMax = 3;       // shelves visited per trip
+        public const float PickTime = 1.2f;                    // at each shelf
+        public const int ItemsPerShelfMin = 1, ItemsPerShelfMax = 2;
+        public const float HelpChance = 0.35f;                 // asks for help after finding a shelf empty
+        public const float HelpWait = 15f;                     // then gives up and checks out with what they have
+        public const int MaxEmptyShelves = 3;                  // stops shopping after this many empty shelves
+
         enum State { ToShelf, Picking, NeedHelp, ToCheckout, Queued, Leaving, Abducted, Dead }
 
         State state;
@@ -116,10 +125,10 @@ namespace ClosingCrew
             if (c.health == null) c.health = go.AddComponent<Health>();
             c.health.team = Team.Customer;
             c.health.visual = visual;
-            c.health.Init(4f);
+            c.health.Init(MaxHealth);
             c.health.Died += c.OnDied;
             c.mover = go.AddComponent<NavMover>();
-            c.mover.Init(Random.Range(2.4f, 3.2f));
+            c.mover.Init(Random.Range(SpeedMin, SpeedMax));
             if (body != null)
             {
                 UnityEngine.AI.NavMeshAgent agent = go.GetComponent<UnityEngine.AI.NavMeshAgent>();
@@ -128,7 +137,7 @@ namespace ClosingCrew
             }
             c.entryPoint = entry;
             c.exitPoint = exit;
-            c.shelvesToVisit = Random.Range(1, 4);
+            c.shelvesToVisit = Random.Range(ShelvesMin, ShelvesMax + 1);
             c.ChooseShelf();
             BlobShadow.Attach(c.transform, 1.0f); // Style Guide item t: soft contact shadow
             return c;
@@ -233,14 +242,14 @@ namespace ClosingCrew
                 case State.ToShelf:
                     if (target == null) { ChooseShelf(); break; }
                     mover.MoveTo(shelfSpot);
-                    if (mover.Near(shelfSpot, 0.8f)) { state = State.Picking; timer = 1.2f; mover.Stop(); }
+                    if (mover.Near(shelfSpot, 0.8f)) { state = State.Picking; timer = PickTime; mover.Stop(); }
                     break;
                 case State.Picking:
                     timer -= Time.deltaTime;
                     if (target != null) mover.Face(target.transform.position);
                     if (timer <= 0f)
                     {
-                        int want = Random.Range(1, 3);
+                        int want = Random.Range(ItemsPerShelfMin, ItemsPerShelfMax + 1);
                         int got = 0;
                         for (int i = 0; i < want; i++)
                         {
@@ -250,10 +259,10 @@ namespace ClosingCrew
                         if (got == 0)
                         {
                             emptyVisits++;
-                            if (Random.value < 0.35f) { BeginNeedHelp(); break; }
+                            if (Random.value < HelpChance) { BeginNeedHelp(); break; }
                         }
                         shelvesToVisit--;
-                        if (shelvesToVisit > 0 && emptyVisits < 3) ChooseShelf();
+                        if (shelvesToVisit > 0 && emptyVisits < MaxEmptyShelves) ChooseShelf();
                         else FinishShopping();
                     }
                     break;
@@ -280,7 +289,7 @@ namespace ClosingCrew
         void BeginNeedHelp()
         {
             state = State.NeedHelp;
-            timer = 15f;
+            timer = HelpWait;
             assist = AssistTask.Create(this);
         }
 

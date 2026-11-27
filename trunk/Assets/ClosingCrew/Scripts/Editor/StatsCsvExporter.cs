@@ -31,7 +31,7 @@ namespace ClosingCrew.EditorTools
             EditorUtility.RevealInFinder(Path.Combine(dir, "EnemyStats.csv"));
         }
 
-        /// <summary>Writes all six CSVs and returns the Documentation folder.</summary>
+        /// <summary>Writes all seven CSVs and returns the Documentation folder.</summary>
         public static string ExportAll()
         {
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Documentation"));
@@ -42,6 +42,7 @@ namespace ClosingCrew.EditorTools
             Write(dir, "ProductStats.csv", Products());
             Write(dir, "CrewStats.csv", Crew());
             Write(dir, "NightEventStats.csv", NightEvents());
+            Write(dir, "CustomerStats.csv", Customers());
             Debug.Log("Stats CSVs written to " + dir);
             return dir;
         }
@@ -282,6 +283,34 @@ namespace ClosingCrew.EditorTools
                 }
                 rows.Add(new[] { e.ToString(), GameConfig.EventName(e), GameConfig.EventTitle(e), enemies, count, pacing, hazard, duration, other, scheduling, GameConfig.EventDescription(e) });
             }
+            return rows;
+        }
+
+        // ---------------------------------------------------------------- customers
+
+        /// <summary>There is one kind of customer, so this is a stat / value table rather than one row per type.</summary>
+        static List<string[]> Customers()
+        {
+            var rows = new List<string[]>();
+            rows.Add(new[] { "Stat", "Value", "Unit", "Notes" });
+            rows.Add(new[] { "Health", N(Customer.MaxHealth), "HP", "Enemies attack customers (they prefer crew); crew attacks can't hit them; the tornado can" });
+            rows.Add(new[] { "Move Speed", N(Customer.SpeedMin) + "-" + N(Customer.SpeedMax), "units/s", "Rolled per customer" });
+            rows.Add(new[] { "Max Customers at Once", GameConfig.MaxCustomers.ToString(Inv), "customers", "" });
+            rows.Add(new[] { "First Customer", N(GameConfig.FirstCustomerDelay), "s", "After the work day starts" });
+            rows.Add(new[] { "Spawn Interval", N(GameConfig.CustomerSpawnIntervalMin) + "-" + N(GameConfig.CustomerSpawnIntervalMax), "s", "Day and night; no new customers once closing starts" });
+            rows.Add(new[] { "Shelves Visited", Range(Customer.ShelvesMin, Customer.ShelvesMax), "shelves", "Per trip" });
+            rows.Add(new[] { "Picking Time", N(Customer.PickTime), "s", "At each shelf" });
+            rows.Add(new[] { "Items Taken per Shelf", Range(Customer.ItemsPerShelfMin, Customer.ItemsPerShelfMax), "items", "Fewer if the shelf runs out" });
+            rows.Add(new[] { "Help Request Chance", Pct(Customer.HelpChance), "", "When a shelf they reach is empty; starts an Assist Customer task" });
+            rows.Add(new[] { "Help Wait", N(Customer.HelpWait), "s", "Then they give up and check out with what they have" });
+            rows.Add(new[] { "Assist Time", N(AssistTask.AssistTime), "s", "Crew task; adds one random product to the basket" });
+            rows.Add(new[] { "Max Empty Shelves", Customer.MaxEmptyShelves.ToString(Inv), "shelves", "They stop shopping after this many empty shelves" });
+            rows.Add(new[] { "Checkout Time", N(CheckoutLane.CheckoutTime), "s", "Crew task at a register; customers queue at the shortest lane" });
+            rows.Add(new[] { "Checkout Time with Liquor", N(CheckoutLane.LiquorCheckoutTime), "s", "ID check for liquor products (ProductStats.csv)" });
+            rows.Add(new[] { "Payment", "Basket total", "$", "Sum of product prices (ProductStats.csv); counts toward the $" + GameConfig.SalesGoal + " sales goal" });
+            rows.Add(new[] { "Leaves Empty-Handed", "No items", "", "A customer with an empty basket walks out without paying" });
+            rows.Add(new[] { "Closing Behavior", "Stop shopping", "", "When closing starts they head straight to checkout" });
+            rows.Add(new[] { "Alien Abduction", "Radius " + N(AlienShip.BeamRadius), "units", "The alien ship's tractor beam takes customers (and their basket) away" });
             return rows;
         }
 
