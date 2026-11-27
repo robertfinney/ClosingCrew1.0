@@ -98,3 +98,90 @@ The base colour of each product stays at its CSV hex. Variants change only the l
 - **Gear alignment on the crew rig not checked.** The four melee weapons and two armors keep the old bboxes, so they should line up as before. `CrewBody.SetGear` still uses the old `weapon_*`/`armor_*` names until Batch 3.
 - **ShockRifle hold angle (-90°) not tested** in the front and back views.
 - **No `.asset` files built.** Batch 2 builds `Resources/ItemLibrary.asset` and the item definitions. The `.meta` GUIDs for the new scripts were generated here.
+
+## Batch 3 (LEV-27): game integration
+
+The game now draws items with the pipeline's sprites. Every call site keeps today's primitive drawing as a fallback when `Resources/ItemLibrary`, the item or its sprite is missing.
+
+### Shared helpers (`trunk/Assets/ClosingCrew/Scripts/Gameplay/`)
+
+- `ItemSprites.cs`:
+  - The game's lookups for world sprites, icons, gear sprites and hold angles, the firebomb and the basket.
+  - It caches results per library, so it never allocates and OnGUI can call it every frame. It drops the cache when the library is rebuilt.
+  - It rolls the variant (`RollVariant`, 1-3) and maps an unrolled 0 to variant 1 (`Shown`).
+  - `Card(...)` makes a billboarded `SpriteRenderer`. `DrawIcon(rect, sprite)` draws a GUI icon through the sprite's rect UVs.
+- `ItemCard.cs`:
+  - A light billboard: it stands upright toward the camera and is stretched by 1 / cos(pitch), like `CharacterBillboard`, but it never raycasts.
+  - It has an optional fixed slide toward the camera and an optional screen-space hold offset (for the customer's hand).
+  - The view is computed once per frame for all cards.
+  - This is a stand-in for Batch 2's `ItemVisual`, as the Studio Director asked. The two can be unified at merge.
+
+### Product variants in play (cosmetic only)
+
+- **Shelf** (`ProductContainer`):
+  - Each of the 12 stock slots holds a unit (product and variant).
+  - The variant is rolled when the truck's box is unloaded (`OnCompleted`).
+  - `TakeUnit(out product, out variant)` takes a random unit and moves the top unit into the gap. The product mix is still random, as before.
+- **Customer:** `basketVariants` runs in step with `basket`.
+- **Loot:** `LootDrop.variant`. `Spawn(..., variant = 0)` rolls the variant when it is 0, which covers enemy drops.
+- **Crew:**
+  - `CrewMember.itemVariants` runs alongside `items`.
+  - A purchase or an expired product rolls the variant. Picking up loot keeps the loot's variant.
+  - Use, throw and death clear the slot's variant.
+  - The new `DropItem(i)` drops the slot as product loot with the same variant. No key is bound to it yet; that is a Game Director decision.
+- **LAN, protocol 5** (`GameConfig.NetProtocolVersion`): the variant byte is sent with every crew item, every customer basket item and every product loot spawn. Each shelf also sends its units, one byte each (`NetDefs` product id << 2 | variant), after its stock.
+
+### Visuals
+
+- **Loot:** the world sprite on a card that bobs over the gold glow. Only the primitive fallback spins.
+- **Shelves:** product world sprites standing on the shelf in two rows, each showing its unit's variant. A sprite is only reassigned when the unit changes.
+- **HUD:**
+  - Hotbar: the W slot shows the weapon icon, the A slot the armor icon, and slots 1-3 each unit's variant icon. A charging Vodka shows the firebomb icon.
+  - Labels, key hints and the throw charge bar are unchanged.
+  - The service desk panel shows the current product's three variant icons, since a purchase gets one of them.
+  - The loot `[E]` prompt draws the item's icon above its label.
+- **Equipped gear** (`CrewBody.SetGear`):
+  - The `name.Contains` chain is gone. Gear comes from the library's `gearSprite` and `gearAngle`, so the Shock Rifle and Alien Plating show their own sprites.
+  - While any item key charges a Vodka throw, the hand shows `gear_VodkaFirebomb`.
+  - Without the library it falls back to the character library's sprites by catalog ID, which matches the old behaviour.
+- **Customer basket:**
+  - A billboarded `SpriteRenderer` at screen-right of the customer, at hand height. It slides 0.6 toward the camera so it draws over the body card, whose slide is at most 0.5.
+  - It shows `basket_empty` while the basket is empty and `basket` once it holds a product.
+  - It is held from when the customer enters until they pay, leave, die or are abducted.
+- **Cart** (`ShoppingCart.Spawn`):
+  - An open-top wire basket: a floor (top at y 0.54) and four 0.03-thick `CartWire` walls. The back rim is at 1.0, the sides at 0.9 and the front at 0.8.
+  - First-layer boxes (y 0.55, 0.39 tall) stand on the floor, inside the walls, and stick out above the front rim.
+  - The handle, base and wheels are unchanged. LAN clients build the cart with the same `Spawn`.
+
+### Data model changes (additive only)
+
+- `ItemLibrary` gets the new fields `basket` and `basketEmpty` and a static `Basket(bool empty)`.
+- **The Batch 2 builder must fill them** from `Art/Items/Parts/basket.png` and `basket_empty.png`. Until it does, customers keep the red box basket, and `ItemGameTests.CustomerBasket_IsABillboardedSprite` fails with "ItemLibrary.basket is not set by the builder".
+
+### Tests
+
+- New file: `Tests/PlayMode/ItemGameTests.cs`. It checks:
+  - Loot uses a sprite (with the glow kept).
+  - The hotbar, the loot prompt and the firebomb resolve an icon for every product variant, weapon and armor.
+  - `SetGear` gives the Shock Rifle and Alien Plating their own sprites and angle, and shows the firebomb while a throw charges.
+  - The customer basket is a billboarded `SpriteRenderer`, using `basket_empty` and then `basket`.
+  - The cart is open-topped: rays from straight above, and along the camera's view, onto slots 0 and 1 hit the box, not the cart.
+  - Shelf units keep their variant when taken.
+  - A variant survives the trip from shelf to customer, and from loot to slot to drop to slot.
+- Updated tests:
+  - `CartLoadingTests`: first-layer boxes sit between the floor and the rim.
+  - `LanMultiplayerTests`: the variants of a crew item, a basket item, product loot and shelf units come across.
+  - `CrewGameTests`: the expected gear sprite is the library's `gear_*` when it is built, otherwise the old name.
+
+### Verified / not verified
+
+- **Type-checked, not run.** The runtime assembly and the changed test files compile with Roslyn against the Windows player's managed DLLs. Unity has not been run, so the tests have not run.
+- **Not seen in Unity:**
+  - Sprite sizes on the shelves and in the hand.
+  - Whether the 0.6 slide keeps the basket in front of the body.
+  - Wire-tile tiling on the thin walls.
+- **LAN risks:**
+  - Protocol 5 cannot join a protocol 4 game; the version check refuses it.
+  - Each snapshot grows by up to 13 bytes per shelf, plus 3 per crew member and 1 per basket item. Snapshots are reliable-fragmented.
+  - A client shows a customer's basket from spawn, while the host only shows it once the customer is inside (`entered` is not replicated).
+- **OnGUI:** the new icon calls allocate nothing per frame. The loot label's existing string concatenation is unchanged.
