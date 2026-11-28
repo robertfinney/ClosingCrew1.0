@@ -130,7 +130,7 @@ namespace ClosingCrew
                 t.kind = "expired";
                 t.duration = GameConfig.ExpiredProductsTime;
                 t.radius = GameConfig.ExpiredProductsRadius;
-                t.dirtVisual = Art.Box("ExpiredStock", go.transform, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.4f, 0.5f), new Color(0.4f, 0.5f, 0.2f), false);
+                t.dirtVisual = FloorDressing.ExpiredPile(go.transform); // a small group of expired products
             }
 
             // Checkout lanes (crew register on -x side, customer queue on +x side)
@@ -306,7 +306,7 @@ namespace ClosingCrew
             for (int i = 0; i < L.spillPoints.Length; i++)
             {
                 TaskZone t = TaskZone.Create("Spill", L.root, L.spillPoints[i], "Mop floor", "mop", GameConfig.MopTime, GameConfig.MopRadius);
-                t.dirtVisual = Art.Prim(PrimitiveType.Cylinder, "Puddle", t.transform, new Vector3(0f, 0.03f, 0f), new Vector3(1.6f, 0.01f, 1.2f), new Color(0.35f, 0.4f, 0.2f), false);
+                t.dirtVisual = FloorDressing.Puddle(t.transform, 0.8f, 0.6f, new Color(0.35f, 0.4f, 0.2f)); // wavy-edged, clear of the floor
             }
             for (int i = 0; i < L.bathroomPoints.Length; i++)
             {

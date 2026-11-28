@@ -179,13 +179,13 @@ namespace ClosingCrew
             for (int k = 0; k < 2; k++)
             {
                 ProductContainer c = L.containers[k];
-                GameObject go = Art.Empty("ExpiredProducts", root, c.Anchor + c.aisleAxis * 2.6f);
+                GameObject go = Art.Empty("ExpiredProducts", root, ExpiredSpot(c));
                 ExpiredProductTask t = go.AddComponent<ExpiredProductTask>();
                 t.label = "Share expired products";
                 t.kind = "expired";
                 t.duration = GameConfig.ExpiredProductsTime;
                 t.radius = GameConfig.ExpiredProductsRadius;
-                t.dirtVisual = Art.Box("ExpiredStock", go.transform, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.4f, 0.5f), new Color(0.4f, 0.5f, 0.2f), false);
+                t.dirtVisual = FloorDressing.ExpiredPile(go.transform); // a small group of expired products
             }
 
             // ---- every checkout lane on the map (crew register on -x, customer queue on +x along the belt)
@@ -271,6 +271,23 @@ namespace ClosingCrew
             store.Init();
             BakeNavMesh(map);
             return L;
+        }
+
+        /// <summary>
+        /// Where a shelf's expired-products pile goes: in the aisle beside the shelf, 2.6 m along it, on the side that faces
+        /// the isometric camera (it looks north-east). When the shelf's access side faces away, the pile is mirrored to the
+        /// other aisle, because there the shelf hid it from the camera.
+        /// </summary>
+        public static Vector3 ExpiredSpot(ProductContainer c)
+        {
+            Vector3 camForward = new Vector3(1f, 0f, 1f).normalized;
+            Vector3 centre = c.transform.position, side = c.anchorOffset;
+            side.y = 0f;
+            side -= Vector3.Project(side, c.aisleAxis);
+            if (Vector3.Dot(side, camForward) > 0f) side = -side;
+            Vector3 p = centre + side + c.aisleAxis.normalized * 2.6f;
+            p.y = 0f;
+            return p;
         }
 
         static void AddContainer(StoreLayout L, ShelfDef shelf, Vector3 centre, float yaw, Vector3 access)

@@ -39,6 +39,9 @@ namespace ClosingCrew
         const float V = 0.5f; // building voxel size
         /// <summary>Building floors sit this far above the ground surface so the two never z-fight (eval D1).</summary>
         public const float FloorLift = 0.04f;
+        /// <summary>Base height of a street light's head: above the pole arm's bottom (6.6) and with its top (6.75) above
+        /// the arm's top (6.7), so no face of the arm lies in a face of the head.</summary>
+        public const float StreetLightHeadY = 6.55f;
         /// <summary>Height of cut-away walls: camera-side exterior walls and interior partitions (eval D4).</summary>
         public const float CutawayHeight = 1.2f;
         static readonly Vector3 CameraForward = new Vector3(1f, 0f, 1f).normalized; // the isometric game / review camera looks north-east
@@ -209,7 +212,9 @@ namespace ClosingCrew
             g.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             StreetLight sl = g.AddComponent<StreetLight>();
             Prop("StreetLightPole", g.transform, Vector3.zero, 0f, "Pole");
-            GameObject head = Prop("StreetLightHead", g.transform, new Vector3(0f, 6.5f, -0.75f), 0f, "Head", A.LampOff);
+            // The head sits at 6.55..6.75, so the pole's arm (6.6..6.7) ends inside it: at 6.5 the two shared their
+            // top face at 6.7 and z-fought.
+            GameObject head = Prop("StreetLightHead", g.transform, new Vector3(0f, StreetLightHeadY, -0.75f), 0f, "Head", A.LampOff);
             sl.head = head.GetComponent<MeshRenderer>();
             sl.offMaterial = A.LampOff;
             sl.onMaterial = A.LampOn;
