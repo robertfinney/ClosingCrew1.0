@@ -385,16 +385,22 @@ namespace ClosingCrew.EditorTools
             }
         }
 
+        /// <summary>Rewrites the clip's curves in place when it exists, so its GUID (and every reference to it) is kept (N4).</summary>
         static AnimationClip MakeClip(string name, bool loop, Action<Clip> build)
         {
             string path = AnimDir + "/" + name + ".anim";
-            AssetDatabase.DeleteAsset(path);
-            AnimationClip clip = new AnimationClip { frameRate = 30f, name = name };
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            bool created = clip == null;
+            if (created) clip = new AnimationClip();
+            foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip)) AnimationUtility.SetEditorCurve(clip, b, null);
+            clip.frameRate = 30f;
+            clip.name = name;
             build(new Clip(clip));
             AnimationClipSettings s = AnimationUtility.GetAnimationClipSettings(clip);
             s.loopTime = loop;
             AnimationUtility.SetAnimationClipSettings(clip, s);
-            AssetDatabase.CreateAsset(clip, path);
+            if (created) AssetDatabase.CreateAsset(clip, path);
+            else EditorUtility.SetDirty(clip);
             return clip;
         }
 
@@ -448,24 +454,35 @@ namespace ClosingCrew.EditorTools
                 .ScaleX(M, 0f, 1f, 0.04f, 1.08f, 0.2f, 1f, 0.4f, 1f)
                 .ScaleY(M, 0f, 1f, 0.04f, 0.94f, 0.2f, 1f, 0.4f, 1f));
 
-            AssetDatabase.DeleteAsset(ControllerPath);
-            AnimatorController ac = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
-            ac.AddParameter("Pickup", AnimatorControllerParameterType.Trigger);
-            ac.AddParameter("Use", AnimatorControllerParameterType.Trigger);
-            ac.AddParameter(ItemVisual.CollectedParamName, AnimatorControllerParameterType.Bool);
+            // N4: the controller is updated in place (states, transitions and their sub-asset fileIDs are kept) and only
+            // created when missing. Parameters, states and transitions are matched by name / target; strays are removed.
+            AnimatorController ac = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (ac == null) ac = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            ac.parameters = new[]
+            {
+                Param("Pickup", AnimatorControllerParameterType.Trigger),
+                Param("Use", AnimatorControllerParameterType.Trigger),
+                Param(ItemVisual.CollectedParamName, AnimatorControllerParameterType.Bool),
+            };
             AnimatorStateMachine sm = ac.layers[0].stateMachine;
             AnimatorState sIdle = State(sm, ItemVisual.IdleState, idle, new Vector3(300, 0));
             AnimatorState sPickup = State(sm, ItemVisual.PickupState, pickup, new Vector3(150, 200));
             AnimatorState sUse = State(sm, ItemVisual.UseState, use, new Vector3(450, 200));
+            foreach (ChildAnimatorState c in sm.states)
+                if (c.state != sIdle && c.state != sPickup && c.state != sUse) sm.RemoveState(c.state);
             sm.defaultState = sIdle;
-            AnyState(sm, sPickup, "Pickup", 0.03f);
-            AnyState(sm, sUse, "Use", 0.05f);
+            AnimatorStateTransition toPickup = AnyState(sm, sPickup, "Pickup", 0.03f);
+            AnimatorStateTransition toUse = AnyState(sm, sUse, "Use", 0.05f);
+            foreach (AnimatorStateTransition t in sm.anyStateTransitions)
+                if (t != toPickup && t != toUse) sm.RemoveAnyStateTransition(t);
             // A collected item stays shrunk out until ItemPickup destroys it; the review (P) pops it back.
-            AnimatorStateTransition back = sPickup.AddTransition(sIdle);
+            AnimatorStateTransition back = Transition(sPickup, sIdle);
             back.hasExitTime = true; back.exitTime = 1f; back.duration = 0f;
-            back.AddCondition(AnimatorConditionMode.IfNot, 0f, ItemVisual.CollectedParamName);
-            AnimatorStateTransition done = sUse.AddTransition(sIdle);
+            back.conditions = new[] { new AnimatorCondition { mode = AnimatorConditionMode.IfNot, threshold = 0f, parameter = ItemVisual.CollectedParamName } };
+            AnimatorStateTransition done = Transition(sUse, sIdle);
             done.hasExitTime = true; done.exitTime = 1f; done.duration = 0.08f;
+            done.conditions = new AnimatorCondition[0];
+            Transition(sIdle, null);
             EditorUtility.SetDirty(ac);
 
             Dictionary<ItemVisual.UseStyle, RuntimeAnimatorController> result = new Dictionary<ItemVisual.UseStyle, RuntimeAnimatorController> { { ItemVisual.UseStyle.Consume, ac } };
@@ -476,38 +493,99 @@ namespace ClosingCrew.EditorTools
             foreach (KeyValuePair<ItemVisual.UseStyle, AnimationClip> kv in own)
             {
                 string path = AnimDir + "/Item" + kv.Key + ".overrideController";
-                AssetDatabase.DeleteAsset(path);
-                AnimatorOverrideController oc = new AnimatorOverrideController(ac) { name = "Item" + kv.Key };
+                AnimatorOverrideController oc = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(path);
+                bool created = oc == null;
+                if (created) oc = new AnimatorOverrideController(ac);
+                else if (oc.runtimeAnimatorController != ac) oc.runtimeAnimatorController = ac;
+                oc.name = "Item" + kv.Key;
+                List<KeyValuePair<AnimationClip, AnimationClip>> overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(oc.overridesCount);
+                oc.GetOverrides(overrides);
+                foreach (KeyValuePair<AnimationClip, AnimationClip> o in overrides)
+                    if (o.Key != use && o.Value != null) oc[o.Key] = null;
                 oc[use] = kv.Value;
-                AssetDatabase.CreateAsset(oc, path);
+                if (created) AssetDatabase.CreateAsset(oc, path);
+                else EditorUtility.SetDirty(oc);
                 result[kv.Key] = oc;
             }
             return result;
         }
 
+        static AnimatorControllerParameter Param(string name, AnimatorControllerParameterType type)
+        {
+            return new AnimatorControllerParameter { name = name, type = type };
+        }
+
+        /// <summary>The state of that name (added when missing), with its motion and graph position.</summary>
         static AnimatorState State(AnimatorStateMachine sm, string name, Motion m, Vector3 pos)
         {
-            AnimatorState s = sm.AddState(name, pos);
+            AnimatorState s = null;
+            foreach (ChildAnimatorState c in sm.states)
+            {
+                if (c.state.name != name) continue;
+                if (s == null) s = c.state;
+                else sm.RemoveState(c.state);
+            }
+            if (s == null) s = sm.AddState(name, pos);
+            ChildAnimatorState[] states = sm.states;
+            for (int i = 0; i < states.Length; i++)
+                if (states[i].state == s) states[i].position = pos;
+            sm.states = states;
             s.motion = m;
             s.writeDefaultValues = true;
             return s;
         }
 
-        static void AnyState(AnimatorStateMachine sm, AnimatorState s, string param, float duration)
+        /// <summary>The single Any State transition into s (added when missing), fired by the trigger param.</summary>
+        static AnimatorStateTransition AnyState(AnimatorStateMachine sm, AnimatorState s, string param, float duration)
         {
-            AnimatorStateTransition t = sm.AddAnyStateTransition(s);
-            t.AddCondition(AnimatorConditionMode.If, 0f, param);
+            AnimatorStateTransition t = null;
+            foreach (AnimatorStateTransition x in sm.anyStateTransitions)
+            {
+                if (x.destinationState != s) continue;
+                if (t == null) t = x;
+                else sm.RemoveAnyStateTransition(x);
+            }
+            if (t == null) t = sm.AddAnyStateTransition(s);
+            t.conditions = new[] { new AnimatorCondition { mode = AnimatorConditionMode.If, threshold = 0f, parameter = param } };
             t.hasExitTime = false;
             t.duration = duration;
             t.canTransitionToSelf = true;
+            return t;
+        }
+
+        /// <summary>Leaves from with a single transition to to (added when missing); null removes all of them.</summary>
+        static AnimatorStateTransition Transition(AnimatorState from, AnimatorState to)
+        {
+            AnimatorStateTransition t = null;
+            foreach (AnimatorStateTransition x in from.transitions)
+            {
+                if (to != null && t == null && x.destinationState == to) t = x;
+                else from.RemoveTransition(x);
+            }
+            if (t == null && to != null) t = from.AddTransition(to);
+            return t;
         }
 
         // ---------------------------------------------------------------- 6. item prefab
+        /// <summary>The first child of that name (created when missing), its local transform reset. Reusing it keeps its
+        /// fileID, so a rebuild with no changes writes the same prefab (N4).</summary>
         static GameObject Child(string name, Transform parent)
         {
-            GameObject go = new GameObject(name);
+            Transform t = null;
+            foreach (Transform c in parent)
+                if (c.name == name) { t = c; break; }
+            GameObject go = t != null ? t.gameObject : new GameObject(name);
             go.transform.SetParent(parent, false);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale = Vector3.one;
             return go;
+        }
+
+        static T Comp<T>(GameObject go) where T : Component
+        {
+            T c = go.GetComponent<T>();
+            return c != null ? c : go.AddComponent<T>();
         }
 
         static readonly Quaternion Flat = Quaternion.Euler(90f, 45f, 0f);
@@ -537,7 +615,7 @@ namespace ClosingCrew.EditorTools
             node.transform.localPosition = new Vector3(0f, height, 0f);
             node.transform.localRotation = Flat;
             GameObject fx = Child("Fx", node.transform);
-            SpriteRenderer r = fx.AddComponent<SpriteRenderer>();
+            SpriteRenderer r = Comp<SpriteRenderer>(fx);
             r.sprite = s;
             r.sortingOrder = order;
             r.drawMode = SpriteDrawMode.Simple;
@@ -546,12 +624,34 @@ namespace ClosingCrew.EditorTools
             return r;
         }
 
+        /// <summary>
+        /// Builds or updates an item prefab. An existing prefab is loaded and updated in place (its objects and components
+        /// matched by name and type), so a rebuild keeps every fileID and a rebuild with no changes leaves the file as it
+        /// was (N4). The builder still owns every value it sets; extra components or children added by hand survive.
+        /// </summary>
         public static GameObject BuildItemPrefab(ItemDefinition d, RuntimeAnimatorController controller)
         {
-            GameObject root = new GameObject(d.id);
-            ItemPickup pickup = root.AddComponent<ItemPickup>();
-            ItemVisual visual = root.AddComponent<ItemVisual>();
-            Animator animator = root.AddComponent<Animator>();
+            string path = PrefabPath(d);
+            bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
+            GameObject root = exists ? PrefabUtility.LoadPrefabContents(path) : new GameObject(d.id);
+            try
+            {
+                FillPrefab(root, d, controller);
+                return PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                if (exists) PrefabUtility.UnloadPrefabContents(root);
+                else UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        static void FillPrefab(GameObject root, ItemDefinition d, RuntimeAnimatorController controller)
+        {
+            root.name = d.id;
+            ItemPickup pickup = Comp<ItemPickup>(root);
+            ItemVisual visual = Comp<ItemVisual>(root);
+            Animator animator = Comp<Animator>(root);
             animator.runtimeAnimatorController = controller;
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -563,13 +663,13 @@ namespace ClosingCrew.EditorTools
             // The same camera-facing card as shelf stock and baskets (ItemCard: no per-frame raycasts). Built facing the
             // review camera so the scene and edit-mode captures look right before ItemCard places it.
             GameObject vis = Child("Visual", root.transform);
-            vis.AddComponent<ItemCard>().depthBias = CardDepthBias;
+            Comp<ItemCard>(vis).depthBias = CardDepthBias;
             vis.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
             vis.transform.localScale = new Vector3(1f, 1f / Mathf.Cos(40f * Mathf.Deg2Rad), 1f);
             GameObject motion = Child("Motion", vis.transform);
             motion.transform.localPosition = new Vector3(0f, ItemVisual.RestLift, 0f);
             GameObject spr = Child("Sprite", motion.transform);
-            SpriteRenderer itemRenderer = spr.AddComponent<SpriteRenderer>();
+            SpriteRenderer itemRenderer = Comp<SpriteRenderer>(spr);
             itemRenderer.sprite = d.worldSprite;
 
             visual.definition = d;
@@ -582,12 +682,9 @@ namespace ClosingCrew.EditorTools
             pickup.definition = d;
             pickup.visual = visual;
 
-            if (d.kind != ItemKind.Product) root.AddComponent<GearMount>().Set(d);
-
-            string path = PrefabPath(d);
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
-            UnityEngine.Object.DestroyImmediate(root);
-            return prefab;
+            GearMount gear = root.GetComponent<GearMount>();
+            if (d.kind != ItemKind.Product) Comp<GearMount>(root).Set(d);
+            else if (gear != null) UnityEngine.Object.DestroyImmediate(gear);
         }
 
         // ---------------------------------------------------------------- 7. human-review scene
@@ -605,22 +702,79 @@ namespace ClosingCrew.EditorTools
             return m;
         }
 
+        /// <summary>
+        /// The scene's root objects, matched by name so a rebuild reuses them (and their fileIDs) instead of starting from
+        /// an empty scene (N4). Take() hands out an existing root or a new one; Finish() deletes the roots nobody took and
+        /// puts the rest in build order.
+        /// </summary>
+        class SceneRoots
+        {
+            readonly Dictionary<string, GameObject> existing = new Dictionary<string, GameObject>();
+            readonly List<GameObject> order = new List<GameObject>();
+
+            public SceneRoots(Scene scene)
+            {
+                foreach (GameObject go in scene.GetRootGameObjects())
+                {
+                    if (existing.ContainsKey(go.name)) UnityEngine.Object.DestroyImmediate(go);
+                    else existing[go.name] = go;
+                }
+            }
+
+            /// <summary>The root of that name with its world transform reset, or make() renamed to it.</summary>
+            public GameObject Take(string name, Func<GameObject> make)
+            {
+                GameObject go;
+                if (existing.TryGetValue(name, out go)) existing.Remove(name);
+                else go = make();
+                go.name = name;
+                go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                go.transform.localScale = Vector3.one;
+                order.Add(go);
+                return go;
+            }
+
+            public GameObject Take(string name) { return Take(name, () => new GameObject(name)); }
+
+            /// <summary>An instance of prefab (an old root of that name from another source is replaced).</summary>
+            public GameObject Instance(string name, GameObject prefab)
+            {
+                GameObject old;
+                if (existing.TryGetValue(name, out old) && PrefabUtility.GetCorrespondingObjectFromSource(old) != prefab)
+                {
+                    existing.Remove(name);
+                    UnityEngine.Object.DestroyImmediate(old);
+                }
+                return Take(name, () => (GameObject)PrefabUtility.InstantiatePrefab(prefab));
+            }
+
+            public void Finish()
+            {
+                foreach (GameObject go in existing.Values) UnityEngine.Object.DestroyImmediate(go);
+                existing.Clear();
+                for (int i = 0; i < order.Count; i++) order[i].transform.SetSiblingIndex(i);
+            }
+        }
+
         static void BuildReviewScene(List<GameObject> prefabs)
         {
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Scene scene = File.Exists(ScenePath)
+                ? EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single)
+                : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SceneRoots roots = new SceneRoots(scene);
 
-            GameObject light = new GameObject("Directional Light");
-            Light l = light.AddComponent<Light>();
+            GameObject light = roots.Take("Directional Light");
+            Light l = Comp<Light>(light);
             l.type = LightType.Directional;
             l.color = new Color(1f, 0.82f, 0.62f);
             l.intensity = 1.1f;
             light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
             // Same ortho camera and dark lot ground as EnemyReview.
-            GameObject camGo = new GameObject("Main Camera");
+            GameObject camGo = roots.Take("Main Camera");
             camGo.tag = "MainCamera";
-            Camera cam = camGo.AddComponent<Camera>();
-            camGo.AddComponent<AudioListener>();
+            Camera cam = Comp<Camera>(camGo);
+            Comp<AudioListener>(camGo);
             cam.orthographic = true;
             cam.orthographicSize = 8.6f;
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -630,14 +784,14 @@ namespace ClosingCrew.EditorTools
             camGo.transform.rotation = ItemReviewDirector.ViewRotation;
             camGo.transform.position = Vector3.up * 0.3f - camGo.transform.forward * 30f;
 
-            GameObject plane = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            plane.name = "Ground";
+            GameObject plane = roots.Take("Ground", () => GameObject.CreatePrimitive(PrimitiveType.Plane));
             plane.transform.localScale = new Vector3(6f, 1f, 6f);
             plane.GetComponent<MeshRenderer>().sharedMaterial = Mat("ReviewGround", new Color(0.2f, 0.17f, 0.14f));
 
-            ItemReviewDirector director = new GameObject("Item Review Director").AddComponent<ItemReviewDirector>();
+            ItemReviewDirector director = Comp<ItemReviewDirector>(roots.Take("Item Review Director"));
             director.reviewCamera = cam;
             director.basketSprite = PartSprite(ItemCatalog.BasketSprite);
+            director.items.Clear();
 
             // Rows (ItemReviewDirector.Layout): one per product (variants side by side), the weapons in two rows of
             // three, then the armor. Every row is at most MaxPerRow wide, so the overview shows every item uncut.
@@ -650,13 +804,16 @@ namespace ClosingCrew.EditorTools
                 List<int> row = rows[r].items;
                 for (int c = 0; c < row.Count; c++)
                 {
-                    GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[row[c]]);
+                    GameObject go = roots.Instance(prefabs[row[c]].name, prefabs[row[c]]);
                     go.transform.position = ItemReviewDirector.GridPosition(r, c);
                     director.items.Add(go.GetComponent<ItemVisual>());
                 }
-                GameObject s = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                s.name = "Row " + r + " " + rows[r].name;
-                UnityEngine.Object.DestroyImmediate(s.GetComponent<Collider>());
+                GameObject s = roots.Take("Row " + r + " " + rows[r].name, () =>
+                {
+                    GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    UnityEngine.Object.DestroyImmediate(cube.GetComponent<Collider>());
+                    return cube;
+                });
                 Vector3 a = ItemReviewDirector.GridPosition(r, 0), b = ItemReviewDirector.GridPosition(r, row.Count - 1);
                 s.transform.position = (a + b) * 0.5f - right * 0.45f + Vector3.up * 0.005f;
                 s.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
@@ -667,8 +824,7 @@ namespace ClosingCrew.EditorTools
             // Crew dummy (E equips the selected weapon or armor on it).
             GameObject crewPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterPipelineBuilder.PrefabDir + "/Character1.prefab");
             if (crewPrefab == null) throw new Exception("Run the Character Pipeline first: Character1.prefab is missing");
-            GameObject dummy = (GameObject)PrefabUtility.InstantiatePrefab(crewPrefab);
-            dummy.name = "Crew Dummy (Character1)";
+            GameObject dummy = roots.Instance("Crew Dummy (Character1)", crewPrefab);
             dummy.transform.position = ItemReviewDirector.DummyPosition;
             CrewMemberInput ci = dummy.GetComponent<CrewMemberInput>();
             if (ci != null) ci.inputMode = CrewMemberInput.InputMode.None;
@@ -677,19 +833,21 @@ namespace ClosingCrew.EditorTools
             // Customer holding the basket: the customers' body (Enemy1, see EnemyPrefabSet.mob) standing still.
             GameObject custPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPipelineBuilder.PrefabDir + "/Enemy1.prefab");
             if (custPrefab == null) throw new Exception("Run the Enemy Pipeline first: Enemy1.prefab is missing");
-            GameObject customer = (GameObject)PrefabUtility.InstantiatePrefab(custPrefab);
-            customer.name = "Customer (Enemy1 body)";
+            GameObject customer = roots.Instance("Customer (Enemy1 body)", custPrefab);
             customer.transform.position = ItemReviewDirector.CustomerPosition;
             EnemyController ec = customer.GetComponent<EnemyController>();
             if (ec != null) ec.mode = EnemyController.ControlMode.Hold;
             director.customer = customer;
 
             // Cart: spawned at runtime (the game's cart is built from runtime materials) with two boxes.
-            GameObject spot = new GameObject("Cart Spot");
+            GameObject spot = roots.Take("Cart Spot");
             spot.transform.position = ItemReviewDirector.CartPosition;
             spot.transform.rotation = Quaternion.Euler(0f, 135f, 0f); // length across the screen, open top toward the camera
             director.cartSpot = spot.transform;
 
+            roots.Finish();
+            EditorUtility.SetDirty(director);
+            EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
     }

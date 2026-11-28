@@ -163,6 +163,21 @@ There is one `Item.controller` with states **Idle** (default), **Pickup** and **
    - Products get one row each with the three variants side by side, followed by a weapons row and an armor row.
    - On the right are the crew dummy (`Character1`, input None), a customer (`Enemy1`, the customers' body, in Hold) holding the basket, and a cart spot.
 
+### Generated files and in-place rebuilds (LEV-45, LEV-33 N4)
+
+**The item prefabs, definitions, `ItemLibrary`, clips, `Item.controller`, the three overrides and `ItemReview.unity` are generated.** Change items in `ItemCatalog` (and the `GameConfig` defs) or in `ItemPipelineBuilder`, then run Build All. Do not hand-edit a value the builder sets: the next Build All writes it back.
+
+Build All updates these files in place instead of recreating them, so a rebuild keeps every GUID and fileID and a rebuild with no changes leaves every file as it was:
+
+- **Prefabs:** an existing prefab is opened with `PrefabUtility.LoadPrefabContents` and saved back. Children are matched by name and components by type; a missing one is added. Each child's local transform is reset before the builder sets it. A product loses a stray `GearMount`. Extra children or components added by hand survive.
+- **Clips and overrides:** the `.anim` files and the `.overrideController` files are loaded and rewritten, not deleted and recreated, so their GUIDs stay the same.
+- **`Item.controller`:** the parameters are written in a fixed order (`Pickup`, `Use`, `Collected`), which ends the parameter reshuffle. States are matched by name and transitions by target. Duplicates and unknown states or transitions are removed.
+- **`ItemReview.unity`:** the existing scene is opened (not `NewScene`). Its root objects are matched by name (prefab instances also by source prefab). Roots the builder no longer makes are deleted, and the rest are put back in build order.
+
+The first Build All after this change can still touch files built by the old builder (for example, the controller's parameter order). After that, a sprite-only change should only diff the affected sprites, definitions and prefabs.
+
+**Check:** **Closing Crew > Item Pipeline > Check Build All Is Deterministic**, or `-executeMethod ClosingCrew.EditorTools.ItemPipelineRebuildCheck.CheckBatch`. It runs Build All twice, hashes every generated file and its `.meta`, and fails (batch exit code 1) with the list of files the second run changed. `ItemRebuildTests` (PlayMode) checks that in-place updates never pile up: one of each controller parameter, state and transition, overrides that replace only Use, no duplicate children or components on a prefab, and one of each root in the review scene.
+
 ### Review scene (`Items/ItemReviewDirector.cs`)
 
 - **Built in `BuildDecor()` at Start.** Each item's UI icon sits in a `UiSkin` HUD slot frame (sliced `UiSkin.FrameSprite(Hud)` over the panel fill) to the left of the world sprite. A label plate below shows the ID, the name and the key stats from the definition. Row labels use the title font.
