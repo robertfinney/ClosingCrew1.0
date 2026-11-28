@@ -295,6 +295,19 @@ namespace ClosingCrew
             cc.Move(horizontal + Vector3.up * verticalVelocity * Time.deltaTime);
         }
 
+        /// <summary>Review captures and tests only (Item Generator Pipeline I4): carries and selects a weapon, wears an
+        /// armor, and updates the body's gear as a pickup does.</summary>
+        public void EquipForReview(WeaponDef weapon, ArmorDef wear)
+        {
+            if (weapon != null)
+            {
+                if (!weapons.Contains(weapon)) weapons.Add(weapon);
+                weaponIndex = weapons.IndexOf(weapon);
+            }
+            armor = wear;
+            RefreshEquipmentVisuals();
+        }
+
         public void Teleport(Vector3 p)
         {
             if (cc != null) cc.enabled = false;
