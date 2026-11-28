@@ -171,7 +171,7 @@ The metric is coarse: it would not catch two different blocks that happen to ave
 | D7 / I9: show 1-2 product icons peeking out of the full basket, using the replicated `BasketVariant`s | **Inventory Engineer** (what the basket shows) + **Lead Artist** (the peek art) | It touches `Customer` basket rules and needs new basket art. The bytes are already sent, so nothing breaks in the meantime. |
 | D8 / I11: send shelf units only when a container changes | **Multiplayer Engineer** (with the **Tech Director**) | Snapshots are unacknowledged state, so "send on change" needs a resend or ack scheme and a `NetProtocolVersion` bump. That is a LAN protocol change, not item work. The cost is at most 12 bytes per container per snapshot. |
 | D9 remainder: Shock Rifle grip pivot at the stock | **Lead Artist** | See D9 above. Do it only if the -75 deg hold still floats. |
-| An Animator per loot drop; pooling | **Tech Director** | LEV-39: instrumented, decision rule in [`LootPerf.md`](LootPerf.md); awaiting a Windows perf run. |
+| An Animator per loot drop; pooling | **Tech Director** | **Closed (LEV-39), no change:** 60 drops' Animators + ItemVisual cost 0.195 ms a frame. Spawns avg 0.18 ms, and only the first (cold) spawn is over 2 ms (4.36 ms), so there is no pool and no pre-warm. See [`LootPerf.md`](LootPerf.md). |
 
 ## Rebuild and verify
 
