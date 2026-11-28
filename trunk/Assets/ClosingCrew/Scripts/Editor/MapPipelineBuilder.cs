@@ -25,17 +25,13 @@ namespace ClosingCrew.EditorTools
         public const string PrefabDir = "Assets/Prefabs/Maps";
         public const string ScenePath = "Assets/ClosingCrew/Scenes/MapReview.unity";
 
-        /// <summary>One seed per generated map (Map1, Map2, ...). Chosen so the maps differ: neighbourhood on either side,
-        /// one or two office buildings, 8-9 checkout lanes, different homes and lots.</summary>
-        public static readonly int[] Seeds = { 1101, 2207, 3313 };
+        /// <summary>One seed per generated map (Map1, Map2, ...); see <see cref="MapBuildSpec"/>.</summary>
+        public static readonly int[] Seeds = MapBuildSpec.Seeds;
 
         /// <summary>The layout of each map (the seed then varies homes, bedrooms, sidings, roofs, cars and trees).</summary>
-        public static readonly MapOptions[] Options =
-        {
-            new MapOptions { neighborhoodSide = 1, officeBuildings = 2, checkoutLanes = 9, streets = 2, aisles = 1 },
-            new MapOptions { neighborhoodSide = -1, officeBuildings = 1, checkoutLanes = 8, streets = 3, aisles = 2 },
-            new MapOptions { neighborhoodSide = 1, officeBuildings = 1, checkoutLanes = 9, streets = 3, aisles = 2 },
-        };
+        public static readonly MapOptions[] Options = MapBuildSpec.Options;
+
+        public const string PrefabSetPath = "Assets/Resources/" + MapPrefabSet.ResourcePath + ".asset";
 
         [MenuItem("Closing Crew/Map Pipeline/Build All", false, 80)]
         public static void BuildAll()
@@ -214,20 +210,42 @@ namespace ClosingCrew.EditorTools
         }
 
         // ---------------------------------------------------------------- 2. prefab
+        /// <summary>
+        /// Saves the generated map. An existing prefab is loaded and made to match the generated hierarchy in place
+        /// (<see cref="HierarchySync"/>: objects matched by name and sibling order, components by type), so a rebuild keeps
+        /// every fileID and a rebuild with no changes leaves the file as it was (N4, LEV-46). The generator owns the whole
+        /// prefab: objects and components it no longer makes are removed.
+        /// </summary>
         static GameObject SavePrefab(GameObject map, string path)
         {
-            // Chunk meshes are generated from voxel data on load; never save them.
-            foreach (VoxelVolume v in map.GetComponentsInChildren<VoxelVolume>(true)) v.ClearChunks();
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(map, path);
-            UnityEngine.Object.DestroyImmediate(map);
-            return prefab;
+            try
+            {
+                // Chunk meshes are generated from voxel data on load; never save them.
+                ClearChunks(map);
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) return PrefabUtility.SaveAsPrefabAsset(map, path);
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    ClearChunks(root);
+                    HierarchySync.Sync(map, root);
+                    ClearChunks(root);
+                    return PrefabUtility.SaveAsPrefabAsset(root, path);
+                }
+                finally { PrefabUtility.UnloadPrefabContents(root); }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(map); }
+        }
+
+        static void ClearChunks(GameObject root)
+        {
+            foreach (VoxelVolume v in root.GetComponentsInChildren<VoxelVolume>(true)) v.ClearChunks();
         }
 
         /// <summary>Registers the maps for the runtime-built game (Resources/MapPrefabSet): every work day is played on one.</summary>
         static void BuildPrefabSet(List<GameObject> prefabs)
         {
             EnsureFolder("Assets/Resources");
-            string path = "Assets/Resources/" + MapPrefabSet.ResourcePath + ".asset";
+            string path = PrefabSetPath;
             MapPrefabSet set = AssetDatabase.LoadAssetAtPath<MapPrefabSet>(path);
             if (set == null)
             {
@@ -240,16 +258,81 @@ namespace ClosingCrew.EditorTools
         }
 
         // ---------------------------------------------------------------- 3. review scene
+        /// <summary>
+        /// The scene's root objects, matched by name so a rebuild reuses them (and their fileIDs) instead of starting from
+        /// an empty scene (N4, as in ItemPipelineBuilder). Take() hands out an existing root or a new one; Finish() deletes
+        /// the roots nobody took and puts the rest in build order.
+        /// </summary>
+        class SceneRoots
+        {
+            readonly Dictionary<string, GameObject> existing = new Dictionary<string, GameObject>();
+            readonly List<GameObject> order = new List<GameObject>();
+
+            public SceneRoots(Scene scene)
+            {
+                foreach (GameObject go in scene.GetRootGameObjects())
+                {
+                    if ((go.hideFlags & HideFlags.DontSaveInEditor) != 0) continue;
+                    if (existing.ContainsKey(go.name)) UnityEngine.Object.DestroyImmediate(go);
+                    else existing[go.name] = go;
+                }
+            }
+
+            /// <summary>The root of that name with its world transform reset, or make() renamed to it.</summary>
+            public GameObject Take(string name, Func<GameObject> make)
+            {
+                GameObject go;
+                if (existing.TryGetValue(name, out go)) existing.Remove(name);
+                else go = make();
+                go.name = name;
+                go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                go.transform.localScale = Vector3.one;
+                order.Add(go);
+                return go;
+            }
+
+            public GameObject Take(string name) { return Take(name, () => new GameObject(name)); }
+
+            /// <summary>An instance of prefab (an old root of that name from another source is replaced).</summary>
+            public GameObject Instance(string name, GameObject prefab)
+            {
+                GameObject old;
+                if (existing.TryGetValue(name, out old) && PrefabUtility.GetCorrespondingObjectFromSource(old) != prefab)
+                {
+                    existing.Remove(name);
+                    UnityEngine.Object.DestroyImmediate(old);
+                }
+                return Take(name, () => (GameObject)PrefabUtility.InstantiatePrefab(prefab));
+            }
+
+            public void Finish()
+            {
+                foreach (GameObject go in existing.Values) UnityEngine.Object.DestroyImmediate(go);
+                existing.Clear();
+                for (int i = 0; i < order.Count; i++) order[i].transform.SetSiblingIndex(i);
+            }
+        }
+
+        static T Comp<T>(GameObject go) where T : Component
+        {
+            T c = go.GetComponent<T>();
+            return c != null ? c : go.AddComponent<T>();
+        }
+
+        /// <summary>Opens the existing MapReview scene and updates it in place (N4, LEV-46); NewScene only when missing.</summary>
         static void BuildReviewScene(List<GameObject> prefabs)
         {
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Scene scene = File.Exists(ScenePath)
+                ? EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single)
+                : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SceneRoots roots = new SceneRoots(scene);
             RenderSettings.fog = false;
             RenderSettings.skybox = null;
 
-            GameObject camGo = new GameObject("Main Camera");
+            GameObject camGo = roots.Take("Main Camera");
             camGo.tag = "MainCamera";
-            Camera cam = camGo.AddComponent<Camera>();
-            camGo.AddComponent<AudioListener>();
+            Camera cam = Comp<Camera>(camGo);
+            Comp<AudioListener>(camGo);
             cam.orthographic = true;
             cam.orthographicSize = 60f;
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -259,15 +342,20 @@ namespace ClosingCrew.EditorTools
             camGo.transform.rotation = Quaternion.Euler(40f, 45f, 0f);
             camGo.transform.position = -camGo.transform.forward * 300f;
 
-            MapReviewDirector director = new GameObject("Map Review Director").AddComponent<MapReviewDirector>();
+            MapReviewDirector director = Comp<MapReviewDirector>(roots.Take("Map Review Director"));
             director.reviewCamera = cam;
+            director.maps.Clear();
+            director.prefabs.Clear();
             for (int i = 0; i < prefabs.Count; i++)
             {
-                GameObject m = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[i]);
+                GameObject m = roots.Instance(prefabs[i].name, prefabs[i]);
                 m.SetActive(i == 0);
                 director.maps.Add(m);
                 director.prefabs.Add(prefabs[i]);
             }
+            roots.Finish();
+            EditorUtility.SetDirty(director);
+            EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
     }

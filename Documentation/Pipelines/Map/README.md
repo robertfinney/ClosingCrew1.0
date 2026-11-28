@@ -21,6 +21,25 @@ The [Map Generator Pipeline](Map%20Generator%20Pipeline.docx) ran end to end. Th
 | **In the game**: every work day is played on one of the maps, chosen at random. The prototype's gameplay sits on the map: shelves customers shop from, every checkout lane as a register, the service desk, the baler, restrooms, the freight truck on the back road, and spawns in the lot and on the roads. Store damage states blast the real voxel walls, and the street lights come on at nightfall | `Gameplay/MapStoreBuilder.cs`, `Assets/Resources/MapPrefabSet.asset`; [day](Captures/Game_Map1_Day.png), [night](Captures/Game_Map1_Night.png) |
 | **28 map PlayMode tests**, including 2 that play real work days in `ClosingCrew.unity` on every map (111 in the full suite, all passing), a one-click builder and captures | `Tests/PlayMode/MapPipelineTests.cs`, **Closing Crew › Map Pipeline** |
 
+## Generated files and in-place rebuilds (LEV-46, LEV-33 N4)
+
+**`Map1`–`Map3.prefab`, the prop meshes in `Art/Maps/Props`, the materials in `Art/Maps/Materials` (with `Tints`), `Resources/MapPrefabSet.asset` and `MapReview.unity` are generated.** To change a map, edit `MapGenerator`, `MapProps`, `MapBuildSpec` (the seeds and layouts) or `MapPipelineBuilder`, then run **Closing Crew › Map Pipeline › Build All**. Do not hand-edit these files: the next Build All writes back every value, and removes objects and components the generator does not make.
+
+Build All updates these files in place instead of recreating them. A rebuild keeps every GUID and fileID, so a small change only diffs the lines it touches. Generation is unchanged and seeded, so the maps play the same:
+
+- **Map prefabs:** the map is generated as before. Then the existing prefab is opened with `PrefabUtility.LoadPrefabContents` and made to match it (`HierarchySync`), then saved back. Children are matched by name and, among siblings with the same name, by order. Components are matched by type and order. Every serialized value is copied across. References between the map's own objects (street-light lamps and heads, the sun, building dependents) are pointed at the prefab's objects. Missing objects and components are added. Stale ones are removed. Children are put in generation order. Voxel chunk meshes are never saved: they are built from the voxel data on load.
+- **Prop meshes and materials:** an existing asset is loaded and overwritten (`CopySerialized` for meshes), never deleted and recreated.
+- **`MapReview.unity`:** the existing scene is opened (not `NewScene`). Its roots (`Main Camera`, `Map Review Director`, one instance per map) are matched by name, and map instances also by source prefab. Roots the builder no longer makes are deleted.
+
+The first Build All after this change can still touch files that the old builder wrote. After that, a second Build All changes nothing.
+
+**Check:** **Closing Crew › Map Pipeline › Check Build All Is Deterministic**, or `-executeMethod ClosingCrew.EditorTools.MapPipelineRebuildCheck.CheckBatch`. It runs Build All twice and hashes every generated file and its `.meta`. If the second run changed any file, it fails (batch exit code 1) and lists them. `MapRebuildTests` (PlayMode) checks that in-place updates never pile up:
+- `HierarchySync` reuses objects, removes stale and duplicate ones, and remaps references.
+- Each map prefab matches a fresh generation of its seed: same objects, order, transforms and components.
+- Internal references stay inside the prefab.
+- Each prop has one mesh asset.
+- The review scene has one of each root.
+
 ## Does it look like your game?
 
 **Mostly yes.** Seen from the game's isometric angle, the store matches the mockups' layout: a cut-away interior, a checker floor, stocked shelves, checkout lanes with lane lights, and dark asphalt with pools of warm street light at night. Every surface uses the same inked, grimy texture language as the crew and enemies.
