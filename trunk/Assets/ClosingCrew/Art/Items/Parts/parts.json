@@ -1,5 +1,6 @@
 {
  "artUnit": 0.005,
+ "basketHandleHeight": 0.468,
  "iconSize": 128,
  "items": [
   {
@@ -742,13 +743,13 @@
   },
   {
    "file": "world_Crowbar.png",
-   "height": 164,
+   "height": 156,
    "item": "Crowbar",
    "kind": "world",
    "name": "world_Crowbar",
    "pivotX": 0.5,
-   "pivotY": 0.13431,
-   "width": 371
+   "pivotY": 0.11554,
+   "width": 363
   },
   {
    "file": "world_EnergyDrink1.png",
@@ -822,13 +823,13 @@
   },
   {
    "file": "world_RiotArmor.png",
-   "height": 219,
+   "height": 211,
    "item": "RiotArmor",
    "kind": "world",
    "name": "world_RiotArmor",
    "pivotX": 0.5,
-   "pivotY": 0.10036,
-   "width": 169
+   "pivotY": 0.08523,
+   "width": 161
   },
   {
    "file": "world_SafetyVest.png",
@@ -922,33 +923,33 @@
   },
   {
    "file": "world_Wine1.png",
-   "height": 212,
+   "height": 204,
    "item": "Wine1",
    "kind": "world",
    "name": "world_Wine1",
    "pivotX": 0.5,
-   "pivotY": 0.10377,
-   "width": 113
+   "pivotY": 0.08824,
+   "width": 105
   },
   {
    "file": "world_Wine2.png",
-   "height": 212,
+   "height": 204,
    "item": "Wine2",
    "kind": "world",
    "name": "world_Wine2",
    "pivotX": 0.5,
-   "pivotY": 0.10377,
-   "width": 113
+   "pivotY": 0.08824,
+   "width": 105
   },
   {
    "file": "world_Wine3.png",
-   "height": 212,
+   "height": 204,
    "item": "Wine3",
    "kind": "world",
    "name": "world_Wine3",
    "pivotX": 0.5,
-   "pivotY": 0.10377,
-   "width": 113
+   "pivotY": 0.08824,
+   "width": 105
   }
  ]
 }

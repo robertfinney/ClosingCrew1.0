@@ -129,6 +129,31 @@ namespace ClosingCrew.Tests
             }
         }
 
+        [System.Serializable] class PartsJson { public float basketHandleHeight; }
+
+        /// <summary>LEV-44 (LEV-33 N3): ItemCatalog.BasketHandleHeight hangs the basket from the fist, so it must match
+        /// the basket art: the value generate_item_parts.py writes to parts.json, and the top of both basket sprites
+        /// sits just above it (the handle's peak plus the halo margin, or the full basket's product tops).</summary>
+        [Test]
+        public void BasketHandleHeight_MatchesTheBasketArt()
+        {
+            string json = System.IO.File.ReadAllText("Assets/ClosingCrew/Art/Items/Parts/parts.json");
+            StringAssert.Contains("\"basketHandleHeight\"", json, "parts.json has no basketHandleHeight: re-run generate_item_parts.py");
+            float art = JsonUtility.FromJson<PartsJson>(json).basketHandleHeight;
+            Assert.AreEqual(art, ItemCatalog.BasketHandleHeight, 1e-3f, "ItemCatalog.BasketHandleHeight drifted from the generator's handle peak");
+
+            ItemLibrary.Reload();
+            ItemLibrary lib = ItemLibrary.Load();
+            Assert.IsNotNull(lib, "Resources/ItemLibrary.asset missing");
+            foreach (Sprite s in new[] { lib.basket, lib.basketEmpty })
+            {
+                Assert.IsNotNull(s, "a basket sprite is not set by the builder");
+                float above = s.bounds.max.y - ItemCatalog.BasketHandleHeight;
+                Assert.GreaterOrEqual(above, 0f, s.name + ": the sprite is shorter than the handle height");
+                Assert.LessOrEqual(above, 0.1f, s.name + ": the sprite reaches " + above + " above the handle height");
+            }
+        }
+
         [Test]
         public void Validate_CatchesStatDrift()
         {

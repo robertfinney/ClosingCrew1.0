@@ -6,7 +6,7 @@ transparent PNG through headless Microsoft Edge. Built on Tools/CharacterArt/gen
 filters, render path, SCALE and PPU, so items sit at the crew's scale (1 art unit = 0.005 world units).
 
 Per item it writes:
-  world_<ID>  loot drop / shelf / held view, 3/4 front, ground-contact base, pivot at the bottom centre.
+  world_<ID>  loot drop / shelf / held view, 3/4 front, pivot at the bottom centre.
               Products are ~0.3-0.45 world units; weapons are their true length (lying on the ground).
   icon_<ID>   UI icon: a 64 x 64 art-unit square rendered at 128 x 128 px, pivot centre, item filling ~80 %,
               angled for drama, with a heavier ink weight so it still reads at 64 px.
@@ -15,9 +15,10 @@ Per item it writes:
               weapon_* / armor_* in CharacterArt/generate_parts.py so CrewBody.SetGear stays aligned.
 plus basket and basket_empty (the customer's 2D hand basket).
 
-World sprites and icons get a solid black ink rim (filters #halo / #halod / #haloi) that seals the silhouette in the
+World sprites and icons get a solid black ink rim (filters #halo / #haloi) that seals the silhouette in the
 crew's ink, like the characters' outline. It replaced the earlier cream halo (user request 2026-11-27): dark items
 now read on the night lot through their ground glow, not through a light border. Gear sprites get no rim.
+Product world sprites also get a contact shadow under the rim (ground()); weapon world sprites do not (LEV-42, D5).
 
 The item IDs and variant flavours here mirror Scripts/Items/ItemCatalog.cs (the C# source of truth for stats).
 
@@ -151,14 +152,6 @@ BASKET_WIDTH = 120   # the customer's basket is ~0.6 world units wide (about tor
 BASKET_HANDLE = 78   # height of the handle's peak above the basket floor, in basket drawing units (see basket())
 MARGIN = 9   # half the ink + halo + jag, around every tight bbox
 
-# Item Revision D10: dark items (CSV colour luminance < 0.22, ItemVisual.DarkLuminance) were carried only by the ink on
-# the night lot. Their world sprites get a wider, brighter halo ("halod"); the bbox grows by the extra halo width.
-DARK_WORLD = ("Wine", "RiotArmor", "Crowbar")
-DARK_MARGIN = 2
-
-def is_dark(iid):
-    return iid.rstrip("0123456789") in DARK_WORLD
-
 # Item Revision D9: gear drawn smaller than its world sprite (scaled about the grip at 0,0; the ink stays SW).
 GEAR_SCALE = {"VodkaFirebomb": 0.75}   # the bottle ran from the fist to the shoulder
 
@@ -186,9 +179,11 @@ def build():
             body, _ = fn()
             K = 1.0
         wbody, wbox = place_world(body, tight, wa, ws)
-        dark = is_dark(iid)
-        add("world_" + iid, wbody, grow(wbox, MARGIN + (DARK_MARGIN if dark else 0)), "world", iid,
-            halo="halod" if dark else "halo", under=ground(wbox[2] - wbox[0]))
+        # LEV-42 (D5): weapons get no baked contact shadow. On a long weapon it showed as a dark line over the
+        # prefab's own Shadow and Glow and rotated with the Swing / Fire / Throw clips. Products keep it: they also
+        # stand as bare cards on shelves, with no Shadow node.
+        under = "" if kind == "Weapon" else ground(wbox[2] - wbox[0])
+        add("world_" + iid, wbody, grow(wbox), "world", iid, halo="halo", under=under)
         k, tr = icon_transform(tight, ia)
         K = max(1.0, ICON_INK / (SW * k))
         ibody, _ = fn()
@@ -461,10 +456,16 @@ def bat():
     o += line("M-6,-108 L-6,-136", 3, 0.85, RIM) + line("M-3,-60 L-5,-100", 2.5, 0.6)
     return o, GEAR_BBOX["BaseballBat"]
 
+# LEV-42 (D10, lot half): the shaft was 7 units of #2c2e34 under a 4.5 ink stroke, so at ortho 12 it was almost all
+# ink and only the red tip and the glow showed. It is now 11 units of lighter steel under a 3.5 stroke, shaded on the
+# right and with the warm rim line on the lit side, as on the other weapons and the crew torso.
+STEEL = "#7a7f8a"
+
 @item("Crowbar", "Weapon", icon_angle=40, world_angle=82)
 def crowbar():
-    o = P([(-3.5, 6), (3.5, 6), (3.5, -130), (-3.5, -130)], "#2c2e34", 4.5) + P([(-3.5, -130), (3.5, -130), (-8, -146), (-20, -144), (-18, -138), (-8, -138)], "#2c2e34", 4.5)
-    o += line("M-1,0 L-1,-124", 2.5, 0.8, "#8a8e98") + P([(-4, 6), (4, 6), (4, -10), (-4, -10)], "#991A1A", 3)
+    o = P([(-5.5, 6), (5.5, 6), (5.5, -130), (-5.5, -130)], STEEL, 3.5) + P([(-5.5, -130), (5.5, -130), (-8, -146), (-20, -144), (-18, -138), (-8, -138)], STEEL, 3.5)
+    o += slab([(2.5, 6), (5.5, 6), (5.5, -130), (2.5, -130)], 0.35, False)
+    o += line("M-3,0 L-3,-126", 2.5, 0.85, RIM) + P([(-5, 6), (5, 6), (5, -10), (-5, -10)], "#991A1A", 3)
     return o, GEAR_BBOX["Crowbar"]
 
 @item("FireAxe", "Weapon", icon_angle=35, world_angle=80)
@@ -566,6 +567,12 @@ def basket(full):
 
 BASKETS = [("basket", lambda: basket(True)), ("basket_empty", lambda: basket(False))]
 
+def basket_handle_height():
+    """World height of the handle's peak above the basket's base (pivot), written to parts.json so ItemCatalog's
+    BasketHandleHeight can be checked against it (LEV-44). Both basket sprites share BASKET_WIDTH and the handle."""
+    _, tight = basket(False)
+    return round(BASKET_HANDLE * BASKET_WIDTH / (tight[2] - tight[0]) / (PPU / SCALE), 4)
+
 # ------------------------------------------------------------------ render
 DEFS = f"""<defs>
 <filter id="jag" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
@@ -574,10 +581,6 @@ DEFS = f"""<defs>
 <pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
   <line x1="0" y1="0" x2="0" y2="4.5" stroke="{INK}" stroke-width="1.1" opacity="0.55"/></pattern>
 <filter id="halo" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
-  <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/>
-  <feFlood flood-color="{HALO}" flood-opacity="1"/><feComposite in2="d" operator="in" result="h"/>
-  <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="halod" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
   <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/>
   <feFlood flood-color="{HALO}" flood-opacity="1"/><feComposite in2="d" operator="in" result="h"/>
   <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -669,6 +672,7 @@ def main():
         if m.get("kind") in ("world", "icon", "gear") and m.get("item") != "Basket":
             items.setdefault(m["item"], {})[m["kind"]] = name
     manifest = {"ppu": PPU, "scale": SCALE, "artUnit": 1.0 / (PPU / SCALE), "iconSize": 2 * ICON_BOX * SCALE,
+                "basketHandleHeight": basket_handle_height(),
                 "sprites": [dict(name=k, **v) for k, v in sorted(sprites.items())],
                 "items": [dict(id=k, **v) for k, v in sorted(items.items())]}
     with open(manifest_path, "w", encoding="utf-8") as f:
