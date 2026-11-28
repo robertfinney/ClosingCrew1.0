@@ -227,7 +227,8 @@ namespace ClosingCrew
             l.range = 24f;
             l.spotAngle = 128f;
             l.innerSpotAngle = 40f;
-            l.intensity = 130f; // URP physical falloff: ~3 at the ground 6 m below
+            l.intensity = StreetLight.DefaultIntensity; // URP physical falloff: ~3 at the ground 6 m below
+            sl.fullIntensity = StreetLight.DefaultIntensity; // saved separately: the Light is dimmed to 0 by day
             l.color = new Color(1f, 0.68f, 0.36f);
             l.shadows = LightShadows.None;
             l.enabled = false;

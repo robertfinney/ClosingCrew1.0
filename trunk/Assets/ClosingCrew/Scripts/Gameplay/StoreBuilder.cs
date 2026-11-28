@@ -311,13 +311,13 @@ namespace ClosingCrew
             for (int i = 0; i < L.bathroomPoints.Length; i++)
             {
                 TaskZone t = TaskZone.Create("Restroom", L.root, L.bathroomPoints[i], "Clean bathroom", "bathroom", GameConfig.BathroomTime, GameConfig.BathroomRadius);
-                t.dirtVisual = Art.Box("Grime", t.transform, new Vector3(0f, 0.04f, 0f), new Vector3(1f, 0.02f, 1f), new Color(0.3f, 0.22f, 0.1f), false);
+                t.dirtVisual = FloorDressing.Puddle(t.transform, 0.7f, 0.55f, new Color(0.42f, 0.5f, 0.52f)); // a wavy puddle of grey water
             }
             for (int i = 0; i < L.containers.Count; i++)
             {
                 ProductContainer c = L.containers[i];
                 TaskZone t = TaskZone.Create("FaceProducts", L.root, c.transform.position + new Vector3(-1.5f, 0f, 1.5f), "Face products: " + c.displayName, "face", GameConfig.FaceProductsTime, GameConfig.FaceProductsRadius);
-                t.dirtVisual = Art.Box("Messy", t.transform, new Vector3(0.6f, 1.75f, 0f), new Vector3(0.1f, 0.1f, 1.5f), new Color(0.9f, 0.2f, 0.2f), false);
+                t.dirtVisual = FloorDressing.FacingRow(t.transform, c, c.transform.Find("ShelfTop") != null ? c.transform.Find("ShelfTop").position.y + 0.01f : FloorDressing.ShelfTopY); // see-through row of the shelf's products
             }
         }
     }

@@ -81,6 +81,60 @@ namespace ClosingCrew.Tests
         }
 
         [UnityTest]
+        public IEnumerator ClosingTasks_BathroomIsAPuddle_FacingIsASeeThroughProductRow()
+        {
+            yield return null;
+            StoreBuilder.SpawnClosingTasks(Gm.Layout);
+            yield return null;
+            int baths = 0, rows = 0;
+            foreach (TaskZone t in Object.FindObjectsByType<TaskZone>(FindObjectsSortMode.None))
+            {
+                if (t.kind == "bathroom")
+                {
+                    Assert.IsNotNull(t.dirtVisual, t.name);
+                    Assert.AreEqual("Puddle", t.dirtVisual.name, "the restroom marker is not the wavy puddle");
+                    Assert.AreEqual(2, t.dirtVisual.GetComponentsInChildren<MeshFilter>().Length);
+                    baths++;
+                }
+                else if (t.kind == "face")
+                {
+                    Assert.IsNotNull(t.dirtVisual, t.name);
+                    Assert.AreEqual("FacingRow", t.dirtVisual.name, "the facing marker is not a product row");
+                    Assert.IsNull(t.dirtVisual.GetComponentInChildren<MeshFilter>(), "the old cube bar is still drawn");
+                    SpriteRenderer[] products = t.dirtVisual.GetComponentsInChildren<SpriteRenderer>();
+                    Assert.AreEqual(FloorDressing.FacingRowSize, products.Length);
+                    foreach (SpriteRenderer r in products)
+                        Assert.AreEqual(FloorDressing.FacingRowAlpha, r.color.a, 0.001f, r.name + " is not partially transparent");
+                    rows++;
+                }
+            }
+            Assert.Greater(baths, 0, "no restroom task");
+            Assert.Greater(rows, 0, "no face-products task");
+        }
+
+        [Test]
+        public void FacingRow_RunsAlongTheShelfOnItsTop()
+        {
+            ProductContainer shelf = Object.FindAnyObjectByType<ProductContainer>();
+            Assert.IsNotNull(shelf);
+            GameObject host = new GameObject("RowHost");
+            try
+            {
+                GameObject row = FloorDressing.FacingRow(host.transform, shelf);
+                SpriteRenderer[] p = row.GetComponentsInChildren<SpriteRenderer>();
+                Assert.AreEqual(FloorDressing.FacingRowSize, p.Length);
+                Vector3 axis = shelf.aisleAxis.normalized;
+                Vector3 first = p[0].transform.position, last = p[p.Length - 1].transform.position;
+                Assert.Greater(Mathf.Abs(Vector3.Dot(last - first, axis)), 2f, "the row does not run along the shelf");
+                Vector3 across = (last - first) - Vector3.Project(last - first, axis);
+                across.y = 0f;
+                Assert.Less(across.magnitude, 0.05f, "the row is not straight along the shelf");
+                foreach (SpriteRenderer r in p) Assert.AreEqual(FloorDressing.ShelfTopY, r.transform.parent.position.y, 0.01f, "the row is not on the shelf top");
+            }
+            finally { Object.Destroy(host); }
+        }
+
+        [UnityTest]
         public IEnumerator ExpiredPiles_StandOnTheCameraSideOfTheirShelf()
         {
             yield return null;

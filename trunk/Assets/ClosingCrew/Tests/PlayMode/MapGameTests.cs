@@ -119,6 +119,14 @@ namespace ClosingCrew.Tests
                 Time.timeScale = 1f;
                 yield return null;
                 Assert.IsTrue(L.mapDayNight.streetLights[0].IsOn, "street lights off at night");
+                // ...and actually light the lot: a steady (non-failing) lamp reaches its full brightness after its fade.
+                StreetLight steady = L.mapDayNight.streetLights.Find(l => l != null && !l.IsFailing);
+                Assert.IsNotNull(steady);
+                Assert.Greater(steady.fullIntensity, 0f, "the street light's saved full brightness is 0");
+                float lit = Time.realtimeSinceStartup + 15f;
+                while (steady.lamp.intensity < steady.fullIntensity * 0.95f && Time.realtimeSinceStartup < lit) yield return null;
+                Assert.IsTrue(steady.lamp.enabled, "the street lamp's Light is off at night");
+                Assert.Greater(steady.lamp.intensity, steady.fullIntensity * 0.95f, "the street lamp is on but gives no light at night");
                 if (m == 0) Capture("Game_Map1_Night.png");
 
                 Object.Destroy(Gm.gameObject);

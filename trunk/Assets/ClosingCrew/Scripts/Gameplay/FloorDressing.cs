@@ -61,6 +61,39 @@ namespace ClosingCrew
             return root;
         }
 
+        /// <summary>Products in a "Face products" row on a shelf top.</summary>
+        public const int FacingRowSize = 5;
+        /// <summary>How see-through the facing row is: a hint of what the shelf front should look like.</summary>
+        public const float FacingRowAlpha = 0.5f;
+        /// <summary>Top of a map store's shelf run (MapProps "ShelfRun" is 1.75 m tall).</summary>
+        public const float ShelfTopY = 1.75f;
+
+        /// <summary>
+        /// The "Face products" marker: a partially transparent row of the shelf's own products standing on its top, spread
+        /// along the shelf (<see cref="ProductContainer.aisleAxis"/>). Parented to <paramref name="parent"/> (the task) so
+        /// it goes when the task is done; placed in world space over the shelf.
+        /// </summary>
+        public static GameObject FacingRow(Transform parent, ProductContainer shelf, float topY = ShelfTopY)
+        {
+            GameObject root = new GameObject("FacingRow");
+            root.transform.SetParent(parent, false);
+            Vector3 centre = shelf.transform.position;
+            centre.y = topY;
+            root.transform.position = centre;
+            Vector3 axis = shelf.aisleAxis.sqrMagnitude > 0.0001f ? shelf.aisleAxis.normalized : Vector3.forward;
+            ProductDef[] pool = shelf.products != null && shelf.products.Length > 0 ? shelf.products : GameConfig.AllProducts;
+            for (int i = 0; i < FacingRowSize; i++)
+            {
+                Sprite s = ItemSprites.World(pool[i % pool.Length], 1 + i % ItemCatalog.VariantsPerProduct);
+                if (s == null) continue;
+                float t = FacingRowSize > 1 ? i / (float)(FacingRowSize - 1) - 0.5f : 0f;
+                // The root is unrotated and unscaled, so a world offset is also the local one (ItemCard keeps its first spot).
+                SpriteRenderer r = ItemSprites.Card("Facing" + i, root.transform, axis * (t * 2.4f), s);
+                r.color = new Color(1f, 1f, 1f, FacingRowAlpha);
+            }
+            return root;
+        }
+
         /// <summary>The wavy outline's radius factor at angle <paramref name="a"/> (about 0.78 .. 1.22).</summary>
         public static float Wave(float a, float[] phase)
         {
