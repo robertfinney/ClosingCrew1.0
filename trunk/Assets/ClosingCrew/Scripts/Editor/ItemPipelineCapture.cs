@@ -28,7 +28,9 @@ namespace ClosingCrew.EditorTools
             ItemReviewDirector director = OpenReview();
             Camera cam = MakeCamera(8.6f, ReviewBg);
             Pose(director, cam);
-            Render(cam, Centre(director), 8.6f, 2600, 2600, "ItemLineup.png");
+            Vector3 focus; float ortho;
+            FitAll(cam, 1f, 0.6f, out focus, out ortho); // frame every review renderer, so nothing is clipped at the edge
+            Render(cam, focus, ortho, 2600, 2600, "ItemLineup.png");
             Rows(director, cam);
             Gear(director, cam);
             Object.DestroyImmediate(cam.gameObject);
@@ -117,13 +119,33 @@ namespace ClosingCrew.EditorTools
             }
         }
 
-        static Vector3 Centre(ItemReviewDirector d)
+        /// <summary>Centre and ortho size that fit every visible scene renderer (items, plates, labels, dummy, cart,
+        /// customer) in a view of the given aspect, plus a margin in world units. Ignores huge renderers (backdrops).</summary>
+        static void FitAll(Camera cam, float aspect, float margin, out Vector3 focus, out float ortho)
         {
-            Bounds b = new Bounds(d.items[0].transform.position, Vector3.zero);
-            foreach (ItemVisual v in d.items) b.Encapsulate(v.transform.position);
-            if (d.dummy != null) b.Encapsulate(d.dummy.transform.position);
-            if (d.customer != null) b.Encapsulate(d.customer.transform.position);
-            return b.center;
+            foreach (CharacterBillboard b in InScene<CharacterBillboard>()) b.Apply(cam);
+            ItemCard.ViewFrom(cam);
+            foreach (ItemCard c in InScene<ItemCard>()) c.Place();
+            Transform t = cam.transform;
+            Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+            int n = 0;
+            foreach (Renderer r in InScene<Renderer>())
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy || r.bounds.extents.magnitude > 15f) continue;
+                Bounds b = r.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    Vector3 local = t.InverseTransformPoint(corner);
+                    min = Vector2.Min(min, local); max = Vector2.Max(max, local);
+                }
+                n++;
+            }
+            Vector3 centreLocal = new Vector3((min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f, 0f);
+            focus = t.TransformPoint(centreLocal) + t.forward * 40f; // Render moves the camera back 40 along forward
+            float halfW = (max.x - min.x) * 0.5f + margin, halfH = (max.y - min.y) * 0.5f + margin;
+            ortho = Mathf.Max(halfH, halfW / aspect);
+            Debug.Log("[ItemPipeline] Lineup frame: " + n + " renderers, " + (max.x - min.x).ToString("F2") + " x " + (max.y - min.y).ToString("F2") + ", ortho " + ortho.ToString("F2"));
         }
 
         /// <summary>One close-up per review row (a product's three variants, each half of the weapons, the armor).</summary>
