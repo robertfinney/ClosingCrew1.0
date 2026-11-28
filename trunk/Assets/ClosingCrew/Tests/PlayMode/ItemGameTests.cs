@@ -241,6 +241,30 @@ namespace ClosingCrew.Tests
             Assert.AreSame(Item("Beer2").icon, GameHUD.SlotIcon(GameConfig.Beer, 2, 0.5f), "only throwables turn into the firebomb");
         }
 
+        [Test]
+        public void SlotIcons_AreBackLit_DarkItemsMoreStrongly()
+        {
+            // N1 (LEV-41): the slot fill is nearly the ink rim, so dark icons need a stronger back-light to keep an edge.
+            Assert.Greater(ItemSprites.DarkBacklightAlpha, ItemSprites.BacklightAlpha);
+            foreach (string id in new[] { "RiotArmor", "Crowbar", "Wine1" })
+            {
+                ItemDefinition d = Item(id);
+                Assert.IsTrue(ItemVisual.IsDark(d), id + " should count as dark");
+                Assert.AreEqual(ItemSprites.DarkBacklightAlpha, ItemSprites.BacklightColor(d).a, 1e-4f, id + " back-light");
+            }
+            foreach (string id in new[] { "SafetyVest", "BaseballBat", "Beer2" })
+                Assert.AreEqual(ItemSprites.BacklightAlpha, ItemSprites.BacklightColor(Item(id)).a, 1e-4f, id + " back-light");
+            Color glow = ItemVisual.GlowColor(Item("Crowbar")), back = ItemSprites.BacklightColor(Item("Crowbar"));
+            Assert.AreEqual(glow.r, back.r, 1e-4f, "the back-light uses the item's loot-glow colour");
+            Assert.AreEqual(glow.g, back.g, 1e-4f);
+            Assert.AreEqual(glow.b, back.b, 1e-4f);
+            // Every slot the hotbar draws resolves to the item, so it gets its back-light.
+            Assert.AreSame(Item("Beer2"), GameHUD.SlotDef(GameConfig.Beer, 2, 0f));
+            Assert.AreSame(Item(ItemCatalog.VodkaFirebombId), GameHUD.SlotDef(GameConfig.Vodka, 2, 0.5f));
+            Assert.AreSame(Item("Crowbar"), ItemSprites.Def(GameConfig.Crowbar));
+            Assert.IsFalse(ItemSprites.DrawIcon(new Rect(0, 0, 32, 32), (ItemDefinition)null), "no item, nothing drawn");
+        }
+
         // ------------------------------------------------------------------ equipped gear
 
         [UnityTest]
@@ -347,7 +371,7 @@ namespace ClosingCrew.Tests
             yield return null;
             yield return null;
             Assert.IsTrue(basket.gameObject.activeSelf);
-            Assert.AreSame(lib.basket, basket.sprite, "a basket with products shows the full basket");
+            Assert.AreSame(lib.basketEmpty, basket.sprite, "a basket with products shows the open basket, its products peeking out");
             Vector3 hand = shopper.transform.position + Vector3.up * Customer.BasketHand.y;
             Assert.Less(Mathf.Abs(basket.transform.position.y - hand.y), Customer.BasketBias + 0.05f, "held at hand height");
         }
@@ -375,6 +399,77 @@ namespace ClosingCrew.Tests
                 yield return null;
                 float side = Vector3.Dot(basket.transform.position - shopper.transform.position, right);
                 Assert.AreEqual(Customer.BasketHand.x * facing, side, 0.08f, "facing " + facing + ": the basket is not under the right fist");
+            }
+        }
+
+        /// <summary>D7 / I9: the shopper's real products, in their variant, peek out of the basket.</summary>
+        [UnityTest]
+        public IEnumerator CustomerBasket_ShowsTheRealProductsVariant()
+        {
+            Vector3 at = Crew.transform.position + new Vector3(0f, 0f, 4f);
+            Customer shopper = Customer.Spawn(Gm.WorldRoot, at, at, at);
+            SpriteRenderer basket = shopper.BasketSprite;
+            Assert.IsNotNull(basket);
+            yield return WaitUntil(() => basket.gameObject.activeSelf, 2f, "the shopper to pick up a basket");
+            shopper.basket.Clear();
+            shopper.basketVariants.Clear();
+            yield return null;
+            for (int i = 0; i < Customer.PeekSlots; i++) Assert.IsNull(shopper.PeekSprite(i), "an empty basket shows product " + i);
+
+            Sprite beer2 = ItemSprites.World(GameConfig.Beer, 2);
+            Assert.IsNotNull(beer2, "Beer variant 2 has no world sprite");
+            Assert.AreNotSame(ItemSprites.World(GameConfig.Beer, 1), beer2, "Beer variants 1 and 2 share a sprite");
+            shopper.basket.Add(GameConfig.Beer);
+            shopper.basketVariants.Add(2);
+            yield return null;
+            yield return null;
+            SpriteRenderer peek = shopper.PeekSprite(0);
+            Assert.IsNotNull(peek, "the beer does not peek out of the basket");
+            Assert.AreSame(beer2, peek.sprite, "the basket shows the wrong beer variant");
+            Assert.AreSame(basket.transform, peek.transform.parent, "the peeking product does not follow the basket");
+            Assert.IsNull(shopper.PeekSprite(1), "a one-product basket shows a second product");
+            Assert.Greater(peek.bounds.max.y, basket.bounds.min.y + basket.bounds.size.y * 0.5f, "the beer is hidden in the basket");
+
+            shopper.basket.Clear();
+            shopper.basketVariants.Clear();
+            yield return null;
+            Assert.IsNull(shopper.PeekSprite(0), "an emptied basket still shows the beer");
+        }
+
+        /// <summary>D7 / I9 with LEV-33 N2: the peeking products stay inside the basket for both facings.</summary>
+        [UnityTest]
+        public IEnumerator CustomerBasket_PeekingProductsStayInsideForBothFacings()
+        {
+            Camera cam = Camera.main;
+            Assert.IsNotNull(cam);
+            Vector3 at = Crew.transform.position + new Vector3(0f, 0f, 4f);
+            Customer shopper = Customer.Spawn(Gm.WorldRoot, at, at, at);
+            SpriteRenderer basket = shopper.BasketSprite;
+            CharacterRig rig = shopper.GetComponentInChildren<CharacterRig>();
+            Assert.IsNotNull(rig, "the shopper has no body rig");
+            yield return WaitUntil(() => basket.gameObject.activeSelf, 2f, "the shopper to pick up a basket");
+            if (shopper.Body != null) shopper.Body.enabled = false; // hold the facing we set
+            shopper.basket.Clear();
+            shopper.basketVariants.Clear();
+            shopper.basket.Add(GameConfig.Beer);
+            shopper.basketVariants.Add(2);
+            shopper.basket.Add(GameConfig.Beer);
+            shopper.basketVariants.Add(3);
+            Vector3 right = cam.transform.right;
+            foreach (int facing in new[] { -1, 1, -1 })
+            {
+                rig.Facing = facing;
+                yield return null;
+                yield return null;
+                for (int i = 0; i < Customer.PeekSlots; i++)
+                {
+                    SpriteRenderer peek = shopper.PeekSprite(i);
+                    Assert.IsNotNull(peek, "facing " + facing + ": product " + i + " does not peek out");
+                    float side = Vector3.Dot(peek.transform.position - basket.transform.position, right);
+                    Assert.Less(Mathf.Abs(side), basket.sprite.bounds.extents.x * 0.8f, "facing " + facing + ": product " + i + " is outside the basket");
+                    // The back wall's top is ~63% up the basket sprite: each product's base stays below it.
+                    Assert.Less(peek.bounds.min.y, basket.bounds.min.y + basket.bounds.size.y * 0.65f, "facing " + facing + ": product " + i + " floats above the basket");
+                }
             }
         }
 

@@ -1005,7 +1005,7 @@ namespace ClosingCrew
             // W: weapon
             Rect ws = new Rect(sx, sy, s, s);
             UiSkin.HudPanel(ws, UiSkin.GoldBright);
-            if (!ItemSprites.DrawIcon(SlotArt(ws), ItemSprites.Icon(c.CurrentWeapon)))
+            if (!ItemSprites.DrawIcon(SlotArt(ws), ItemSprites.Def(c.CurrentWeapon)))
             {
                 Fill(new Rect(ws.x + 22, ws.y + 30, 44, 8), new Color(0.75f, 0.2f, 0.15f));
                 Fill(new Rect(ws.x + 40, ws.y + 30, 8, 40), new Color(0.45f, 0.3f, 0.18f));
@@ -1017,7 +1017,7 @@ namespace ClosingCrew
             UiSkin.HudPanel(asl, UiSkin.Gold);
             if (c.armor != null)
             {
-                if (!ItemSprites.DrawIcon(SlotArt(asl), ItemSprites.Icon(c.armor)))
+                if (!ItemSprites.DrawIcon(SlotArt(asl), ItemSprites.Def(c.armor)))
                 {
                     Fill(new Rect(asl.x + 26, asl.y + 24, 36, 34), new Color(0.35f, 0.42f, 0.55f));
                     Fill(new Rect(asl.x + 34, asl.y + 24, 20, 6), new Color(0.75f, 0.78f, 0.85f));
@@ -1035,7 +1035,7 @@ namespace ClosingCrew
                 if (pd != null)
                 {
                     // The unit's variant icon; a charging Vodka throw shows the lit firebomb.
-                    if (!ItemSprites.DrawIcon(SlotArt(r), SlotIcon(pd, c.itemVariants[i], charge)))
+                    if (!ItemSprites.DrawIcon(SlotArt(r), SlotDef(pd, c.itemVariants[i], charge)))
                     {
                         Fill(new Rect(r.x + 30, r.y + 18, 28, 42), pd.color);
                         Fill(new Rect(r.x + 30, r.y + 26, 28, 8), new Color(1f, 1f, 1f, 0.35f));
@@ -1060,13 +1060,20 @@ namespace ClosingCrew
         /// </summary>
         public static Sprite SlotIcon(ProductDef pd, int variant, float throwCharge)
         {
+            ItemDefinition d = SlotDef(pd, variant, throwCharge);
+            return d != null ? d.icon : null;
+        }
+
+        /// <summary>The item an item slot shows (see <see cref="SlotIcon"/>), for its icon and back-light.</summary>
+        public static ItemDefinition SlotDef(ProductDef pd, int variant, float throwCharge)
+        {
             if (pd == null) return null;
             if (throwCharge > 0f && pd.throwable)
             {
-                Sprite bomb = ItemSprites.FirebombIcon;
-                if (bomb != null) return bomb;
+                ItemDefinition bomb = ItemSprites.Firebomb;
+                if (bomb != null && bomb.icon != null) return bomb;
             }
-            return ItemSprites.Icon(pd, variant);
+            return ItemSprites.Def(pd, variant);
         }
 
         /// <summary>A loot drop's icon (its product variant, weapon or armor), or null.</summary>
@@ -1128,6 +1135,9 @@ namespace ClosingCrew
                     // The product's three packagings (a purchase gets one of them at random; stats are the same).
                     float tx = sr.x + 14;
                     bool icons = false;
+                    // Back-lights first, so a glow never washes over its neighbour's icon.
+                    for (int v = 1; v <= ItemCatalog.VariantsPerProduct; v++)
+                        ItemSprites.Backlight(new Rect(sr.x + 8 + (v - 1) * 34, sr.y + 13, 34, 34), ItemSprites.Def(pd, v));
                     for (int v = 1; v <= ItemCatalog.VariantsPerProduct; v++)
                         icons |= ItemSprites.DrawIcon(new Rect(sr.x + 8 + (v - 1) * 34, sr.y + 13, 34, 34), ItemSprites.Icon(pd, v));
                     if (icons) tx = sr.x + 8 + ItemCatalog.VariantsPerProduct * 34 + 8;

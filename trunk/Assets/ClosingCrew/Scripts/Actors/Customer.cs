@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ClosingCrew
 {
@@ -41,6 +42,8 @@ namespace ClosingCrew
         /// <summary>The basket's billboard, and the body rig whose facing it mirrors (LEV-33 N2).</summary>
         ItemCard basketCard;
         CharacterRig basketRig;
+        /// <summary>The first basket products peeking over the rim (D7 / I9), children of the basket card; null until used.</summary>
+        readonly SpriteRenderer[] peeks = new SpriteRenderer[PeekSlots];
         public readonly List<ProductDef> basket = new List<ProductDef>();
         /// <summary>Each basket product's cosmetic variant (1-3), in step with <see cref="basket"/>.</summary>
         public readonly List<byte> basketVariants = new List<byte>();
@@ -54,6 +57,23 @@ namespace ClosingCrew
         public static readonly Vector2 BasketHand = new Vector2(Fist.x, Fist.y + 0.03f - ItemCatalog.BasketHandleHeight);
         /// <summary>The basket card's slide toward the camera: past the body card's 0.5 so it is drawn over the body.</summary>
         public const float BasketBias = 0.6f;
+
+        /// <summary>How many of the basket's products peek out of it (D7 / I9).</summary>
+        public const int PeekSlots = 2;
+        /// <summary>Peeking products in the basket card's sprite space (world units at size 1, before the card's pitch
+        /// stretch), so they follow the hand and are never mirrored with the shopper's facing. One art unit of
+        /// generate_item_parts.py basket() is BasketHandleHeight / 78.</summary>
+        static readonly float[] PeekX = { -0.08f, 0.08f };
+        /// <summary>The top of the basket's back wall (art y -54): at least half of each product shows above it.</summary>
+        static readonly float PeekRim = ItemCatalog.BasketHandleHeight * 54f / 78f;
+        /// <summary>The highest a product's sprite top reaches (a little above the handle's peak, 0.468, like bottles
+        /// sticking out of a real basket) and the tallest a
+        /// peeking product is drawn, so a bottle and a box both fit between the floor and the handle.</summary>
+        const float PeekTop = 0.58f, PeekHeight = 0.36f;
+        /// <summary>A peeking product's size against its shelf sprite (shrunk further when it would be taller than
+        /// <see cref="PeekHeight"/>), and the share of it shown above the back wall: the front wall and the dark inside
+        /// of the back wall hide everything below the rim, so the product is raised until this much clears it.</summary>
+        const float PeekSize = 0.85f, PeekShown = 0.65f;
 
         /// <summary>The basket's sprite renderer (null when drawn as the old box).</summary>
         public SpriteRenderer BasketSprite { get { return basketSprite; } }
@@ -77,9 +97,71 @@ namespace ClosingCrew
             if (basketVisual.gameObject.activeSelf != show) basketVisual.gameObject.SetActive(show);
             if (show && basketSprite != null)
             {
-                Sprite want = ItemSprites.Basket(basket.Count == 0);
+                // The real products peek out of the empty (open) basket; the full sprite's drawn tops are only the
+                // fallback when no product has art.
+                int peeking = RefreshPeeks();
+                Sprite want = ItemSprites.Basket(basket.Count == 0 || peeking > 0);
                 if (want != null && basketSprite.sprite != want) basketSprite.sprite = want;
             }
+        }
+
+        int shownBasket = -1;
+
+        /// <summary>A cheap fingerprint of the basket's first products and their variants (the ones that can show).</summary>
+        int BasketSignature()
+        {
+            int h = basket.Count;
+            for (int i = 0; i < basket.Count && i < PeekSlots; i++)
+                h = h * 31 + (basket[i] != null ? basket[i].GetHashCode() : 0) * 7 + BasketVariant(i);
+            return h;
+        }
+
+        /// <summary>Shows the first <see cref="PeekSlots"/> products (their world sprite in their variant) behind the
+        /// basket's front, the rest of each hidden by its walls. Returns how many show.</summary>
+        int RefreshPeeks()
+        {
+            int shown = 0;
+            for (int i = 0; i < PeekSlots; i++)
+            {
+                Sprite s = i < basket.Count ? PeekArt(basket[i], BasketVariant(i)) : null;
+                SpriteRenderer r = peeks[i];
+                if (s == null)
+                {
+                    if (r != null && r.gameObject.activeSelf) r.gameObject.SetActive(false);
+                    continue;
+                }
+                shown++;
+                if (r == null)
+                {
+                    GameObject go = new GameObject("Peek" + i);
+                    go.transform.SetParent(basketSprite.transform, false);
+                    r = peeks[i] = go.AddComponent<SpriteRenderer>();
+                    r.sharedMaterial = basketSprite.sharedMaterial;
+                    r.sortingOrder = basketSprite.sortingOrder - 1; // behind the basket, inside its SortingGroup
+                }
+                if (r.sprite == s && r.gameObject.activeSelf) continue;
+                r.sprite = s;
+                float h = s.bounds.size.y;
+                float size = h > 0f ? Mathf.Min(PeekSize, PeekHeight / h) : PeekSize;
+                float top = Mathf.Min(PeekTop - 0.03f * i, PeekRim + h * size * PeekShown);
+                r.transform.localScale = new Vector3(size, size, size);
+                r.transform.localPosition = new Vector3(PeekX[i], top - h * size - s.bounds.min.y * size, 0f);
+                r.gameObject.SetActive(true);
+            }
+            return shown;
+        }
+
+        static Sprite PeekArt(ProductDef p, byte variant)
+        {
+            Sprite s = ItemSprites.World(p, variant);
+            return s != null ? s : ItemSprites.Icon(p, variant);
+        }
+
+        /// <summary>Basket product i's peeking sprite, or null when slot i shows nothing.</summary>
+        public SpriteRenderer PeekSprite(int i)
+        {
+            SpriteRenderer r = i >= 0 && i < PeekSlots ? peeks[i] : null;
+            return r != null && r.gameObject.activeSelf ? r : null;
         }
 
         /// <summary>The cosmetic variant of basket item i (0 when unknown).</summary>
@@ -182,6 +264,8 @@ namespace ClosingCrew
                 // Held at the hand on the screen-right side, in front of the body card (it slides up to 0.5 toward the camera).
                 c.basketSprite = ItemSprites.Card("Basket", go.transform, Vector3.zero, basketArt, BasketBias);
                 ItemCard card = c.basketSprite.GetComponent<ItemCard>();
+                // Sorts the basket and its peeking products as one card, the products always behind the basket's front.
+                c.basketSprite.gameObject.AddComponent<SortingGroup>();
                 card.followScreen = true;
                 card.screenOffset = BasketHand;
                 card.Place();
@@ -289,6 +373,10 @@ namespace ClosingCrew
         void LateUpdate()
         {
             if (basketCard == null) return;
+            // Products can be added or removed without a state change (picking, LAN sync, staging): refresh the
+            // basket sprite and its peeking products whenever the contents change, on every peer.
+            int sig = BasketSignature();
+            if (sig != shownBasket) { shownBasket = sig; RefreshBasket(state); }
             float x = BasketHand.x * (basketRig != null ? basketRig.Facing : 1);
             if (basketCard.screenOffset.x != x)
             {

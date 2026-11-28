@@ -170,5 +170,39 @@ namespace ClosingCrew
             GUI.DrawTextureWithTexCoords(fit, t, uv, true);
             return true;
         }
+
+        /// <summary>Back-light alpha behind a UI icon: the slot fill is nearly the ink rim, so a soft glow in the item's
+        /// loot-glow colour gives every icon an edge, as the ground glow does on the lot (N1).</summary>
+        public const float BacklightAlpha = 0.25f;
+        /// <summary>Back-light alpha for <see cref="ItemVisual.IsDark"/> items (Wine, Riot Armor, Crowbar), whose icons
+        /// otherwise vanish into the slot.</summary>
+        public const float DarkBacklightAlpha = 0.5f;
+        /// <summary>The back-light's size relative to the icon rect.</summary>
+        public const float BacklightScale = 1.35f;
+
+        /// <summary>An item's UI back-light colour: its loot-glow colour at <see cref="BacklightAlpha"/>, or
+        /// <see cref="DarkBacklightAlpha"/> for dark items.</summary>
+        public static Color BacklightColor(ItemDefinition d)
+        {
+            Color c = ItemVisual.GlowColor(d);
+            c.a = ItemVisual.IsDark(d) ? DarkBacklightAlpha : BacklightAlpha;
+            return c;
+        }
+
+        /// <summary>The soft back-light behind an icon rect (draw it before the icon). Nothing without an icon.</summary>
+        public static void Backlight(Rect r, ItemDefinition d)
+        {
+            if (d == null || d.icon == null) return;
+            float w = r.width * BacklightScale, h = r.height * BacklightScale;
+            UiSkin.Glow(new Rect(r.center.x - w * 0.5f, r.center.y - h * 0.5f, w, h), BacklightColor(d));
+        }
+
+        /// <summary>An item's icon over its back-light. False (nothing drawn) when the item or its icon is missing.</summary>
+        public static bool DrawIcon(Rect r, ItemDefinition d)
+        {
+            if (d == null || d.icon == null) return false;
+            Backlight(r, d);
+            return DrawIcon(r, d.icon);
+        }
     }
 }

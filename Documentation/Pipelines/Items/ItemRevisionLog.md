@@ -163,6 +163,29 @@ The metric is coarse: it would not catch two different blocks that happen to ave
 3. **Capture Review Images** (`ItemPipelineCapture.CaptureAllBatch`), then look at `GameZoom_LootOnLot_Ortho12.png`. The six products' three variants should each read by a single colour block: the gold, red and green bowl sleeves, the cream, gold and black wine labels, the blue, yellow and red vodka caps and labels. Also look at `Row01`-`Row03`, `Row05`-`Row07` and the HUD icons.
 4. **PlayMode tests:** expect **275/275**.
 
+## D5 and D10 lot half (Lead Artist, LEV-42): no baked sliver on weapons, a readable Crowbar
+
+Source: `ItemRecheckReport.md` §5, items 2 and 4. All changes are in `generate_item_parts.py`.
+
+- **D5:** weapon world sprites no longer bake `ground()`, the 45% black contact sliver 1.13x the item width. On long weapons it was the thin dark line over the prefab's own Shadow and Glow, and it rotated with Swing, Fire and Throw. Products keep it, because they also stand as bare cards on shelves.
+- **Crowbar:** the shaft was 7 art units of `#2c2e34` under a 4.5 ink stroke, so at ortho 12 it was almost all ink. It is now 11 units of steel `#7a7f8a` under a 3.5 stroke, with a shadow slab on the right, the warm `RIM` line on the lit side (as on the other weapons and the crew torso), and steel in the hook. The red `#991A1A` grip is unchanged. The gear bbox is unchanged, so `CrewBody.SetGear` stays aligned.
+- **Dead code:** `halod` had been identical to `halo` since the black ink rim, so `DARK_WORLD`, `DARK_MARGIN`, `is_dark` and the `halod` filter are deleted. Dark items read through their ground glow (`ItemVisual.IsDark`, C#, unchanged). Wine1-3 and RiotArmor therefore lose 2 art units of empty padding per side; their pixels are otherwise the same.
+
+**Measured** on resvg renders of the generator's SVG (`--svg-only`, before and after): contact-sliver pixels per weapon went from 767-6,250 to 0, the 24 products are unchanged at 4,265, and the Crowbar's light share (opaque pixels with luminance ≥ 0.12) went from 11% to 31% (the Baseball Bat is at 18%). An `--svg-only` diff shows that only the 12 sprites below change. Every other SVG differs only by the deleted filter in `<defs>`, so their PNGs render the same.
+
+**Tests:** new `ItemSpriteArtTests` (2 tests) reads the PNGs directly: `WeaponWorldSprites_HaveNoBakedContactShadow_ProductsKeepIt` and `Crowbar_ShaftReadsLighterThanItsInk`. **Both fail until the sprites are re-rendered.** That is expected, and it confirms the render happened.
+
+### Rebuild and verify (LEV-42)
+
+1. **Re-render the 12 sprites** (needs Edge):
+   ```
+   python trunk/Tools/ItemArt/generate_item_parts.py trunk/Assets/ClosingCrew/Art/Items/Parts world_BoxCutter world_BaseballBat world_Crowbar world_FireAxe world_ShockRifle world_VodkaFirebomb icon_Crowbar gear_Crowbar world_Wine world_RiotArmor
+   ```
+   That is the 6 weapon world sprites, `icon_Crowbar`, `gear_Crowbar`, `world_Wine1`-`3` and `world_RiotArmor`. `parts.json` gets the new sizes and pivots of `world_Crowbar`, `world_Wine1`-`3` and `world_RiotArmor`.
+2. **Build All** (the sprite sizes and pivots changed), then **Capture Review Images**.
+3. **PlayMode tests:** the current suite plus the 2 new tests.
+4. Look at: `AnimationSheet.png` (no line across the Fire Axe and Shock Rifle glows), `Row09_Weapons.png` (nothing poking past the bat and crowbar), `GameZoom_LootOnLot_Ortho12.png` (the Crowbar's shaft reads, not just its tip), and `Gear_Crowbar.png`.
+
 ## Deferred
 
 | Item | To | Why |

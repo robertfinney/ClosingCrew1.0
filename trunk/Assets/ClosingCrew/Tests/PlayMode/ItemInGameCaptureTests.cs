@@ -117,7 +117,9 @@ namespace ClosingCrew.Tests
             yield return new WaitForSeconds(0.5f);
             Assert.Less(Vector3.Distance(at, shopper.transform.position), 0.05f, "the customer walked out of the shot");
             Assert.IsTrue(shopper.BasketSprite.gameObject.activeSelf);
-            Assert.AreSame(lib.basket, shopper.BasketSprite.sprite, "a basket with products shows the full basket");
+            Assert.AreSame(lib.basketEmpty, shopper.BasketSprite.sprite, "a basket with products shows the open basket (D7 / I9)");
+            Assert.IsNotNull(shopper.PeekSprite(0), "the first product does not peek out of the basket");
+            Assert.IsNotNull(shopper.PeekSprite(1), "the second product does not peek out of the basket");
         }
 
         [UnityTest]
