@@ -46,10 +46,13 @@ namespace ClosingCrew
             nextId = 1;
             sent.Clear();
             shown.Clear();
+            unitsFor.Clear();
+            unitsSentLast.Clear();
+            unitsRound = 0;
         }
 
         /// <summary>Host: send every live object again (a client joined, or the world was rebuilt).</summary>
-        public static void ResendAll() { sent.Clear(); }
+        public static void ResendAll() { sent.Clear(); unitsFor.Clear(); }
 
         /// <summary>Client: the world was rebuilt, so everything shown is gone.</summary>
         public static void ClientReset() { shown.Clear(); }
@@ -458,9 +461,38 @@ namespace ClosingCrew
             return stable;
         }
 
+        /// <summary>The units byte that means "this shelf's units are as last sent" (a shelf holds far fewer).</summary>
+        public const byte UnitsUnchanged = 255;
+
+        // Host: each stable task's shelf units as last sent ([0] = count), so an unchanged shelf costs one byte.
+        // Snapshots are never acknowledged, so a shelf is also resent every NetShelfRefreshSnapshots snapshots
+        // (round robin): a client that skipped one (no world yet) catches up. A joiner gets all of them (ResendAll).
+        static readonly List<TaskZone> unitsFor = new List<TaskZone>();
+        static readonly List<byte[]> unitsSent = new List<byte[]>();
+        static readonly HashSet<TaskZone> unitsSentLast = new HashSet<TaskZone>();
+        static int unitsRound;
+
+        /// <summary>Host: whether the last snapshot carried this shelf's units.</summary>
+        public static bool UnitsSentLast(TaskZone t) { return unitsSentLast.Contains(t); }
+
+        static bool UnitsChanged(int index, TaskZone t, byte[] units, int count)
+        {
+            while (unitsFor.Count <= index) unitsFor.Add(null);
+            while (unitsSent.Count <= index) unitsSent.Add(new byte[GameConfig.ContainerCapacity + 1]);
+            byte[] last = unitsSent[index];
+            bool changed = unitsFor[index] != t || last[0] != count;
+            for (int u = 0; u < count && !changed; u++) changed = last[u + 1] != units[u];
+            if (!changed) return false;
+            unitsFor[index] = t;
+            last[0] = (byte)count;
+            System.Array.Copy(units, 0, last, 1, count);
+            return true;
+        }
+
         public static void WriteTasks(BinaryWriter w)
         {
             List<TaskZone> tasks = StableTasks();
+            unitsSentLast.Clear();
             w.Write((ushort)tasks.Count);
             using (MemoryStream block = new MemoryStream(64))
             using (BinaryWriter bw = new BinaryWriter(block, Encoding.UTF8))
@@ -481,8 +513,14 @@ namespace ClosingCrew
                     {
                         bw.Write((byte)c.stock); bw.Write(c.everFilled); bw.Write((byte)c.unloadedUnits);
                         int units = c.WriteNetUnits(netUnits); // each unit on the shelf: product and variant
-                        bw.Write((byte)units);
-                        bw.Write(netUnits, 0, units);
+                        bool refresh = i % GameConfig.NetShelfRefreshSnapshots == unitsRound;
+                        if (UnitsChanged(i, t, netUnits, units) || refresh)
+                        {
+                            bw.Write((byte)units);
+                            bw.Write(netUnits, 0, units);
+                            unitsSentLast.Add(t);
+                        }
+                        else bw.Write(UnitsUnchanged);
                     }
                     if (b != null) { bw.Write((byte)Mathf.Min(255, b.pending)); bw.Write((short)b.bales); }
                     bw.Flush();
@@ -490,6 +528,7 @@ namespace ClosingCrew
                     w.Write(block.GetBuffer(), 0, (int)block.Length);
                 }
             }
+            unitsRound = (unitsRound + 1) % GameConfig.NetShelfRefreshSnapshots;
         }
 
         public static void ReadTasks(BinaryReader r)
@@ -515,9 +554,13 @@ namespace ClosingCrew
                     if (type == 1 && c != null)
                     {
                         c.ApplyNet(r.ReadByte(), r.ReadBoolean(), r.ReadByte());
-                        int units = Mathf.Min(r.ReadByte(), netUnits.Length);
-                        for (int u = 0; u < units; u++) netUnits[u] = r.ReadByte();
-                        c.ApplyNetUnits(netUnits, units);
+                        int units = r.ReadByte();
+                        if (units != UnitsUnchanged)
+                        {
+                            units = Mathf.Min(units, netUnits.Length);
+                            for (int u = 0; u < units; u++) netUnits[u] = r.ReadByte();
+                            c.ApplyNetUnits(netUnits, units);
+                        }
                     }
                     else if (type == 2 && b != null) b.ApplyNet(r.ReadByte(), r.ReadInt16());
                 }

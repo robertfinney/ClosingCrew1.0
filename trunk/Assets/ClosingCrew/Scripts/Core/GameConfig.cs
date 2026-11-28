@@ -174,13 +174,14 @@ namespace ClosingCrew
         public const int NetDiscoveryPort = 47777;
         public const float NetOnlineBrowseInterval = 5f;   // BROWSE ONLINE GAMES asks the Lobby service this often
         public const float NetOnlinePropertyInterval = 5f; // an online host updates its lobby's player count / open flag at most this often
-        public const int NetProtocolVersion = 5; // 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count; 5: product variant bytes (crew items, customer baskets, loot, shelf units)
+        public const int NetProtocolVersion = 6; // 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count; 5: product variant bytes (crew items, customer baskets, loot, shelf units); 6: shelf units only when changed (D8/I11)
         public const float NetBeaconInterval = 1f;   // the host announces its lobby once a second
         public const float NetBeaconTimeout = 3.5f;  // a lobby leaves the browse list after this long without a beacon
         public const int NetConnectTimeoutMs = 1000;
         public const int NetConnectAttempts = 5;     // give up joining after about 5 seconds
         public const int NetMaxNameLength = 24;
         public const float NetSnapshotRate = 20f;   // host -> client game state, per second
+        public const int NetShelfRefreshSnapshots = 20; // each shelf's units are resent at least this often (snapshots), changed or not
         public const int NetMaxPasswordLength = 24;
 
         public const float ProjectileSpeed = 20f;         // ranged weapon shots (Shock Rifle)

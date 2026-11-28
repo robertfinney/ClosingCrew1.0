@@ -667,6 +667,116 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(before, Gm.Feed.Count, "old lines are not replayed to a player who joins later");
         }
 
+        // ------------------------------------------------------------------ D8 / I11: shelf units only when a shelf changes
+
+        static void SetShelf(ProductContainer shelf, int stock, byte variant)
+        {
+            shelf.ApplyNet(stock, true, stock);
+            byte[] units = new byte[stock];
+            for (int i = 0; i < stock; i++) units[i] = (byte)((NetDefs.Product(shelf.products[i % shelf.products.Length]) << 2) | variant);
+            shelf.ApplyNetUnits(units, stock);
+        }
+
+        static List<string> ShelfUnits(ProductContainer shelf)
+        {
+            var list = new List<string> { "stock " + shelf.stock };
+            for (int i = 0; i < shelf.stock; i++) { ProductDef p; byte v; list.Add(shelf.UnitAt(i, out p, out v) && p != null ? p.name + v : "-"); }
+            return list;
+        }
+
+        static void ApplyOnClient(byte[] snap)
+        {
+            using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(snap))) { r.ReadByte(); NetReplication.ApplySnapshot(Gm, r); }
+        }
+
+        /// <summary>Host -> client: stops the host and enters its world as the LAN player in slot 1.</summary>
+        static void BecomeClient()
+        {
+            int map = Gm.WorldMapIndex, seed = Gm.WorldSeed;
+            var roster = new List<CrewIdentity>();
+            foreach (CrewMember c in Gm.Crew) { c.Identity.slot = c.slot; roster.Add(c.Identity); }
+            NetSession.Instance.Stop();
+            Net.SetMode(NetMode.Client);
+            Gm.EnterClientWorld(new WorldStart { slot = 1, mapIndex = map, seed = seed });
+            Gm.ApplyCrewRoster(roster);
+        }
+
+        [UnityTest]
+        public IEnumerator ShelfUnits_GoOutWhenAShelfChanges_ElseOncePerRefresh()
+        {
+            yield return HostWithRemotePlayer(PlayerInputSource.Remote("Bot", 77));
+            List<ProductContainer> shelves = ProductContainer.Containers;
+            Assert.Greater(shelves.Count, 1);
+            NetReplication.BuildSnapshot(Gm);
+            foreach (ProductContainer c in shelves) Assert.IsTrue(NetEntities.UnitsSentLast(c), "the first snapshot carries every shelf");
+
+            // Nothing changes between these snapshots (no frame passes), so each shelf goes out once: its refresh.
+            var sends = new Dictionary<ProductContainer, int>();
+            for (int s = 0; s < GameConfig.NetShelfRefreshSnapshots; s++)
+            {
+                NetReplication.BuildSnapshot(Gm);
+                foreach (ProductContainer c in shelves) if (NetEntities.UnitsSentLast(c)) sends[c] = (sends.ContainsKey(c) ? sends[c] : 0) + 1;
+            }
+            foreach (ProductContainer c in shelves)
+                Assert.AreEqual(1, sends.ContainsKey(c) ? sends[c] : 0, c.displayName + ": once per refresh cycle, not in every snapshot");
+
+            ProductContainer shelf = shelves[0];
+            SetShelf(shelf, shelf.stock == 4 ? 5 : 4, 1);
+            NetReplication.BuildSnapshot(Gm);
+            Assert.IsTrue(NetEntities.UnitsSentLast(shelf), "a changed shelf goes out in the next snapshot");
+        }
+
+        [UnityTest]
+        public IEnumerator ShelfUnits_ADroppedSnapshot_IsHealedByTheRefresh()
+        {
+            yield return HostWithRemotePlayer(PlayerInputSource.Remote("Bot", 77));
+            ProductContainer shelf = ProductContainer.Containers[0];
+            NetReplication.BuildSnapshot(Gm);
+            SetShelf(shelf, 5, 2);
+            yield return null;
+            NetReplication.BuildSnapshot(Gm); // carries the change; the client never applies it
+            Assert.IsTrue(NetEntities.UnitsSentLast(shelf));
+            var later = new List<byte[]>();
+            for (int s = 0; s < GameConfig.NetShelfRefreshSnapshots; s++)
+            {
+                yield return null; // a client ignores a snapshot that isn't newer than the last
+                later.Add(NetReplication.BuildSnapshot(Gm));
+            }
+            List<string> hostUnits = ShelfUnits(shelf);
+
+            BecomeClient();
+            SetShelf(ProductContainer.Containers[0], 5, 0); // what the client showed before the dropped snapshot
+            foreach (byte[] snap in later) ApplyOnClient(snap);
+            CollectionAssert.AreEqual(hostUnits, ShelfUnits(ProductContainer.Containers[0]), "the refresh resends the units the client missed");
+        }
+
+        [UnityTest]
+        public IEnumerator ShelfUnits_ALateJoiner_GetsEveryShelfInItsFirstSnapshot()
+        {
+            yield return HostWithRemotePlayer(PlayerInputSource.Remote("Bot", 77));
+            ProductContainer shelf = ProductContainer.Containers[0];
+            NetReplication.BuildSnapshot(Gm);
+            SetShelf(shelf, 5, 3);
+            NetReplication.BuildSnapshot(Gm); // the players already here see the change
+            NetReplication.BuildSnapshot(Gm);
+            yield return null;
+            NetEntities.ResendAll(); // what NetSession does when someone joins
+            byte[] first = NetReplication.BuildSnapshot(Gm);
+            var hostUnits = new List<List<string>>();
+            foreach (ProductContainer c in ProductContainer.Containers)
+            {
+                Assert.IsTrue(NetEntities.UnitsSentLast(c), c.displayName + ": a joiner needs every shelf");
+                hostUnits.Add(ShelfUnits(c));
+            }
+
+            BecomeClient();
+            SetShelf(ProductContainer.Containers[0], 5, 0);
+            ApplyOnClient(first);
+            Assert.AreEqual(hostUnits.Count, ProductContainer.Containers.Count);
+            for (int i = 0; i < hostUnits.Count; i++)
+                CollectionAssert.AreEqual(hostUnits[i], ShelfUnits(ProductContainer.Containers[i]), "shelf " + i);
+        }
+
         // ------------------------------------------------------------------ step 5: leaving and winning
 
         [UnityTest]
