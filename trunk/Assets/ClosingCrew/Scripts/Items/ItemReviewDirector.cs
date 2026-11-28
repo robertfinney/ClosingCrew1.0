@@ -345,8 +345,9 @@ namespace ClosingCrew
             if (r != null && r.sprite == basketSprite) return;
             rig.SetGear("Item", basketSprite);
             Transform t = rig.PartTransform("Item");
-            // The basket's pivot is its base: drop it by its height so the handle sits in the hand.
-            if (t != null) t.localPosition = new Vector3(0.005f, -0.065f - basketSprite.bounds.size.y * 0.85f, 0f);
+            // The basket's pivot is its base: drop it by the handle height so the handle's peak sits in the fist
+            // (the fist centre is 0.065 below the Hand_R joint; the peak sits 0.03 above that so the fingers close over it).
+            if (t != null) t.localPosition = new Vector3(0.005f, -0.065f + 0.03f - ItemCatalog.BasketHandleHeight, 0f);
         }
 
         // ---------------------------------------------------------------- selection and actions

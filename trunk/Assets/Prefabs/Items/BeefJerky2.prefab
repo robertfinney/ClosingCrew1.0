@@ -29,7 +29,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6344898169174711936}
+  - {fileID: 676952017510627232}
   m_Father: {fileID: 4374212794907963797}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2557197963867589719
@@ -61,7 +61,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2844750099402628230}
+  - {fileID: 6344898169174711936}
   m_Father: {fileID: 4374212794907963797}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2843281405556733851
@@ -91,10 +91,10 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.49815, y: 0.49815, z: 1}
+  m_LocalScale: {x: 0.369, y: 0.369, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 8391331430333069365}
+  m_Father: {fileID: 2921517900264870679}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &2935626570290956332
 SpriteRenderer:
@@ -143,20 +143,20 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -9
+  m_SortingOrder: -10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: c2fab476b242f644f9fdedff991db179, type: 3}
-  m_Color: {r: 0.7820985, g: 0.59812236, b: 0.35940117, a: 0.6}
+  m_Sprite: {fileID: 21300000, guid: a24ce54a12a42a045aa8704420222c55, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 1, y: 0.5}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!1 &3403132509317374644
+--- !u!1 &4021691029530253065
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -164,8 +164,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2844750099402628230}
-  - component: {fileID: 5816080560016404820}
+  - component: {fileID: 676952017510627232}
+  - component: {fileID: 4424339280610434904}
   m_Layer: 0
   m_Name: Fx
   m_TagString: Untagged
@@ -173,29 +173,29 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2844750099402628230
+--- !u!4 &676952017510627232
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3403132509317374644}
+  m_GameObject: {fileID: 4021691029530253065}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.369, y: 0.369, z: 1}
+  m_LocalScale: {x: 0.49815, y: 0.49815, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2921517900264870679}
+  m_Father: {fileID: 8391331430333069365}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &5816080560016404820
+--- !u!212 &4424339280610434904
 SpriteRenderer:
   serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3403132509317374644}
+  m_GameObject: {fileID: 4021691029530253065}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -235,14 +235,14 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -10
+  m_SortingOrder: -9
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: a24ce54a12a42a045aa8704420222c55, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Sprite: {fileID: 21300000, guid: c2fab476b242f644f9fdedff991db179, type: 3}
+  m_Color: {r: 0.7820985, g: 0.59812236, b: 0.35940117, a: 0.6}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 0.5}
+  m_Size: {x: 1, y: 1}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -457,8 +457,8 @@ MonoBehaviour:
   animator: {fileID: 4165324307026515438}
   motion: {fileID: 9027597697754890585}
   sprite: {fileID: 4384069613368240601}
-  shadow: {fileID: 5816080560016404820}
-  glow: {fileID: 2935626570290956332}
+  shadow: {fileID: 2935626570290956332}
+  glow: {fileID: 4424339280610434904}
   lootGlow: 1
   glowAlpha: 0.6
   glowPulseSpeed: 2.4

@@ -16,6 +16,44 @@ namespace ClosingCrew.Tests
         const string ScenePath = "Assets/ClosingCrew/Scenes/ClosingCrew.unity";
         const string SceneName = "ClosingCrew";
 
+        /// <summary>The cart's wire basket has flush corners: every part's outer faces lie on the basket's outer box, the
+        /// sides fit between the front and back walls, and nothing rises above the front rim at the front corners.</summary>
+        [UnityTest]
+        public IEnumerator CartBasketCornersAreFlush()
+        {
+            ShoppingCart cart = ShoppingCart.Spawn(null, new Vector3(300f, 0f, 300f));
+            cart.transform.rotation = Quaternion.identity;
+            yield return null;
+            const float eps = 0.0005f;
+            float hw = ShoppingCart.BasketHalfWidth, hl = ShoppingCart.BasketHalfLength, wire = ShoppingCart.Wire;
+            foreach (string name in new[] { "BasketFloor", "BasketBack", "BasketFront", "BasketLeft", "BasketRight", "Handle" })
+            {
+                Transform t = cart.transform.Find(name);
+                Assert.IsNotNull(t, name);
+                Vector3 min = t.localPosition - t.localScale * 0.5f, max = t.localPosition + t.localScale * 0.5f;
+                Assert.LessOrEqual(max.x, hw + eps, name + " juts out on the right");
+                Assert.GreaterOrEqual(min.x, -hw - eps, name + " juts out on the left");
+                if (name == "Handle")
+                {
+                    Assert.AreEqual(-hl, max.z, eps, "handle is flush behind the back wall");
+                    Assert.AreEqual(ShoppingCart.BackRim, max.y, eps, "handle top is level with the back rim");
+                    Assert.AreEqual(2f * hw, max.x - min.x, eps, "handle spans the basket width");
+                    continue;
+                }
+                Assert.LessOrEqual(max.z, hl + eps, name + " juts out at the front");
+                Assert.GreaterOrEqual(min.z, -hl - eps, name + " juts out at the back");
+                if (name == "BasketLeft" || name == "BasketRight")
+                {
+                    Assert.AreEqual(hw, Mathf.Max(Mathf.Abs(min.x), Mathf.Abs(max.x)), eps, name + " outer face is on the basket edge");
+                    Assert.AreEqual(hl - wire, max.z, eps, name + " meets the front wall's inner face");
+                    Assert.AreEqual(-(hl - wire), min.z, eps, name + " meets the back wall's inner face");
+                    Assert.LessOrEqual(max.y, ShoppingCart.FrontRim + eps, name + " pokes above the front rim");
+                }
+                if (name == "BasketFront" || name == "BasketBack") Assert.AreEqual(2f * hw, max.x - min.x, eps, name + " spans the full width");
+            }
+            Object.Destroy(cart.gameObject);
+        }
+
         [UnitySetUp]
         public IEnumerator SetUp()
         {

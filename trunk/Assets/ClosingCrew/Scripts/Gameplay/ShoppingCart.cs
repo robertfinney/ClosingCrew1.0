@@ -83,29 +83,37 @@ namespace ClosingCrew
             go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             BuildBasket(go.transform);
             Art.TileBox("Base", go.transform, new Vector3(0f, 0.25f, 0f), new Vector3(0.5f, 0.05f, 0.85f), VoxelTile.TreadPlate, Color.white);
-            Art.TileBox("Handle", go.transform, new Vector3(0f, 1.0f, -0.5f), new Vector3(0.6f, 0.06f, 0.06f), VoxelTile.CartPlastic, Color.white);
+            // The handle bar sits flush behind the back wall: same width as the basket, top level with the back rim.
+            Art.TileBox("Handle", go.transform, new Vector3(0f, BackRim - HandleBar * 0.5f, -BasketHalfLength - HandleBar * 0.5f),
+                new Vector3(BasketHalfWidth * 2f, HandleBar, HandleBar), VoxelTile.CartPlastic, Color.white);
             return go.AddComponent<ShoppingCart>();
         }
 
         /// <summary>Top of the basket floor: boxes in the first layer (Load slots 0 and 1, y 0.55) stand just above it.</summary>
         public const float FloorTop = 0.54f;
-        /// <summary>Rim heights: the back (handle) wall is the tallest, the front the lowest, so the ortho camera sees in.</summary>
-        public const float BackRim = 1.0f, SideRim = 0.9f, FrontRim = 0.8f;
-        const float BasketHalfWidth = 0.3f, BasketHalfLength = 0.465f, Wire = 0.03f;
+        /// <summary>Rim heights: the back (handle) wall is taller than the front and sides, so the ortho camera sees in.
+        /// The sides match the front, so the front corners meet level and nothing pokes above the front rim.</summary>
+        public const float BackRim = 1.0f, SideRim = 0.8f, FrontRim = 0.8f;
+        /// <summary>Outer half-extents of the basket and the wall thickness. Every wall's outer face lies on this box.</summary>
+        public const float BasketHalfWidth = 0.3f, BasketHalfLength = 0.48f, Wire = 0.03f;
+        const float HandleBar = 0.06f;
 
         /// <summary>
         /// The open-top wire basket: a floor and four thin CartWire walls, the front lower than the back, so the boxes
-        /// loaded in it stay visible from the game camera. Its parts are named Basket*.
+        /// loaded in it stay visible from the game camera. Its parts are named Basket*. The walls butt-join: the front and
+        /// back span the full width and the sides fit between them, so every outer face lies on the basket's outer box and
+        /// the corners meet flush (no wall end poking past another).
         /// </summary>
         static void BuildBasket(Transform cart)
         {
             const float floor = 0.04f;
-            float len = BasketHalfLength * 2f + Wire;
-            Art.TileBox("BasketFloor", cart, new Vector3(0f, FloorTop - floor * 0.5f, 0f), new Vector3(BasketHalfWidth * 2f, floor, len), VoxelTile.CartWire, Color.white);
-            Wall("BasketBack", cart, new Vector3(0f, 0f, -BasketHalfLength), new Vector3(BasketHalfWidth * 2f, 0f, Wire), BackRim);
-            Wall("BasketFront", cart, new Vector3(0f, 0f, BasketHalfLength), new Vector3(BasketHalfWidth * 2f, 0f, Wire), FrontRim);
-            Wall("BasketLeft", cart, new Vector3(-BasketHalfWidth, 0f, 0f), new Vector3(Wire, 0f, len), SideRim);
-            Wall("BasketRight", cart, new Vector3(BasketHalfWidth, 0f, 0f), new Vector3(Wire, 0f, len), SideRim);
+            float width = BasketHalfWidth * 2f, inner = (BasketHalfLength - Wire) * 2f;
+            float zWall = BasketHalfLength - Wire * 0.5f, xWall = BasketHalfWidth - Wire * 0.5f;
+            Art.TileBox("BasketFloor", cart, new Vector3(0f, FloorTop - floor * 0.5f, 0f), new Vector3(width, floor, BasketHalfLength * 2f), VoxelTile.CartWire, Color.white);
+            Wall("BasketBack", cart, new Vector3(0f, 0f, -zWall), new Vector3(width, 0f, Wire), BackRim);
+            Wall("BasketFront", cart, new Vector3(0f, 0f, zWall), new Vector3(width, 0f, Wire), FrontRim);
+            Wall("BasketLeft", cart, new Vector3(-xWall, 0f, 0f), new Vector3(Wire, 0f, inner), SideRim);
+            Wall("BasketRight", cart, new Vector3(xWall, 0f, 0f), new Vector3(Wire, 0f, inner), SideRim);
         }
 
         static void Wall(string name, Transform cart, Vector3 at, Vector3 size, float rim)

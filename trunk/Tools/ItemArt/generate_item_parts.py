@@ -15,8 +15,9 @@ Per item it writes:
               weapon_* / armor_* in CharacterArt/generate_parts.py so CrewBody.SetGear stays aligned.
 plus basket and basket_empty (the customer's 2D hand basket).
 
-World sprites and icons get a light ink halo (filter #halo) so dark items still read on the dark parking lot
-(Enemy pipeline defect D1). Gear sprites do not: they sit on the crew body like the existing gear.
+World sprites and icons get a solid black ink rim (filters #halo / #halod / #haloi) that seals the silhouette in the
+crew's ink, like the characters' outline. It replaced the earlier cream halo (user request 2026-11-27): dark items
+now read on the night lot through their ground glow, not through a light border. Gear sprites get no rim.
 
 The item IDs and variant flavours here mirror Scripts/Items/ItemCatalog.cs (the C# source of truth for stats).
 
@@ -33,7 +34,7 @@ PPU = 400            # Unity pixels per unit -> 1 art unit = 0.005 world units
 INK = "#15110c"
 SW = 7               # heavy ink outline (art units), the crew's weight
 RIM = "#e07a4a"      # warm rim line on the lit (screen-left) side, as on the crew torso
-HALO = "#efdcb4"     # light ink halo around world sprites and icons (Enemy D1: read on the dark lot)
+HALO = INK          # outer rim around world sprites and icons: black ink, matching the crew outline (was cream)
 WHITE = "#f4f2ee"
 ICON_BOX = 32        # icon bbox half-size in art units -> 64 units x SCALE 2 = 128 px
 ICON_FILL = 0.8      # share of the icon the item fills
@@ -146,7 +147,8 @@ def icon_transform(bbox, angle):
     return k, f"rotate({angle}) scale({k:.4f}) translate({-cx:.2f},{-cy:.2f})"
 
 PRODUCT_MAX = 84     # longest side of a product world sprite in art units (0.42 world units)
-BASKET_WIDTH = 80    # the customer's basket is ~0.4 world units wide
+BASKET_WIDTH = 120   # the customer's basket is ~0.6 world units wide (about torso width, so it reads as carried)
+BASKET_HANDLE = 78   # height of the handle's peak above the basket floor, in basket drawing units (see basket())
 MARGIN = 9   # half the ink + halo + jag, around every tight bbox
 
 # Item Revision D10: dark items (CSV colour luminance < 0.22, ItemVisual.DarkLuminance) were carried only by the ink on
@@ -199,7 +201,7 @@ def build():
         body, _ = fn()
         K = 1.0
         wbody, wbox = place_world(body, tight, 0, ws)
-        add(name, wbody, grow(wbox), "world", "Basket", halo="halo", under=ground(wbox[2] - wbox[0]))
+        add(name, wbody, grow(wbox), "world", "Basket", halo="halo")   # held in the hand: no contact shadow
 
 # ------------------------------------------------------------------ product variants (IDs mirror ItemCatalog.cs)
 BASE = {"CandyBar": "#8C451F", "BeefJerky": "#73331F", "TeriyakiBowl": "#BF7326", "EnergyDrink": "#33B24C",
@@ -558,16 +560,16 @@ DEFS = f"""<defs>
 <pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
   <line x1="0" y1="0" x2="0" y2="4.5" stroke="{INK}" stroke-width="1.1" opacity="0.55"/></pattern>
 <filter id="halo" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
-  <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/>
-  <feFlood flood-color="{HALO}" flood-opacity="0.8"/><feComposite in2="d" operator="in" result="h"/>
+  <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/>
+  <feFlood flood-color="{HALO}" flood-opacity="1"/><feComposite in2="d" operator="in" result="h"/>
   <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <filter id="halod" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
-  <feMorphology in="SourceAlpha" operator="dilate" radius="3.8" result="d"/>
-  <feFlood flood-color="{HALO}" flood-opacity="0.95"/><feComposite in2="d" operator="in" result="h"/>
+  <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/>
+  <feFlood flood-color="{HALO}" flood-opacity="1"/><feComposite in2="d" operator="in" result="h"/>
   <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <filter id="haloi" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
-  <feMorphology in="SourceAlpha" operator="dilate" radius="1.4" result="d"/>
-  <feFlood flood-color="{HALO}" flood-opacity="0.8"/><feComposite in2="d" operator="in" result="h"/>
+  <feMorphology in="SourceAlpha" operator="dilate" radius="1.0" result="d"/>
+  <feFlood flood-color="{HALO}" flood-opacity="1"/><feComposite in2="d" operator="in" result="h"/>
   <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>"""
 

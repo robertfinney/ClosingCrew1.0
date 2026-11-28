@@ -182,23 +182,23 @@
  "sprites": [
   {
    "file": "basket.png",
-   "height": 172,
+   "height": 240,
    "item": "Basket",
    "kind": "world",
    "name": "basket",
    "pivotX": 0.5,
-   "pivotY": 0.10465,
-   "width": 196
+   "pivotY": 0.075,
+   "width": 276
   },
   {
    "file": "basket_empty.png",
-   "height": 169,
+   "height": 235,
    "item": "Basket",
    "kind": "world",
    "name": "basket_empty",
    "pivotX": 0.5,
-   "pivotY": 0.10664,
-   "width": 196
+   "pivotY": 0.07653,
+   "width": 276
   },
   {
    "file": "gear_AlienPlating.png",

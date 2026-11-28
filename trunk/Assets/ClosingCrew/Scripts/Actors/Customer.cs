@@ -44,8 +44,11 @@ namespace ClosingCrew
         /// <summary>The shirt and skin colours rolled at spawn (sent to LAN clients).</summary>
         public int shirt, skin;
 
-        /// <summary>Where the basket's bottom hangs: screen-right of the customer, at hand height (world units).</summary>
-        public static readonly Vector2 BasketHand = new Vector2(0.32f, 0.42f);
+        /// <summary>Screen offset of the customer's right fist from their feet (world units), measured on the Enemy1 rig.</summary>
+        public static readonly Vector2 Fist = new Vector2(0.23f, 0.83f);
+        /// <summary>Where the basket's base hangs: under the fist, dropped by the handle height so the handle's peak sits
+        /// in the fist (a little above its centre, so the fingers close over the wire).</summary>
+        public static readonly Vector2 BasketHand = new Vector2(Fist.x, Fist.y + 0.03f - ItemCatalog.BasketHandleHeight);
         /// <summary>The basket card's slide toward the camera: past the body card's 0.5 so it is drawn over the body.</summary>
         public const float BasketBias = 0.6f;
 

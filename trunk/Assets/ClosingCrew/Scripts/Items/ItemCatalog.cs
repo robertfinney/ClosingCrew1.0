@@ -175,6 +175,9 @@ namespace ClosingCrew
         /// <summary>Crew-rig sprite; weapons and armour only.</summary>
         public static string GearSprite(string id) { return "gear_" + id; }
         public const string BasketSprite = "basket";
+        /// <summary>World height of the basket handle's peak above the basket's base (its pivot). Mirrors
+        /// generate_item_parts.py: BASKET_HANDLE 78 x (BASKET_WIDTH 120 / 100 drawing units) x 0.005 world units per art unit.</summary>
+        public const float BasketHandleHeight = 0.468f;
         public const string BasketEmptySprite = "basket_empty";
 
         /// <summary>A number as the stats CSVs write it (invariant culture, no trailing zeros).</summary>
