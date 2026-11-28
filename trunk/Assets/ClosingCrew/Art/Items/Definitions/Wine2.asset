@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#730D1F'
   howObtained: 
-  notes: 'Merlot variant: Bordeaux bottle, gold capsule, oval label'
+  notes: 'Merlot variant: Bordeaux bottle, gold label and capsule'
   worldSprite: {fileID: 21300000, guid: 19d43a185972c334a84dc87daf50c977, type: 3}
   icon: {fileID: 21300000, guid: f24fcf6702af8824c97c30335fade531, type: 3}
   gearSprite: {fileID: 0}

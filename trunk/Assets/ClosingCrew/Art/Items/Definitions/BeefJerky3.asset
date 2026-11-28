@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#73331F'
   howObtained: 
-  notes: 'Hot pepper variant: red label, chili and flame'
+  notes: 'Hot pepper variant: full red label, chili and flame'
   worldSprite: {fileID: 21300000, guid: 9320beced6690db4a8d8e70c74a7043c, type: 3}
   icon: {fileID: 21300000, guid: 583d655dfac79ff419cf8309cf45e4ab, type: 3}
   gearSprite: {fileID: 0}

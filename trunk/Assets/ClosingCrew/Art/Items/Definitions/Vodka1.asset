@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#CCD9E6'
   howObtained: 
-  notes: 'Tap the item key to drink; hold 0.35 s to throw a firebomb (see WeaponStats.csv); Classic variant: navy label, silver cap'
+  notes: 'Tap the item key to drink; hold 0.35 s to throw a firebomb (see WeaponStats.csv); Classic variant: blue label and cap'
   worldSprite: {fileID: 21300000, guid: a65fcf6aace4bc547a451a3f17578945, type: 3}
   icon: {fileID: 21300000, guid: ef6920abb9f556c4b97ff1d016b504d3, type: 3}
   gearSprite: {fileID: 0}

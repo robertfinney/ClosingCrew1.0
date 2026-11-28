@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#8C451F'
   howObtained: 
-  notes: 'Peanut variant: chunky bar, red band, peanuts'
+  notes: 'Peanut variant: chunky bar, wide red band, peanuts'
   worldSprite: {fileID: 21300000, guid: e1dff5249b7f87240bf73bff00196f37, type: 3}
   icon: {fileID: 21300000, guid: 33c6c65b6f63412429f3e011b6ed7065, type: 3}
   gearSprite: {fileID: 0}

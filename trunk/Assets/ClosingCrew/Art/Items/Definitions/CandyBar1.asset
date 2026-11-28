@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#8C451F'
   howObtained: 
-  notes: 'Caramel variant: gold band, caramel drip'
+  notes: 'Caramel variant: wide gold band, caramel drip'
   worldSprite: {fileID: 21300000, guid: 67239bb76dd0fdc498bbc49870ba1f9d, type: 3}
   icon: {fileID: 21300000, guid: 7770bd1837daf8a4fafc934479e40bc4, type: 3}
   gearSprite: {fileID: 0}

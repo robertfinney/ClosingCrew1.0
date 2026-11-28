@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#CCD9E6'
   howObtained: 
-  notes: 'Tap the item key to drink; hold 0.35 s to throw a firebomb (see WeaponStats.csv); Pepper variant: black label, red cap, chili pods in the bottle'
+  notes: 'Tap the item key to drink; hold 0.35 s to throw a firebomb (see WeaponStats.csv); Pepper variant: red label and cap, chili pods in the bottle'
   worldSprite: {fileID: 21300000, guid: 36de12416e46227409330e25089aee65, type: 3}
   icon: {fileID: 21300000, guid: 8beb76e74ecfb604ab086bb0eb772e4a, type: 3}
   gearSprite: {fileID: 0}

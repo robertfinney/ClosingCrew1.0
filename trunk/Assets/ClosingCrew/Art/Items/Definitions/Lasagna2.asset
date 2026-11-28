@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#B2331F'
   howObtained: 
-  notes: 'Biggest heal; Four cheese variant: cheese layers, four cheese dots'
+  notes: 'Biggest heal; Four cheese variant: yellow panel, cheese layers'
   worldSprite: {fileID: 21300000, guid: d14a117e5233c544a9a320c3fab3b668, type: 3}
   icon: {fileID: 21300000, guid: 68d4086e5ed1f244da4b62b7ff0db0df, type: 3}
   gearSprite: {fileID: 0}

@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#B2331F'
   howObtained: 
-  notes: 'Biggest heal; Spinach variant: green layers, leaf'
+  notes: 'Biggest heal; Spinach variant: green panel, green layers, leaf'
   worldSprite: {fileID: 21300000, guid: 8588432cff4b3f7429c9a38b3ffd89a5, type: 3}
   icon: {fileID: 21300000, guid: c2f3df65d740d2b479ece841e0c5331f, type: 3}
   gearSprite: {fileID: 0}

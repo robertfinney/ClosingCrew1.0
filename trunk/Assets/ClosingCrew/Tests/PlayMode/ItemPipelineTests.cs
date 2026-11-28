@@ -192,6 +192,48 @@ namespace ClosingCrew.Tests
             }
         }
 
+        /// <summary>Minimum RGB distance between two variants' mean cue colours (see <see cref="MeanCueColour"/>). The
+        /// pre-I7 art measured 0.022 (Teriyaki Bowl), 0.032 (Wine) and 0.053 (Beef Jerky); the I7 art is 0.076 or more.</summary>
+        const float VariantCueMinDistance = 0.06f;
+
+        /// <summary>Mean colour of a world sprite's opaque, non-ink pixels, read from its PNG. Downscaling keeps the mean,
+        /// so this is what the variant's colour block adds up to at ortho 12, where the art details are below a pixel.</summary>
+        static Vector3 MeanCueColour(Sprite s)
+        {
+            string path = AssetDatabase.GetAssetPath(s.texture);
+            Texture2D t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                Assert.IsTrue(t.LoadImage(System.IO.File.ReadAllBytes(path)), path + " is not a PNG");
+                double r = 0, g = 0, b = 0;
+                int n = 0;
+                foreach (Color32 c in t.GetPixels32())
+                {
+                    if (c.a < 128 || (0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b) / 255f < 0.12f) continue;   // clear, ink or rim
+                    r += c.r; g += c.g; b += c.b; n++;
+                }
+                Assert.Greater(n, 0, path + " has no coloured pixels");
+                return new Vector3((float)(r / n / 255.0), (float)(g / n / 255.0), (float)(b / n / 255.0));
+            }
+            finally { Object.DestroyImmediate(t); }
+        }
+
+        /// <summary>I7: the three variants of every product read apart at gameplay zoom (ortho 12). Each carries a large
+        /// flavour colour block, so their mean cue colours sit apart (re-render the world sprites if this fails).</summary>
+        [Test]
+        public void ProductVariants_TellApartAtGameZoom()
+        {
+            foreach (ItemCatalog.ProductEntry p in ItemCatalog.Products)
+            {
+                Vector3[] m = new Vector3[3];
+                for (int i = 0; i < 3; i++) m[i] = MeanCueColour(Def(p.baseId + (i + 1), ItemKind.Product).worldSprite);
+                for (int i = 0; i < 3; i++)
+                    for (int j = i + 1; j < 3; j++)
+                        Assert.GreaterOrEqual(Vector3.Distance(m[i], m[j]), VariantCueMinDistance,
+                            p.baseId + (i + 1) + " / " + p.baseId + (j + 1) + " look alike at ortho 12 (I7)");
+            }
+        }
+
         [Test]
         public void WeaponsAndArmor_HaveGearSpritesAndMounts()
         {

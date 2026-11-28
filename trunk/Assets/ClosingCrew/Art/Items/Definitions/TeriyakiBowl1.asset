@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#BF7326'
   howObtained: 
-  notes: 'Chicken variant: glazed chunks, green onion'
+  notes: 'Chicken variant: gold sleeve, glazed chunks, green onion'
   worldSprite: {fileID: 21300000, guid: c782d4fcc3a18f44eab576f83bedf7eb, type: 3}
   icon: {fileID: 21300000, guid: 008e3ce23cffb4c488c7da1f59daaec3, type: 3}
   gearSprite: {fileID: 0}

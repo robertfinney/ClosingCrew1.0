@@ -217,6 +217,20 @@ FLAVOURS = {
     "Beer": ("Lager", "Amber", "Stout"),          # can, long-neck bottle, stubby bottle
 }
 
+# Item Revision I7: at ortho 12 a product is ~20 px tall (about 4 art units per screen pixel), so only flat colour
+# areas of ~12+ art units survive. Each variant therefore carries one large flavour block (label, band, sleeve or cap)
+# in a colour picked to sit far from its siblings in hue and value. The small flavour motifs stay for the close-up and
+# icon views. Energy Drink (stripe hue) and Beer (can / long-neck / stubby) already read and are unchanged. The tight
+# bboxes do not change, so parts.json, pivots and prefabs stay as they are.
+CUE = {
+    "CandyBar": ("#e8b23a", "#d8321e", "#e8dcc0"),      # caramel gold, peanut red, cream band on the slim dark bar
+    "BeefJerky": ("#e2cf9c", "#e8862a", "#c41e16"),     # kraft, teriyaki orange, hot pepper red
+    "TeriyakiBowl": ("#e8b02a", "#c8281e", "#4a9a2a"),  # chicken gold, beef red, tofu green (the sleeve band)
+    "Lasagna": ("#3a1a10", "#f0c83a", "#4a9a2a"),       # beef dark brown, cheese yellow, spinach green
+    "Vodka": ("#3a6ac8", "#e8c23a", "#c8281e"),         # classic blue, citrus yellow, pepper red (label and cap)
+    "Wine": ("#efe3c8", "#f0b83a", "#1e1a18"),          # cabernet cream, merlot gold, pinot noir black label
+}
+
 def product(base):
     def deco(fn):
         for v in (1, 2, 3):
@@ -228,16 +242,16 @@ def product(base):
 @product("CandyBar")
 def candybar(v):
     c = BASE["CandyBar"]
-    band = ("#e0a93a", "#d2462a", "#3a1e12")[v - 1]
+    band = CUE["CandyBar"][v - 1]
     h = (20, 24, 16)[v - 1]                        # shape accent: standard, chunky peanut bar, slim dark bar
     o = cuboid(-36, 34, -h, 0, 16, c)
     for x0, s in ((-36, -1), (34, 1)):              # crimped foil ends
         xs = x0 + s * 7
         o += P([(x0, -h - 1), (xs, -h - 3), (xs - s * 2, -h * 0.66), (xs, -h * 0.33), (xs - s * 2, 1), (x0, 0)], "#c8c0b0", 4)
-    o += P([(-14, -h), (12, -h), (12, 0), (-14, 0)], band, 4)                 # front of the label band
-    o += P([(-14, -h), (12, -h), (21.6, -h - 8), (-4.4, -h - 8)], shade(band, 1.2), 4)
+    o += P([(-22, -h), (20, -h), (20, 0), (-22, 0)], band, 4)                 # front of the label band (I7: 42 wide)
+    o += P([(-22, -h), (20, -h), (29.6, -h - 8), (-12.4, -h - 8)], shade(band, 1.2), 4)
     if v == 1:   # caramel nougat: caramel drip off the band, nougat cream stripe
-        o += path(f"M-30,-{h} L-14,-{h} L-14,-{h - 6} Q-17,-{h - 10} -20,-{h - 6} Q-24,-{h - 12} -27,-{h - 6} Z", "#e8b04a", 3)
+        o += path(f"M-30,-{h} L-22,-{h} L-22,-{h - 6} Q-24,-{h - 10} -26,-{h - 6} Q-28,-{h - 12} -30,-{h - 6} Z", "#c88a2a", 3)
         o += line(f"M-10,-{h * 0.5:.1f} L8,-{h * 0.5:.1f}", 4, 1, "#f6e2b0")
     elif v == 2:  # peanut crunch: peanuts on the band, bumpy chunks along the top face
         o += ell(-5, -h * 0.5, 4.5, 3, "#d8a868", 2.5) + ell(4, -h * 0.5, 4.5, 3, "#d8a868", 2.5)
@@ -245,7 +259,7 @@ def candybar(v):
             o += P([(x, -h - 2), (x + 3, -h - 7), (x + 6, -h - 2)], "#c89050", 2.5)
     else:         # dark cocoa: cocoa bean on the band, a cream pinstripe
         o += ell(-1, -h * 0.5, 6, 4, "#6a3a1e", 2.5) + line(f"M-6,-{h * 0.5:.1f} L4,-{h * 0.5:.1f}", 1.6, 0.9, "#c8a080")
-        o += line(f"M-30,-3 L-16,-3 M14,-3 L28,-3", 2.5, 0.9, "#e8d8b8")
+        o += line(f"M-18,-3 L-8,-3 M6,-3 L16,-3", 2.5, 0.9, "#3a1e12")
     o += line(f"M-34,-{h - 3} L-34,-3", 3, 0.85, RIM)
     return o, (-44, -h - 10, 54, 1)
 
@@ -253,18 +267,18 @@ def candybar(v):
 @product("BeefJerky")
 def jerky(v):
     c = BASE["BeefJerky"]
-    label = ("#c8a26a", "#2a1a14", "#c8281e")[v - 1]
+    label = CUE["BeefJerky"][v - 1]
     o = P([(28, 0), (36, -6), (34, -80), (26, -76)], shade(c, 0.65)) + slab([(28, 0), (36, -6), (34, -80), (26, -76)], 0.3)   # gusset
     o += P([(-28, 0), (28, 0), (26, -76), (-26, -76)], c)
     o += P([(-26, -76), (26, -76), (26, -86), (-26, -86)], shade(c, 1.15), 4)   # zip strip
     o += line("M-26,-79 L26,-79", 2.5, 0.8) + P([(18, -86), (22, -86), (20, -81)], INK, 2)   # zip + tear notch
-    o += P([(-24, -66), (24, -66), (24, -40), (-24, -40)], label, 4)             # flavour label
+    o += P([(-26, -72), (26, -72), (26, -36), (-26, -36)], label, 4)             # flavour label (I7: full width)
     o += path("M-16,-30 Q0,-36 16,-30 L14,-10 Q0,-6 -14,-10 Z", "#3a1a10", 4)   # window on the jerky strips
     o += line("M-11,-28 L-6,-12 M-2,-30 L2,-10 M7,-28 L10,-12", 3, 0.9, "#8a4a2a")
     if v == 1:   # original: smoke wisps + brand bars
         o += line("M-18,-58 L10,-58 M-18,-50 L4,-50", 4, 0.9, INK) + line("M14,-62 Q20,-56 14,-50 Q8,-46 16,-42", 2.5, 0.8)
-    elif v == 2:  # teriyaki: orange sauce swoosh + sesame
-        o += path("M-24,-48 Q0,-62 24,-58 L24,-52 Q0,-54 -24,-42 Z", "#e0782a", 2.5)
+    elif v == 2:  # teriyaki: dark sauce swoosh + sesame on the orange label
+        o += path("M-24,-48 Q0,-62 24,-58 L24,-52 Q0,-54 -24,-42 Z", "#5a2a12", 2.5)
         for x, y in ((-14, -60), (-6, -62), (4, -60), (12, -62)):
             o += f'<ellipse cx="{x}" cy="{y}" rx="1.8" ry="1" fill="#f0e2c0"/>'
     else:         # hot pepper: chili + flame
@@ -278,10 +292,10 @@ def jerky(v):
 @product("TeriyakiBowl")
 def bowl(v):
     c = BASE["TeriyakiBowl"]
-    sleeve = ("#d24a1e", "#4a2412", "#4a8a2a")[v - 1]
+    sleeve = CUE["TeriyakiBowl"][v - 1]
     o = P([(-40, -28), (40, -28), (30, 0), (-30, 0)], "#221c1a")                # black bowl
-    o += P([(-37, -20), (37, -20), (33, -9), (-33, -9)], c, 4)                  # sleeve band in the base colour
-    o += P([(-8, -20), (8, -20), (7, -9), (-7, -9)], sleeve, 3)                  # flavour tab
+    o += P([(-38.5, -22), (38.5, -22), (32, -3), (-32, -3)], sleeve, 4)          # I7: the sleeve wraps the whole bowl
+    o += P([(-7, -18), (7, -18), (6, -6), (-6, -6)], "#221c1a", 3)               # black brand tab
     o += slab([(14, -28), (40, -28), (30, 0), (12, 0)], 0.35)
     o += ell(0, -28, 41, 10, "#f4f0e4", SW * 0.8)                                 # rice
     if v == 1:   # chicken: glazed chunks + green onion
@@ -323,7 +337,7 @@ def energy(v):
 @product("Lasagna")
 def lasagna(v):
     c = BASE["Lasagna"]
-    band = ("#7a1a10", "#e8c23a", "#3a7a2a")[v - 1]
+    band = CUE["Lasagna"][v - 1]
     o = cuboid(-40, 32, -32, 0, 24, c)
     o += P([(-36, -28), (2, -28), (2, -6), (-36, -6)], "#f0e2c0", 4)          # photo frame
     layers = {1: ("#e8c468", "#8a1a10", "#e8c468", "#6a2a14"), 2: ("#e8c468", "#f4e8b0", "#e8c468", "#f0d060"),
@@ -332,15 +346,15 @@ def lasagna(v):
         y = -24 + i * 4.5
         o += flat([(-32, y), (-2, y), (-2, y + 4.5), (-32, y + 4.5)], col)
     o += line("M-32,-24 L-2,-24 L-2,-6 L-32,-6 Z", 2.5, 1)
-    o += P([(6, -28), (28, -28), (28, -18), (6, -18)], band, 3)                  # flavour band
+    o += P([(5, -30), (30, -30), (30, -4), (5, -4)], band, 3.5)                  # flavour block (I7: the whole right panel)
     if v == 1:
         o += dot(-24, -19, 1.6, "#4a1a0a") + dot(-12, -20, 1.6, "#4a1a0a") + dot(-18, -11, 1.6, "#4a1a0a")
-        o += line("M8,-12 L26,-12 M8,-7 L20,-7", 3, 0.9, "#f0e2c0")
-    elif v == 2:  # four cheese: four cheese dots
+        o += line("M9,-22 L26,-22 M9,-15 L20,-15", 3, 0.9, "#f0e2c0")
+    elif v == 2:  # four cheese: four cheese wedges
         for i in range(4):
-            o += dot(10 + i * 5.5, -10, 2.4, "#f4d040")
+            o += dot(11 + (i % 2) * 12, -22 + (i // 2) * 10, 3, "#a8781a")
     else:         # spinach leaf
-        o += path("M10,-6 Q14,-16 26,-14 Q22,-4 10,-6 Z", "#4a9a2a", 2.5) + line("M10,-6 L24,-13", 1.6, 0.9, "#d0f0b0")
+        o += path("M9,-8 Q13,-24 28,-22 Q24,-6 9,-8 Z", "#a8e078", 2.5) + line("M9,-8 L26,-21", 1.6, 0.9, "#2a5a1a")
     o += line("M-38,-30 L-38,-2", 3, 0.85, RIM)
     return o, (-46, -54, 52, 1)
 
@@ -350,20 +364,20 @@ VODKA = sym([(14, 0), (14, -58), (12, -64), (6, -72), (5, -88)])
 @product("Vodka")
 def vodka(v):
     c = BASE["Vodka"]
-    cap, label = (("#b8bcc4", "#24365a"), ("#e8c23a", "#e8c23a"), ("#b2231a", "#1e1a18"))[v - 1]
+    cap = label = CUE["Vodka"][v - 1]
     o = P(VODKA, c)
     o += flat([(-11, -6), (11, -6), (11, -52), (-11, -52)], "#e8f0f8", 0.55)   # spirit inside
-    o += P([(-5.5, -86), (5.5, -86), (5.5, -98), (-5.5, -98)], cap, 4)
-    o += P([(-14, -48), (14, -48), (14, -22), (-14, -22)], label, 4)
+    o += P([(-7, -82), (7, -82), (7, -100), (-7, -100)], cap, 4)                # I7: a tall cap in the label colour
+    o += P([(-14, -52), (14, -52), (14, -18), (-14, -18)], label, 4)
     if v == 1:   # classic: white crest chevron + star
-        o += P([(-8, -40), (0, -44), (8, -40), (8, -36), (0, -40), (-8, -36)], "#f4f2ee", 2)
+        o += P([(-8, -42), (0, -46), (8, -42), (8, -38), (0, -42), (-8, -38)], "#f4f2ee", 2)
         o += line("M-8,-28 L8,-28", 3, 0.9, "#f4f2ee")
     elif v == 2:  # citrus: lemon slice
         o += ell(0, -35, 8, 8, "#fff09a", 3) + line("M0,-43 L0,-27 M-7,-35 L7,-35 M-5,-41 L5,-29 M5,-41 L-5,-29", 1.6, 0.8, "#e8c23a")
-    else:         # pepper: red chili pod floating in the bottle, red label stripe
-        o += line("M-14,-30 L14,-30", 3, 1, "#b2231a")
+    else:         # pepper: red chili pod floating in the bottle, black label stripe
+        o += line("M-14,-30 L14,-30", 3, 1, "#1e1a18")
         o += P([(-2, -66), (3, -64), (6, -58), (4, -51), (1, -50), (2, -57), (-1, -62)], "#c8281e", 2.5) + line("M-2,-66 L-4,-69", 2.5, 1, "#2a6a1a")
-        o += P([(-3, -18), (2, -16), (5, -10), (3, -4), (0, -4), (1, -10), (-2, -14)], "#c8281e", 2.5)
+        o += P([(-3, -16), (2, -14), (5, -9), (3, -4), (0, -4), (1, -9), (-2, -12)], "#c8281e", 2.5)
     o += slab([(6, 0), (14, 0), (14, -58), (12, -64), (6, -72), (5, -88), (2, -88), (8, -58)], 0.3)
     o += line("M-10,-56 L-10,-6", 3, 0.9, "#ffffff") + line("M-13,-62 L-13,-4", 2.5, 0.75, RIM)
     return o, (-20, -102, 20, 1)
@@ -376,21 +390,21 @@ BURGUNDY = sym([(15, 0), (15, -44), (11, -58), (5, -72), (4.5, -96)])
 def wine(v):
     c = BASE["Wine"]
     shape = BURGUNDY if v == 3 else BORDEAUX
-    capsule = ("#5a0a14", "#c8a23a", "#15110c")[v - 1]
+    label = CUE["Wine"][v - 1]
+    capsule = ("#5a0a14", "#f0b83a", "#efe3c8")[v - 1]     # I7: gold and cream capsules on the two darker labels
     o = P(shape, c)
-    o += P([(-5, -80), (5, -80), (5, -98), (-5, -98)], capsule, 4)
+    o += P([(-6, -78), (6, -78), (6, -99), (-6, -99)], capsule, 4)
+    lw = 15 if v == 3 else 13
+    o += P([(-lw, -50), (lw, -50), (lw, -16), (-lw, -16)], label, 4)            # I7: a full-width label block
     if v == 1:   # cabernet: cream label, grape cluster
-        o += P([(-13, -46), (13, -46), (13, -20), (-13, -20)], "#efe3c8", 4)
         for x, y in ((-4, -38), (4, -38), (0, -32), (-4, -26), (4, -26)):
             o += dot(x, y + 2, 3, INK) + dot(x, y + 2, 2.1, "#5a0a24")
-    elif v == 2:  # merlot: oval gold-rimmed label, leaf
-        o += ell(0, -33, 12, 13, "#efe3c8", 4) + line("M-9,-33 A9,10 0 1 0 9,-33 A9,10 0 1 0 -9,-33", 1.6, 1, capsule)
-        o += path("M-5,-30 Q0,-42 6,-36 Q2,-28 -5,-30 Z", "#6a8a2a", 2)
-    else:         # pinot noir: tall narrow black label, gold pinstripe
-        o += P([(-9, -52), (9, -52), (9, -14), (-9, -14)], "#1e1a18", 4)
-        o += line("M-6,-46 L6,-46 M-6,-20 L6,-20", 1.8, 1, "#c8a23a") + dot(0, -33, 3, "#c8a23a")
+    elif v == 2:  # merlot: gold label with a cream oval, leaf
+        o += ell(-1, -33, 6, 8, "#efe3c8", 2.5) + path("M-5,-30 Q-1,-40 4,-36 Q1,-29 -5,-30 Z", "#6a8a2a", 2)
+    else:         # pinot noir: black label, gold pinstripe
+        o += line("M-9,-44 L9,-44 M-9,-22 L9,-22", 1.8, 1, "#c8a23a") + dot(0, -33, 3, "#c8a23a")
     o += slab([(5, 0), (14, 0), (14, -50), (5, -70), (4.5, -96), (2, -96), (8, -50)], 0.35)
-    o += line("M-9,-56 L-9,-6", 3, 0.9, "#ff9aa8") + line("M-12,-60 L-12,-4", 2.5, 0.75, RIM)
+    o += line("M-9,-56 L-9,-52 M-9,-14 L-9,-6", 3, 0.9, "#ff9aa8") + line("M-12,-60 L-12,-52 M-12,-14 L-12,-4", 2.5, 0.75, RIM)   # glass shine, not over the label
     return o, (-21, -102, 21, 1)
 
 # --- Beer: a lager can, an amber long-neck, a dark stubby stout

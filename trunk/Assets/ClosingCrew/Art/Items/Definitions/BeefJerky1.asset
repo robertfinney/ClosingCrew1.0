@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#73331F'
   howObtained: 
-  notes: 'Original variant: kraft label, smoke'
+  notes: 'Original variant: full kraft label, smoke'
   worldSprite: {fileID: 21300000, guid: 15bad13c7fc63f647a4cf0901c9f4671, type: 3}
   icon: {fileID: 21300000, guid: 2b07d69ed0f5d8f4690cac4425cfadcd, type: 3}
   gearSprite: {fileID: 0}

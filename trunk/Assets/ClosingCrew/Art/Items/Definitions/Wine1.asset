@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#730D1F'
   howObtained: 
-  notes: 'Cabernet variant: Bordeaux bottle, grape label'
+  notes: 'Cabernet variant: Bordeaux bottle, cream label, grapes'
   worldSprite: {fileID: 21300000, guid: 45657f20bf210694d834ae8b529bb4e4, type: 3}
   icon: {fileID: 21300000, guid: 55f945fab4253d54cb96ae8b3641d147, type: 3}
   gearSprite: {fileID: 0}

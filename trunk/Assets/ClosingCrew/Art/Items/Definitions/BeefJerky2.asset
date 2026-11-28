@@ -37,7 +37,7 @@ MonoBehaviour:
   damageReduction: 0
   color: '#73331F'
   howObtained: 
-  notes: 'Teriyaki variant: black label, sauce swoosh, sesame'
+  notes: 'Teriyaki variant: full orange label, sauce swoosh, sesame'
   worldSprite: {fileID: 21300000, guid: 09ba02a7952ef6444911023308118d89, type: 3}
   icon: {fileID: 21300000, guid: 4b1bb312e3a77cf489c2fa48602116fd, type: 3}
   gearSprite: {fileID: 0}
