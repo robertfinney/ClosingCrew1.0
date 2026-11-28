@@ -41,4 +41,5 @@ MonoBehaviour:
   worldSprite: {fileID: 21300000, guid: 73251314a265ccd428835daf67d622c4, type: 3}
   icon: {fileID: 21300000, guid: 581b8548fac10894b861517af3133f2e, type: 3}
   gearSprite: {fileID: 21300000, guid: 571773730e9625a41a53d7d081b3c65e, type: 3}
-  gearAngle: -90
+  gearAngle: -75
+  prefab: {fileID: 3276134605104294959, guid: 8472ead1b73e8f044b8603d34e3af459, type: 3}

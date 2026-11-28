@@ -42,3 +42,4 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 4b1bb312e3a77cf489c2fa48602116fd, type: 3}
   gearSprite: {fileID: 0}
   gearAngle: 0
+  prefab: {fileID: 3898265003795681814, guid: 2690a456c3771a247bb0f65fca2870c7, type: 3}
