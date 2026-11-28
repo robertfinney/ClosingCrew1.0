@@ -19,10 +19,10 @@
 | D6 / I10 | Minor, 2 / 2 | **Fixed** | Alien Plating note in `ArmorStats.csv` and `StatsCsvExporter` |
 | D9 / I8 | Minor, 3 / 3 | **Partly fixed; art needs a render** | Shock Rifle hold -90 to -75 deg; firebomb gear drawn at 0.75 scale. Grip pivot deferred |
 | D11 / I12 | Minor, 1 / 1 | **Fixed** | The obsolete `FindObjectsSortMode` call is gone from `ItemPipelineCapture` |
-| I4 | 6 | Deferred: Studio Director | HUD, service desk, real night loot and loaded-cart captures |
-| I7 | 4 | Deferred: Lead Artist | Variant distinction at ortho 12 |
+| I4 | 6 | **Harness done (LEV-34); captures need a Windows run** (Studio Director) | `ItemInGameCapture` (menu *Closing Crew > Item Pipeline > Capture In-Game Images (Play Mode)*, or windowed `-executeMethod ClosingCrew.EditorTools.ItemInGameCapture.CaptureAllBatch` without `-batchmode`) plays Map1 and writes `Captures/InGame_1_Hotbar`, `_2_ServiceDeskStrip`, `_3_CustomerBasket`, `_4_LoadedCart`, `_5_NightLootMap1`. The staging is in `ItemInGameCaptureRunner`, `CrewMember.EquipForReview` is new, and there are 6 new tests in `ItemInGameCaptureTests` |
+| I7 | 4 | **Fixed in the generator; art needs a render** (Lead Artist, LEV-35) | A large flavour colour block per variant on 6 products; see [I7](#i7-lead-artist-lev-35-product-variants-tell-apart-at-ortho-12) |
 | D7 / I9 | Minor, 2 / 3 | Deferred: Inventory Engineer + Lead Artist | Products peeking out of the basket |
-| D8 / I11 | Minor, 2 / 2 | Deferred: Multiplayer Engineer + Tech Director | Shelf units sent only on change |
+| D8 / I11 | Minor, 2 / 2 | Done (LEV-38): Multiplayer Engineer, Tech Director review pending | Shelf units sent only on change, plus a round-robin refresh (each shelf about once a second) and a full resend on join; `NetProtocolVersion` 6 |
 
 New and changed tests: **5 new tests** and 2 changed tests (see each entry). The suite should be **273** after the rebuild (268 + 5).
 
@@ -46,7 +46,7 @@ New and changed tests: **5 new tests** and 2 changed tests (see each entry). The
 - `ItemGameTests.Gear_ComesFromThePrefabsGearMount` (new): the rig's gear is the prefab mount's sprite and angle, and a mount that differs from its definition wins.
 - `ItemPipelineTests.ThirtyThreePrefabs_NamedAndFiledByKind` (changed): every `ItemDefinition.prefab` is its own prefab.
 
-**Deferred:** to the **Tech Director**, performance. Each loot drop now carries an Animator and an `ItemVisual` Update. Loot counts are small and drops despawn after 60 s, so I added no pooling. `FrameStallProbe` already logs the loot count if this ever shows up.
+**Deferred:** to the **Tech Director**, performance. Each loot drop now carries an Animator and an `ItemVisual` Update. Loot counts are small and drops despawn after 60 s, so I added no pooling. `FrameStallProbe` already logs the loot count if this ever shows up. **LEV-39:** the `-ccStylePerf` run now measures it (A/B rows and a spawn-cost row); see [`LootPerf.md`](LootPerf.md).
 
 ## I2: one billboard component for prefabs and bare cards
 
@@ -113,16 +113,65 @@ New and changed tests: **5 new tests** and 2 changed tests (see each entry). The
 
 **Files:** `Scripts/Editor/ItemPipelineCapture.cs`. **Test:** the build log (check for zero CS0618 warnings from `ItemPipelineCapture`).
 
+## I7 (Lead Artist, LEV-35): product variants tell apart at ortho 12
+
+> Lead Artist, LEV-35, from `main` at `774cff02` (black ink rim, carried basket, flush cart corners). Nothing here was rendered with Edge. The previews are resvg renders of the same SVGs, which measure within 0.003 of the Edge PNGs on the metric below.
+
+**The problem, measured.** At ortho 12 (1080 px) a product is about 20 px tall: about 4 art units per screen pixel. Anything under ~12 art units (caramel drips, peanuts, lemon slices, 6-unit caps, capsules) falls below a pixel, so what is left is each sprite's large flat colour areas. On the old art these were the same for all three variants of the Teriyaki Bowl (black bowl, base-orange sleeve), the Wine (cream labels) and the Beef Jerky (brown bag, mid-tone label). The Candy Bar and the Vodka differed only in a small band or cap.
+
+**What changed** (`Tools/ItemArt/generate_item_parts.py`, new `CUE` table): each variant now carries **one large flavour colour block**. The three colours of a product sit far apart in hue and in value. The small flavour motifs stay for the close-up, shelf and icon views. The black ink rim (`HALO = INK`), the hatch slabs, the rim line, every stat and the product base colours (`BASE`, the CSV colour) are unchanged.
+
+| Product | Cue block | Variant 1 / 2 / 3 |
+|---|---|---|
+| Candy Bar | Label band widened from 26 to 42 units (60 % of the front) | caramel gold / peanut red / cream (was near-black on the dark bar) |
+| Beef Jerky | Label is the full bag width, 36 units tall (was 48 x 26) | kraft / teriyaki orange (was black) / hot pepper red |
+| Teriyaki Bowl | The sleeve wraps the whole bowl in the flavour colour (was a base-orange band with an 8-unit flavour tab) | chicken gold / beef red / tofu green |
+| Lasagna | Flavour panel is the whole right of the box face, 25 x 26 (was 22 x 10) | beef dark brown / cheese yellow / spinach green |
+| Vodka | Label 34 units tall, and a 14 x 18 cap in the label colour (was 11 x 12) | classic blue (was navy) / citrus yellow / pepper red (was black) |
+| Wine | Full-width label, 34 units tall; the glass shine no longer crosses the label; a larger capsule | cabernet cream / merlot gold label and capsule / pinot noir black label, cream capsule |
+| Energy Drink, Beer | Unchanged: the stripe hue and the can / long-neck / stubby silhouettes already read | - |
+
+Every tight bbox is unchanged, so `parts.json`, every sprite size and pivot, the prefabs and the definitions' sprite references stay as they are. A `--svg-only` and `--json-only` diff against the `774cff02` generator confirms it: exactly the 36 sprites below change, and `parts.json` is byte-identical.
+
+**Variant notes:** `ItemCatalog.variantNotes` for the 6 products now describe the cue (for example "Beef variant: red sleeve, dark strips, sesame"). I patched the same text into the 17 affected `Definitions/*.asset` `notes` lines (Vodka2's note did not change), so a Build All writes exactly what is there now. Notes show only in the `ItemReview` HUD.
+
+**Test:** `ItemPipelineTests.ProductVariants_TellApartAtGameZoom` (new) reads each product's three world PNGs and averages the opaque, non-ink pixels (luminance 0.12 or more). The mean survives downscaling, so it is what the variant adds up to at ortho 12. Every pair must be at least **0.06** apart in RGB.
+
+| Product | Old art (Edge PNGs at `774cff02`) | I7 art (resvg preview) |
+|---|---|---|
+| Candy Bar | 0.128 | 0.218 |
+| Beef Jerky | **0.055 (fails)** | 0.144 |
+| Teriyaki Bowl | **0.020 (fails)** | 0.083 |
+| Energy Drink | 0.074 | 0.076 (unchanged art) |
+| Lasagna | 0.111 | 0.147 |
+| Vodka | 0.134 | 0.292 |
+| Wine | **0.033 (fails)** | 0.120 |
+| Beer | 0.119 | 0.116 (unchanged art) |
+
+The metric is coarse: it would not catch two different blocks that happen to average to the same colour. It does catch the regression that matters here, a variant cue that is too small or too close in colour. **This test fails until the 36 sprites are re-rendered.** That is expected, and it confirms the render happened. The suite should be **275** (274 + 1).
+
+**Previews (resvg, not Edge):** `Captures/I7_VariantCue_Preview.png` shows the old and new art side by side at game zoom (scaled 5x, nearest neighbour). `Captures/I7_VariantCue_Closeup.png` shows the new world sprites at 2/3 of full size.
+
+### Rebuild and verify (I7)
+
+1. **Re-render the 36 sprites** (needs Edge). The prefixes match only these:
+   ```
+   python trunk/Tools/ItemArt/generate_item_parts.py trunk/Assets/ClosingCrew/Art/Items/Parts world_CandyBar icon_CandyBar world_BeefJerky icon_BeefJerky world_TeriyakiBowl icon_TeriyakiBowl world_Lasagna icon_Lasagna world_Vodka1 world_Vodka2 world_Vodka3 icon_Vodka1 icon_Vodka2 icon_Vodka3 world_Wine icon_Wine
+   ```
+   That is `world_` and `icon_` for CandyBar1-3, BeefJerky1-3, TeriyakiBowl1-3, Lasagna1-3, Vodka1-3 and Wine1-3. The Vodka prefixes carry the variant number on purpose: a bare `world_Vodka` would also match `world_VodkaFirebomb`, which does not change. I checked that this list matches exactly 36 sprites. No weapon, armor, gear or basket sprite changes. `parts.json` is rewritten with the same contents.
+2. Let Unity reimport. **Build All is not required**: no bbox, pivot, prefab or definition field other than the patched notes changes. Running it is harmless and should leave the definitions unchanged.
+3. **Capture Review Images** (`ItemPipelineCapture.CaptureAllBatch`), then look at `GameZoom_LootOnLot_Ortho12.png`. The six products' three variants should each read by a single colour block: the gold, red and green bowl sleeves, the cream, gold and black wine labels, the blue, yellow and red vodka caps and labels. Also look at `Row01`-`Row03`, `Row05`-`Row07` and the HUD icons.
+4. **PlayMode tests:** expect **275/275**.
+
 ## Deferred
 
 | Item | To | Why |
 |---|---|---|
 | I4: captures of the HUD hotbar (weapon, armor, 3 items, a charging Vodka), the service-desk variant strip, real `LootDrop` loot on Map1's lot at night, and a loaded cart from the gameplay camera | **Studio Director** (Windows PlayMode `ScreenCapture`) | IMGUI and in-game views cannot be rendered in batch mode or in this container. Real night loot is now the prefab, so that capture also confirms D1, D4 and D10 in game. |
-| I7: make product variants distinct at ortho 12 (bigger cap or label colour block per variant) | **Lead Artist** | An art direction call across 24 sprites, and lower priority (SCORE 4). The D10 halo is the only product art change in this pass. |
 | D7 / I9: show 1-2 product icons peeking out of the full basket, using the replicated `BasketVariant`s | **Inventory Engineer** (what the basket shows) + **Lead Artist** (the peek art) | It touches `Customer` basket rules and needs new basket art. The bytes are already sent, so nothing breaks in the meantime. |
 | D8 / I11: send shelf units only when a container changes | **Multiplayer Engineer** (with the **Tech Director**) | Snapshots are unacknowledged state, so "send on change" needs a resend or ack scheme and a `NetProtocolVersion` bump. That is a LAN protocol change, not item work. The cost is at most 12 bytes per container per snapshot. |
 | D9 remainder: Shock Rifle grip pivot at the stock | **Lead Artist** | See D9 above. Do it only if the -75 deg hold still floats. |
-| An Animator per loot drop; pooling | **Tech Director** | See D1 above. |
+| An Animator per loot drop; pooling | **Tech Director** | LEV-39: instrumented, decision rule in [`LootPerf.md`](LootPerf.md); awaiting a Windows perf run. |
 
 ## Rebuild and verify
 

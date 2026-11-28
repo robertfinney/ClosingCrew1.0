@@ -38,6 +38,9 @@ namespace ClosingCrew
         Transform basketVisual;
         /// <summary>The 2D hand basket (Item Generator Pipeline), or null when the basket is today's red box.</summary>
         SpriteRenderer basketSprite;
+        /// <summary>The basket's billboard, and the body rig whose facing it mirrors (LEV-33 N2).</summary>
+        ItemCard basketCard;
+        CharacterRig basketRig;
         public readonly List<ProductDef> basket = new List<ProductDef>();
         /// <summary>Each basket product's cosmetic variant (1-3), in step with <see cref="basket"/>.</summary>
         public readonly List<byte> basketVariants = new List<byte>();
@@ -182,6 +185,8 @@ namespace ClosingCrew
                 card.followScreen = true;
                 card.screenOffset = BasketHand;
                 card.Place();
+                c.basketCard = card;
+                c.basketRig = go.GetComponentInChildren<CharacterRig>();
                 c.basketVisual = c.basketSprite.transform;
             }
             else c.basketVisual = Art.Box("Basket", go.transform, new Vector3(0.42f, 0.72f, 0.12f), new Vector3(0.36f, 0.24f, 0.44f), Art.DeepRed, false).transform;
@@ -275,6 +280,21 @@ namespace ClosingCrew
             if (target == null) target = list[start];
             shelfSpot = target.BrowseSpot();
             state = State.ToShelf;
+        }
+
+        /// <summary>
+        /// Keeps the basket in the right fist when the body mirrors: a shopper facing screen-left carries it on the
+        /// screen-left side (LEV-33 N2). Runs on every peer, since facing is derived locally from movement.
+        /// </summary>
+        void LateUpdate()
+        {
+            if (basketCard == null) return;
+            float x = BasketHand.x * (basketRig != null ? basketRig.Facing : 1);
+            if (basketCard.screenOffset.x != x)
+            {
+                basketCard.screenOffset = new Vector2(x, BasketHand.y);
+                basketCard.Place();
+            }
         }
 
         void Update()

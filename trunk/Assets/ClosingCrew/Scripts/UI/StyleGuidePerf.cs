@@ -10,8 +10,9 @@ namespace ClosingCrew
     /// Style Guide pipeline frame-rate check (Evaluator and Revisor agents, PDF item 9: "perform efficiently and don't
     /// heavily impact the frame rate"). A player build launched with <c>-ccStylePerf &lt;file.md&gt;</c> plays a work
     /// day with vsync off and measures the average fps, the 1 % low (the 99th-percentile frame time) and the worst frame
-    /// over fixed windows: day, night, night with the mist, the same with post-processing off, and the mist with
-    /// many enemies. It writes a Markdown table, then quits.
+    /// over fixed windows: day, night, night with the mist, the same with post-processing off, a heavy night's loot
+    /// (LEV-39: the same drops with their Animators and ItemVisual on, then off) and the mist with many enemies. It
+    /// writes a Markdown table, then quits.
     /// Each scenario is repeatable (N3): Random is seeded before it, the director's random and escalation events are
     /// suppressed, and only the events the scenario names are triggered.
     /// </summary>
@@ -74,6 +75,30 @@ namespace ClosingCrew
             PostFx.Enabled = post;
             yield return new WaitForSeconds(1f);
 
+            // Loot A/B (LEV-39): every drop is its item's prefab with an Animator and an ItemVisual Update. The same
+            // drops are measured as shipped, then with both switched off; the difference is their per-frame cost.
+            SeedScenario(6);
+            Vector3 lootAt = gm.Crew.Count > 0 && gm.Crew[0] != null ? gm.Crew[0].transform.position : Vector3.zero;
+            SpawnTimer lootSpawns = new SpawnTimer();
+            List<LootDrop> loot = new List<LootDrop>(HeavyNightLoot);
+            for (int i = 0; i < HeavyNightLoot; i++)
+            {
+                lootSpawns.Begin();
+                loot.Add(SpawnFieldLoot(gm.WorldRoot, lootAt, i));
+                lootSpawns.End();
+            }
+            yield return new WaitForSeconds(1f);
+            yield return Measure("Night + mist + " + HeavyNightLoot + " loot drops (Animator + ItemVisual each)", 8f);
+            float animatedMs = lastAvgMs;
+            SetLootAnimation(loot, false);
+            yield return new WaitForSeconds(1f);
+            yield return Measure("Night + mist + " + HeavyNightLoot + " loot drops, Animators and ItemVisual off (baseline)", 8f);
+            float delta = animatedMs - lastAvgMs;
+            notes.Add("Loot A/B: " + HeavyNightLoot + " drops' Animators and ItemVisual cost " + delta.ToString("0.000") + " ms a frame (" +
+                      (delta * 1000f / HeavyNightLoot).ToString("0.0") + " us a drop)");
+            foreach (LootDrop l in loot) if (l != null) Destroy(l.gameObject); // the stress row below runs without them
+            yield return new WaitForSeconds(1f);
+
             SeedScenario(5);
             Vector3 c0 = gm.Crew.Count > 0 && gm.Crew[0] != null ? gm.Crew[0].transform.position : Vector3.zero;
             // The crew can't die here: 30 zombies and 6 fires would otherwise end the day mid-measurement, and the Game
@@ -100,6 +125,7 @@ namespace ClosingCrew
             md.AppendLine("|---|---|---|---|---|");
             md.AppendLine(enemies.Row("Enemy.Spawn (zombie, pre-warmed bodies: " + Enemy.PrewarmPerPrefab + " per prefab)"));
             md.AppendLine(fires.Row("FirePatch.Ignite"));
+            md.AppendLine(lootSpawns.Row("LootDrop.Spawn (instantiates the item's prefab, no pool)"));
 
             md.AppendLine();
             md.AppendLine("Resolution " + Screen.width + "x" + Screen.height + ", vsync off, " + SystemInfo.graphicsDeviceName + ", " + SystemInfo.processorType + ".");
@@ -147,6 +173,41 @@ namespace ClosingCrew
 
         readonly List<string> notes = new List<string>();
 
+        /// <summary>Loot on the lot at once in the loot rows: about twice a hard night's peak (drops last 60 s).</summary>
+        public const int HeavyNightLoot = 60;
+        /// <summary>The loot field's outer radius around the crew (world units).</summary>
+        public const float LootFieldRadius = 12f;
+
+        /// <summary>
+        /// Drop <paramref name="i"/> of the loot field: a sunflower spiral around <paramref name="center"/>, in
+        /// <see cref="LootDrop.Roll"/>'s kind shares (5 products, 3 weapons, 2 armor in every 10), cycling the items.
+        /// </summary>
+        public static LootDrop SpawnFieldLoot(Transform parent, Vector3 center, int i)
+        {
+            float r = LootFieldRadius * Mathf.Sqrt(((i % HeavyNightLoot) + 1f) / HeavyNightLoot);
+            Vector3 at = center + Quaternion.Euler(0f, i * 137.5f, 0f) * Vector3.forward * r;
+            int k = i % 10;
+            if (k < 5) return LootDrop.Spawn(parent, at, LootKind.Product, null, null, GameConfig.AllProducts[i % GameConfig.AllProducts.Length]);
+            if (k < 8) return LootDrop.Spawn(parent, at, LootKind.Weapon, i % 4 == 3 ? GameConfig.ShockRifle : GameConfig.MeleeDrops[i % GameConfig.MeleeDrops.Length], null, null);
+            ArmorDef[] armor = { GameConfig.SafetyVest, GameConfig.RiotArmor, GameConfig.AlienPlating };
+            return LootDrop.Spawn(parent, at, LootKind.Armor, null, armor[i % armor.Length], null);
+        }
+
+        /// <summary>The loot A/B switch: each drop's item Animator and ItemVisual (glow pulse) on or off.</summary>
+        public static void SetLootAnimation(List<LootDrop> loot, bool on)
+        {
+            foreach (LootDrop l in loot)
+            {
+                ItemVisual v = l != null && l.Item != null ? l.Item.visual : null;
+                if (v == null) continue;
+                if (v.animator != null) v.animator.enabled = on;
+                v.enabled = on;
+            }
+        }
+
+        /// <summary>Average frame time of the last <see cref="Measure"/> window, in milliseconds.</summary>
+        float lastAvgMs;
+
 
         IEnumerator Measure(string label, float seconds)
         {
@@ -177,6 +238,7 @@ namespace ClosingCrew
             sorted.Sort();
             float p99 = sorted[Mathf.Clamp(Mathf.CeilToInt(sorted.Count * 0.99f) - 1, 0, sorted.Count - 1)];
             float avg = sum / frames.Count;
+            lastAvgMs = avg * 1000f;
             md.AppendLine("| " + label + " | " + (1f / avg).ToString("0") + " | " + (1f / p99).ToString("0") + " | " + (avg * 1000f).ToString("0.00") + " | " +
                           (worst * 1000f).ToString("0.0") + " | " + frames.Count + " |");
         }

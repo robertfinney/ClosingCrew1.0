@@ -136,6 +136,42 @@ namespace ClosingCrew.Tests
             Assert.AreSame(Item("Beer" + rolled.variant), rolled.Item.definition);
         }
 
+        /// <summary>LEV-39: the perf run's heavy-night loot field is real prefab loot in LootDrop.Roll's kind shares,
+        /// inside its radius, and its A/B switch turns every drop's Animator and ItemVisual off, then back on to Idle.</summary>
+        [UnityTest]
+        public IEnumerator PerfLootField_IsPrefabLoot_AndItsAnimationSwitchesOffAndOn()
+        {
+            Library();
+            Vector3 at = Crew.transform.position + new Vector3(60f, 0f, 60f);
+            List<LootDrop> loot = new List<LootDrop>();
+            for (int i = 0; i < 20; i++) loot.Add(StyleGuidePerf.SpawnFieldLoot(Gm.WorldRoot, at, i));
+            yield return null;
+
+            int products = 0, weapons = 0, armor = 0;
+            HashSet<Vector2Int> spots = new HashSet<Vector2Int>();
+            foreach (LootDrop l in loot)
+            {
+                Assert.IsNotNull(l.Item, l.DisplayName + " loot is not the item's prefab");
+                Assert.IsTrue(l.Item.visual.animator.enabled && l.Item.visual.enabled, l.DisplayName + " starts animated");
+                Assert.LessOrEqual(Art.FlatDistance(l.transform.position, at), StyleGuidePerf.LootFieldRadius + 0.01f);
+                Assert.IsTrue(spots.Add(new Vector2Int(Mathf.RoundToInt(l.transform.position.x * 10f), Mathf.RoundToInt(l.transform.position.z * 10f))), "two drops on one spot");
+                if (l.kind == LootKind.Product) products++; else if (l.kind == LootKind.Weapon) weapons++; else armor++;
+            }
+            Assert.AreEqual(new[] { 10, 6, 4 }, new[] { products, weapons, armor }, "products, weapons, armor");
+
+            StyleGuidePerf.SetLootAnimation(loot, false);
+            foreach (LootDrop l in loot)
+                Assert.IsFalse(l.Item.visual.animator.enabled || l.Item.visual.enabled, l.DisplayName + " is still animated with the switch off");
+
+            StyleGuidePerf.SetLootAnimation(loot, true);
+            yield return null;
+            foreach (LootDrop l in loot)
+            {
+                Assert.IsTrue(l.Item.visual.animator.enabled && l.Item.visual.enabled, l.DisplayName + " is not animated again");
+                Assert.IsTrue(l.Item.visual.InState(ItemVisual.IdleState), l.DisplayName + " does not return to its Idle clip");
+            }
+        }
+
         /// <summary>D1 (I1): picking loot up plays the prefab's Pickup clip (ItemPickup.Collect); the loot itself leaves
         /// LootDrop.All (and the host's snapshot) at once. A LAN client plays the clip when the host removes the loot.</summary>
         [UnityTest]
@@ -314,6 +350,32 @@ namespace ClosingCrew.Tests
             Assert.AreSame(lib.basket, basket.sprite, "a basket with products shows the full basket");
             Vector3 hand = shopper.transform.position + Vector3.up * Customer.BasketHand.y;
             Assert.Less(Mathf.Abs(basket.transform.position.y - hand.y), Customer.BasketBias + 0.05f, "held at hand height");
+        }
+
+        /// <summary>LEV-33 N2: the carried basket mirrors with the shopper, so it stays in the right fist when they face
+        /// screen-left.</summary>
+        [UnityTest]
+        public IEnumerator CustomerBasket_MirrorsWithTheShoppersFacing()
+        {
+            Camera cam = Camera.main;
+            Assert.IsNotNull(cam);
+            Vector3 at = Crew.transform.position + new Vector3(0f, 0f, 4f);
+            Customer shopper = Customer.Spawn(Gm.WorldRoot, at, at, at);
+            SpriteRenderer basket = shopper.BasketSprite;
+            Assert.IsNotNull(basket);
+            CharacterRig rig = shopper.GetComponentInChildren<CharacterRig>();
+            Assert.IsNotNull(rig, "the shopper has no body rig");
+            yield return WaitUntil(() => basket.gameObject.activeSelf, 2f, "the shopper to pick up a basket");
+            if (shopper.Body != null) shopper.Body.enabled = false; // hold the facing we set
+            Vector3 right = cam.transform.right;
+            foreach (int facing in new[] { 1, -1, 1 })
+            {
+                rig.Facing = facing;
+                yield return null;
+                yield return null;
+                float side = Vector3.Dot(basket.transform.position - shopper.transform.position, right);
+                Assert.AreEqual(Customer.BasketHand.x * facing, side, 0.08f, "facing " + facing + ": the basket is not under the right fist");
+            }
         }
 
         // ------------------------------------------------------------------ cart
