@@ -186,6 +186,25 @@ Source: `ItemRecheckReport.md` §5, items 2 and 4. All changes are in `generate_
 3. **PlayMode tests:** the current suite plus the 2 new tests.
 4. Look at: `AnimationSheet.png` (no line across the Fire Axe and Shock Rifle glows), `Row09_Weapons.png` (nothing poking past the bat and crowbar), `GameZoom_LootOnLot_Ortho12.png` (the Crowbar's shaft reads, not just its tip), and `Gear_Crowbar.png`.
 
+## D9 rest (Lead Artist, LEV-43): the firebomb in hand shows its body
+
+Source: `ItemRecheckReport.md` §5, item 7. Sorting was already right (Weapon = arm + 2, over the forearm), but the hand (arm + 4) draws over the Weapon. The Weapon pivot sits 13 art units into the hand, so the fist covers about x -13..12, y -18..10 around the grip. With the grip at the middle of the 0.75-scaled body (21 units wide), the fist hid the body and label at any angle, and at `gearAngle` 0 the neck lay up the forearm.
+
+- **Grip at the base** (`generate_item_parts.py`): the bottle's base now sits 6 units below the grip (it was 28), so the fingers wrap the bottom and the body, label, neck and flame stand clear of the fist. `GEAR_BBOX["VodkaFirebomb"]` goes from `(-22, -112, 24, 34)` to `(-22, -134, 24, 12)`, the same shift as the drawing. `GEAR_SCALE` stays 0.75.
+- **Tilted outward:** `ItemCatalog` `gearAngle` goes from 0 to **-40**, in the melee family's range (-30 to -35) and a little further out as a wind-up. `VodkaFirebomb.asset` `gearAngle` and the prefab's `GearMount.holdAngle` are set to -40 by hand so the catalog-vs-mount test stays green before Build All. Build All writes the same values.
+- **World and icon unchanged:** both frame on the bbox, so the shifted drawing renders the same. `--json-only` gives the same `world_VodkaFirebomb` entry (128 x 328, pivot 0.05488). Only `gear_VodkaFirebomb` changes: same 69 x 219 px, pivot y 0.23288 to **0.08219**.
+
+**Measured** (point-in-polygon on the generator's bottle polygon against the `hand` and `forearm` polygons from `CharacterArt/generate_parts.py`, at the rig's Weapon offset; there is no rasteriser in the container): body visible 42% to **61%**, label visible 0% to **71%**, body lying over the forearm 24% to **0%**. Angle alone (-40 deg, grip unchanged) only reached label 2%.
+
+**Test:** `ItemPipelineTests.FirebombGear_GrippedAtTheBase_TiltedOutward` checks that the angle is in -45..-30, that the definition matches, and that the gear pivot is below 0.12. **The pivot assert fails until `gear_VodkaFirebomb` is re-rendered and Build All runs.**
+
+### Rebuild and verify (LEV-43)
+
+1. **Re-render 1 sprite** (needs Edge): `python trunk/Tools/ItemArt/generate_item_parts.py trunk/Assets/ClosingCrew/Art/Items/Parts gear_VodkaFirebomb` (writes the PNG and merges the new pivot into `parts.json`).
+2. **Build All** (the pivot changed), then **Capture Review Images**.
+3. **PlayMode tests:** the current suite plus 1 new test (287).
+4. Look at: `Gear_VodkaFirebomb.png` (body and label show past the fist, tilted forward off the forearm) and the Throw clip in `AnimationSheet.png` / in play (charge a Vodka throw: the bottle should not clip the head or torso at -40 deg).
+
 ## Deferred
 
 | Item | To | Why |

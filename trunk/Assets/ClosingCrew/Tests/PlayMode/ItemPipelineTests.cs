@@ -288,6 +288,19 @@ namespace ClosingCrew.Tests
             Assert.AreNotSame(armorGear[0], armorGear[1]);
         }
 
+        /// <summary>LEV-43 (D9 rest): the fist is drawn over the Weapon slot, so a firebomb gripped mid-body showed only
+        /// its neck and flame. The grip sits at the bottle's base (pivot in the bottom ~10 % of the sprite, was 23 %) and
+        /// the bottle tilts outward off the forearm, like the melee weapons.</summary>
+        [Test]
+        public void FirebombGear_GrippedAtTheBase_TiltedOutward()
+        {
+            float angle = ItemCatalog.Weapon(ItemCatalog.VodkaFirebombId).gearAngle;
+            Assert.That(angle, Is.InRange(-45f, -30f), "the bottle tilts 30-45 degrees outward, not straight up the arm");
+            ItemDefinition d = Def(ItemCatalog.VodkaFirebombId, ItemKind.Weapon);
+            Assert.AreEqual(angle, d.gearAngle, 0.001f, "definition hold angle");
+            Assert.Less(GearMount.PivotOf(d.gearSprite).y, 0.12f, "grip at the base of the bottle (re-render gear_VodkaFirebomb)");
+        }
+
         /// <summary>D3 / D5 (I3): shadow and glow sized from the footprint and capped, drawn without sliced mode, the glow
         /// clearly above the shadow; the Pickup clip swells the glow by 1.2 at most.</summary>
         [Test]

@@ -84,7 +84,7 @@ namespace ClosingCrew
             new WeaponEntry { id = VodkaFirebombId, def = null, type = "Thrown (fire area)",
                 howObtained = "Vodka product (e.g. from an enemy loot drop); hold item key " + N(GameConfig.ThrowHoldTime) + " s to throw",
                 notes = "Leaves a fire patch of radius " + N(GameConfig.FireRadius) + " for " + N(GameConfig.FireDuration) + " s; damage ticks every " + N(GameConfig.FireTick) + " s; tap to drink instead",
-                gearAngle = 0f },
+                gearAngle = -40f },   // LEV-43: tilted outward so the bottle stands clear of the forearm and fist
         };
 
         public static readonly ArmorEntry[] Armor =

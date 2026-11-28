@@ -436,7 +436,7 @@ GEAR_BBOX = {
     "Crowbar": (-26, -150, 12, 10),           # == weapon_crowbar
     "FireAxe": (-14, -142, 46, 12),           # == weapon_fireaxe
     "ShockRifle": (-28, -186, 30, 50),
-    "VodkaFirebomb": (-22, -112, 24, 34),
+    "VodkaFirebomb": (-22, -134, 24, 12),   # LEV-43: grip at the base (was -112..34, grip mid-body)
     "SafetyVest": (-50, -134, 50, 10),        # == armor_vest
     "RiotArmor": (-52, -136, 52, 10),         # == armor_riot
     "AlienPlating": (-52, -136, 52, 10),      # same frame as armor_riot
@@ -499,17 +499,21 @@ def shockrifle():
 
 @item("VodkaFirebomb", "Weapon", icon_angle=20, world_angle=0)
 def firebomb():
-    # The thrown form of Vodka: bottle held round the body (grip at 0,0), a lit rag stuffed in the neck.
+    # The thrown form of Vodka: bottle held round the base (grip at 0,0), a lit rag stuffed in the neck.
+    # LEV-43 (D9 rest): the grip was at the middle of the body, so the fist (drawn over the Weapon slot) hid the body
+    # and label and only the neck and flame showed. The base now sits 6 units below the grip: the fingers wrap the
+    # bottom of the bottle and the body, label, neck and flame stand clear of the fist. ItemCatalog tilts it outward
+    # (gearAngle -40) so it no longer lies up the forearm. World and icon framing is unchanged (they centre on the bbox).
     c = BASE["Vodka"]
-    body = [(x, y + 28) for x, y in VODKA]
-    o = P(body, c) + flat([(-11, 22), (11, 22), (11, -14), (-11, -14)], "#e8f0f8", 0.55)
-    o += P([(-14, -20), (14, -20), (14, 6), (-14, 6)], "#24365a", 4) + line("M-8,-8 L8,-8", 3, 0.9, "#f4f2ee")
-    o += P([(-5, -58), (5, -58), (9, -66), (3, -70), (-2, -64), (-9, -68)], "#c8b48a", 4)   # rag in the neck
-    o += P([(-9, -68), (-14, -78), (-8, -76), (-4, -70)], "#a8946a", 3.5)                     # loose rag end
-    o += path("M-12,-70 Q-18,-86 -8,-96 Q-8,-88 -2,-90 Q-4,-102 6,-110 Q6,-98 14,-94 Q20,-82 12,-70 Z", "#f07a1a", 4)   # flame
-    o += path("M-6,-72 Q-8,-82 -2,-86 Q0,-80 4,-84 Q10,-78 6,-72 Z", "#ffd23a", 2.5)
-    o += slab([(6, 28), (14, 28), (14, -30), (12, -36), (6, -44), (5, -58), (2, -58), (8, -30)], 0.3)
-    o += line("M-10,-28 L-10,22", 3, 0.9, "#ffffff") + line("M-13,-34 L-13,24", 2.5, 0.75, RIM)
+    body = [(x, y + 6) for x, y in VODKA]
+    o = P(body, c) + flat([(-11, 0), (11, 0), (11, -36), (-11, -36)], "#e8f0f8", 0.55)
+    o += P([(-14, -42), (14, -42), (14, -16), (-14, -16)], "#24365a", 4) + line("M-8,-30 L8,-30", 3, 0.9, "#f4f2ee")
+    o += P([(-5, -80), (5, -80), (9, -88), (3, -92), (-2, -86), (-9, -90)], "#c8b48a", 4)   # rag in the neck
+    o += P([(-9, -90), (-14, -100), (-8, -98), (-4, -92)], "#a8946a", 3.5)                    # loose rag end
+    o += path("M-12,-92 Q-18,-108 -8,-118 Q-8,-110 -2,-112 Q-4,-124 6,-132 Q6,-120 14,-116 Q20,-104 12,-92 Z", "#f07a1a", 4)   # flame
+    o += path("M-6,-94 Q-8,-104 -2,-108 Q0,-102 4,-106 Q10,-100 6,-94 Z", "#ffd23a", 2.5)
+    o += slab([(6, 6), (14, 6), (14, -52), (12, -58), (6, -66), (5, -80), (2, -80), (8, -52)], 0.3)
+    o += line("M-10,-50 L-10,0", 3, 0.9, "#ffffff") + line("M-13,-56 L-13,2", 2.5, 0.75, RIM)
     return o, GEAR_BBOX["VodkaFirebomb"]
 
 # ------------------------------------------------------------------ armour (gear frame: Torso joint at 0,0)
