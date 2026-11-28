@@ -9,3 +9,7 @@
 /Documentation/Pipelines/Enemy/Captures/GameNight_Events.png
 /Documentation/Pipelines/Map/Captures/Game_Map1_Day.png
 /Documentation/Pipelines/Map/Captures/Game_Map1_Night.png
+
+# Headless Edge profiles left behind by the sprite generators (Tools/*/generate_*.py)
+**/Art/**/_edge_*
+**/Art/**/_*.html
