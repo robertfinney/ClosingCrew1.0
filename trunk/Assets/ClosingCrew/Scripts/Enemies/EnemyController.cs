@@ -25,6 +25,16 @@ namespace ClosingCrew
                 case EnemyType.TentacleBeast:
                     return new EnemyStats { maxHealth = 10f, moveSpeed = 3f, damage = 2f, attackRange = 2.1f, attackCooldown = 1.2f, attackLockTime = 0.6f, hitDelay = 0.3f,
                         dodgeDuration = 0.4f, dodgeSpeedMultiplier = 2.2f, dodgeCooldown = 2.6f, dodgeChance = 0.2f, aggroRange = 9f, attackArc = 160f };
+                // Giant worm (GameConfig.GiantWorm: 4 hp, speed 3, 1 dmg, 1.2 s, aggro 10): rears back and lunges far, ducks
+                // into its hole to dodge.
+                case EnemyType.GiantWorm:
+                    return new EnemyStats { maxHealth = 4f, moveSpeed = 3f, damage = 1f, attackRange = 1.6f, attackCooldown = 1.2f, attackLockTime = 0.6f, hitDelay = 0.34f,
+                        dodgeDuration = 0.45f, dodgeSpeedMultiplier = 2f, dodgeCooldown = 2.6f, dodgeChance = 0.25f, aggroRange = 10f, attackArc = 100f };
+                // Synthetic robot (GameConfig.SyntheticRobot: 10 hp, speed 3.4, 3 dmg, 1.5 s, aggro 16): a slow, heavy piston
+                // punch / blade thrust and a quick servo side-step.
+                case EnemyType.Robot:
+                    return new EnemyStats { maxHealth = 10f, moveSpeed = 3.4f, damage = 3f, attackRange = 1.45f, attackCooldown = 1.5f, attackLockTime = 0.55f, hitDelay = 0.27f,
+                        dodgeDuration = 0.3f, dodgeSpeedMultiplier = 2.8f, dodgeCooldown = 2.4f, dodgeChance = 0.25f, aggroRange = 16f, attackArc = 110f };
                 default:
                     return new EnemyStats { maxHealth = 6f, moveSpeed = 3.8f, damage = 1.5f, attackRange = 1.4f, attackCooldown = 1f, attackLockTime = 0.45f, hitDelay = 0.15f,
                         dodgeDuration = 0.35f, dodgeSpeedMultiplier = 3f, dodgeCooldown = 2f, dodgeChance = 0.35f, aggroRange = 12f, attackArc = 120f };
@@ -36,7 +46,8 @@ namespace ClosingCrew
     /// Agency for a generated enemy prefab (Enemy Generator Pipeline):
     ///   Idle            nothing to do (or Hold mode)
     ///   8-axis movement camera-relative on the isometric ground; in AI mode it chases the nearest crew / customer
-    ///   Attack          a melee strike (weapon, claws, talons or tentacles) that hits Crew and Customer Health in an arc
+    ///   Attack          a melee strike (weapon, claws, talons, tentacles, a worm's lunge-bite or a robot's punch / blade)
+    ///                   that hits Crew and Customer Health in an arc
     ///   Dodge           a short invulnerable dash; AI dodges a crew member's swing aimed at it (chance per type)
     /// Control modes: AI (the game), Player (keyboard + mouse, for human review: WASD, left click, space), Scripted
     /// (tests and the Enemy Evaluator Agent, through ScriptedCharacterInput), Hold (stand still for review), Puppet (the
@@ -269,9 +280,26 @@ namespace ClosingCrew
         /// foreshortened in every state, not only while walking (eval D3).</summary>
         public static float LimbSwingFor(EnemyType type, EnemyState state, CharacterDirection d)
         {
-            if (type == EnemyType.TentacleBeast || state == EnemyState.Dead || state == EnemyState.Dodge) return 1f;
+            if (type == EnemyType.TentacleBeast || type == EnemyType.GiantWorm || state == EnemyState.Dead || state == EnemyState.Dodge) return 1f;
             if (state == EnemyState.Walk || type == EnemyType.Zombie) return CharacterLook.WalkSwingFor(d);
             return 1f;
+        }
+
+        /// <summary>How much of a giant worm's animated body curve survives for a state and view (see
+        /// <see cref="EnemyRig.DampChain"/>): full in profile, mostly straightened facing / backing the camera, a little on
+        /// the diagonals. The death collapse is never damped. Other types: 1.</summary>
+        public static float ChainSwingFor(EnemyType type, EnemyState state, CharacterDirection d)
+        {
+            if (type != EnemyType.GiantWorm || state == EnemyState.Dead) return 1f;
+            if (CharacterLook.ViewOf(d) == HeadView.Side) return 1f;
+            return CharacterLook.HasFarLeg(d) ? 0.75f : 0.45f;
+        }
+
+        /// <summary>After the Animator has posed the rig: foreshorten a worm's body curve for the view.</summary>
+        void LateUpdate()
+        {
+            if (enemyType != EnemyType.GiantWorm || rig == null || animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            rig.DampChain(ChainSwingFor(enemyType, State, rig.Direction));
         }
 
         // ---------------------------------------------------------------- AI

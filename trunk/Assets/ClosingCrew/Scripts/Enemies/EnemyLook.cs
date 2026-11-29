@@ -9,6 +9,8 @@ namespace ClosingCrew
     /// side-profile and back-of-head views, near/far limb layering and far-limb shading, narrow profile bodies. Enemy-only
     /// anatomy goes on extra slots (teeth, head gear / horns, demon spikes, forearm overlays, beast eyes, mouths and
     /// tentacles). Sorting orders are the crew orders doubled, so enemy-only parts slot in between them.
+    /// Giant worms add their own bone chain (6 ring segments, head, two jaws) plus a breaching tail hump and an earth
+    /// mound on the ground; robots are humanoid frames on the crew skeleton with a glowing chest core slot.
     /// </summary>
     public static class EnemyLook
     {
@@ -37,7 +39,51 @@ namespace ClosingCrew
 
         public static bool IsLegTentacle(string t) { return t.StartsWith("TLeg"); }
 
-        /// <summary>Bone parents for the enemy rig of a type: the crew skeleton, plus 8 x 3 tentacle bones for the beast.</summary>
+        /// <summary>The giant worm's ring segments, WormSeg_1 (base, on Hips) to WormSeg_6 (neck, carries WormHead).</summary>
+        public const int WormSegments = 6;
+
+        /// <summary>Rest angles (z degrees) of the worm's ring segments, base to neck: an S-curve rearing forward (+x is
+        /// the way it faces). Clips animate around these; front / back views damp them (see EnemyController.ChainSwingFor).</summary>
+        public static readonly float[] WormRest = { 8f, 6f, -4f, -12f, -14f, -12f };
+        public const float WormHeadRest = -12f;
+        /// <summary>Rest angle of the jaws (WormJawA opens with +z, WormJawB with -z).</summary>
+        public const float WormJawRest = 4f;
+
+        public static string WormSeg(int k) { return "WormSeg_" + k; }
+        public static string WormSegOver(int k) { return "WormSegOver_" + k; }
+
+        /// <summary>Ring art size of segment k: thick at the base, thinner toward the neck.</summary>
+        public static string WormSegSize(int k) { return k <= 2 ? "a" : k <= 4 ? "b" : "c"; }
+
+        /// <summary>The worm bones that bend its body: the ring segments, then the head.</summary>
+        public static IEnumerable<string> WormChain()
+        {
+            for (int k = 1; k <= WormSegments; k++) yield return WormSeg(k);
+            yield return "WormHead";
+        }
+
+        public static string WormMawKey(WormMaw m)
+        {
+            switch (m)
+            {
+                case WormMaw.LampreyRings: return "lamprey";
+                case WormMaw.Mandibles: return "mandible";
+                default: return "petal";
+            }
+        }
+
+        public static string RobotKey(RobotHead h)
+        {
+            switch (h)
+            {
+                case RobotHead.MonoEye: return "mono";
+                case RobotHead.SkullFaceplate: return "skull";
+                default: return "visor";
+            }
+        }
+
+        /// <summary>Bone parents for the enemy rig of a type: the crew skeleton, plus 8 x 3 tentacle bones for the beast, or the
+        /// giant worm's mound, tail, 6-ring chain, head and two jaws.</summary>
         public static List<string[]> BonesFor(EnemyType type)
         {
             List<string[]> b = new List<string[]>(CharacterLook.Bones);
@@ -49,6 +95,15 @@ namespace ClosingCrew
                     b.Add(new[] { Segment(t, 2), Segment(t, 1) });
                     b.Add(new[] { Segment(t, 3), Segment(t, 2) });
                 }
+            }
+            if (type == EnemyType.GiantWorm)
+            {
+                b.Add(new[] { "WormMound", "Visual" }); // on the ground, not bobbing with the body
+                b.Add(new[] { "WormTail", "Visual" });
+                for (int k = 1; k <= WormSegments; k++) b.Add(new[] { WormSeg(k), k == 1 ? "Hips" : WormSeg(k - 1) });
+                b.Add(new[] { "WormHead", WormSeg(WormSegments) });
+                b.Add(new[] { "WormJawA", "WormHead" });
+                b.Add(new[] { "WormJawB", "WormHead" });
             }
             return b;
         }
@@ -68,6 +123,23 @@ namespace ClosingCrew
                 foreach (string t in Tentacles)
                     for (int k = 1; k <= 3; k++) s.Add(new ExtraSlot(Segment(t, k), Segment(t, k)));
             }
+            if (type == EnemyType.GiantWorm)
+            {
+                s.Add(new ExtraSlot("WormMoundBack", "WormMound"));
+                s.Add(new ExtraSlot("WormMound", "WormMound"));
+                s.Add(new ExtraSlot("WormTail", "WormTail"));
+                s.Add(new ExtraSlot("WormTailDirt", "WormTail"));
+                for (int k = 1; k <= WormSegments; k++)
+                {
+                    s.Add(new ExtraSlot(WormSeg(k), WormSeg(k)));
+                    s.Add(new ExtraSlot(WormSegOver(k), WormSeg(k))); // chitin spines (fixed colours)
+                }
+                s.Add(new ExtraSlot("WormHead", "WormHead"));
+                s.Add(new ExtraSlot("WormMaw", "WormHead"));        // throat + teeth (fixed colours)
+                s.Add(new ExtraSlot("WormJawA", "WormJawA"));
+                s.Add(new ExtraSlot("WormJawB", "WormJawB"));
+            }
+            if (type == EnemyType.Robot) s.Add(new ExtraSlot("Core", "Torso"));
             return s;
         }
 
@@ -135,6 +207,8 @@ namespace ClosingCrew
                 case EnemyType.Alien: return "head_alien_" + a.alienHead.ToString().ToLowerInvariant();
                 case EnemyType.Demon: return "head_demon";
                 case EnemyType.TentacleBeast: return null;
+                case EnemyType.GiantWorm: return "worm_head_" + WormMawKey(a.wormMaw);
+                case EnemyType.Robot: return "robot_head_" + RobotKey(a.robotHead);
                 default: return "head";
             }
         }
@@ -147,6 +221,8 @@ namespace ClosingCrew
                 case EnemyType.Alien: return "eye_alien";
                 case EnemyType.Demon: return "eye_demon";
                 case EnemyType.TentacleBeast: return "beast_eye";
+                case EnemyType.GiantWorm: return null; // eyeless
+                case EnemyType.Robot: return "robot_eye_" + RobotKey(a.robotHead);
                 default: return "iris";
             }
         }
@@ -162,6 +238,8 @@ namespace ClosingCrew
                 case EnemyType.Alien: return "alien";
                 case EnemyType.Demon: return "demon";
                 case EnemyType.TentacleBeast: return "beast";
+                case EnemyType.GiantWorm: return "worm";
+                case EnemyType.Robot: return a.robotFrame == RobotFrame.Heavy ? "robot_heavy" : a.robotFrame == RobotFrame.Lean ? "robot_lean" : "robot";
                 default: return a.body == BodyType.Female ? "female" : "male";
             }
         }
@@ -206,6 +284,8 @@ namespace ClosingCrew
                 case "Face": return 37;                    // teeth over facial hair, under the hair line
                 case "HeadGear": return 39;                // glasses, goggles, horns over hair
             }
+            if (slot.StartsWith("Worm")) return WormOrder(slot, d);
+            if (slot == "Core") return 29;                 // robot chest glow: over the torso plates, under armor
             if (slot.StartsWith("BeastEye")) return 33;
             if (slot.StartsWith("BeastMouth")) return 35;
             if (slot.StartsWith("ForearmOver")) return CharacterLook.OrderFor("Forearm" + slot.Substring(11), d) * 2 + 1;
@@ -219,6 +299,29 @@ namespace ClosingCrew
                 return near ? 45 : 3;
             }
             return CharacterLook.OrderFor(slot, d) * 2;
+        }
+
+        /// <summary>Giant worm layering: the trailing hump behind the worm (in front of it when it moves away from the
+        /// camera), the hole, rings stacked base to neck (each ring's spines just over it), head, maw, jaws (behind the
+        /// head seen from the back), and the broken-earth lip in front of the base.</summary>
+        static int WormOrder(string slot, CharacterDirection d)
+        {
+            bool back = CharacterLook.ViewOf(d) == HeadView.Back;
+            switch (slot)
+            {
+                case "WormTail": return back ? 56 : 0;
+                case "WormTailDirt": return back ? 57 : 1;
+                case "WormMoundBack": return 2;
+                case "WormHead": return 40;
+                case "WormMaw": return 42;
+                case "WormJawA":
+                case "WormJawB": return back ? 38 : 44;
+                case "WormMound": return 50;
+            }
+            int k;
+            if (slot.StartsWith("WormSegOver_") && int.TryParse(slot.Substring(12), out k)) return 11 + 4 * k;
+            if (slot.StartsWith("WormSeg_") && int.TryParse(slot.Substring(8), out k)) return 10 + 4 * k;
+            return 10;
         }
 
         // ---------------------------------------------------------------- body layout
@@ -280,7 +383,7 @@ namespace ClosingCrew
             if (head != null) head.localScale = Vector3.one * d.headScale;
             Transform bob = rig.Bone("Bob");
             if (bob != null) bob.localScale = Vector3.one * Mathf.Clamp(a.bodyScale, 0.8f, 1.2f); // variant height (S-A3)
-            float hand = a.type == EnemyType.Alien ? 1.05f : CharacterLook.HandScale;
+            float hand = a.type == EnemyType.Alien ? 1.05f : a.type == EnemyType.Robot ? 1.1f : CharacterLook.HandScale;
             foreach (string h in new[] { "Hand_L", "Hand_R" })
             {
                 Transform p = rig.PartTransform(h);
@@ -299,6 +402,20 @@ namespace ClosingCrew
                         b.localRotation = Quaternion.Euler(0f, 0f, rest[k - 1]);
                     }
                 }
+            }
+            if (a.type == EnemyType.GiantWorm)
+            {
+                // Segment and head offsets come from the "worm" layout; the rest pose rears in an S-curve.
+                for (int k = 1; k <= WormSegments; k++)
+                {
+                    Transform b = rig.Bone(WormSeg(k));
+                    if (b != null) b.localRotation = Quaternion.Euler(0f, 0f, WormRest[k - 1]);
+                }
+                Transform h = rig.Bone("WormHead");
+                if (h != null) h.localRotation = Quaternion.Euler(0f, 0f, WormHeadRest);
+                Transform ja = rig.Bone("WormJawA"), jb = rig.Bone("WormJawB");
+                if (ja != null) ja.localRotation = Quaternion.Euler(0f, 0f, WormJawRest);
+                if (jb != null) jb.localRotation = Quaternion.Euler(0f, 0f, -WormJawRest);
             }
         }
 
@@ -328,6 +445,8 @@ namespace ClosingCrew
                 for (int i = 0; i < MaxBeastEyes; i++) PlaceBeastFeature(rig, "BeastEye_" + (i + 1), i < a.eyeCount && i < lib.beastEyes.Count ? lib.beastEyes[i] : (Vector2?)null, v, lib.Get("beast_eye"), eye, S);
                 for (int i = 0; i < MaxBeastMouths; i++) PlaceBeastFeature(rig, "BeastMouth_" + (i + 1), i < a.mouthCount && i < lib.beastMouths.Count ? lib.beastMouths[i] : (Vector2?)null, v, lib.Get("beast_mouth"), white, S);
             }
+            else if (a.type == EnemyType.GiantWorm) DressWorm(rig, a, lib, v, skin, S);
+            else if (a.type == EnemyType.Robot) DressRobot(rig, a, lib, v, back, skin, eye, dims, S);
             else
             {
                 // ---- skin: neck, arms, hands
@@ -454,10 +573,12 @@ namespace ClosingCrew
             if (aura != null)
             {
                 bool beast = a.type == EnemyType.TentacleBeast;
-                // Centred on the torso (not the legs): humanoid ~2 units tall, alien ~2.4, demon ~2.2; beast on its body mass.
-                bool alien = a.type == EnemyType.Alien, demon = a.type == EnemyType.Demon;
-                aura.localScale = beast ? new Vector3(1.15f, 0.8f, 1f) : alien ? new Vector3(0.75f, 1.45f, 1f) : demon ? new Vector3(1.1f, 1.35f, 1f) : new Vector3(0.95f, 1.25f, 1f);
-                aura.localPosition = new Vector3(0f, beast ? 0.45f : alien ? 0.4f : demon ? 0.32f : 0.28f, 0f);
+                // Centred on the torso (not the legs): humanoid ~2 units tall, alien ~2.4, demon ~2.2; beast on its body mass;
+                // the worm on its rearing ring column (~1.9), robots on their frame (~2.1).
+                bool alien = a.type == EnemyType.Alien, demon = a.type == EnemyType.Demon, worm = a.type == EnemyType.GiantWorm, robot = a.type == EnemyType.Robot;
+                aura.localScale = beast ? new Vector3(1.15f, 0.8f, 1f) : alien ? new Vector3(0.75f, 1.45f, 1f) : demon ? new Vector3(1.1f, 1.35f, 1f)
+                    : worm ? new Vector3(1.05f, 1.3f, 1f) : robot ? new Vector3(1f, 1.32f, 1f) : new Vector3(0.95f, 1.25f, 1f);
+                aura.localPosition = new Vector3(0f, beast ? 0.45f : alien ? 0.4f : demon ? 0.32f : worm ? 0.4f : robot ? 0.32f : 0.28f, 0f);
             }
 
             // ---- apply: every slot not set is hidden; far limbs shaded; layered for the direction.
@@ -483,7 +604,7 @@ namespace ClosingCrew
             if (w != null) w.localRotation = Quaternion.Euler(0f, 0f, -30f);
 
             // ---- body width: a profile is narrow, a 3/4 diagonal slightly narrower (as CharacterLook).
-            if (a.type != EnemyType.TentacleBeast)
+            if (a.IsHumanoid)
             {
                 float bodyX = v == HeadView.Side ? 0.62f : farLegs ? 0.9f : 1f;
                 float shoulderX = v == HeadView.Side ? 0.2f : farLegs ? 0.85f : 1f;
@@ -502,14 +623,104 @@ namespace ClosingCrew
                     b.localPosition = new Vector3(o.x * k, o.y, b.localPosition.z);
                 }
             }
-            else
+            else if (a.type == EnemyType.TentacleBeast)
             {
                 Transform t = rig.PartTransform("Torso");
                 if (t != null) t.localScale = new Vector3(v == HeadView.Side ? 0.85f : 1f, 1f, 1f);
             }
         }
 
-        /// <summary>Aura tint per type (alpha = strength). Cool for the undead / alien, ember for demons, bile for beasts.</summary>
+        /// <summary>Giant worm: tinted flesh rings, head and petal jaws; fixed-colour maw, spines, pincers and earth.
+        /// Front: the maw faces the camera and the jaws flank it (left / right, mirrored). Side: the maw opens forward and
+        /// the jaws are its upper / lower lips. Back: the back of the head, the jaws peeking out behind it. The trailing
+        /// hump breaches the ground behind the worm (toward the camera when it moves away).</summary>
+        static void DressWorm(EnemyRig rig, EnemyAppearance a, EnemyPartLibrary lib, HeadView v, Color flesh, System.Action<string, Sprite, Color> S)
+        {
+            Color white = Color.white;
+            for (int k = 1; k <= WormSegments; k++)
+            {
+                string size = WormSegSize(k);
+                S(WormSeg(k), lib.Get("worm_seg_" + size), flesh);
+                S(WormSegOver(k), a.spines ? lib.Get("worm_spines_" + size) : null, white);
+            }
+            string maw = WormMawKey(a.wormMaw);
+            S("WormHead", ViewSprite(lib, "worm_head_" + maw, v), flesh);
+            S("WormMaw", v == HeadView.Back ? null : Exact(lib, "worm_maw_" + maw, v), white);
+
+            // Jaws: petals are flesh, mandible pincers chitin (fixed); the lamprey has none.
+            Sprite jaw = v == HeadView.Side ? lib.Get("worm_jaw_" + maw + "_side") : lib.Get("worm_jaw_" + maw);
+            Color jawColor = a.wormMaw == WormMaw.Mandibles ? white : flesh;
+            S("WormJawA", jaw, jawColor);
+            S("WormJawB", jaw, jawColor);
+            Transform ja = rig.Bone("WormJawA"), jb = rig.Bone("WormJawB");
+            Transform pa = rig.PartTransform("WormJawA"), pb = rig.PartTransform("WormJawB");
+            if (v == HeadView.Side)
+            {
+                if (ja != null) ja.localPosition = lib.Eye("worm.JawSideUpper");
+                if (jb != null) jb.localPosition = lib.Eye("worm.JawSideLower");
+                if (pb != null) pb.localScale = new Vector3(1f, -1f, 1f); // the lower lip mirrors the upper
+            }
+            else
+            {
+                Vector2 h = lib.Eye("worm.JawFront");
+                if (ja != null) ja.localPosition = h;
+                if (jb != null) jb.localPosition = new Vector3(-h.x, h.y, 0f);
+                if (pb != null) pb.localScale = new Vector3(-1f, 1f, 1f); // the right jaw mirrors the left
+            }
+            if (pa != null) pa.localScale = Vector3.one;
+
+            S("WormTail", lib.Get("worm_tail"), flesh);
+            S("WormTailDirt", lib.Get("worm_tail_dirt"), white);
+            Vector3 tail = v == HeadView.Side ? new Vector3(-0.42f, 0.03f, 0f) : v == HeadView.Back ? new Vector3(-0.2f, -0.06f, 0f) : new Vector3(-0.28f, 0.06f, 0f);
+            foreach (string t in new[] { "WormTail", "WormTailDirt" })
+            {
+                Transform p = rig.PartTransform(t);
+                if (p != null) p.localPosition = tail;
+            }
+            S("WormMoundBack", lib.Get("worm_mound_back"), white);
+            S("WormMound", lib.Get("worm_mound"), white);
+        }
+
+        /// <summary>Synthetic robot: plating (tinted steel / gunmetal / chrome) on every part, its frame's torso, claw
+        /// hands, pauldrons on the heavy frame, the arm blade, and glowing eyes and chest core tinted by the eye colour.
+        /// Visor and mono-eye heads have one eye (a band / a lens); the skull faceplate has two.</summary>
+        static void DressRobot(EnemyRig rig, EnemyAppearance a, EnemyPartLibrary lib, HeadView v, string back, Color plate, Color glow, BodyDims dims, System.Action<string, Sprite, Color> S)
+        {
+            S("Neck", lib.Get("robot_neck"), plate);
+            foreach (string s in new[] { "_L", "_R" })
+            {
+                S("UpperArm" + s, lib.Get("robot_upperarm"), plate);
+                S("Forearm" + s, lib.Get("robot_forearm"), plate);
+                S("Hand" + s, lib.Get("robot_hand"), plate);
+                S("Thigh" + s, lib.Get("robot_thigh"), plate);
+                S("Shin" + s, lib.Get("robot_shin"), plate);
+                S("Foot" + s, lib.Get("robot_foot"), plate);
+                if (a.robotFrame == RobotFrame.Heavy) S("Sleeve" + s, lib.Get("robot_pauldron"), plate);
+            }
+            Sprite torso = lib.Get(dims.torso + back);
+            S("Torso", torso != null ? torso : lib.Get(dims.torso), plate);
+            S("Hips", lib.Get("robot_hips"), plate);
+            S("Core", v == HeadView.Front ? lib.Get("robot_core") : null, glow);
+            if (a.weapon == EnemyWeapon.ArmBlade) S("ForearmOver_R", lib.Get("robot_armblade"), Color.white);
+
+            string key = RobotKey(a.robotHead);
+            S("Head", ViewSprite(lib, "robot_head_" + key, v), plate);
+            Sprite eyeFront = lib.Get("robot_eye_" + key), eyeSide = lib.Get("robot_eye_" + key + "_side");
+            if (eyeSide == null) eyeSide = eyeFront;
+            bool pair = a.robotHead == RobotHead.SkullFaceplate;
+            S("Eye_L", v == HeadView.Front ? eyeFront : null, glow);
+            S("Eye_R", v == HeadView.Side ? eyeSide : v == HeadView.Front && pair ? eyeFront : null, glow);
+            Transform el = rig.PartTransform("Eye_L"), er = rig.PartTransform("Eye_R");
+            if (el != null) el.localPosition = lib.Eye("robot_" + key + ".L");
+            if (er != null)
+            {
+                er.localPosition = lib.Eye("robot_" + key + (v == HeadView.Side ? ".Side" : ".R"));
+                er.localScale = Vector3.one;
+            }
+        }
+
+        /// <summary>Aura tint per type (alpha = strength). Cool for the undead / alien, ember for demons, bile for beasts,
+        /// dusty ochre for giant worms, cold steel for robots.</summary>
         public static Color Aura(EnemyType t)
         {
             switch (t)
@@ -518,6 +729,8 @@ namespace ClosingCrew
                 case EnemyType.Alien: return new Color(0.5f, 0.85f, 0.95f, 0.18f);
                 case EnemyType.Demon: return new Color(1f, 0.35f, 0.15f, 0.26f);
                 case EnemyType.TentacleBeast: return new Color(0.75f, 0.45f, 0.95f, 0.22f);
+                case EnemyType.GiantWorm: return new Color(0.95f, 0.72f, 0.42f, 0.2f);
+                case EnemyType.Robot: return new Color(0.7f, 0.82f, 1f, 0.18f);
                 default: return new Color(1f, 0.85f, 0.6f, 0.12f);
             }
         }

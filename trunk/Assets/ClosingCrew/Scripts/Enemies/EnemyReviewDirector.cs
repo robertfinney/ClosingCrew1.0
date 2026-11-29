@@ -5,8 +5,8 @@ using UnityEngine.InputSystem;
 namespace ClosingCrew
 {
     /// <summary>
-    /// Human-review harness for the EnemyReview scene. The 15 enemies stand in a grid: one row per enemy type, its three
-    /// variants side by side. Tab / Shift+Tab selects an enemy (the camera follows), P takes keyboard control of it
+    /// Human-review harness for the EnemyReview scene. The 21 enemies stand in a grid: one row per enemy type (7 rows,
+    /// Human to Synthetic Robot), its three variants side by side. Tab / Shift+Tab selects an enemy (the camera follows), P takes keyboard control of it
     /// (WASD move, left click attack, space dodge), H lets every enemy hunt the crew bait, R resets everyone to the grid,
     /// K knocks the selected enemy down, O toggles an overview of the whole grid. Mouse wheel zooms (3-7), Z resets zoom.
     /// </summary>
@@ -19,8 +19,8 @@ namespace ClosingCrew
         public float reviewOrthoSize = 4.5f;
         public float minOrthoSize = 3f;
         public float maxOrthoSize = 7f;
-        [Tooltip("Orthographic size of the O overview (shows the whole 5 x 3 grid).")]
-        public float overviewOrthoSize = 9f;
+        [Tooltip("Orthographic size of the O overview (shows the whole 7 x 3 grid).")]
+        public float overviewOrthoSize = 11.5f;
         [Range(0.01f, 0.5f)] public float zoomPerNotch = 0.12f;
         [Tooltip("The prototype's in-game camera size (G): judge readability at the scale players see (eval D8).")]
         public float gameplayOrthoSize = 12f;

@@ -15,7 +15,8 @@ namespace ClosingCrew.EditorTools
     /// Turns the Enemy Generation Agent's sprite parts (Tools/EnemyArt/generate_enemy_parts.py -> Art/Enemies/Parts)
     /// plus the crew parts from the Character Generator Pipeline into: sprite imports, the EnemyPartLibrary, sprite
     /// animation clips (Idle, Walk, Attack, Dodge, Death) for every enemy rig with one Animator Controller and an
-    /// override controller per type, the rigged prefabs Enemy1..Enemy15 (Prefabs/Enemy) and the EnemyReview scene.
+    /// override controller per type, the rigged prefabs Enemy1..Enemy21 (Prefabs/Enemy: 7 types x 3 variants) and the
+    /// EnemyReview scene.
     /// Batch: Unity.exe -batchmode -projectPath trunk -executeMethod ClosingCrew.EditorTools.EnemyPipelineBuilder.BuildAllBatch -quit
     /// </summary>
     public static class EnemyPipelineBuilder
@@ -159,7 +160,8 @@ namespace ClosingCrew.EditorTools
             {
                 bonePaths = new Dictionary<string, string>();
                 Dictionary<string, string> parent = new Dictionary<string, string>();
-                foreach (string[] b in EnemyLook.BonesFor(EnemyType.TentacleBeast)) parent[b[0]] = b[1];
+                foreach (EnemyType t in (EnemyType[])Enum.GetValues(typeof(EnemyType)))
+                    foreach (string[] b in EnemyLook.BonesFor(t)) parent[b[0]] = b[1]; // tentacles, worm chain: unique names
                 foreach (string name in parent.Keys)
                 {
                     string p = name, cur = name;
@@ -220,6 +222,47 @@ namespace ClosingCrew.EditorTools
         }
 
         static float Rest(string tentacle, int seg) { return EnemyLook.TentacleRest[tentacle][seg - 1]; }
+
+        static float WormRest(int k) { return EnemyLook.WormRest[k - 1]; }
+
+        /// <summary>Keys every worm ring and the head through rest + offset[k] at each time (offsets: 6 rings then head).</summary>
+        static void WormPose(ClipBuilder b, float[] times, params float[][] offsets)
+        {
+            int n = EnemyLook.WormSegments;
+            for (int k = 1; k <= n + 1; k++)
+            {
+                float rest = k <= n ? WormRest(k) : EnemyLook.WormHeadRest;
+                float[] tv = new float[times.Length * 2];
+                for (int i = 0; i < times.Length; i++)
+                {
+                    tv[i * 2] = times[i];
+                    tv[i * 2 + 1] = rest + offsets[i][k - 1];
+                }
+                b.Rot(k <= n ? EnemyLook.WormSeg(k) : "WormHead", tv);
+            }
+        }
+
+        /// <summary>Keys both worm jaws: open[i] degrees past rest at times[i] (A opens with +z, B with -z).</summary>
+        static void WormJaws(ClipBuilder b, float[] times, float[] open)
+        {
+            float[] a = new float[times.Length * 2], c = new float[times.Length * 2];
+            for (int i = 0; i < times.Length; i++)
+            {
+                a[i * 2] = c[i * 2] = times[i];
+                a[i * 2 + 1] = EnemyLook.WormJawRest + open[i];
+                c[i * 2 + 1] = -(EnemyLook.WormJawRest + open[i]);
+            }
+            b.Rot("WormJawA", a).Rot("WormJawB", c);
+        }
+
+        /// <summary>The clip a type plays for a base state: "Idle" for humans, "&lt;Type&gt;_Idle" for the others
+        /// ("Beast_" for the tentacle beast); humans, zombies, aliens and demons share the humanoid "Death".</summary>
+        public static string ClipName(EnemyType t, string state)
+        {
+            bool sharedDeath = t == EnemyType.Human || t == EnemyType.Zombie || t == EnemyType.Alien || t == EnemyType.Demon;
+            if (state == "Death" && sharedDeath) return "Death";
+            return (t == EnemyType.Human ? "" : t == EnemyType.TentacleBeast ? "Beast_" : t + "_") + state;
+        }
 
         /// <summary>Every enemy rig's clips. Lengths: Attack = EnemyStats.attackLockTime, Dodge = EnemyStats.dodgeDuration.</summary>
         static Dictionary<EnemyType, AnimationClip[]> BuildClips()
@@ -450,6 +493,113 @@ namespace ClosingCrew.EditorTools
                     }
                 }),
             };
+
+            // ---- giant worm: an undulating sway rising up the ring chain, rear back and lunge-bite, a duck back into its
+            // hole (the earth heaves), and a collapse onto the ground. The mound and the breaching tail hump heave as it
+            // moves so it reads as burrowing. Lengths: Attack 0.6 / Dodge 0.45 (EnemyStats).
+            int ws = EnemyLook.WormSegments;
+            c[EnemyType.GiantWorm] = new[]
+            {
+                Clip("GiantWorm_Idle", true, b =>
+                {
+                    b.PosY("Bob", 0f, 0f, 1f, -0.01f, 2f, 0f).ScaleY("WormMound", 0f, 1f, 1f, 1.03f, 2f, 1f).ScaleY("WormTail", 0f, 1f, 1f, 0.94f, 2f, 1f);
+                    for (int k = 1; k <= ws; k++) b.Wave(EnemyLook.WormSeg(k), 2f, WormRest(k), 2.5f + k * 0.6f, -k * 0.7f);
+                    b.Wave("WormHead", 2f, EnemyLook.WormHeadRest, 5f, -(ws + 1) * 0.7f);
+                    b.Wave("WormJawA", 2f, EnemyLook.WormJawRest + 6f, 6f, 0f).Wave("WormJawB", 2f, -EnemyLook.WormJawRest - 6f, -6f, 0f);
+                }),
+                Clip("GiantWorm_Walk", true, b =>
+                {
+                    b.PosY("Bob", 0f, 0f, 0.25f, 0.02f, 0.5f, 0f, 0.75f, 0.02f, 1f, 0f)
+                        .ScaleY("WormMound", 0f, 1f, 0.25f, 1.12f, 0.5f, 1f, 0.75f, 1.12f, 1f, 1f)
+                        .ScaleY("WormTail", 0f, 1.12f, 0.5f, 0.82f, 1f, 1.12f);
+                    for (int k = 1; k <= ws; k++) b.Wave(EnemyLook.WormSeg(k), 1f, WormRest(k), 7f + k * 1.2f, -k * 0.9f);
+                    b.Wave("WormHead", 1f, EnemyLook.WormHeadRest - 4f, 8f, -(ws + 1) * 0.9f);
+                    b.Wave("WormJawA", 1f, EnemyLook.WormJawRest + 4f, 4f, 0f, 2).Wave("WormJawB", 1f, -EnemyLook.WormJawRest - 4f, -4f, 0f, 2);
+                }),
+                Clip("GiantWorm_Attack", false, b =>
+                {
+                    // rear back with the maw gaping (0.24), lunge forward and down, jaws snapping shut on the hit (0.34)
+                    float[] t = { 0f, 0.24f, 0.34f, 0.46f, 0.6f };
+                    WormPose(b, t, new float[7], new[] { 10f, 10f, 8f, 6f, 4f, 4f, 10f }, new[] { -12f, -12f, -10f, -8f, -6f, -6f, -16f },
+                        new[] { -7f, -7f, -6f, -5f, -4f, -4f, -10f }, new float[7]);
+                    WormJaws(b, t, new[] { 0f, 36f, -10f, -4f, 0f });
+                    b.PosY("Bob", 0f, 0f, 0.24f, -0.03f, 0.34f, 0.05f, 0.46f, 0.03f, 0.6f, 0f).ScaleY("WormMound", 0f, 1f, 0.34f, 1.06f, 0.6f, 1f);
+                }),
+                Clip("GiantWorm_Dodge", false, b =>
+                {
+                    // ducks back into its hole: the ring column squashes down, the earth lip heaves up around it
+                    float[] t = { 0f, 0.12f, 0.32f, 0.45f };
+                    WormPose(b, t, new float[7], new[] { 0f, 10f, 0f, -10f, 0f, 0f, 8f }, new[] { 0f, 8f, 0f, -8f, 0f, 0f, 6f }, new float[7]);
+                    WormJaws(b, t, new[] { 0f, -4f, -4f, 0f });
+                    b.ScaleY("WormSeg_1", 0f, 1f, 0.12f, 0.45f, 0.32f, 0.5f, 0.45f, 1f)
+                        .ScaleY("WormMound", 0f, 1f, 0.12f, 1.25f, 0.32f, 1.2f, 0.45f, 1f)
+                        .ScaleY("WormTail", 0f, 1f, 0.12f, 0.6f, 0.32f, 0.65f, 0.45f, 1f);
+                }),
+                Clip("GiantWorm_Death", false, b =>
+                {
+                    // recoils, then the column topples forward and lies along the ground; the jaws go slack
+                    float[] t = { 0f, 0.2f, 0.6f, 0.75f, 0.9f };
+                    float[] down = { -84f, -16f, 0f, 16f, 18f, 14f, 26f };
+                    float[] bounce = { -80f, -14f, 2f, 14f, 16f, 12f, 30f };
+                    WormPose(b, t, new float[7], new[] { 6f, 6f, 4f, 4f, 2f, 2f, 10f }, down, bounce, down);
+                    WormJaws(b, t, new[] { 0f, 20f, 16f, 18f, 16f });
+                    b.PosY("Bob", 0f, 0f, 0.2f, 0.02f, 0.6f, 0.18f, 0.75f, 0.2f, 0.9f, 0.18f) // lying rings rest on the ground, not in it
+                        .ScaleY("WormMound", 0f, 1f, 0.9f, 0.92f).ScaleY("WormTail", 0f, 1f, 0.9f, 0.55f);
+                }),
+            };
+
+            // ---- synthetic robot: servo-scanning idle, a stiff stepping march with clanking footfalls, a piston punch (or
+            // the stalker's blade thrust), a snapped servo side-step, and a twitching, stiff-plank topple. Attack 0.55 /
+            // Dodge 0.3 (EnemyStats).
+            c[EnemyType.Robot] = new[]
+            {
+                Clip("Robot_Idle", true, b => b
+                    .PosY("Bob", 0f, 0f, 1f, -0.006f, 2f, 0f)
+                    .Rot("Head", 0f, 0f, 0.4f, 0f, 0.55f, 7f, 1.1f, 7f, 1.3f, -7f, 1.8f, -7f, 2f, 0f) // stepped scan: hold, snap, hold
+                    .Rot("Torso", 0f, 0f, 2f, 0f)
+                    .Rot("UpperArm_R", 0f, 4f, 2f, 4f).Rot("UpperArm_L", 0f, -4f, 2f, -4f)
+                    .Rot("Forearm_R", 0f, 16f, 2f, 16f).Rot("Forearm_L", 0f, 16f, 2f, 16f)
+                    .Rot("Thigh_R", 0f, 3f, 2f, 3f).Rot("Thigh_L", 0f, -3f, 2f, -3f)),
+                Clip("Robot_Walk", true, b => b
+                    // legs hold, then drive (plateaus = servo steps); the knee lifts only while a leg swings forward
+                    .Rot("Thigh_R", 0f, 22f, 0.15f, 22f, 0.5f, -20f, 0.65f, -20f, 1f, 22f)
+                    .Rot("Thigh_L", 0f, -20f, 0.15f, -20f, 0.5f, 22f, 0.65f, 22f, 1f, -20f)
+                    .Rot("Shin_R", 0f, -4f, 0.65f, -4f, 0.82f, -36f, 1f, -4f)
+                    .Rot("Shin_L", 0f, -4f, 0.15f, -4f, 0.32f, -36f, 0.5f, -4f, 1f, -4f)
+                    .Rot("Foot_R", 0f, 0f, 0.65f, 0f, 0.82f, 10f, 1f, 0f).Rot("Foot_L", 0f, 0f, 0.15f, 0f, 0.32f, 10f, 0.5f, 0f, 1f, 0f)
+                    .Rot("UpperArm_R", 0f, -14f, 0.15f, -14f, 0.5f, 14f, 0.65f, 14f, 1f, -14f)
+                    .Rot("UpperArm_L", 0f, 14f, 0.15f, 14f, 0.5f, -14f, 0.65f, -14f, 1f, 14f)
+                    .Rot("Forearm_R", 0f, 18f, 1f, 18f).Rot("Forearm_L", 0f, 18f, 1f, 18f)
+                    .Rot("Torso", 0f, -2f, 1f, -2f).Rot("Head", 0f, 0f, 1f, 0f)
+                    .PosY("Bob", 0f, 0f, 0.12f, 0f, 0.17f, -0.03f, 0.3f, 0.005f, 0.62f, 0f, 0.67f, -0.03f, 0.8f, 0.005f, 1f, 0f)), // clank on each footfall
+                Clip("Robot_Attack", false, b => b
+                    // wind the right arm back, then piston it straight out (0.27) and hold, bracing the legs
+                    .Rot("UpperArm_R", 0f, 4f, 0.15f, -40f, 0.27f, 92f, 0.38f, 90f, 0.55f, 4f)
+                    .Rot("Forearm_R", 0f, 16f, 0.15f, 80f, 0.27f, 0f, 0.38f, 2f, 0.55f, 16f)
+                    .Rot("UpperArm_L", 0f, -4f, 0.15f, 20f, 0.27f, -24f, 0.55f, -4f).Rot("Forearm_L", 0f, 16f, 0.27f, 30f, 0.55f, 16f)
+                    .Rot("Torso", 0f, 0f, 0.15f, 6f, 0.27f, -10f, 0.38f, -8f, 0.55f, 0f)
+                    .Rot("Head", 0f, 0f, 0.15f, -4f, 0.27f, 6f, 0.55f, 0f)
+                    .Rot("Thigh_R", 0f, 3f, 0.27f, 16f, 0.55f, 3f).Rot("Thigh_L", 0f, -3f, 0.27f, -14f, 0.55f, -3f)
+                    .PosY("Bob", 0f, 0f, 0.15f, 0.01f, 0.27f, -0.03f, 0.55f, 0f)),
+                Clip("Robot_Dodge", false, b => b
+                    // a snapped side-step: hips kick over, the torso counter-leans so the head stays level, arms flare
+                    .PosY("Bob", 0f, 0f, 0.06f, -0.08f, 0.2f, -0.06f, 0.3f, 0f)
+                    .Rot("Hips", 0f, 0f, 0.06f, 10f, 0.2f, 8f, 0.3f, 0f).Rot("Torso", 0f, 0f, 0.06f, -14f, 0.2f, -10f, 0.3f, 0f)
+                    .Rot("Thigh_R", 0f, 3f, 0.06f, 30f, 0.2f, 26f, 0.3f, 3f).Rot("Shin_R", 0f, 0f, 0.06f, -30f, 0.2f, -26f, 0.3f, 0f)
+                    .Rot("Thigh_L", 0f, -3f, 0.06f, -26f, 0.2f, -22f, 0.3f, -3f).Rot("Shin_L", 0f, 0f, 0.06f, -10f, 0.3f, 0f)
+                    .Rot("UpperArm_R", 0f, 4f, 0.06f, 40f, 0.2f, 36f, 0.3f, 4f).Rot("UpperArm_L", 0f, -4f, 0.06f, -36f, 0.2f, -30f, 0.3f, -4f)
+                    .Rot("Forearm_R", 0f, 16f, 0.06f, 50f, 0.3f, 16f).Rot("Forearm_L", 0f, 16f, 0.06f, 50f, 0.3f, 16f)),
+                Clip("Robot_Death", false, b => b
+                    // servos fail: the head twitches, then the frame topples forward as one stiff plank and clanks down
+                    .Rot("Head", 0f, 0f, 0.08f, 18f, 0.16f, -14f, 0.24f, 10f, 0.6f, 24f, 0.9f, 20f)
+                    .Rot("Torso", 0f, 0f, 0.08f, -8f, 0.16f, 6f, 0.36f, 0f, 0.9f, 0f)
+                    .Rot("Hips", 0f, 0f, 0.24f, 6f, 0.36f, 0f, 0.62f, -88f, 0.7f, -92f, 0.78f, -88f, 0.9f, -90f)
+                    .PosY("Bob", 0f, 0f, 0.24f, 0.02f, 0.36f, 0f, 0.62f, -0.84f, 0.7f, -0.8f, 0.78f, -0.85f, 0.9f, -0.84f)
+                    .Rot("UpperArm_R", 0f, 4f, 0.36f, 10f, 0.62f, 30f, 0.9f, 24f).Rot("UpperArm_L", 0f, -4f, 0.36f, -2f, 0.62f, 20f, 0.9f, 16f)
+                    .Rot("Forearm_R", 0f, 16f, 0.9f, 16f).Rot("Forearm_L", 0f, 16f, 0.9f, 16f)
+                    .Rot("Thigh_R", 0f, 3f, 0.9f, 3f).Rot("Thigh_L", 0f, -3f, 0.9f, -3f)
+                    .Rot("Shin_R", 0f, 0f, 0.9f, 0f).Rot("Shin_L", 0f, 0f, 0.9f, 0f)),
+            };
             return c;
         }
 
@@ -491,8 +641,9 @@ namespace ClosingCrew.EditorTools
             EditorUtility.SetDirty(ac);
 
             Dictionary<EnemyType, RuntimeAnimatorController> result = new Dictionary<EnemyType, RuntimeAnimatorController> { { EnemyType.Human, ac } };
-            foreach (EnemyType type in new[] { EnemyType.Zombie, EnemyType.Alien, EnemyType.Demon, EnemyType.TentacleBeast })
+            foreach (EnemyType type in (EnemyType[])Enum.GetValues(typeof(EnemyType)))
             {
+                if (type == EnemyType.Human) continue;
                 string path = AnimDir + "/" + type + ".overrideController";
                 AssetDatabase.DeleteAsset(path);
                 AnimatorOverrideController oc = new AnimatorOverrideController(ac) { name = type.ToString() };
@@ -542,8 +693,10 @@ namespace ClosingCrew.EditorTools
             EnemyStats stats = EnemyStats.For(look.type);
             GameObject root = new GameObject("Enemy" + index);
             CharacterController cc = root.AddComponent<CharacterController>();
-            float height = look.type == EnemyType.Alien ? 2.5f : look.type == EnemyType.Demon ? 2.3f : look.type == EnemyType.TentacleBeast ? 1.8f : 2f;
-            float radius = look.type == EnemyType.TentacleBeast ? 0.5f : look.type == EnemyType.Demon ? 0.38f : 0.3f;
+            float height = look.type == EnemyType.Alien ? 2.5f : look.type == EnemyType.Demon ? 2.3f : look.type == EnemyType.TentacleBeast ? 1.8f
+                : look.type == EnemyType.GiantWorm ? 1.9f : look.type == EnemyType.Robot ? 2.2f : 2f;
+            float radius = look.type == EnemyType.TentacleBeast ? 0.5f : look.type == EnemyType.GiantWorm ? 0.45f : look.type == EnemyType.Demon ? 0.38f
+                : look.type == EnemyType.Robot ? (look.robotFrame == RobotFrame.Heavy ? 0.4f : 0.34f) : 0.3f;
             cc.center = new Vector3(0f, height / 2f, 0f);
             cc.height = height;
             cc.radius = radius;
@@ -557,7 +710,8 @@ namespace ClosingCrew.EditorTools
             shadow.transform.localPosition = new Vector3(0f, 0.01f, 0f);
             shadow.transform.localRotation = Quaternion.Euler(90f, 45f, 0f);
             SpriteRenderer sr = shadow.AddComponent<SpriteRenderer>();
-            sr.sprite = lib.Get(look.type == EnemyType.TentacleBeast || look.type == EnemyType.Demon ? "enemy_shadow" : "shadow");
+            bool wide = look.type == EnemyType.TentacleBeast || look.type == EnemyType.Demon || look.type == EnemyType.GiantWorm || (look.type == EnemyType.Robot && look.robotFrame == RobotFrame.Heavy);
+            sr.sprite = lib.Get(wide ? "enemy_shadow" : "shadow");
             sr.sortingOrder = -10;
 
             GameObject visual = Child("Visual", root.transform);
@@ -626,17 +780,23 @@ namespace ClosingCrew.EditorTools
             set.aliens = new[] { p[6], p[7], p[8] };
             set.demons = new[] { p[9], p[10], p[11] };
             set.beasts = new[] { p[12], p[13], p[14] };
+            set.worms = new[] { p[15], p[16], p[17] };   // Sandmaw, Lamprey, Gnasher
+            set.robots = new[] { p[18], p[19], p[20] };  // Trooper, Enforcer, Stalker
             EditorUtility.SetDirty(set);
         }
 
         // ---------------------------------------------------------------- 6. human-review scene
-        /// <summary>Grid position of enemy i (0-based): one row per type (top row = Human), variants side by side.</summary>
+        /// <summary>Rows in the review grid: one per enemy type.</summary>
+        public static int ReviewRows { get { return Enum.GetValues(typeof(EnemyType)).Length; } }
+
+        /// <summary>Grid position of enemy i (0-based): one row per type (top row = Human), variants side by side; the grid
+        /// is centred on the origin.</summary>
         public static Vector3 GridPosition(int i)
         {
             Vector3 right = Quaternion.Euler(0f, 45f, 0f) * Vector3.right;
             Vector3 fwd = Quaternion.Euler(0f, 45f, 0f) * Vector3.forward;
             int row = i / 3, col = i % 3;
-            return right * ((col - 1) * 2.3f) + fwd * ((2 - row) * 2.6f);
+            return right * ((col - 1) * 2.3f) + fwd * (((ReviewRows - 1) / 2f - row) * 2.6f);
         }
 
         static Material Mat(string name, Color c)
@@ -669,7 +829,7 @@ namespace ClosingCrew.EditorTools
             Camera cam = camGo.AddComponent<Camera>();
             camGo.AddComponent<AudioListener>();
             cam.orthographic = true;
-            cam.orthographicSize = 9f;
+            cam.orthographicSize = 11.5f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.05f, 0.04f, 0.035f);
             cam.nearClipPlane = 0.3f;
@@ -679,12 +839,12 @@ namespace ClosingCrew.EditorTools
 
             GameObject plane = GameObject.CreatePrimitive(PrimitiveType.Plane);
             plane.name = "Ground";
-            plane.transform.localScale = new Vector3(5f, 1f, 5f);
+            plane.transform.localScale = new Vector3(6f, 1f, 6f);
             plane.GetComponent<MeshRenderer>().sharedMaterial = Mat("ReviewGround", new Color(0.2f, 0.17f, 0.14f));
 
             // Row plinths: a darker strip under each enemy type's row so types read as groups.
             Material strip = Mat("ReviewRow", new Color(0.13f, 0.11f, 0.09f));
-            for (int r = 0; r < 5; r++)
+            for (int r = 0; r < ReviewRows; r++)
             {
                 GameObject row = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 row.name = "Row - " + (EnemyType)r;

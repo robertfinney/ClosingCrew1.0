@@ -11,8 +11,8 @@ using Object = UnityEngine.Object;
 namespace ClosingCrew.Tests
 {
     /// <summary>
-    /// Enemy Generator Pipeline acceptance tests: the 15 rigged enemy prefabs (Prefabs/Enemy/Enemy1..15: 5 types x 3
-    /// variants), every element rule in the pipeline document, the 8-way views inherited from the crew rig, enemy agency
+    /// Enemy Generator Pipeline acceptance tests: the 21 rigged enemy prefabs (Prefabs/Enemy/Enemy1..21: 7 types x 3
+    /// variants, giant worms Enemy16-18 and synthetic robots Enemy19-21 since LEV-50), every element rule in the pipeline document, the 8-way views inherited from the crew rig, enemy agency
     /// (idle, 8-axis movement, attack, dodge) through EnemyController, and the EnemyReview scene layout.
     /// </summary>
     public class EnemyPipelineTests
@@ -20,6 +20,8 @@ namespace ClosingCrew.Tests
         const string PrefabDir = "Assets/Prefabs/Enemy/";
         const string ScenePath = "Assets/ClosingCrew/Scenes/EnemyReview.unity";
         static readonly string[] States = { "Idle", "Walk", "Attack", "Dodge", "Death" };
+        const int Types = 7;
+        const int Count = Types * 3;
 
         readonly List<Object> spawned = new List<Object>();
 
@@ -92,11 +94,12 @@ namespace ClosingCrew.Tests
         // ---------------------------------------------------------------- prefabs, naming, components
 
         [Test]
-        public void FifteenPrefabs_NamedRiggedAndAnimated_WithoutCrewMemberInput()
+        public void TwentyOnePrefabs_NamedRiggedAndAnimated_WithoutCrewMemberInput()
         {
             EnemyAppearance[] presets = EnemyAppearance.Presets;
-            Assert.AreEqual(15, presets.Length);
-            for (int i = 1; i <= 15; i++)
+            Assert.AreEqual(Count, presets.Length);
+            Assert.AreEqual(Types, Enum.GetValues(typeof(EnemyType)).Length);
+            for (int i = 1; i <= Count; i++)
             {
                 GameObject p = Prefab(i);
                 Assert.IsNotNull(p, "Missing Enemy" + i + ".prefab in Prefabs/Enemy");
@@ -122,10 +125,10 @@ namespace ClosingCrew.Tests
         }
 
         [Test]
-        public void FiveTypes_ThreeVariantsEach_InPrefabOrder()
+        public void SevenTypes_ThreeVariantsEach_InPrefabOrder()
         {
             EnemyAppearance[] presets = EnemyAppearance.Presets;
-            for (int t = 0; t < 5; t++)
+            for (int t = 0; t < Types; t++)
             {
                 HashSet<string> variants = new HashSet<string>();
                 for (int v = 0; v < 3; v++)
@@ -162,6 +165,32 @@ namespace ClosingCrew.Tests
             EnemyAppearance demon = EnemyAppearance.Presets[9].Clone();
             demon.horns = DemonHorns.None;
             Assert.IsNotEmpty(demon.Validate());
+        }
+
+        [Test]
+        public void Validate_RejectsOffSpecWormsAndRobots()
+        {
+            EnemyAppearance worm = EnemyAppearance.Presets[15].Clone();
+            worm.eyeCount = 2;
+            Assert.IsNotEmpty(worm.Validate(), "giant worms are eyeless");
+            worm = EnemyAppearance.Presets[15].Clone();
+            worm.skin = EnemySkinColor.Tan;
+            Assert.IsNotEmpty(worm.Validate(), "worm flesh is sand, blood red or bruise purple");
+            worm = EnemyAppearance.Presets[15].Clone();
+            worm.weapon = EnemyWeapon.ArmBlade;
+            Assert.IsNotEmpty(worm.Validate(), "worms carry no weapons");
+            EnemyAppearance robot = EnemyAppearance.Presets[18].Clone();
+            robot.eyes = EnemyEyeColor.Brown;
+            Assert.IsNotEmpty(robot.Validate(), "robot eyes glow");
+            robot = EnemyAppearance.Presets[18].Clone();
+            robot.skin = EnemySkinColor.CorpseGray;
+            Assert.IsNotEmpty(robot.Validate(), "robots are plated steel, gunmetal or chrome");
+            robot = EnemyAppearance.Presets[18].Clone();
+            robot.top = EnemyTop.TShirt;
+            Assert.IsNotEmpty(robot.Validate(), "robots wear no clothing");
+            robot = EnemyAppearance.Presets[18].Clone();
+            robot.weapon = EnemyWeapon.SpikedPipe;
+            Assert.IsNotEmpty(robot.Validate(), "a robot's only weapon is its arm blade");
         }
 
         // ---------------------------------------------------------------- the pipeline document's elements, as drawn
@@ -294,6 +323,144 @@ namespace ClosingCrew.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator GiantWorms_SixRings_EyelessToothedMaw_BurrowingOutOfTheGround()
+        {
+            string[] jaws = { "worm_jaw_petal", null, "worm_jaw_mandible" };
+            for (int i = 16; i <= 18; i++)
+            {
+                EnemyRig rig = LiveRig(Prefab(i), spawned);
+                yield return null;
+                EnemyAppearance a = rig.look;
+                Assert.AreEqual(EnemyType.GiantWorm, a.type);
+                Color flesh = rig.enemyLibrary.SkinColorOf(a.skin);
+                int rings = 0, spines = 0;
+                for (int k = 1; k <= EnemyLook.WormSegments; k++)
+                {
+                    if (SpriteName(rig, EnemyLook.WormSeg(k)) != null) rings++;
+                    if (SpriteName(rig, EnemyLook.WormSegOver(k)) != null) spines++;
+                    Assert.AreEqual(flesh, rig.Part(EnemyLook.WormSeg(k)).color, "Enemy" + i + " ring " + k + " is tinted flesh");
+                    Transform b = rig.Bone(EnemyLook.WormSeg(k));
+                    Assert.AreSame(k == 1 ? rig.Bone("Hips") : rig.Bone(EnemyLook.WormSeg(k - 1)), b.parent, "rings chain on their own bones");
+                }
+                Assert.AreEqual(6, rings, "Enemy" + i + ": about 6 ring segments");
+                Assert.AreEqual(a.spines ? 6 : 0, spines, "Enemy" + i + " chitin spines");
+                Assert.AreSame(rig.Bone(EnemyLook.WormSeg(EnemyLook.WormSegments)), rig.Bone("WormHead").parent);
+                StringAssert.StartsWith("worm_head_" + EnemyLook.WormMawKey(a.wormMaw), SpriteName(rig, "WormHead"));
+                Assert.AreEqual(flesh, rig.Part("WormHead").color);
+                Assert.AreEqual("worm_maw_" + EnemyLook.WormMawKey(a.wormMaw), SpriteName(rig, "WormMaw"), "big toothed maw");
+                Assert.AreEqual(Color.white, rig.Part("WormMaw").color, "teeth and throat keep their own colours");
+                Assert.AreEqual(jaws[i - 16], SpriteName(rig, "WormJawA"));
+                Assert.AreEqual(jaws[i - 16], SpriteName(rig, "WormJawB"));
+                Assert.IsNull(SpriteName(rig, "Eye_L"), "eyeless");
+                Assert.IsNull(SpriteName(rig, "Eye_R"), "eyeless");
+                foreach (string crew in new[] { "Head", "Torso", "Hips", "UpperArm_R", "Thigh_R", "HairFront" }) Assert.IsNull(SpriteName(rig, crew), "worm shows no crew part " + crew);
+                Assert.AreEqual("worm_mound", SpriteName(rig, "WormMound"), "broken-earth lip at the base");
+                Assert.AreEqual("worm_tail", SpriteName(rig, "WormTail"), "trailing body breaching the ground");
+                Assert.Greater(rig.Part("WormMound").sortingOrder, rig.Part(EnemyLook.WormSeg(1)).sortingOrder, "the earth lip covers the base ring");
+                Assert.Greater(rig.Part("WormMaw").sortingOrder, rig.Part("WormHead").sortingOrder);
+                Assert.Contains(a.skin, EnemyAppearance.WormSkins);
+            }
+            Assert.AreEqual(Color.white, LiveRig(Prefab(18), spawned).Part("WormJawA").color, "chitin pincers keep their colour");
+        }
+
+        [UnityTest]
+        public IEnumerator GiantWorms_FaceProfileAndBack_TailTrailsBehind()
+        {
+            ScriptedCharacterInput input;
+            EnemyController e = Spawn(16, Vector3.zero, out input);
+            input.move = Vector2.up;
+            yield return Seconds(0.25f);
+            StringAssert.EndsWith("_back", SpriteName(e.rig, "WormHead"), "moving up shows the back of the head");
+            Assert.IsNull(SpriteName(e.rig, "WormMaw"));
+            Assert.Greater(e.rig.Part("WormTail").sortingOrder, e.rig.Part("WormMound").sortingOrder, "moving away, the trailing hump is nearest the camera");
+            input.move = Vector2.right;
+            yield return Seconds(0.25f);
+            StringAssert.EndsWith("_side", SpriteName(e.rig, "WormHead"), "moving right shows the profile");
+            StringAssert.EndsWith("_side", SpriteName(e.rig, "WormMaw"));
+            Assert.Less(e.rig.Part("WormTail").sortingOrder, e.rig.Part(EnemyLook.WormSeg(1)).sortingOrder, "the hump trails behind");
+            Assert.Less(e.rig.PartTransform("WormTail").localPosition.x, 0f, "the hump trails behind (rig -x)");
+            input.move = Vector2.down;
+            yield return Seconds(0.25f);
+            Assert.AreEqual("worm_head_petal", SpriteName(e.rig, "WormHead"));
+            Assert.AreEqual("worm_maw_petal", SpriteName(e.rig, "WormMaw"), "facing the camera the maw gapes at it");
+        }
+
+        [Test]
+        public void GiantWorms_BodyCurve_IsForeshortenedFacingTheCamera()
+        {
+            Assert.Less(EnemyController.ChainSwingFor(EnemyType.GiantWorm, EnemyController.EnemyState.Idle, CharacterDirection.Down), 0.5f);
+            Assert.Less(EnemyController.ChainSwingFor(EnemyType.GiantWorm, EnemyController.EnemyState.Attack, CharacterDirection.Up), 0.5f);
+            Assert.AreEqual(1f, EnemyController.ChainSwingFor(EnemyType.GiantWorm, EnemyController.EnemyState.Walk, CharacterDirection.Right));
+            Assert.AreEqual(1f, EnemyController.ChainSwingFor(EnemyType.GiantWorm, EnemyController.EnemyState.Dead, CharacterDirection.Down), "the collapse is never damped");
+            Assert.AreEqual(1f, EnemyController.ChainSwingFor(EnemyType.Robot, EnemyController.EnemyState.Idle, CharacterDirection.Down));
+            Assert.AreEqual(1f, EnemyController.LimbSwingFor(EnemyType.GiantWorm, EnemyController.EnemyState.Walk, CharacterDirection.Down), "a worm has no crew limbs to damp");
+            Assert.Less(EnemyController.LimbSwingFor(EnemyType.Robot, EnemyController.EnemyState.Walk, CharacterDirection.Down), 0.5f, "robot strides foreshorten like crew");
+        }
+
+        [UnityTest]
+        public IEnumerator Robots_PlatedFrames_GlowingEyesAndCore_ClawHands()
+        {
+            for (int i = 19; i <= 21; i++)
+            {
+                EnemyRig rig = LiveRig(Prefab(i), spawned);
+                yield return null;
+                EnemyAppearance a = rig.look;
+                EnemyPartLibrary lib = rig.enemyLibrary;
+                Assert.AreEqual(EnemyType.Robot, a.type);
+                Color plate = lib.SkinColorOf(a.skin), glow = lib.EyeColorOf(a.eyes);
+                StringAssert.StartsWith("robot_torso", SpriteName(rig, "Torso"));
+                Assert.AreEqual(plate, rig.Part("Torso").color, "plating is tinted steel / gunmetal / chrome");
+                Assert.AreEqual("robot_head_" + EnemyLook.RobotKey(a.robotHead), SpriteName(rig, "Head"));
+                Assert.AreEqual(plate, rig.Part("Head").color);
+                Assert.AreEqual("robot_eye_" + EnemyLook.RobotKey(a.robotHead), SpriteName(rig, "Eye_L"));
+                Assert.AreEqual(glow, rig.Part("Eye_L").color, "eyes glow in the eye colour");
+                Assert.AreEqual(a.robotHead == RobotHead.SkullFaceplate, SpriteName(rig, "Eye_R") != null, "only the skull faceplate has two eyes");
+                Assert.AreEqual("robot_core", SpriteName(rig, "Core"), "glowing chest core");
+                Assert.AreEqual(glow, rig.Part("Core").color);
+                Assert.Greater(rig.Part("Core").sortingOrder, rig.Part("Torso").sortingOrder);
+                Assert.AreEqual("robot_hand", SpriteName(rig, "Hand_R"), "claw hands");
+                Assert.AreEqual("robot_upperarm", SpriteName(rig, "UpperArm_L"));
+                Assert.AreEqual("robot_thigh", SpriteName(rig, "Thigh_R"));
+                Assert.AreEqual("robot_foot", SpriteName(rig, "Foot_R"));
+                Assert.IsNull(SpriteName(rig, "HairFront"), "no hair");
+                Assert.IsNull(SpriteName(rig, "Face"));
+                Assert.Contains(a.eyes, EnemyAppearance.RobotEyes);
+                Assert.Contains(a.skin, EnemyAppearance.RobotPlating);
+            }
+            EnemyRig trooper = LiveRig(Prefab(19), spawned), enforcer = LiveRig(Prefab(20), spawned), stalker = LiveRig(Prefab(21), spawned);
+            yield return null;
+            Assert.IsNull(SpriteName(trooper, "Sleeve_R"));
+            Assert.AreEqual("robot_pauldron", SpriteName(enforcer, "Sleeve_R"), "the enforcer wears pauldrons");
+            Assert.Greater(enforcer.PartTransform("UpperArm_R").localScale.x, trooper.PartTransform("UpperArm_R").localScale.x, "the enforcer has thicker limbs");
+            Assert.Greater(enforcer.Bone("Bob").localScale.y, trooper.Bone("Bob").localScale.y, "the enforcer is taller");
+            Assert.AreEqual("robot_armblade", SpriteName(stalker, "ForearmOver_R"), "the stalker has an arm blade");
+            Assert.IsNull(SpriteName(trooper, "ForearmOver_R"));
+            Assert.Less(stalker.PartTransform("UpperArm_R").localScale.x, trooper.PartTransform("UpperArm_R").localScale.x, "the stalker is lean");
+        }
+
+        [UnityTest]
+        public IEnumerator Robots_ShowBackOfHeadMovingUp_ProfileMovingSideways()
+        {
+            ScriptedCharacterInput input;
+            EnemyController e = Spawn(19, Vector3.zero, out input);
+            input.move = Vector2.up;
+            yield return Seconds(0.25f);
+            Assert.AreEqual("robot_head_visor_back", SpriteName(e.rig, "Head"));
+            Assert.IsNull(SpriteName(e.rig, "Eye_L"));
+            Assert.IsNull(SpriteName(e.rig, "Eye_R"));
+            Assert.IsNull(SpriteName(e.rig, "Core"), "no core on the back plate");
+            StringAssert.EndsWith("_back", SpriteName(e.rig, "Torso"));
+            input.move = Vector2.right;
+            yield return Seconds(0.25f);
+            Assert.AreEqual("robot_head_visor_side", SpriteName(e.rig, "Head"));
+            Assert.AreEqual("robot_eye_visor_side", SpriteName(e.rig, "Eye_R"), "the visor glows in profile");
+            input.move = new Vector2(1f, -1f).normalized; // down-right: near side is rig _L
+            yield return Seconds(0.25f);
+            Assert.Less(e.rig.Part("UpperArm_R").sortingOrder, e.rig.Part("Torso").sortingOrder, "far arm behind the torso");
+            Assert.Greater(e.rig.Part("Hand_L").sortingOrder, e.rig.Part("Torso").sortingOrder, "near hand in front");
+        }
+
         [Test]
         public void EveryOptionCombination_HasArt()
         {
@@ -305,6 +472,24 @@ namespace ClosingCrew.Tests
                 foreach (AlienHead a in (AlienHead[])Enum.GetValues(typeof(AlienHead))) Assert.IsTrue(lib.Has("head_alien_" + a.ToString().ToLowerInvariant() + view), "alien " + a + view);
                 Assert.IsTrue(lib.Has("hair_caterpillar" + view));
                 Assert.IsTrue(lib.Has("beast_body" + view));
+                foreach (WormMaw m in (WormMaw[])Enum.GetValues(typeof(WormMaw))) Assert.IsTrue(lib.Has("worm_head_" + EnemyLook.WormMawKey(m) + view), "worm head " + m + view);
+                foreach (RobotHead h in (RobotHead[])Enum.GetValues(typeof(RobotHead))) Assert.IsTrue(lib.Has("robot_head_" + EnemyLook.RobotKey(h) + view), "robot head " + h + view);
+            }
+            foreach (WormMaw m in (WormMaw[])Enum.GetValues(typeof(WormMaw)))
+            {
+                string k = EnemyLook.WormMawKey(m);
+                Assert.IsTrue(lib.Has("worm_maw_" + k) && lib.Has("worm_maw_" + k + "_side"), "worm maw " + m);
+                if (m != WormMaw.LampreyRings) Assert.IsTrue(lib.Has("worm_jaw_" + k) && lib.Has("worm_jaw_" + k + "_side"), "worm jaws " + m);
+            }
+            foreach (string size in new[] { "a", "b", "c" }) Assert.IsTrue(lib.Has("worm_seg_" + size) && lib.Has("worm_spines_" + size), "worm ring " + size);
+            foreach (string n in new[] { "worm_tail", "worm_tail_dirt", "worm_mound", "worm_mound_back", "robot_core", "robot_hips", "robot_neck", "robot_upperarm",
+                "robot_forearm", "robot_hand", "robot_thigh", "robot_shin", "robot_foot", "robot_pauldron", "robot_armblade", "robot_eye_visor", "robot_eye_visor_side",
+                "robot_eye_mono", "robot_eye_mono_side", "robot_eye_skull" })
+                Assert.IsTrue(lib.Has(n), n);
+            foreach (string layout in new[] { "worm", "robot", "robot_heavy", "robot_lean" })
+            {
+                Assert.IsNotNull(lib.GetLayout(layout), "layout " + layout);
+                if (layout != "worm") Assert.IsTrue(lib.Has(lib.GetLayout(layout).torsoSprite) && lib.Has(lib.GetLayout(layout).torsoSprite + "_back"), "torso " + layout);
             }
             foreach (EnemyTop t in new[] { EnemyTop.TShirt, EnemyTop.LongSleeve, EnemyTop.Hoodie, EnemyTop.RaiderArmor, EnemyTop.AgentSuit })
                 foreach (string g in new[] { "m", "f" })
@@ -367,10 +552,10 @@ namespace ClosingCrew.Tests
         [UnityTest]
         public IEnumerator Animator_HasEveryAgencyState_ForEveryType()
         {
-            foreach (int i in new[] { 1, 4, 7, 10, 13 })
+            foreach (int i in new[] { 1, 4, 7, 10, 13, 16, 19 })
             {
                 ScriptedCharacterInput input;
-                EnemyController e = Spawn(i, new Vector3(i * 3f, 0f, 0f), out input);
+                EnemyController e = Spawn(i, new Vector3(i * 2f, 0f, 0f), out input); // on the 80 x 80 test ground
                 yield return null;
                 foreach (string s in States)
                     Assert.IsTrue(e.animator.HasState(0, Animator.StringToHash(s)), "Enemy" + i + " animator is missing " + s);
@@ -380,8 +565,8 @@ namespace ClosingCrew.Tests
         [UnityTest]
         public IEnumerator EachTypePlaysItsOwnClips()
         {
-            string[] expectWalk = { "Walk", "Zombie_Walk", "Alien_Walk", "Demon_Walk", "Beast_Walk" };
-            for (int t = 0; t < 5; t++)
+            string[] expectWalk = { "Walk", "Zombie_Walk", "Alien_Walk", "Demon_Walk", "Beast_Walk", "GiantWorm_Walk", "Robot_Walk" };
+            for (int t = 0; t < Types; t++)
             {
                 ScriptedCharacterInput input;
                 EnemyController e = Spawn(t * 3 + 1, new Vector3(t * 4f, 0f, 6f), out input);
@@ -431,10 +616,10 @@ namespace ClosingCrew.Tests
                 new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(1, -1),
                 new Vector2(0, -1), new Vector2(-1, -1), new Vector2(-1, 0), new Vector2(-1, 1),
             };
-            foreach (int i in new[] { 1, 13 })
+            foreach (int i in new[] { 1, 13, 16, 19 })
             {
                 ScriptedCharacterInput input;
-                EnemyController e = Spawn(i, new Vector3(i, 0f, 0f), out input);
+                EnemyController e = Spawn(i, new Vector3(i * 1.5f, 0f, 0f), out input); // far enough apart not to bump
                 yield return null;
                 foreach (Vector2 d in dirs)
                 {
@@ -507,6 +692,43 @@ namespace ClosingCrew.Tests
         }
 
         [UnityTest]
+        public IEnumerator AI_WormsAndRobots_ChaseAndAttackCrew()
+        {
+            foreach (int i in new[] { 17, 20 })
+            {
+                float z = (i - 18) * 4f; // separate lanes on the test ground
+                GameObject go = Track(Object.Instantiate(Prefab(i), new Vector3(0f, 0f, z), Quaternion.identity));
+                EnemyController e = go.GetComponent<EnemyController>();
+                Health crew = CrewTarget(new Vector3(4f, 0f, z));
+                e.SetMode(EnemyController.ControlMode.AI);
+                float end = Time.time + 6f;
+                while (crew.current >= crew.max && Time.time < end) yield return null;
+                Assert.Less(crew.current, crew.max, "Enemy" + i + " never reached and hit the crew target");
+                Assert.AreEqual(e.stats.damage, crew.max - crew.current, 0.01f, "one hit for the type's damage");
+                e.SetMode(EnemyController.ControlMode.Hold);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Worm_DodgeDucksIntoItsHole()
+        {
+            ScriptedCharacterInput input;
+            EnemyController e = Spawn(16, Vector3.zero, out input);
+            yield return null;
+            input.move = Vector2.right;
+            input.dodge = true;
+            yield return null;
+            Assert.IsTrue(e.IsDodging);
+            Assert.IsTrue(e.health.invulnerable);
+            yield return WaitForState(e.animator, "Dodge");
+            yield return Seconds(0.1f);
+            Assert.Less(e.rig.Bone(EnemyLook.WormSeg(1)).localScale.y, 0.8f, "the ring column squashes down into the ground");
+            Assert.Greater(e.rig.Bone("WormMound").localScale.y, 1.05f, "the earth heaves");
+            yield return Seconds(e.stats.dodgeDuration);
+            Assert.IsFalse(e.health.invulnerable);
+        }
+
+        [UnityTest]
         public IEnumerator AI_DodgesACrewSwing()
         {
             GameObject crewGo = Track(Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Characters/Character1.prefab"), Vector3.zero, Quaternion.identity));
@@ -567,7 +789,7 @@ namespace ClosingCrew.Tests
         public void D1_EveryEnemyBody_ContrastsWithTheGameGround_AndHasAnAura()
         {
             Color ground = new Color(0.12f, 0.13f, 0.12f); // StoreBuilder outdoor ground
-            for (int i = 1; i <= 15; i++)
+            for (int i = 1; i <= Count; i++)
             {
                 EnemyRig rig = Prefab(i).GetComponentInChildren<EnemyRig>();
                 EnemyAppearance a = rig.look;
@@ -583,6 +805,10 @@ namespace ClosingCrew.Tests
                 Assert.GreaterOrEqual(Contrast(Prefab(1).GetComponentInChildren<EnemyRig>().enemyLibrary.SkinColorOf(s), ground), 1.5f, "demon " + s);
             foreach (EnemySkinColor s in EnemyAppearance.BeastSkins)
                 Assert.GreaterOrEqual(Contrast(Prefab(1).GetComponentInChildren<EnemyRig>().enemyLibrary.SkinColorOf(s), ground), 1.5f, "beast " + s);
+            foreach (EnemySkinColor s in EnemyAppearance.WormSkins)
+                Assert.GreaterOrEqual(Contrast(Prefab(1).GetComponentInChildren<EnemyRig>().enemyLibrary.SkinColorOf(s), ground), 1.5f, "worm " + s);
+            foreach (EnemySkinColor s in EnemyAppearance.RobotPlating)
+                Assert.GreaterOrEqual(Contrast(Prefab(1).GetComponentInChildren<EnemyRig>().enemyLibrary.SkinColorOf(s), ground), 1.5f, "robot " + s);
         }
 
         [Test]
@@ -730,14 +956,14 @@ namespace ClosingCrew.Tests
 
         // ---------------------------------------------------------------- night events use the generated prefabs
 
-        static readonly EnemyDef[] EventDefs = { GameConfig.Protester, GameConfig.RivalCrew, GameConfig.Zombie, GameConfig.AlienTrooper, GameConfig.TentacleBeast };
+        static readonly EnemyDef[] EventDefs = { GameConfig.Protester, GameConfig.RivalCrew, GameConfig.Zombie, GameConfig.AlienTrooper, GameConfig.TentacleBeast, GameConfig.GiantWorm, GameConfig.SyntheticRobot };
 
         [Test]
         public void Events_PrefabSetInResources_MapsEveryEventEnemy()
         {
             EnemyPrefabSet set = EnemyPrefabSet.Load();
             Assert.IsNotNull(set, "Resources/EnemyPrefabSet missing: the game cannot load the generated enemies");
-            EnemyType[] expect = { EnemyType.Human, EnemyType.Human, EnemyType.Zombie, EnemyType.Alien, EnemyType.TentacleBeast };
+            EnemyType[] expect = { EnemyType.Human, EnemyType.Human, EnemyType.Zombie, EnemyType.Alien, EnemyType.TentacleBeast, EnemyType.GiantWorm, EnemyType.Robot };
             for (int i = 0; i < EventDefs.Length; i++)
             {
                 GameObject[] options = set.For(EventDefs[i]);
@@ -749,6 +975,15 @@ namespace ClosingCrew.Tests
                 }
             }
             Assert.AreEqual(3, set.demons.Length);
+            Assert.AreEqual(3, set.worms.Length, "Giant Worms: the three worm variants");
+            Assert.AreEqual(3, set.robots.Length, "Robot Uprising: the three robot variants");
+            for (int v = 0; v < 3; v++)
+            {
+                Assert.AreEqual("Enemy" + (16 + v), set.worms[v].name);
+                Assert.AreEqual("Enemy" + (19 + v), set.robots[v].name);
+            }
+            Assert.IsFalse(EnemyPrefabSet.RandomizesLook(GameConfig.GiantWorm), "worms keep their generated looks");
+            Assert.IsFalse(EnemyPrefabSet.RandomizesLook(GameConfig.SyntheticRobot), "robots keep their generated looks");
         }
 
         [Test]
@@ -851,9 +1086,9 @@ namespace ClosingCrew.Tests
                 foreach (GameObject root in scene.GetRootGameObjects())
                     if (director == null) director = root.GetComponentInChildren<EnemyReviewDirector>();
                 Assert.IsNotNull(director, "No EnemyReviewDirector in the review scene");
-                Assert.AreEqual(15, director.enemies.Count);
+                Assert.AreEqual(Count, director.enemies.Count);
                 Vector3 right = Quaternion.Euler(0f, 45f, 0f) * Vector3.right, fwd = Quaternion.Euler(0f, 45f, 0f) * Vector3.forward;
-                for (int t = 0; t < 5; t++)
+                for (int t = 0; t < Types; t++)
                 {
                     float rowDepth = Vector3.Dot(director.enemies[t * 3].transform.position, fwd);
                     for (int v = 0; v < 3; v++)

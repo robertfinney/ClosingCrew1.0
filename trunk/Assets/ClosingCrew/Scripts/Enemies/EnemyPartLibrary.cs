@@ -38,7 +38,9 @@ namespace ClosingCrew
         public CharacterPartLibrary crewParts;
         public List<CharacterPartLibrary.NamedSprite> sprites = new List<CharacterPartLibrary.NamedSprite>();
         public List<Layout> layouts = new List<Layout>();
-        /// <summary>Eye positions relative to the Head bone, keyed "&lt;head&gt;.L", ".R", ".Side" (human, demon, alien).</summary>
+        /// <summary>Eye positions relative to the Head bone, keyed "&lt;head&gt;.L", ".R", ".Side" (human, demon, alien,
+        /// robot_visor / robot_mono / robot_skull), plus the giant worm's jaw hinges relative to WormHead ("worm.JawFront",
+        /// "worm.JawSideUpper", "worm.JawSideLower").</summary>
         public List<NamedPoint> eyes = new List<NamedPoint>();
         /// <summary>Tentacle-beast eye and mouth sockets relative to the Torso bone; the first N are used.</summary>
         public List<Vector2> beastEyes = new List<Vector2>();
@@ -56,6 +58,8 @@ namespace ClosingCrew
             Hex("#a4aab0"),  // alien gray
             Hex("#ece8e2"), Hex("#a42418"), Hex("#6a3e24"), Hex("#4e3a36"),                   // demon: pale white, red, brown, black (lifted off the ground, eval D1)
             Hex("#b4b2ac"), Hex("#6c6e72"), Hex("#505258"), Hex("#94502c"),                   // beast: light gray, dark gray, charcoal, rust (eval D1)
+            Hex("#c8a46a"), Hex("#a8342a"), Hex("#80508a"),                                   // giant worm flesh: sand, blood red, bruise purple
+            Hex("#8e9aa8"), Hex("#5e656e"), Hex("#c8d0da"),                                   // robot plating: steel, gunmetal, chrome
         };
 
         Dictionary<string, Sprite> cache;
