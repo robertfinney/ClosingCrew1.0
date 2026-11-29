@@ -179,6 +179,9 @@ namespace ClosingCrew.Tests
             worm = EnemyAppearance.Presets[15].Clone();
             worm.weapon = EnemyWeapon.ArmBlade;
             Assert.IsNotEmpty(worm.Validate(), "worms carry no weapons");
+            worm = EnemyAppearance.Presets[15].Clone();
+            worm.plateBand = true;
+            Assert.IsNotEmpty(worm.Validate(), "only robots have a plating band");
             EnemyAppearance robot = EnemyAppearance.Presets[18].Clone();
             robot.eyes = EnemyEyeColor.Brown;
             Assert.IsNotEmpty(robot.Validate(), "robot eyes glow");
@@ -531,7 +534,7 @@ namespace ClosingCrew.Tests
             }
             foreach (string size in new[] { "a", "b", "c" }) Assert.IsTrue(lib.Has("worm_seg_" + size) && lib.Has("worm_spines_" + size), "worm ring " + size);
             foreach (string n in new[] { "worm_tail", "worm_tail_dirt", "worm_mound", "worm_mound_back", "robot_core", "robot_hips", "robot_neck", "robot_upperarm",
-                "robot_forearm", "robot_hand", "robot_thigh", "robot_shin", "robot_foot", "robot_pauldron", "robot_armblade", "robot_eye_visor", "robot_eye_visor_side",
+                "robot_forearm", "robot_hand", "robot_thigh", "robot_shin", "robot_foot", "robot_pauldron", "robot_armblade", "robot_band_lean", "robot_band_lean_back", "robot_eye_visor", "robot_eye_visor_side",
                 "robot_eye_mono", "robot_eye_mono_side", "robot_eye_skull" })
                 Assert.IsTrue(lib.Has(n), n);
             foreach (string layout in new[] { "worm", "robot", "robot_heavy", "robot_lean" })
@@ -1166,6 +1169,38 @@ namespace ClosingCrew.Tests
             input.move = Vector2.down;
             yield return Seconds(0.25f);
             Assert.AreEqual("robot_armblade", SpriteName(e.rig, "ForearmOver_R"), "facing the camera the blade stays on the right arm");
+        }
+
+        /// <summary>LEV-55 (eval D5 extras): the Stalker's blade is bigger than the old 0.22 x 0.72 sprite, so it reads at
+        /// gameplay zoom.</summary>
+        public const float StalkerBladeMinWidth = 0.27f, StalkerBladeMinLength = 0.95f;
+
+        /// <summary>LEV-55: the Stalker's plating band is at least this much darker (HSV value) than the rest of its plating.</summary>
+        public const float StalkerBandMinDarkening = 0.35f;
+
+        [UnityTest]
+        public IEnumerator WR_D5b_StalkerBlade_IsLarger_AndItsPlatingHasADarkBand()
+        {
+            EnemyRig stalker = LiveRig(Prefab(21), spawned), trooper = LiveRig(Prefab(19), spawned);
+            yield return null;
+            Sprite blade = stalker.Part("ForearmOver_R").sprite;
+            Assert.AreEqual("robot_armblade", blade.name);
+            Assert.GreaterOrEqual(blade.bounds.size.x, StalkerBladeMinWidth, "the blade is broader " + blade.bounds.size);
+            Assert.GreaterOrEqual(blade.bounds.size.y, StalkerBladeMinLength, "the blade is longer " + blade.bounds.size);
+
+            Assert.IsTrue(EnemyAppearance.Presets[20].plateBand, "the Stalker preset wears the band");
+            Assert.IsEmpty(EnemyAppearance.Presets[20].Validate(), "the banded Stalker is valid");
+            Assert.IsTrue(stalker.look.plateBand, "Enemy21 prefab rebuilt with the band");
+            Assert.AreEqual(EnemyLook.BandSprite, SpriteName(stalker, "Armor"), "the band is drawn over the torso");
+            Assert.Greater(stalker.Part("Armor").sortingOrder, stalker.Part("Torso").sortingOrder, "the band draws over the plating");
+            Color plate = stalker.Part("Torso").color, band = stalker.Part("Armor").color;
+            Assert.GreaterOrEqual(Brightness(plate) - Brightness(band), StalkerBandMinDarkening, "the band is darker than the plating: " + plate + " vs " + band);
+            foreach (EnemySkinColor s in EnemyAppearance.RobotPlating)
+            {
+                Color c = stalker.enemyLibrary.SkinColorOf(s);
+                Assert.GreaterOrEqual(Brightness(c) - Brightness(EnemyLook.RobotBand(c)), StalkerBandMinDarkening * 0.6f, "band on " + s);
+            }
+            Assert.IsNull(SpriteName(trooper, "Armor"), "only the Stalker wears the band");
         }
 
         [UnityTest]

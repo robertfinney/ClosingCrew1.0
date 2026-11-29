@@ -75,6 +75,8 @@ namespace ClosingCrew
         public RobotHead robotHead = RobotHead.Visor;
         [Tooltip("Synthetic robot: frame (trooper, heavy, lean).")]
         public RobotFrame robotFrame = RobotFrame.Trooper;
+        [Tooltip("Synthetic robot: a dark armoured waist band breaking up the plating (eval D5: the pale Stalker read as an alien Grey).")]
+        public bool plateBand;
 
         public EnemyAppearance Clone() { return (EnemyAppearance)MemberwiseClone(); }
 
@@ -121,6 +123,7 @@ namespace ClosingCrew
         public List<string> Validate()
         {
             List<string> e = new List<string>();
+            if (plateBand && type != EnemyType.Robot) e.Add("only robots have a plating band");
             switch (type)
             {
                 case EnemyType.Human:
@@ -267,12 +270,12 @@ namespace ClosingCrew
             };
         }
 
-        static EnemyAppearance Robot(string v, EnemyEyeColor eye, EnemySkinColor plating, RobotHead head, RobotFrame frame, EnemyWeapon w, float scale)
+        static EnemyAppearance Robot(string v, EnemyEyeColor eye, EnemySkinColor plating, RobotHead head, RobotFrame frame, EnemyWeapon w, float scale, bool band = false)
         {
             return new EnemyAppearance
             {
                 type = EnemyType.Robot, variant = v, eyes = eye, skin = plating, hairStyle = EnemyHairStyle.None,
-                top = EnemyTop.None, bottom = EnemyBottom.None, shoes = EnemyShoes.None, robotHead = head, robotFrame = frame, weapon = w, bodyScale = scale,
+                top = EnemyTop.None, bottom = EnemyBottom.None, shoes = EnemyShoes.None, robotHead = head, robotFrame = frame, weapon = w, bodyScale = scale, plateBand = band,
             };
         }
 
@@ -315,7 +318,7 @@ namespace ClosingCrew
 
                     Robot("Trooper", EnemyEyeColor.Red, EnemySkinColor.RobotSteel, RobotHead.Visor, RobotFrame.Trooper, EnemyWeapon.None, 1.0f),
                     Robot("Enforcer", EnemyEyeColor.Orange, EnemySkinColor.RobotGunmetal, RobotHead.MonoEye, RobotFrame.Heavy, EnemyWeapon.None, 1.12f),
-                    Robot("Stalker", EnemyEyeColor.Cyan, EnemySkinColor.RobotChrome, RobotHead.SkullFaceplate, RobotFrame.Lean, EnemyWeapon.ArmBlade, 1.04f),
+                    Robot("Stalker", EnemyEyeColor.Cyan, EnemySkinColor.RobotChrome, RobotHead.SkullFaceplate, RobotFrame.Lean, EnemyWeapon.ArmBlade, 1.04f, true),
                 };
             }
         }
