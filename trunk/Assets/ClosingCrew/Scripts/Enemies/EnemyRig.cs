@@ -46,14 +46,29 @@ namespace ClosingCrew
         public void DampChain(float k)
         {
             if (k >= 0.999f || look == null || look.type != EnemyType.GiantWorm) return;
-            foreach (string bone in EnemyLook.WormChain())
+            Transform[] chain = WormChainBones();
+            for (int i = 0; i < chain.Length; i++)
             {
-                Transform b = Bone(bone);
+                Transform b = chain[i];
                 if (b == null) continue;
                 Vector3 e = b.localEulerAngles;
                 e.z = Mathf.DeltaAngle(0f, e.z) * k;
                 b.localEulerAngles = e;
             }
+        }
+
+        Transform[] wormChain;
+
+        /// <summary>The worm's ring and head bones, looked up once: DampChain runs every frame for every worm, so it
+        /// must not allocate (eval D8).</summary>
+        public Transform[] WormChainBones()
+        {
+            if (wormChain == null || wormChain.Length != EnemyLook.WormChainNames.Length)
+            {
+                wormChain = new Transform[EnemyLook.WormChainNames.Length];
+                for (int i = 0; i < wormChain.Length; i++) wormChain[i] = Bone(EnemyLook.WormChainNames[i]);
+            }
+            return wormChain;
         }
     }
 }

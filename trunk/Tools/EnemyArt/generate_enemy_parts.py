@@ -1376,7 +1376,7 @@ def robot_head(kind, view):
             o += line("M16,-22 L26,-22 M16,-16 L25,-16", 2.5, 0.8)
             o += line("M-20,-76 Q4,-92 22,-74", 3, 0.6)
         elif kind == "mono":
-            o += f'<circle cx="24" cy="-50" r="11" fill="{JOINT_D}" stroke="{INK}" stroke-width="4"/>'
+            o += P([(14, -64), (32, -62), (33, -52), (15, -52)], JOINT_D, 4)                                # eye slot, high in the dome
             o += P([(12, -30), (32, -28), (30, -12), (12, -12)], JOINT, 3.5) + line("M16,-26 L28,-25 M16,-20 L28,-19", 2, 0.8)
         else:
             o += P([(10, -52), (22, -52), (24, -40), (12, -38)], JOINT_D, 3)
@@ -1393,9 +1393,11 @@ def robot_head(kind, view):
         o += line("M0,-86 L0,-60", 4, 0.8) + line("M-12,-22 L12,-22 M-11,-16 L11,-16 M-9,-10 L9,-10", 2.5, 0.85)
         o += P([(-31, -48), (-26, -50), (-26, -34), (-31, -36)], JOINT, 3) + P([(31, -48), (26, -50), (26, -34), (31, -36)], JOINT, 3)
     elif kind == "mono":
-        o += f'<circle cx="0" cy="-50" r="16" fill="{JOINT_D}" stroke="{INK}" stroke-width="5"/>'           # big lens socket
+        # A horizontal eye slot set high in the dome (eval D4: a round lens matched the round chest core below it and
+        # the pair read as a two-lamp snowman); the brow ridges sit above it.
+        o += P([(-22, -66), (22, -66), (26, -58), (22, -50), (-22, -50), (-26, -58)], JOINT_D, 5)
         o += P([(-18, -30), (18, -30), (16, -12), (-16, -12)], JOINT, 4) + line("M-10,-27 L-10,-15 M-3,-27 L-3,-15 M4,-27 L4,-15 M11,-27 L11,-15", 2.5, 0.85)
-        o += line("M-28,-66 L-14,-62 M28,-66 L14,-62", 3, 0.8)
+        o += line("M-28,-76 L-14,-72 M28,-76 L14,-72", 3, 0.8)
     else:
         for sx in (-1, 1):  # angular eye sockets, cheekbones
             o += P([(sx * 3, -52), (sx * 18, -54), (sx * 20, -44), (sx * 6, -38)], JOINT_D, 3.5)
@@ -1427,15 +1429,16 @@ def _():
     return glow(14, 11, "gvs") + f'<polygon points="{pts([(-6, -3), (8, -2), (8, 4), (-5, 4)])}" fill="#fff" stroke="{INK}" stroke-width="1.5"/>'
 
 
-@part("robot_eye_mono", (-26, -26, 26, 26))
+@part("robot_eye_mono", (-32, -14, 32, 14))
 def _():
-    return (glow(24, 24, "gm") + f'<circle cx="0" cy="0" r="9" fill="#fff" stroke="{INK}" stroke-width="2"/>'
-            f'<circle cx="0" cy="0" r="3.5" fill="none" stroke="{INK}" stroke-width="1.5" opacity="0.6"/>')
+    # A horizontal slit with a small lens at its centre: a different shape from the round chest core (eval D4).
+    return (glow(30, 12, "gm") + f'<polygon points="{pts([(-19, -3), (0, -5), (19, -3), (19, 3), (0, 5), (-19, 3)])}" fill="#fff" stroke="{INK}" stroke-width="1.8"/>'
+            f'<ellipse cx="0" cy="0" rx="4.5" ry="2.6" fill="none" stroke="{INK}" stroke-width="1.3" opacity="0.6"/>')
 
 
-@part("robot_eye_mono_side", (-18, -22, 18, 22))
+@part("robot_eye_mono_side", (-16, -12, 16, 12))
 def _():
-    return glow(14, 20, "gms") + f'<ellipse cx="0" cy="0" rx="4.5" ry="9" fill="#fff" stroke="{INK}" stroke-width="2"/>'
+    return glow(14, 10, "gms") + f'<polygon points="{pts([(-6, -3), (8, -4), (8, 4), (-6, 3)])}" fill="#fff" stroke="{INK}" stroke-width="1.8"/>'
 
 
 @part("robot_eye_skull", (-16, -16, 16, 16))
@@ -1511,7 +1514,7 @@ LAYOUTS.update({
 # jaw hinges relative to WormHead (JawFront = the left jaw's hinge in the front view; the right one is mirrored).
 EYES.update({
     "robot_visor": {"L": (0, -45), "R": (0, -45), "Side": (20, -45)},
-    "robot_mono": {"L": (0, -50), "R": (0, -50), "Side": (25, -50)},
+    "robot_mono": {"L": (0, -58), "R": (0, -58), "Side": (24, -57)},
     "robot_skull": {"L": (-11, -46), "R": (11, -46), "Side": (17, -46)},
     "worm": {"JawFront": (-30, -40), "JawSideUpper": (26, -86), "JawSideLower": (26, -38)},
 })

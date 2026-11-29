@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ClosingCrew
 {
     /// <summary>
-    /// The generated enemy prefabs (Prefabs/Enemy/Enemy1..15) as the game's night events use them. It lives in
+    /// The generated enemy prefabs (Prefabs/Enemy/Enemy1..21) as the game's night events use them. It lives in
     /// Resources so the runtime-built game can load it (<see cref="Load"/>). Closing Crew > Enemy Pipeline > Build All
     /// writes it. Each prototype EnemyDef maps to a set of prefabs; the prototype <see cref="Enemy"/> keeps the gameplay
     /// (pathing, store assault, ambush, loot, XP) and the prefab is its body.
@@ -58,7 +58,7 @@ namespace ClosingCrew
             return null;
         }
 
-        /// <summary>Mob members and zombies get a fresh random look per spawn so a horde is not 15 clones.</summary>
+        /// <summary>Mob members and zombies get a fresh random look per spawn so a horde is not a crowd of clones.</summary>
         public static bool RandomizesLook(EnemyDef def) { return def == GameConfig.Protester || def == GameConfig.Zombie; }
     }
 }

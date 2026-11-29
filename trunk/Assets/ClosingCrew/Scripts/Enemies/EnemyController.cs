@@ -25,20 +25,33 @@ namespace ClosingCrew
                 case EnemyType.TentacleBeast:
                     return new EnemyStats { maxHealth = 10f, moveSpeed = 3f, damage = 2f, attackRange = 2.1f, attackCooldown = 1.2f, attackLockTime = 0.6f, hitDelay = 0.3f,
                         dodgeDuration = 0.4f, dodgeSpeedMultiplier = 2.2f, dodgeCooldown = 2.6f, dodgeChance = 0.2f, aggroRange = 9f, attackArc = 160f };
-                // Giant worm (GameConfig.GiantWorm: 4 hp, speed 3, 1 dmg, 1.2 s, aggro 10): rears back and lunges far, ducks
-                // into its hole to dodge.
+                // Giant worm: rears back and lunges far, ducks into its hole to dodge. Health, speed, damage, attack
+                // interval and aggro come from GameConfig.GiantWorm so a balance pass there reaches the review scene and AI
+                // (eval D13).
                 case EnemyType.GiantWorm:
-                    return new EnemyStats { maxHealth = 4f, moveSpeed = 3f, damage = 1f, attackRange = 1.6f, attackCooldown = 1.2f, attackLockTime = 0.6f, hitDelay = 0.34f,
-                        dodgeDuration = 0.45f, dodgeSpeedMultiplier = 2f, dodgeCooldown = 2.6f, dodgeChance = 0.25f, aggroRange = 10f, attackArc = 100f };
-                // Synthetic robot (GameConfig.SyntheticRobot: 10 hp, speed 3.4, 3 dmg, 1.5 s, aggro 16): a slow, heavy piston
-                // punch / blade thrust and a quick servo side-step.
+                    return FromDef(GameConfig.GiantWorm, new EnemyStats { attackRange = 1.6f, attackLockTime = 0.6f, hitDelay = 0.34f,
+                        dodgeDuration = 0.45f, dodgeSpeedMultiplier = 2f, dodgeCooldown = 2.6f, dodgeChance = 0.25f, attackArc = 100f });
+                // Synthetic robot: a slow, heavy piston punch / blade thrust and a quick servo side-step (balance from
+                // GameConfig.SyntheticRobot).
                 case EnemyType.Robot:
-                    return new EnemyStats { maxHealth = 10f, moveSpeed = 3.4f, damage = 3f, attackRange = 1.45f, attackCooldown = 1.5f, attackLockTime = 0.55f, hitDelay = 0.27f,
-                        dodgeDuration = 0.3f, dodgeSpeedMultiplier = 2.8f, dodgeCooldown = 2.4f, dodgeChance = 0.25f, aggroRange = 16f, attackArc = 110f };
+                    return FromDef(GameConfig.SyntheticRobot, new EnemyStats { attackRange = 1.45f, attackLockTime = 0.55f, hitDelay = 0.27f,
+                        dodgeDuration = 0.3f, dodgeSpeedMultiplier = 2.8f, dodgeCooldown = 2.4f, dodgeChance = 0.25f, attackArc = 110f });
                 default:
                     return new EnemyStats { maxHealth = 6f, moveSpeed = 3.8f, damage = 1.5f, attackRange = 1.4f, attackCooldown = 1f, attackLockTime = 0.45f, hitDelay = 0.15f,
                         dodgeDuration = 0.35f, dodgeSpeedMultiplier = 3f, dodgeCooldown = 2f, dodgeChance = 0.35f, aggroRange = 12f, attackArc = 120f };
             }
+        }
+
+        /// <summary>The body's attack and dodge tuning, with the prototype's balance (health, speed, damage, attack
+        /// interval, aggro range) taken from the night-event EnemyDef.</summary>
+        static EnemyStats FromDef(EnemyDef def, EnemyStats s)
+        {
+            s.maxHealth = def.health;
+            s.moveSpeed = def.speed;
+            s.damage = def.damage;
+            s.attackCooldown = def.attackInterval;
+            s.aggroRange = def.aggroRange;
+            return s;
         }
     }
 
@@ -287,19 +300,33 @@ namespace ClosingCrew
 
         /// <summary>How much of a giant worm's animated body curve survives for a state and view (see
         /// <see cref="EnemyRig.DampChain"/>): full in profile, mostly straightened facing / backing the camera, a little on
-        /// the diagonals. The death collapse is never damped. Other types: 1.</summary>
+        /// the diagonals. The dodge and the death fold the column down into its hole rather than leaning it side-on, so
+        /// they are never damped (damped, a dead worm facing the camera would still stand nearly full height). Other
+        /// types: 1.</summary>
         public static float ChainSwingFor(EnemyType type, EnemyState state, CharacterDirection d)
         {
-            if (type != EnemyType.GiantWorm || state == EnemyState.Dead) return 1f;
+            if (type != EnemyType.GiantWorm || state == EnemyState.Dead || state == EnemyState.Dodge) return 1f;
             if (CharacterLook.ViewOf(d) == HeadView.Side) return 1f;
             return CharacterLook.HasFarLeg(d) ? 0.75f : 0.45f;
         }
 
-        /// <summary>After the Animator has posed the rig: foreshorten a worm's body curve for the view.</summary>
+        /// <summary>Seconds a worm's body-curve damping takes to swing fully between views or states (eval D10: no
+        /// one-frame snap when it dies or turns).</summary>
+        public const float ChainBlendTime = 0.2f;
+
+        float chainSwing = -1f; // < 0: not set yet, start at the target
+
+        /// <summary>The body-curve damping applied on the last frame (giant worms; 1 for other types).</summary>
+        public float ChainSwing { get { return chainSwing < 0f ? 1f : chainSwing; } }
+
+        /// <summary>After the Animator has posed the rig: foreshorten a worm's body curve for the view, easing toward the
+        /// target so a death or a turn does not snap the curve in one frame.</summary>
         void LateUpdate()
         {
             if (enemyType != EnemyType.GiantWorm || rig == null || animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
-            rig.DampChain(ChainSwingFor(enemyType, State, rig.Direction));
+            float target = ChainSwingFor(enemyType, State, rig.Direction);
+            chainSwing = chainSwing < 0f ? target : Mathf.MoveTowards(chainSwing, target, Time.deltaTime / ChainBlendTime);
+            rig.DampChain(chainSwing);
         }
 
         // ---------------------------------------------------------------- AI
@@ -536,6 +563,7 @@ namespace ClosingCrew
             deadTimer = 0f;
             retargetTimer = 0f;
             verticalVelocity = 0f;
+            chainSwing = -1f;
             Target = null;
             swingsSeen.Clear();
             if (rig != null) rig.Flash(0f);

@@ -7,8 +7,9 @@ namespace ClosingCrew
     /// <summary>Enemy types. Append only: prefabs serialise the int.</summary>
     public enum EnemyType { Human, Zombie, Alien, Demon, TentacleBeast, GiantWorm, Robot }
 
-    /// <summary>Enemy eye colours. The first five match the crew's <see cref="EyeColor"/> (same order).</summary>
-    public enum EnemyEyeColor { Blue, Brown, Hazel, Green, Grey, Black, Red, Orange, Yellow, Purple }
+    /// <summary>Enemy eye colours. The first five match the crew's <see cref="EyeColor"/> (same order). Append only:
+    /// prefabs serialise the int. Cyan is a bright robot glow (the crew's iris blue is too dark to glow, eval D5).</summary>
+    public enum EnemyEyeColor { Blue, Brown, Hazel, Green, Grey, Black, Red, Orange, Yellow, Purple, Cyan }
 
     /// <summary>Enemy skin colours. The first seven match the crew's <see cref="SkinColor"/> (same order).</summary>
     public enum EnemySkinColor
@@ -104,7 +105,9 @@ namespace ClosingCrew
 
         public static readonly EnemySkinColor[] WormSkins = { EnemySkinColor.WormSand, EnemySkinColor.WormBlood, EnemySkinColor.WormBruise };
 
-        public static readonly EnemyEyeColor[] RobotEyes = { EnemyEyeColor.Red, EnemyEyeColor.Orange, EnemyEyeColor.Yellow, EnemyEyeColor.Blue };
+        /// <summary>Robot glows: saturated, bright colours only. The crew's iris blue is not one (eval D5: the Stalker's
+        /// blue core read as a dark dot), so the robot blue is Cyan.</summary>
+        public static readonly EnemyEyeColor[] RobotEyes = { EnemyEyeColor.Red, EnemyEyeColor.Orange, EnemyEyeColor.Yellow, EnemyEyeColor.Cyan };
         public static readonly EnemySkinColor[] RobotPlating = { EnemySkinColor.RobotSteel, EnemySkinColor.RobotGunmetal, EnemySkinColor.RobotChrome };
         public static readonly EnemyWeapon[] RobotWeapons = { EnemyWeapon.None, EnemyWeapon.ArmBlade };
 
@@ -170,7 +173,7 @@ namespace ClosingCrew
                     if (headGear != EnemyHeadGear.None || horns != DemonHorns.None || weapon != EnemyWeapon.None) e.Add("worms carry no gear, horns or weapons");
                     break;
                 case EnemyType.Robot:
-                    if (!In(eyes, RobotEyes)) e.Add("robot eyes must glow red, orange, yellow or blue");
+                    if (!In(eyes, RobotEyes)) e.Add("robot eyes must glow red, orange, yellow or cyan");
                     if (!In(skin, RobotPlating)) e.Add("robot plating must be steel, gunmetal or chrome");
                     if (hairStyle != EnemyHairStyle.None) e.Add("robots have no hair");
                     if (top != EnemyTop.None || bottom != EnemyBottom.None || shoes != EnemyShoes.None) e.Add("robots wear no clothing: the plating is the body");
@@ -312,7 +315,7 @@ namespace ClosingCrew
 
                     Robot("Trooper", EnemyEyeColor.Red, EnemySkinColor.RobotSteel, RobotHead.Visor, RobotFrame.Trooper, EnemyWeapon.None, 1.0f),
                     Robot("Enforcer", EnemyEyeColor.Orange, EnemySkinColor.RobotGunmetal, RobotHead.MonoEye, RobotFrame.Heavy, EnemyWeapon.None, 1.12f),
-                    Robot("Stalker", EnemyEyeColor.Blue, EnemySkinColor.RobotChrome, RobotHead.SkullFaceplate, RobotFrame.Lean, EnemyWeapon.ArmBlade, 1.04f),
+                    Robot("Stalker", EnemyEyeColor.Cyan, EnemySkinColor.RobotChrome, RobotHead.SkullFaceplate, RobotFrame.Lean, EnemyWeapon.ArmBlade, 1.04f),
                 };
             }
         }
