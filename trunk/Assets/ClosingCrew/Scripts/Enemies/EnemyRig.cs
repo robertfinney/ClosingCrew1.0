@@ -35,6 +35,7 @@ namespace ClosingCrew
         {
             if (a == null || enemyLibrary == null) return;
             look = a.Clone();
+            footLine = float.NaN; // the body may have changed: measure the standing feet again
             if (library == null) library = enemyLibrary.crewParts;
             EnemyLook.ApplyBody(this, look, enemyLibrary);
             EnemyLook.Dress(this, look, enemyLibrary, Direction);
@@ -80,6 +81,64 @@ namespace ClosingCrew
                 l.localEulerAngles = el;
             }
             return true;
+        }
+
+        float footLine = float.NaN;
+
+        /// <summary>True once <see cref="MeasureFootLine"/> has run for the current look.</summary>
+        public bool HasFootLine { get { return !float.IsNaN(footLine); } }
+
+        /// <summary>The standing foot line in card space (the Visual's local y): the lowest point of the drawn feet,
+        /// measured by <see cref="MeasureFootLine"/> while standing. 0 (the feet line by construction) until then.</summary>
+        public float FootLine { get { return HasFootLine ? footLine : 0f; } }
+
+        /// <summary>Records <see cref="FootLine"/> from the drawn feet (call after a standing pose is evaluated).</summary>
+        public void MeasureFootLine()
+        {
+            float low = Mathf.Min(CardMinY(Part("Foot_L")), CardMinY(Part("Foot_R")));
+            if (low < float.MaxValue) footLine = low;
+        }
+
+        /// <summary>Robot death (LEV-56): Robot_Death is one in-plane topple for every view. In profile it falls forward
+        /// along the ground line (eval D2); facing, backing the camera or on a diagonal the same topple lays it on its
+        /// side, where the front-view shoulders and the Enforcer's pauldron reach further than the profile body (up to
+        /// 0.16 below the ground). This lifts Bob just enough that no drawn part ends below <see cref="FootLine"/>, at
+        /// least by atLeast, so the corpse rests on its shoulder instead of sinking into the floor (call after the pose
+        /// is evaluated). Returns the lift applied: pass it back as atLeast on the next frame so the lift never drops
+        /// during the death, and the clank's bounce still lifts the body off the ground. Robots only; 0 otherwise.</summary>
+        public float RestOnGround(float atLeast)
+        {
+            if (look == null || look.type != EnemyType.Robot) return 0f;
+            Transform bob = Bone("Bob");
+            if (bob == null) return 0f;
+            float low = float.MaxValue;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (parts[i].slot == "Backlight") continue; // the aura is off on death, and is a ground glow anyway
+                low = Mathf.Min(low, CardMinY(parts[i].renderer));
+            }
+            float lift = low < float.MaxValue ? Mathf.Max(atLeast, FootLine - low) : atLeast;
+            if (lift <= 0f) return 0f;
+            Vector3 p = bob.localPosition; // Bob is a child of the Visual, so its local y is card space
+            p.y += lift;
+            bob.localPosition = p;
+            return lift;
+        }
+
+        /// <summary>Lowest y of a drawn part's sprite rect in card space; float.MaxValue when the part is not drawn.
+        /// Allocation-free: RestOnGround runs every frame for every dead robot.</summary>
+        float CardMinY(SpriteRenderer r)
+        {
+            if (r == null || !r.enabled || r.sprite == null || !r.gameObject.activeInHierarchy) return float.MaxValue;
+            Bounds b = r.sprite.bounds;
+            Transform t = r.transform;
+            float low = float.MaxValue;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 c = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, i < 2 ? b.min.y : b.max.y, 0f);
+                low = Mathf.Min(low, transform.InverseTransformPoint(t.TransformPoint(c)).y);
+            }
+            return low;
         }
 
         Transform[] thrustBones;
