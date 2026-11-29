@@ -737,11 +737,11 @@ MonoBehaviour:
   - name: robot_visor.Side
     point: {x: 0.1, y: 0.225}
   - name: robot_mono.L
-    point: {x: 0, y: 0.25}
+    point: {x: 0, y: 0.29}
   - name: robot_mono.R
-    point: {x: 0, y: 0.25}
+    point: {x: 0, y: 0.29}
   - name: robot_mono.Side
-    point: {x: 0.125, y: 0.25}
+    point: {x: 0.12, y: 0.285}
   - name: robot_skull.L
     point: {x: -0.055, y: 0.23}
   - name: robot_skull.R

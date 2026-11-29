@@ -798,17 +798,17 @@
   {
    "name": "robot_mono.L",
    "x": 0.0,
-   "y": 0.25
+   "y": 0.29
   },
   {
    "name": "robot_mono.R",
    "x": 0.0,
-   "y": 0.25
+   "y": 0.29
   },
   {
    "name": "robot_mono.Side",
-   "x": 0.125,
-   "y": 0.25
+   "x": 0.12,
+   "y": 0.285
   },
   {
    "name": "robot_skull.L",
@@ -1422,19 +1422,19 @@
   },
   {
    "file": "robot_eye_mono.png",
-   "height": 104,
+   "height": 56,
    "name": "robot_eye_mono",
    "pivotX": 0.5,
    "pivotY": 0.5,
-   "width": 104
+   "width": 128
   },
   {
    "file": "robot_eye_mono_side.png",
-   "height": 88,
+   "height": 48,
    "name": "robot_eye_mono_side",
    "pivotX": 0.5,
    "pivotY": 0.5,
-   "width": 72
+   "width": 64
   },
   {
    "file": "robot_eye_skull.png",
