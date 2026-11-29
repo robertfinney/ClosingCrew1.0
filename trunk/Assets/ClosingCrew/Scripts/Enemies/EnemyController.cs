@@ -319,11 +319,14 @@ namespace ClosingCrew
         /// <summary>The body-curve damping applied on the last frame (giant worms; 1 for other types).</summary>
         public float ChainSwing { get { return chainSwing < 0f ? 1f : chainSwing; } }
 
-        /// <summary>After the Animator has posed the rig: foreshorten a worm's body curve for the view, easing toward the
+        /// <summary>After the Animator has posed the rig: a robot thrusts with the arm that carries its blade (the near arm
+        /// on diagonals and in profile, LEV-54); a worm's body curve is foreshortened for the view, easing toward the
         /// target so a death or a turn does not snap the curve in one frame.</summary>
         void LateUpdate()
         {
-            if (enemyType != EnemyType.GiantWorm || rig == null || animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            if (rig == null || animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            if (enemyType == EnemyType.Robot && State == EnemyState.Attack) rig.MirrorThrust();
+            if (enemyType != EnemyType.GiantWorm) return;
             float target = ChainSwingFor(enemyType, State, rig.Direction);
             chainSwing = chainSwing < 0f ? target : Mathf.MoveTowards(chainSwing, target, Time.deltaTime / ChainBlendTime);
             rig.DampChain(chainSwing);

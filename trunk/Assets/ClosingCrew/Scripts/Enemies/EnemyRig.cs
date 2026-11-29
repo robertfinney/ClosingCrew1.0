@@ -57,6 +57,45 @@ namespace ClosingCrew
             }
         }
 
+        /// <summary>Robot attack: Robot_Attack is authored as a right-arm thrust; when the thrust side for the current
+        /// direction is the left arm (<see cref="EnemyLook.ThrustSide"/>: the near arm on the front diagonals and in
+        /// profile, where the Stalker's blade is on the left forearm) this mirrors the pose onto the left arm and the
+        /// braced legs with it (call after the pose is evaluated). Each right / left pair swaps its offset from the robot
+        /// rest pose, so the mirrored thrust starts, connects and ends on the authored timing. Returns true if it
+        /// mirrored.</summary>
+        public bool MirrorThrust()
+        {
+            if (look == null || look.type != EnemyType.Robot || EnemyLook.ThrustSide(Direction) != "_L") return false;
+            Transform[] pairs = ThrustBones();
+            float[] rest = EnemyLook.RobotThrustRest;
+            for (int i = 0; i + 1 < pairs.Length; i += 2)
+            {
+                Transform r = pairs[i], l = pairs[i + 1];
+                if (r == null || l == null) continue;
+                Vector3 er = r.localEulerAngles, el = l.localEulerAngles;
+                float rz = Mathf.DeltaAngle(0f, er.z), lz = Mathf.DeltaAngle(0f, el.z);
+                er.z = rest[i] + (lz - rest[i + 1]);
+                el.z = rest[i + 1] + (rz - rest[i]);
+                r.localEulerAngles = er;
+                l.localEulerAngles = el;
+            }
+            return true;
+        }
+
+        Transform[] thrustBones;
+
+        /// <summary>The robot thrust bone pairs, looked up once: MirrorThrust runs every attacking frame, so it must not
+        /// allocate.</summary>
+        Transform[] ThrustBones()
+        {
+            if (thrustBones == null)
+            {
+                thrustBones = new Transform[EnemyLook.RobotThrustPairs.Length];
+                for (int i = 0; i < thrustBones.Length; i++) thrustBones[i] = Bone(EnemyLook.RobotThrustPairs[i]);
+            }
+            return thrustBones;
+        }
+
         Transform[] wormChain;
 
         /// <summary>The worm's ring and head bones, looked up once: DampChain runs every frame for every worm, so it
