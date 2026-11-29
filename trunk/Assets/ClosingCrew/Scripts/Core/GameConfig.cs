@@ -8,7 +8,7 @@ namespace ClosingCrew
 
     public enum DayPhase { Daytime, Nighttime, Closing }
 
-    public enum NightEvent { PanickedMob, AlienInvasion, Mist, ZombieOutbreak, Tornado, RivalStore, HellOnEarth }
+    public enum NightEvent { PanickedMob, AlienInvasion, Mist, ZombieOutbreak, Tornado, RivalStore, HellOnEarth, GiantWorms, RobotUprising }
 
     public class ProductDef
     {
@@ -98,7 +98,13 @@ namespace ClosingCrew
         public const float StartCountdown = 3f;    // START WORK DAY counts 3, 2, 1 with the crew held still, then "Go!"
         public const float GoDisplaySeconds = 1f;  // how long "Go!" stays up once play has started
         public const float EndScreenSeconds = 10f;
-        public const float LightingBlendSeconds = 6f; // day -> night -> closing: sun, sky, ambient, grade and street lights fade over this // the victory and game over screens' hold before moving on
+        public const float LightingBlendSeconds = 6f; // day -> night -> closing: sun, sky, ambient, grade and street lights fade over this
+
+        // Work days: a run is five work days. Winning one moves on to the next day's team huddle; losing starts again at day 1.
+        public const int WorkDayCount = 5;
+        public const float DayFadeOutSeconds = 0.9f;  // PROCEED / timer: the screen fades to black over this...
+        public const float DayFadeInSeconds = 1.6f;   // ...the next day's huddle is built behind it, then it fades back in
+        public const float DawnBlendSeconds = 4f;     // closing -> day: sun, sky, ambient, grade and street lights fade over this
 
         // Economy
         public const int SalesGoal = 1000;
@@ -168,13 +174,16 @@ namespace ClosingCrew
         public const int AlienTrooperMin = 6, AlienTrooperMax = 12;
         public const int DemonMin = 2, DemonMax = 5;
         public const int HellPortalsMax = 3;              // demons split into 1..this many portal groups
+        public const int WormMin = 10, WormMax = 20;
+        public const int WormHolesMax = 3;                // giant worms split into 1..this many holes in the ground
+        public const int RobotMin = 5, RobotMax = 10;
 
         // LAN multiplayer (GDD Technical Strategy: listen server on Unity Netcode for GameObjects)
         public const ushort NetGamePort = 7777;
         public const int NetDiscoveryPort = 47777;
         public const float NetOnlineBrowseInterval = 5f;   // BROWSE ONLINE GAMES asks the Lobby service this often
         public const float NetOnlinePropertyInterval = 5f; // an online host updates its lobby's player count / open flag at most this often
-        public const int NetProtocolVersion = 6; // 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count; 5: product variant bytes (crew items, customer baskets, loot, shelf units); 6: shelf units only when changed (D8/I11)
+        public const int NetProtocolVersion = 7; // 7: work day number, day-transition curtain, Giant Worms (worm holes) and Robot Uprising; 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count; 5: product variant bytes (crew items, customer baskets, loot, shelf units); 6: shelf units only when changed (D8/I11)
         public const float NetBeaconInterval = 1f;   // the host announces its lobby once a second
         public const float NetBeaconTimeout = 3.5f;  // a lobby leaves the browse list after this long without a beacon
         public const int NetConnectTimeoutMs = 1000;
@@ -232,6 +241,11 @@ namespace ClosingCrew
         /// <summary>Hell on Earth demons: tough and hard-hitting, they hunt every crew member and customer on the map
         /// (long aggro range) and never bother with the store walls.</summary>
         public static readonly EnemyDef Demon = new EnemyDef { name = "Hellspawn Demon", health = 8, speed = 3.6f, damage = 2, attackInterval = 1.3f, storeDamage = 0, xp = 4, aggroRange = 80, lootChance = 0.5f, scale = 1.15f, color = new Color(0.6f, 0.1f, 0.06f) };
+        /// <summary>Giant Worms: burst out of holes in the ground in numbers, hunt nearby crew and customers, otherwise
+        /// gnaw at the store walls.</summary>
+        public static readonly EnemyDef GiantWorm = new EnemyDef { name = "Giant Worm", health = 4, speed = 3f, damage = 1, attackInterval = 1.2f, storeDamage = 4, xp = 2, aggroRange = 10, lootChance = 0.3f, scale = 1.2f, color = new Color(0.55f, 0.36f, 0.3f) };
+        /// <summary>Robot Uprising (work days 4-5): a tough, hard-hitting regiment that marches on the store.</summary>
+        public static readonly EnemyDef SyntheticRobot = new EnemyDef { name = "Synthetic Robot", health = 10, speed = 3.4f, damage = 3, attackInterval = 1.5f, storeDamage = 8, xp = 5, aggroRange = 16, lootChance = 0.6f, scale = 1.15f, color = new Color(0.55f, 0.6f, 0.65f) };
         public static readonly EnemyDef RivalCrew = new EnemyDef { name = "Rival Store Crew", health = 4, speed = 3.8f, damage = 1, attackInterval = 1.0f, storeDamage = 4, xp = 2, aggroRange = 12, lootChance = 0.4f, scale = 1f, color = new Color(0.1f, 0.25f, 0.55f) };
 
         public static string EventName(NightEvent e)
@@ -245,6 +259,8 @@ namespace ClosingCrew
                 case NightEvent.Tornado: return "Tornado";
                 case NightEvent.RivalStore: return "Fight with other grocery store";
                 case NightEvent.HellOnEarth: return "Hell on Earth";
+                case NightEvent.GiantWorms: return "Giant Worms";
+                case NightEvent.RobotUprising: return "Robot Uprising";
             }
             return e.ToString();
         }
@@ -261,6 +277,8 @@ namespace ClosingCrew
                 case NightEvent.Tornado: return "EF4 TORNADO";
                 case NightEvent.RivalStore: return "GROCERY WAR";
                 case NightEvent.HellOnEarth: return "HELL ON EARTH";
+                case NightEvent.GiantWorms: return "GIANT WORMS";
+                case NightEvent.RobotUprising: return "ROBOT UPRISING";
             }
             return e.ToString().ToUpperInvariant();
         }
@@ -280,8 +298,32 @@ namespace ClosingCrew
                 case NightEvent.Tornado: return "“The sky's gone green and the sirens won't stop. Grab something heavy and hold on...”";
                 case NightEvent.RivalStore: return "“Value Barn's night shift rolled up in vans. This town only needs one grocery store...”";
                 case NightEvent.HellOnEarth: return "“A portal to hell opens and demons spill forth...”";
+                case NightEvent.GiantWorms: return "“Creeping out of the ground, ancient giant worms hunger for human flesh...”";
+                case NightEvent.RobotUprising: return "“A regimented robotic army appears on the horizon. The time of humanity has come to an end...”";
             }
             return "";
+        }
+
+        /// <summary>The work days (1-<see cref="WorkDayCount"/>, both inclusive) a night event can happen on
+        /// (NightEventStats.csv, Work Day column).</summary>
+        public static void EventWorkDays(NightEvent e, out int first, out int last)
+        {
+            switch (e)
+            {
+                case NightEvent.AlienInvasion:
+                case NightEvent.Mist:
+                case NightEvent.HellOnEarth: first = 2; last = 5; return;
+                case NightEvent.RobotUprising: first = 4; last = 5; return;
+                default: first = 1; last = 3; return; // panicked mob, zombies, tornado, rival store, giant worms
+            }
+        }
+
+        /// <summary>True if the event can happen on this work day.</summary>
+        public static bool EventOnDay(NightEvent e, int workDay)
+        {
+            int first, last;
+            EventWorkDays(e, out first, out last);
+            return workDay >= first && workDay <= last;
         }
 
         public static bool CanHit(Team attacker, Team target)

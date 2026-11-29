@@ -25,6 +25,10 @@ namespace ClosingCrew
         public GameObject[] beasts = new GameObject[0];
         [Tooltip("Hell on Earth demons (climb out of the fiery portals).")]
         public GameObject[] demons = new GameObject[0];
+        [Tooltip("Giant Worms (burst out of holes in the ground).")]
+        public GameObject[] worms = new GameObject[0];
+        [Tooltip("Robot Uprising synthetic robots.")]
+        public GameObject[] robots = new GameObject[0];
 
         static EnemyPrefabSet cached;
         static bool looked;
@@ -49,6 +53,8 @@ namespace ClosingCrew
             if (def == GameConfig.AlienTrooper) return aliens;
             if (def == GameConfig.TentacleBeast) return beasts;
             if (def == GameConfig.Demon) return demons;
+            if (def == GameConfig.GiantWorm) return worms;
+            if (def == GameConfig.SyntheticRobot) return robots;
             return null;
         }
 
