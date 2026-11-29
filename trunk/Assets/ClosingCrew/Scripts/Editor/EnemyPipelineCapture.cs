@@ -25,6 +25,7 @@ namespace ClosingCrew.EditorTools
             Lineup("EnemyLineup.png", 200f, 1800, 700 * Rows, new Color(0.11f, 0.09f, 0.07f));
             foreach (EnemyType t in (EnemyType[])System.Enum.GetValues(typeof(EnemyType))) Sheet(t);
             Directions();
+            RobotThrustDirections();
             GameplayZoom();
             Debug.Log("[EnemyPipeline] Captures written to " + OutDir);
         }
@@ -163,6 +164,7 @@ namespace ClosingCrew.EditorTools
                     EnemyController.EnemyState st = (EnemyController.EnemyState)System.Enum.Parse(typeof(EnemyController.EnemyState), states[r] == "Death" ? "Dead" : states[r]);
                     rig.DampLimbSwing(EnemyController.LimbSwingFor(type, st, rig.Direction)); // as EnemyController does in game
                     rig.DampChain(EnemyController.ChainSwingFor(type, st, rig.Direction));
+                    if (st == EnemyController.EnemyState.Attack) rig.MirrorThrust(); // robots thrust with the blade arm (LEV-54)
                     if (states[r] == "Death") rig.Part("Backlight").gameObject.SetActive(false); // as EnemyController does on death
                     made.Add(go);
                 }
@@ -205,6 +207,39 @@ namespace ClosingCrew.EditorTools
                 }
             }
             Save(cam, w, h, "Directions_AllEnemies.png");
+            foreach (GameObject g in made) Object.DestroyImmediate(g);
+            Object.DestroyImmediate(cam.gameObject);
+        }
+
+        /// <summary>The three robots (rows: Trooper, Enforcer, Stalker) in all 8 directions at the Attack clip's hit frame
+        /// (EnemyStats.hitDelay): the thrust is made by the arm that carries the Stalker's blade (LEV-54).</summary>
+        static void RobotThrustDirections()
+        {
+            const float ppu = 110f, cellW = 260f, cellH = 330f;
+            CharacterDirection[] dirs = (CharacterDirection[])System.Enum.GetValues(typeof(CharacterDirection));
+            AnimationClip attack = ClipFor(EnemyType.Robot, "Attack");
+            float hit = EnemyStats.For(EnemyType.Robot).hitDelay;
+            int cols = dirs.Length, rows = 3, first = (int)EnemyType.Robot * 3 + 1;
+            int w = (int)(cols * cellW), h = (int)(rows * cellH);
+            Camera cam = MakeCamera(h / 2f / ppu, new Color(0.11f, 0.09f, 0.07f));
+            List<GameObject> made = new List<GameObject>();
+            for (int r = 0; r < rows; r++)
+            {
+                GameObject prefab = LoadPrefab(first + r);
+                for (int c = 0; c < cols; c++)
+                {
+                    float x = (c - (cols - 1) / 2f) * cellW / ppu;
+                    float y = h / 2f / ppu - (r + 1) * cellH / ppu + 0.2f;
+                    GameObject go = Place(prefab, cam, x, y);
+                    go.transform.Find("Shadow").gameObject.SetActive(false);
+                    EnemyRig rig = go.GetComponentInChildren<EnemyRig>();
+                    SetDirection(rig, dirs[c]);
+                    attack.SampleAnimation(rig.gameObject, hit);
+                    rig.MirrorThrust(); // as EnemyController does in game
+                    made.Add(go);
+                }
+            }
+            Save(cam, w, h, "AttackDirections_Robots.png");
             foreach (GameObject g in made) Object.DestroyImmediate(g);
             Object.DestroyImmediate(cam.gameObject);
         }

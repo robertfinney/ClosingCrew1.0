@@ -728,8 +728,25 @@ namespace ClosingCrew
         /// hide the blade (eval D6).</summary>
         public static string BladeSlot(CharacterDirection d)
         {
-            return CharacterLook.HasFarLeg(d) ? "ForearmOver" + CharacterLook.NearSide(d) : "ForearmOver_R";
+            return "ForearmOver" + ThrustSide(d);
         }
+
+        /// <summary>The rig side ("_L" or "_R") whose arm makes the robot attack thrust for direction d: the arm that
+        /// carries the blade (<see cref="BladeSlot"/>), so the Stalker's stab always shows its blade; bladeless robots
+        /// thrust with the same arm, the near one on diagonals and in profile (LEV-54).</summary>
+        public static string ThrustSide(CharacterDirection d)
+        {
+            return CharacterLook.HasFarLeg(d) ? CharacterLook.NearSide(d) : "_R";
+        }
+
+        /// <summary>The bone pairs (right, left) the robot Attack clip drives asymmetrically: the thrusting arm and the
+        /// braced legs. <see cref="EnemyRig.MirrorThrust"/> swaps them when the thrust side is "_L".</summary>
+        public static readonly string[] RobotThrustPairs = { "UpperArm_R", "UpperArm_L", "Forearm_R", "Forearm_L", "Thigh_R", "Thigh_L" };
+
+        /// <summary>The robot rest angle of each <see cref="RobotThrustPairs"/> bone (the first and last key of
+        /// Robot_Attack and the Robot_Idle pose; asserted by tests). The mirror swaps each pair's offsets from rest, so the
+        /// mirrored thrust starts and ends in the same rest pose as the authored one.</summary>
+        public static readonly float[] RobotThrustRest = { 4f, -4f, 16f, 16f, 3f, -3f };
 
         /// <summary>Aura tint per type (alpha = strength). Cool for the undead / alien, ember for demons, bile for beasts,
         /// dusty ochre for giant worms, cold steel for robots.</summary>

@@ -1168,6 +1168,116 @@ namespace ClosingCrew.Tests
             Assert.AreEqual("robot_armblade", SpriteName(e.rig, "ForearmOver_R"), "facing the camera the blade stays on the right arm");
         }
 
+        // ---------------------------------------------------------------- LEV-54: robots thrust with the arm that carries the blade
+
+        static AnimationClip RobotClip(string state) { return AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/ClosingCrew/Art/Enemies/Animations/Robot_" + state + ".anim"); }
+
+        /// <summary>Card-space offset of an arm's hand from its shoulder (side "_L" / "_R"): a level thrust has the hand out
+        /// at shoulder height, a resting arm hangs it below.</summary>
+        static Vector2 HandFromShoulder(EnemyRig rig, string side)
+        {
+            Vector3 shoulder = rig.transform.InverseTransformPoint(rig.Bone("UpperArm" + side).position);
+            Vector3 hand = rig.transform.InverseTransformPoint(rig.Bone("Hand" + side).position);
+            return hand - shoulder;
+        }
+
+        static void FaceRig(EnemyRig rig, CharacterDirection d)
+        {
+            rig.Facing = d == CharacterDirection.Left || d == CharacterDirection.UpLeft || d == CharacterDirection.DownLeft ? -1 : 1;
+            rig.Direction = d;
+        }
+
+        [UnityTest]
+        public IEnumerator LEV54_RobotThrust_IsMadeByTheBladeArm_InEveryDirection()
+        {
+            AnimationClip attack = RobotClip("Attack");
+            Assert.IsNotNull(attack, "Robot_Attack clip");
+            float hit = EnemyStats.For(EnemyType.Robot).hitDelay;
+            Assert.Less(hit, attack.length, "the thrust connects inside the clip");
+            Assert.AreEqual("ForearmOver" + EnemyLook.ThrustSide(CharacterDirection.Right), EnemyLook.BladeSlot(CharacterDirection.Right));
+            for (int i = 19; i <= 21; i++)
+            {
+                EnemyRig rig = LiveRig(Prefab(i), spawned);
+                rig.GetComponentInParent<EnemyController>().animator.enabled = false; // posed by hand below, as in game
+                yield return null;
+                bool blade = rig.look.weapon == EnemyWeapon.ArmBlade;
+                Assert.AreEqual(i == 21, blade, "Enemy" + i + ": only the Stalker carries the arm blade");
+                foreach (CharacterDirection d in (CharacterDirection[])Enum.GetValues(typeof(CharacterDirection)))
+                {
+                    FaceRig(rig, d);
+                    attack.SampleAnimation(rig.gameObject, hit);
+                    Assert.AreEqual(EnemyLook.ThrustSide(d) == "_L", rig.MirrorThrust(), "Enemy" + i + " " + d + ": mirrored only for a left-arm thrust");
+                    string n = "Enemy" + i + " " + d;
+                    string side = EnemyLook.ThrustSide(d), other = side == "_L" ? "_R" : "_L";
+                    if (blade)
+                    {
+                        Assert.AreEqual("robot_armblade", SpriteName(rig, "ForearmOver" + side), n + ": the blade is on the thrusting arm");
+                        Assert.IsNull(SpriteName(rig, "ForearmOver" + other), n + ": one blade only");
+                    }
+                    if (CharacterLook.HasFarLeg(d)) Assert.AreEqual(CharacterLook.NearSide(d), side, n + ": diagonals and profiles thrust with the near arm");
+                    Vector2 thrust = HandFromShoulder(rig, side), still = HandFromShoulder(rig, other);
+                    float arm = thrust.magnitude;
+                    Assert.Greater(thrust.y, still.y + 0.5f * arm, n + ": the thrusting arm is the most extended " + thrust + " vs " + still);
+                    Assert.Greater(Mathf.Abs(thrust.x), 0.8f * arm, n + ": the thrust is straight out " + thrust);
+                }
+            }
+        }
+
+        [Test]
+        public void LEV54_RobotThrustRest_IsTheAttackClipsEnds_AndTheIdlePose()
+        {
+            Assert.AreEqual(EnemyLook.RobotThrustPairs.Length, EnemyLook.RobotThrustRest.Length);
+            EnemyRig rig = LiveRig(Prefab(21), spawned);
+            rig.GetComponentInParent<EnemyController>().animator.enabled = false;
+            AnimationClip attack = RobotClip("Attack"), idle = RobotClip("Idle");
+            foreach (KeyValuePair<AnimationClip, float> s in new[] { new KeyValuePair<AnimationClip, float>(attack, 0f), new KeyValuePair<AnimationClip, float>(attack, attack.length), new KeyValuePair<AnimationClip, float>(idle, 0f) })
+            {
+                s.Key.SampleAnimation(rig.gameObject, s.Value);
+                for (int k = 0; k < EnemyLook.RobotThrustPairs.Length; k++)
+                    Assert.AreEqual(EnemyLook.RobotThrustRest[k], Mathf.DeltaAngle(0f, rig.Bone(EnemyLook.RobotThrustPairs[k]).localEulerAngles.z), 0.05f,
+                        s.Key.name + " @" + s.Value + " " + EnemyLook.RobotThrustPairs[k] + ": the mirror's rest pose (no pop at the thrust's start or end)");
+            }
+            // Mirroring the rest pose leaves it unchanged; mirroring twice restores the pose.
+            FaceRig(rig, CharacterDirection.Right);
+            attack.SampleAnimation(rig.gameObject, 0f);
+            Assert.IsTrue(rig.MirrorThrust());
+            for (int k = 0; k < EnemyLook.RobotThrustPairs.Length; k++)
+                Assert.AreEqual(EnemyLook.RobotThrustRest[k], Mathf.DeltaAngle(0f, rig.Bone(EnemyLook.RobotThrustPairs[k]).localEulerAngles.z), 0.05f, "mirrored rest " + EnemyLook.RobotThrustPairs[k]);
+            float hit = EnemyStats.For(EnemyType.Robot).hitDelay;
+            attack.SampleAnimation(rig.gameObject, hit);
+            float before = rig.Bone("UpperArm_R").localEulerAngles.z;
+            rig.MirrorThrust();
+            rig.MirrorThrust();
+            Assert.AreEqual(0f, Mathf.DeltaAngle(before, rig.Bone("UpperArm_R").localEulerAngles.z), 0.05f, "the mirror is its own inverse");
+            Assert.That(() => { for (int f = 0; f < 60; f++) rig.MirrorThrust(); },
+                UnityEngine.TestTools.Constraints.ConstraintExtensions.AllocatingGCMemory(Is.Not), "60 frames of thrust mirroring allocated memory");
+        }
+
+        [UnityTest]
+        public IEnumerator LEV54_LiveStalker_StabsWithTheBladeArm_InProfile()
+        {
+            ScriptedCharacterInput input;
+            EnemyController e = Spawn(21, Vector3.zero, out input);
+            foreach (Vector2 move in new[] { Vector2.right, Vector2.left })
+            {
+                input.move = move;
+                yield return null;
+                input.move = Vector2.zero;
+                yield return Seconds(0.3f);
+                input.attackHeld = true;
+                yield return WaitForState(e.animator, "Attack");
+                input.attackHeld = false;
+                yield return Seconds(e.stats.hitDelay); // the thrust holds out from the hit (0.27) to 0.38
+                Assert.AreEqual(EnemyController.EnemyState.Attack, e.State);
+                string side = EnemyLook.ThrustSide(e.rig.Direction), other = side == "_L" ? "_R" : "_L";
+                Assert.AreEqual(CharacterLook.NearSide(e.rig.Direction), side, "profile " + move + ": the near arm thrusts");
+                Assert.AreEqual("robot_armblade", SpriteName(e.rig, "ForearmOver" + side), "profile " + move + ": the blade is on the thrusting arm");
+                Vector2 thrust = HandFromShoulder(e.rig, side), still = HandFromShoulder(e.rig, other);
+                Assert.Greater(thrust.y, still.y + 0.5f * thrust.magnitude, "profile " + move + ": the blade arm is the extended one " + thrust + " vs " + still);
+                yield return Seconds(e.stats.attackCooldown + 0.2f);
+            }
+        }
+
         [UnityTest]
         public IEnumerator WR_D8_WormChainDamping_DoesNotAllocate()
         {

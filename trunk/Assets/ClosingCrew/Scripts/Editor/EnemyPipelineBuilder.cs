@@ -580,7 +580,9 @@ namespace ClosingCrew.EditorTools
                     .Rot("Torso", 0f, -2f, 1f, -2f).Rot("Head", 0f, 0f, 1f, 0f)
                     .PosY("Bob", 0f, 0f, 0.12f, 0f, 0.17f, -0.03f, 0.3f, 0.005f, 0.62f, 0f, 0.67f, -0.03f, 0.8f, 0.005f, 1f, 0f)), // clank on each footfall
                 Clip("Robot_Attack", false, b => b
-                    // wind the right arm back, then piston it straight out (0.27) and hold, bracing the legs
+                    // wind the right arm back, then piston it straight out (0.27) and hold, bracing the legs. Authored on
+                    // the right arm; where the blade arm is the left (EnemyLook.ThrustSide) EnemyRig.MirrorThrust swaps it
+                    // onto the left arm in game (LEV-54), so the first / last keys must stay EnemyLook.RobotThrustRest.
                     .Rot("UpperArm_R", 0f, 4f, 0.15f, -40f, 0.27f, 92f, 0.38f, 90f, 0.55f, 4f)
                     .Rot("Forearm_R", 0f, 16f, 0.15f, 80f, 0.27f, 0f, 0.38f, 2f, 0.55f, 16f)
                     .Rot("UpperArm_L", 0f, -4f, 0.15f, 20f, 0.27f, -24f, 0.55f, -4f).Rot("Forearm_L", 0f, 16f, 0.27f, 30f, 0.55f, 16f)
