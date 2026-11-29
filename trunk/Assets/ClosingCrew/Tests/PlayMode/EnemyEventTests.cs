@@ -48,6 +48,7 @@ namespace ClosingCrew.Tests
             CameraRig.ResetStatics();
             Enemy.All.Clear();
             HellPortal.All.Clear();
+            WormHole.All.Clear();
         }
 
         static IEnumerator WaitUntil(System.Func<bool> condition, string what)
@@ -171,6 +172,64 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(0, HellPortal.All.Count, "the portals seal themselves");
             Assert.IsTrue(walked, "no demon went after anyone");
             Assert.IsTrue(attacked, "no demon attacked a crew member or customer");
+        }
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator GiantWorms_BurstOutOfHolesInTheGround_WhichCloseAgain()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.Director.suppressRandomEvents = true; // only this event runs
+            Gm.StartWorkDay();
+            for (int i = 0; i < Gm.Crew.Count; i++) Gm.Crew[i].health.invulnerable = true;
+            if (Gm.Store != null) Gm.Store.health = 1e6f;
+
+            Assert.AreEqual("GIANT WORMS", GameConfig.EventTitle(NightEvent.GiantWorms));
+            Gm.Director.Trigger(NightEvent.GiantWorms);
+            int total = Gm.Director.LastWormCount;
+            Assert.That(total, Is.InRange(GameConfig.WormMin, GameConfig.WormMax), "10-20 giant worms");
+            yield return WaitUntil(() => WormHole.All.Count > 0, "a worm hole");
+            Assert.That(WormHole.All[0].WormsLeft, Is.InRange(1, GameConfig.WormMax), "each hole has at least one worm");
+
+            Time.timeScale = 4f;
+            HashSet<Enemy> worms = new HashSet<Enemy>();
+            HashSet<WormHole> holes = new HashSet<WormHole>();
+            float until = Time.realtimeSinceStartup + 150f;
+            while (Time.realtimeSinceStartup < until && !(worms.Count >= total && WormHole.All.Count == 0))
+            {
+                foreach (WormHole h in WormHole.All) holes.Add(h);
+                foreach (Enemy e in Enemy.All)
+                    if (e != null && e.def == GameConfig.GiantWorm) worms.Add(e);
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Assert.AreEqual(total, worms.Count, "every worm came up");
+            Assert.That(holes.Count, Is.InRange(1, GameConfig.WormHolesMax), "1-3 holes");
+            Assert.AreEqual(0, WormHole.All.Count, "the holes cave back in");
+            Assert.Greater(GameConfig.GiantWorm.storeDamage, 0f, "worms gnaw at the store when nobody is near");
+        }
+
+        [UnityTest]
+        public IEnumerator RobotUprising_SpawnsTheWholeRegimentAtOnce_OutsideTheStore()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.Director.suppressRandomEvents = true;
+            Gm.StartWorkDay();
+            Assert.AreEqual("ROBOT UPRISING", GameConfig.EventTitle(NightEvent.RobotUprising));
+            Gm.Director.Trigger(NightEvent.RobotUprising);
+            int total = Gm.Director.LastRobotCount;
+            Assert.That(total, Is.InRange(GameConfig.RobotMin, GameConfig.RobotMax), "5-10 robots");
+            int robots = 0;
+            foreach (Enemy e in Enemy.All)
+            {
+                if (e == null || e.def != GameConfig.SyntheticRobot) continue;
+                robots++;
+                Assert.IsFalse(e.Ambusher, "robots march on the store; they don't wait in ambush");
+            }
+            Assert.AreEqual(total, robots, "all at once, the moment the event fires");
+            yield return null;
         }
 
         /// <summary>The night as the player sees it, for the pipeline README (Documentation/Pipelines/Enemy/Captures).</summary>

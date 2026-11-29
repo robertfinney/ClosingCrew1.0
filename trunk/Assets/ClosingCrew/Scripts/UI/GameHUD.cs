@@ -119,6 +119,26 @@ namespace ClosingCrew
                     DrawEnd(gm);
                     break;
             }
+            DrawDayCurtain(gm);
+        }
+
+        /// <summary>
+        /// The work-day transition: the screen fades to black after PROCEED, a "WORK DAY N" card shows while the next day's
+        /// huddle is built, then everything fades back in as the lighting blends to day (drawn over every screen).
+        /// </summary>
+        void DrawDayCurtain(GameManager gm)
+        {
+            float a = gm.DayCurtain;
+            if (a <= 0.001f) return;
+            Fill(new Rect(0, 0, vw, vh), new Color(0f, 0f, 0f, a));
+            int day = gm.State == GameState.Victory ? Mathf.Min(GameConfig.WorkDayCount, gm.WorkDay + 1) : gm.WorkDay;
+            float cx = vw * 0.5f, cy = vh * 0.42f;
+            Color gold = UiSkin.GoldBright;
+            gold.a = a;
+            Color bone = UiSkin.Bone;
+            bone.a = a * 0.9f;
+            Shadowed(new Rect(cx - 700, cy - 70, 1400, 110), "WORK DAY " + day, bigCenter, gold);
+            Label(new Rect(cx - 700, cy + 44, 1400, 40), day >= GameConfig.WorkDayCount ? "The final day of the work week" : "Day " + day + " of " + GameConfig.WorkDayCount, center, bone);
         }
 
         // ------------------------------------------------------------------ helpers
@@ -618,9 +638,9 @@ namespace ClosingCrew
             float cx = vw * 0.5f;
             Rect panel = new Rect(cx - 520, 34, 1040, 322);
             UiSkin.Panel(panel);
-            Shadowed(new Rect(cx - 500, 44, 1000, 60), "TEAM HUDDLE", h1, UiSkin.Bone);
+            Shadowed(new Rect(cx - 500, 44, 1000, 60), "TEAM HUDDLE  ·  WORK DAY " + gm.WorkDay + " / " + GameConfig.WorkDayCount, h1, UiSkin.Bone);
             Fill(new Rect(cx - 160, 102, 320, 2), UiSkin.Gold);
-            Label(new Rect(cx - 500, 108, 1000, 34), "Today's sales goal: $" + gm.SalesGoal + "   ·   Work day: " + Clock(GameConfig.WorkDayLength), center, UiSkin.GoldBright);
+            Label(new Rect(cx - 500, 108, 1000, 34), "Today's sales goal: $" + gm.SalesGoal + "   ·   Work day length: " + Clock(GameConfig.WorkDayLength), center, UiSkin.GoldBright);
             float y = 148f;
             NetSession ns = NetSession.Instance;
             if (Net.IsClient)
@@ -723,10 +743,11 @@ namespace ClosingCrew
             Rect details = new Rect(cx - 620, 456, 1240, Mathf.Clamp(textH + 48f, 110f, 290f));
             UiSkin.Panel(details);
             UiSkin.Text(new Rect(details.x + 30, details.y + 18, details.width - 60, details.height - 36), gm.EndDetails, center, UiSkin.Bone, 22);
-            string next = !win ? "Restarting in " : Net.IsNetworked ? "Back to the team huddle in " : "Returning to the main menu in ";
-            Label(new Rect(cx - 600, details.yMax + 28, 1200, 40), next + Mathf.CeilToInt(gm.StateTimer) + "...", center, UiSkin.BoneDim);
+            string next = !win ? "Restarting at work day 1 in " : !gm.IsFinalWorkDay ? "Work day " + (gm.WorkDay + 1) + " begins in "
+                : Net.IsNetworked ? "Back to the team huddle in " : "Returning to the main menu in ";
+            if (gm.DayCurtain <= 0f) Label(new Rect(cx - 600, details.yMax + 28, 1200, 40), next + Mathf.CeilToInt(gm.StateTimer) + "...", center, UiSkin.BoneDim);
             // PROCEED / RESTART moves on now (the host's PC decides in a LAN game, so a client gets no button).
-            if (Net.Simulates && Btn(new Rect(cx - 200, details.yMax + 84, 400, 80), win ? "PROCEED" : "RESTART", win ? UiTone.Green : UiTone.Red))
+            if (Net.Simulates && !gm.InDayTransition && Btn(new Rect(cx - 200, details.yMax + 84, 400, 80), win ? "PROCEED" : "RESTART", win ? UiTone.Green : UiTone.Red))
                 gm.ProceedFromEndScreen();
         }
 
@@ -794,6 +815,7 @@ namespace ClosingCrew
             Shadowed(new Rect(cx - 40, dial.y + 50, 80, 24), phase, capsCenter, UiSkin.Bone);
             // The dial counts down the current phase under its name (D13); the checklist keeps "Survive to close".
             Shadowed(new Rect(cx - 46, dial.y + 72, 92, 44), Clock(PhaseTimeLeft(gm)), timerStyle, UiSkin.GoldBright);
+            Shadowed(new Rect(cx - 60, dial.y + 116, 120, 22), "DAY " + gm.WorkDay + "/" + GameConfig.WorkDayCount, capsCenter, UiSkin.BoneDim);
 
             Block(dial);
             List<NightEvent> active = gm.Director != null ? gm.Director.active : null;

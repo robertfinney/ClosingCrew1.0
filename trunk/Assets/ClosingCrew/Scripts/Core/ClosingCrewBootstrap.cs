@@ -67,6 +67,7 @@ namespace ClosingCrew
             AlienShip.All.Clear();
             Tornado.All.Clear();
             HellPortal.All.Clear();
+            WormHole.All.Clear();
             RivalVan.All.Clear();
             Baler.Instance = null;
             PurchaseCounter.Instance = null;

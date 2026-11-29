@@ -66,6 +66,8 @@ namespace ClosingCrew.EditorTools
                 { "AlienTrooper", new EnemyNotes { evt = "Alien Invasion", count = Range(GameConfig.AlienTrooperMin, GameConfig.AlienTrooperMax) + " (dropped by ship)", behavior = Hunter } },
                 { "TentacleBeast", new EnemyNotes { evt = "Mist", count = Range(GameConfig.BeastMin, GameConfig.BeastMax), behavior = "Ambusher: waits at post until prey comes close; never attacks store" } },
                 { "Demon", new EnemyNotes { evt = "Hell on Earth", count = Range(GameConfig.DemonMin, GameConfig.DemonMax) + " (1-" + GameConfig.HellPortalsMax + " portals)", behavior = "Hunts every crew member/customer on the map; never attacks store" } },
+                { "GiantWorm", new EnemyNotes { evt = "Giant Worms", count = Range(GameConfig.WormMin, GameConfig.WormMax) + " (1-" + GameConfig.WormHolesMax + " holes)", behavior = Hunter } },
+                { "SyntheticRobot", new EnemyNotes { evt = "Robot Uprising", count = Range(GameConfig.RobotMin, GameConfig.RobotMax), behavior = Hunter } },
             };
         }
 
@@ -84,8 +86,8 @@ namespace ClosingCrew.EditorTools
                 rows.Add(new[]
                 {
                     d.Key, e.name, n != null ? n.evt : "", n != null ? n.count : "", n != null ? n.behavior : "",
-                    N(e.health), N(e.speed), N(e.damage), F(e.attackInterval, "0.0#"), F(e.attackInterval > 0f ? e.damage / e.attackInterval : 0f, "0.00"),
-                    N(e.storeDamage), e.xp.ToString(Inv), N(e.aggroRange), F(e.lootChance, "0.00"), N(e.scale), Hex(e.color),
+                    N(e.health), N(e.speed), N(e.damage), F(e.attackInterval, "0.##"), F(e.attackInterval > 0f ? e.damage / e.attackInterval : 0f, "0.##"), // no trailing zeros (Studio Director, e3bdba84)
+                    N(e.storeDamage), e.xp.ToString(Inv), N(e.aggroRange), F(e.lootChance, "0.##"), N(e.scale), Hex(e.color),
                     (prefabs != null ? prefabs.Length : 0).ToString(Inv), YesNo(EnemyPrefabSet.RandomizesLook(e)),
                 });
             }
@@ -233,7 +235,7 @@ namespace ClosingCrew.EditorTools
                 + N(EventDirector.EscalationDelay) + " s into the night; never the same event twice a night; at most " + EventDirector.MaxEnemies + " enemies alive at once";
             string mapEdge = " s at a map-edge point (a new point every " + EventDirector.HordeEdgeGroup + ")";
             var rows = new List<string[]>();
-            rows.Add(new[] { "Event ID", "Name", "Banner Title", "Enemies", "Enemy Count", "Spawn Pacing", "Hazard", "Duration", "Other Effects", "Scheduling", "Flavor Text" });
+            rows.Add(new[] { "Event ID", "Name", "Banner Title", "Enemies", "Enemy Count", "Spawn Pacing", "Hazard", "Work Day", "Duration", "Other Effects", "Scheduling", "Flavor Text" });
             foreach (NightEvent e in System.Enum.GetValues(typeof(NightEvent)))
             {
                 string enemies = "None", count = "", pacing = "", hazard = "", duration = "Rest of the night", other = "";
@@ -283,8 +285,22 @@ namespace ClosingCrew.EditorTools
                         duration = "Each portal closes " + N(HellPortal.LingerTime) + " s after its last demon (closing takes " + N(HellPortal.CloseTime) + " s); demons stay";
                         other = "Fiery portals of radius " + N(HellPortal.Radius) + " in the ground outside the store";
                         break;
+                    case NightEvent.GiantWorms:
+                        enemies = GameConfig.GiantWorm.name;
+                        count = Range(GameConfig.WormMin, GameConfig.WormMax);
+                        pacing = "Holes open in the ground " + N(EventDirector.WormHoleGapMin) + "-" + N(EventDirector.WormHoleGapMax) + " s apart; each opens over "
+                            + N(WormHole.OpenTime) + " s and releases a giant worm every " + N(WormHole.SpawnInterval) + " s";
+                        duration = "Each hole in the earth closes " + N(WormHole.LingerTime) + " s after its last giant worm (closing takes " + N(WormHole.CloseTime) + " s); giant worms stay";
+                        break;
+                    case NightEvent.RobotUprising:
+                        enemies = GameConfig.SyntheticRobot.name;
+                        count = Range(GameConfig.RobotMin, GameConfig.RobotMax);
+                        pacing = "All at once at ambush points outside the store";
+                        break;
                 }
-                rows.Add(new[] { e.ToString(), GameConfig.EventName(e), GameConfig.EventTitle(e), enemies, count, pacing, hazard, duration, other, scheduling, GameConfig.EventDescription(e) });
+                int firstDay, lastDay;
+                GameConfig.EventWorkDays(e, out firstDay, out lastDay);
+                rows.Add(new[] { e.ToString(), GameConfig.EventName(e), GameConfig.EventTitle(e), enemies, count, pacing, hazard, Range(firstDay, lastDay), duration, other, scheduling, GameConfig.EventDescription(e) });
             }
             return rows;
         }
@@ -336,6 +352,8 @@ namespace ClosingCrew.EditorTools
             add("Work Day", "Daytime", "0-" + N(GameConfig.DaytimeLength), "s", "Customers shop; the truck delivers");
             add("Work Day", "Nighttime", N(GameConfig.DaytimeLength) + "-" + N(GameConfig.ClosingStart), "s", "Night events start (see NightEventStats.csv)");
             add("Work Day", "Closing", N(GameConfig.ClosingStart) + "-" + N(GameConfig.WorkDayLength), "s", "Closing tasks appear; no new customers");
+            add("Work Day", "Work Days per Run", GameConfig.WorkDayCount.ToString(Inv), "days", "Winning a day moves to the next day's team huddle (every task reset; store damage, crew levels and gear carry over); losing restarts at day 1");
+            add("Work Day", "Day Transition", N(GameConfig.DayFadeOutSeconds) + " + " + N(GameConfig.DayFadeInSeconds), "s", "Fade to black, then fade in while the lighting blends from closing to day over " + N(GameConfig.DawnBlendSeconds) + " s");
 
             // Economy
             add("Economy", "Sales Goal", GameConfig.SalesGoal.ToString(Inv), "$", "Per day: customer checkouts and crew purchases count");
@@ -384,7 +402,7 @@ namespace ClosingCrew.EditorTools
 
             // Closing checklist and outcomes
             add("Closing Checklist", "Items", "8", "items", "Break down product pallets; Unload products onto shelves; Flatten & bale cardboard; Collect carts; Checkout customers; Mop floors; Clean bathrooms; Face products");
-            add("Outcome", "Win", "Checklist complete", "", "During closing (before " + N(GameConfig.WorkDayLength) + " s)");
+            add("Outcome", "Win", "Checklist complete", "", "During closing (before " + N(GameConfig.WorkDayLength) + " s); after work day " + GameConfig.WorkDayCount + " the run is won");
             add("Outcome", "Lose", "Any of", "", "All crew dead; store destroyed; work day ends before the store is closed");
             return rows;
         }

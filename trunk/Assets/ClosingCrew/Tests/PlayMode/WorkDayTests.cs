@@ -194,14 +194,10 @@ namespace ClosingCrew.Tests
             Assert.IsTrue(Gm.CountingDown, "the restarted day opens with the countdown");
         }
 
-        [UnityTest]
-        public IEnumerator Success_Proceed_ReturnsToTheMainMenuAtOnce()
+        /// <summary>Wins the current day the way closing the store does, keeping the player's real saves untouched
+        /// (Victory pays salary and store funds into them).</summary>
+        static void ForceVictory()
         {
-            Gm.GoToHuddle();
-            yield return null;
-            Gm.StartWorkDay();
-            yield return null;
-            // Victory pays salary into the save slots; keep the player's real saves untouched.
             int[] money = new int[GameConfig.MaxPlayers];
             for (int i = 0; i < money.Length; i++) money[i] = SaveData.LoadMoney(i);
             int funds = SaveData.LoadStoreFunds();
@@ -215,10 +211,192 @@ namespace ClosingCrew.Tests
                 for (int i = 0; i < money.Length; i++) SaveData.SaveMoney(i, money[i]);
                 SaveData.SaveStoreFunds(funds);
             }
+        }
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator Success_Proceed_FadesIntoTheNextWorkDaysHuddle_WithEveryTaskReset()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Assert.AreEqual(1, Gm.WorkDay, "a run starts on work day 1");
+            Gm.StartWorkDay();
+            yield return null;
+            Gm.SetDayElapsedForReview(GameConfig.ClosingStart + 5f); // closing: red lighting, closing chores out
+            yield return null;
+            yield return null;
+            Assert.AreEqual(DayPhase.Closing, Gm.Phase);
+            Assert.Greater(TaskZoneCount("mop"), 0, "closing chores spawned");
+            Transform oldWorld = Gm.WorldRoot;
+            Gm.Store.Damage(1500f);
+            float storeHealth = Gm.Store.health;
+            CrewMember p1 = Gm.Crew[0];
+            p1.level = 3;
+            p1.health.max = 14f;
+            p1.weapons.Add(GameConfig.FireAxe);
+            p1.armor = GameConfig.RiotArmor;
+            p1.items[0] = GameConfig.Lasagna;
+
+            ForceVictory();
+            StringAssert.Contains("WORK DAY 1", Gm.EndReason);
+            Gm.ProceedFromEndScreen(); // PROCEED
+            yield return null;
+            Assert.IsTrue(Gm.InDayTransition, "PROCEED starts the fade to the next day");
+            Assert.AreEqual(GameState.Victory, Gm.State, "the won day stays behind the curtain while it fades out");
+            yield return WaitUntil(() => Gm.State != GameState.Victory, "the next day's huddle");
+            Assert.AreEqual(GameState.Huddle, Gm.State);
+            Assert.AreEqual(2, Gm.WorkDay);
+            Assert.Greater(Gm.DayCurtain, 0.9f, "the huddle is built while the screen is black");
+            Assert.Less(Gm.LightingBlend, 0.5f, "the lighting blends from closing back to day rather than snapping");
+            Assert.IsTrue(oldWorld == null, "the won day's world is gone");
+            Assert.IsNotNull(Gm.WorldRoot, "a fresh world for the new day");
+
+            // Every task starts over.
+            Assert.AreEqual(0, TaskZoneCount("mop") + TaskZoneCount("bathroom") + TaskZoneCount("face"), "no closing chores in the huddle");
+            Assert.AreEqual(0, Enemy.All.Count, "no enemies");
+            Assert.AreEqual(0, Customer.All.Count, "no customers");
+            Assert.IsFalse(Gm.TruckDelivered);
+            Assert.AreEqual(0, Gm.CurrentSales);
+            Assert.AreEqual(0f, Gm.DayElapsed);
+            for (int i = 0; i < ShoppingCart.All.Count; i++) Assert.IsFalse(ShoppingCart.All[i].parked, "carts are stray again");
+            for (int i = 0; i < ProductContainer.Containers.Count; i++) Assert.IsFalse(ProductContainer.Containers[i].everFilled, "shelves are empty again");
+            Assert.IsFalse(Gm.Director.MistOn);
+            Assert.IsFalse(RenderSettings.fog);
+
+            // The store keeps its damage; the crew keeps its progression and gear.
+            Assert.AreEqual(storeHealth, Gm.Store.health, 0.01f, "store damage carries over");
+            CrewMember again = Gm.CrewInSlot(0);
+            Assert.AreEqual(3, again.level);
+            Assert.AreEqual(14f, again.health.max);
+            Assert.AreEqual(again.health.max, again.health.current, "rested: full health");
+            Assert.Contains(GameConfig.FireAxe, again.weapons);
+            Assert.AreEqual(GameConfig.RiotArmor, again.armor);
+            Assert.AreEqual(GameConfig.Lasagna, again.items[0]);
+
+            yield return WaitUntil(() => !Gm.InDayTransition, "the curtain to lift");
+            Assert.AreEqual(0f, Gm.DayCurtain);
+            yield return WaitUntil(() => Gm.LightingBlend >= 1f, "the dawn blend to settle");
+            Assert.AreEqual(GameState.Huddle, Gm.State);
+
+            Gm.StartWorkDay();
+            yield return null;
+            Assert.AreEqual(GameState.Playing, Gm.State);
+            Assert.AreEqual(2, Gm.WorkDay, "the day started from the huddle is work day 2");
+        }
+
+        [UnityTest]
+        public IEnumerator FinalWorkDay_Proceed_ReturnsToTheMainMenu()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.SetWorkDayForReview(GameConfig.WorkDayCount);
+            Gm.StartWorkDay();
+            yield return null;
+            ForceVictory();
+            StringAssert.Contains("ALL " + GameConfig.WorkDayCount + " WORK DAYS", Gm.EndReason);
             Gm.ProceedFromEndScreen(); // PROCEED
             yield return null;
             yield return null;
-            Assert.AreEqual(GameState.MainMenu, Gm.State, "PROCEED moves on without waiting 10 s");
+            Assert.AreEqual(GameState.MainMenu, Gm.State, "after the last work day PROCEED goes straight to the main menu");
+            Assert.IsFalse(Gm.InDayTransition);
+        }
+
+        [UnityTest]
+        public IEnumerator Defeat_OnALaterDay_RestartsAtWorkDayOne()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.SetWorkDayForReview(3);
+            Gm.StartWorkDay();
+            yield return null;
+            Gm.ForceDefeatForReview("test");
+            StringAssert.Contains("first work day begins anew", Gm.EndDetails);
+            Gm.ProceedFromEndScreen(); // RESTART
+            yield return null;
+            yield return null;
+            Assert.AreEqual(GameState.Playing, Gm.State);
+            Assert.AreEqual(1, Gm.WorkDay);
+        }
+
+        [UnityTest]
+        public IEnumerator NightEvents_FollowTheWorkDayColumn_OfNightEventStats()
+        {
+            // The CSV the Studio Director edits is the source of truth for which work days each event can happen on.
+            string csv = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "..", "Documentation", "NightEventStats.csv"));
+            Assert.IsTrue(System.IO.File.Exists(csv), csv);
+            string[] lines = System.IO.File.ReadAllLines(csv);
+            List<string> header = SplitCsv(lines[0]);
+            int nameCol = header.IndexOf("Name"), dayCol = header.IndexOf("Work Day");
+            Assert.GreaterOrEqual(dayCol, 0, "NightEventStats.csv has a Work Day column");
+            int rows = 0;
+            for (int i = 1; i < lines.Length; i++)
+            {
+                if (string.IsNullOrWhiteSpace(lines[i])) continue;
+                List<string> cells = SplitCsv(lines[i]);
+                NightEvent e = EventByName(cells[nameCol]);
+                string[] range = cells[dayCol].Split('-');
+                int first, last;
+                GameConfig.EventWorkDays(e, out first, out last);
+                Assert.AreEqual(int.Parse(range[0]), first, e + " first work day");
+                Assert.AreEqual(int.Parse(range[range.Length - 1]), last, e + " last work day");
+                rows++;
+            }
+            Assert.AreEqual(System.Enum.GetValues(typeof(NightEvent)).Length, rows, "one CSV row per night event");
+
+            Gm.GoToHuddle();
+            yield return null;
+            for (int day = 1; day <= GameConfig.WorkDayCount; day++)
+            {
+                Gm.SetWorkDayForReview(day);
+                List<NightEvent> options = Gm.Director.RandomOptions();
+                Assert.Greater(options.Count, 2, "enough events for a night (up to 3) on day " + day);
+                foreach (NightEvent e in options) Assert.IsTrue(GameConfig.EventOnDay(e, day), e + " picked on day " + day);
+                foreach (NightEvent e in System.Enum.GetValues(typeof(NightEvent)))
+                    if (GameConfig.EventOnDay(e, day)) Assert.Contains(e, options, e + " missing on day " + day);
+            }
+            Gm.SetWorkDayForReview(1);
+            Assert.IsFalse(Gm.Director.RandomOptions().Contains(NightEvent.RobotUprising), "robots only on days 4-5");
+            Gm.SetWorkDayForReview(5);
+            Assert.IsTrue(Gm.Director.RandomOptions().Contains(NightEvent.RobotUprising));
+            Assert.IsFalse(Gm.Director.RandomOptions().Contains(NightEvent.GiantWorms), "worms only on days 1-3");
+        }
+
+        static NightEvent EventByName(string name)
+        {
+            foreach (NightEvent e in System.Enum.GetValues(typeof(NightEvent)))
+                if (GameConfig.EventName(e) == name) return e;
+            Assert.Fail("No night event named \"" + name + "\"");
+            return NightEvent.PanickedMob;
+        }
+
+        /// <summary>One CSV line into cells (quoted cells may hold commas and doubled quotes).</summary>
+        static List<string> SplitCsv(string line)
+        {
+            List<string> cells = new List<string>();
+            System.Text.StringBuilder cur = new System.Text.StringBuilder();
+            bool quoted = false;
+            for (int i = 0; i < line.Length; i++)
+            {
+                char ch = line[i];
+                if (quoted)
+                {
+                    if (ch == '"' && i + 1 < line.Length && line[i + 1] == '"') { cur.Append('"'); i++; }
+                    else if (ch == '"') quoted = false;
+                    else cur.Append(ch);
+                }
+                else if (ch == '"') quoted = true;
+                else if (ch == ',') { cells.Add(cur.ToString()); cur.Length = 0; }
+                else cur.Append(ch);
+            }
+            cells.Add(cur.ToString());
+            return cells;
+        }
+
+        static int TaskZoneCount(string kind)
+        {
+            int n = 0;
+            for (int i = 0; i < TaskZone.All.Count; i++) if (TaskZone.All[i] != null && TaskZone.All[i].kind == kind) n++;
+            return n;
         }
 
         [UnityTest]
@@ -263,7 +441,7 @@ namespace ClosingCrew.Tests
 
         [UnityTest]
         [Timeout(600000)]
-        public IEnumerator WinPath_ClosingTheStore_ReachesVictory_ThenMainMenu()
+        public IEnumerator WinPath_ClosingTheStore_ReachesVictory_ThenTheNextWorkDay()
         {
             yield return StartFastDay(true);
             yield return WaitUntil(() => Gm.TruckDelivered || ProductPallet.Pallets.Count > 0, "the truck to deliver pallets");
@@ -278,9 +456,10 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(GameState.Victory, Gm.State, Gm.EndDetails);
             StringAssert.Contains("STORE CLOSED", Gm.EndReason);
 
-            yield return WaitUntil(() => Gm.State != GameState.Victory, "return to main menu");
-            Assert.AreEqual(GameState.MainMenu, Gm.State);
-            Assert.IsNull(Gm.WorldRoot);
+            yield return WaitUntil(() => Gm.State != GameState.Victory, "the next work day's huddle");
+            Assert.AreEqual(GameState.Huddle, Gm.State);
+            Assert.AreEqual(2, Gm.WorkDay);
+            Assert.IsNotNull(Gm.WorldRoot);
         }
 
         /// <summary>

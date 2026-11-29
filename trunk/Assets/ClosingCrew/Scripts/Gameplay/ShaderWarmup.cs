@@ -21,7 +21,7 @@ namespace ClosingCrew
         /// <summary>The copies are scaled to a speck: still drawn (so the pipeline gets built), never noticed.</summary>
         const float Speck = 0.004f;
 
-        static readonly EnemyDef[] Defs = { GameConfig.Protester, GameConfig.RivalCrew, GameConfig.Zombie, GameConfig.AlienTrooper, GameConfig.TentacleBeast, GameConfig.Demon };
+        static readonly EnemyDef[] Defs = { GameConfig.Protester, GameConfig.RivalCrew, GameConfig.Zombie, GameConfig.AlienTrooper, GameConfig.TentacleBeast, GameConfig.Demon, GameConfig.GiantWorm, GameConfig.SyntheticRobot };
 
         /// <summary>True while a warm-up is drawing (for tests and the review tools).</summary>
         public bool Running { get; private set; }

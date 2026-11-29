@@ -811,6 +811,7 @@ namespace ClosingCrew.Tests
                 CrewMember theirs = Gm.CrewInSlot(1);
                 Assert.AreEqual(77, theirs.money);
                 SaveData.SaveMoney(1, 5); // this PC's own P2 save
+                Gm.SetWorkDayForReview(3);
 
                 typeof(GameManager).GetMethod("Victory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(Gm, null);
                 Assert.AreEqual(GameState.Victory, Gm.State);
@@ -832,6 +833,7 @@ namespace ClosingCrew.Tests
                 Assert.AreEqual(GameState.Victory, Gm.State);
                 Assert.AreEqual(77 + GameConfig.SalaryPerDay, SaveData.LoadMoney(0), "saved on their own PC");
                 StringAssert.Contains("SURVIVED", Gm.EndReason);
+                Assert.AreEqual(3, Gm.WorkDay, "the client shows the host's work day");
             }
             finally
             {

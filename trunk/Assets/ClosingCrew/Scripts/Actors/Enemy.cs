@@ -118,7 +118,7 @@ namespace ClosingCrew
 
         /// <summary>Spare bodies kept ready per generated enemy prefab.</summary>
         public const int PrewarmPerPrefab = 2;
-        static readonly EnemyDef[] prewarmDefs = { GameConfig.Protester, GameConfig.RivalCrew, GameConfig.Zombie, GameConfig.AlienTrooper, GameConfig.TentacleBeast, GameConfig.Demon };
+        static readonly EnemyDef[] prewarmDefs = { GameConfig.Protester, GameConfig.RivalCrew, GameConfig.Zombie, GameConfig.AlienTrooper, GameConfig.TentacleBeast, GameConfig.Demon, GameConfig.GiantWorm, GameConfig.SyntheticRobot };
         static readonly Dictionary<GameObject, Stack<GameObject>> prewarmed = new Dictionary<GameObject, Stack<GameObject>>();
         static readonly List<GameObject> prewarmPrefabs = new List<GameObject>();
         static Transform prewarmRoot;

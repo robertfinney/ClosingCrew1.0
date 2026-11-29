@@ -18,9 +18,10 @@ namespace ClosingCrew
     }
 
     /// <summary>
-    /// Runs one Closing Crew work day: Main Menu -> Team Huddle -> Work Day (Daytime 2:00, Nighttime 4:00,
-    /// Closing = final two minutes) -> Victory (10s, back to main menu) or Defeat (10s, the work day begins anew).
-    /// START WORK DAY (and each restart) opens with a 3, 2, 1, Go! countdown while the crew stands still.
+    /// Runs a Closing Crew run of five work days: Main Menu -> Team Huddle -> Work Day (Daytime 2:00, Nighttime 4:00,
+    /// Closing = final two minutes) -> Victory (10s or PROCEED: the screen fades to black and the next work day's team
+    /// huddle fades in at dawn, every task reset; after work day 5 back to the main menu) or Defeat (10s, the first work
+    /// day begins anew). START WORK DAY (and each restart) opens with a 3, 2, 1, Go! countdown while the crew stands still.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -40,6 +41,21 @@ namespace ClosingCrew
         public string EndReason { get; private set; }
         public string EndDetails { get; private set; }
         public float StateTimer { get; private set; }
+
+        /// <summary>The current work day, 1..<see cref="GameConfig.WorkDayCount"/>. Night events are picked from the
+        /// ones that can happen on this day (<see cref="GameConfig.EventWorkDays"/>).</summary>
+        public int WorkDay { get; private set; }
+        public bool IsFinalWorkDay { get { return WorkDay >= GameConfig.WorkDayCount; } }
+
+        /// <summary>The day-transition curtain: 0 clear .. 1 black. PROCEED (or the success timer) fades it up, the next
+        /// day's huddle is built behind it, then it fades away while the lighting blends from closing back to day.</summary>
+        public float DayCurtain { get; private set; }
+        /// <summary>True from PROCEED until the next day's huddle has faded in (host / offline; a client follows the curtain).</summary>
+        public bool InDayTransition { get { return dayTransition >= 0; } }
+
+        // -1 idle; 0 fading out (the won day still behind the curtain); 1 fading in (the next day's huddle built)
+        int dayTransition = -1;
+        float dayTransitionTime;
 
         /// <summary>
         /// The start-of-day countdown: above 0 the crew is held and the clock waits (the HUD shows 3, 2, 1); from 0 down to
@@ -103,6 +119,7 @@ namespace ClosingCrew
             sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
             StoreFunds = SaveData.LoadStoreFunds();
+            WorkDay = 1;
             JoinedInputs.Add(PlayerInputSource.KeyboardMouse());
             State = GameState.MainMenu;
             ApplyLighting();
@@ -127,6 +144,7 @@ namespace ClosingCrew
 
         public void OpenMainMenu()
         {
+            EndDayTransition();
             LeaveLanSession();
             Paused = false;
             Time.timeScale = 1f;
@@ -368,9 +386,11 @@ namespace ClosingCrew
             for (int i = 0; i < JoinedInputs.Count; i++) if (!JoinedInputs[i].remote) Net.LocalSlots.Add(i);
         }
 
-        /// <summary>Team huddle: the lobby is the store interior and previews everyone who joined.</summary>
+        /// <summary>Team huddle: the lobby is the store interior and previews everyone who joined. A new run: work day 1.</summary>
         public void GoToHuddle()
         {
+            EndDayTransition();
+            WorkDay = 1;
             Paused = false;
             Time.timeScale = 1f;
             DropDepartedPlayers();
@@ -404,7 +424,7 @@ namespace ClosingCrew
             ApplyLighting();
         }
 
-        void PostDayStarted() { Post("The work day has started. Sales goal: $" + SalesGoal + "."); }
+        void PostDayStarted() { Post("Work day " + WorkDay + " of " + GameConfig.WorkDayCount + " has started. Sales goal: $" + SalesGoal + "."); }
 
         /// <summary>Host / offline: runs the countdown. True while it still holds the day (3, 2, 1).</summary>
         bool TickCountdown()
@@ -433,6 +453,13 @@ namespace ClosingCrew
             snapNextLighting = jumpedTo != Phase; // a review jump into another phase shows its lighting at once
         }
 
+        /// <summary>Review captures and tests only: jumps to a work day (1..WorkDayCount) without playing the days before it.</summary>
+        public void SetWorkDayForReview(int day)
+        {
+            if (Net.IsClient) return; // the host owns the day
+            WorkDay = Mathf.Clamp(day, 1, GameConfig.WorkDayCount);
+        }
+
         /// <summary>Review captures and tests only (Style Guide pipeline): shows the Game Over screen.</summary>
         public void ForceDefeatForReview(string reason) { if (!Net.IsClient) Defeat(reason); }
 
@@ -445,6 +472,7 @@ namespace ClosingCrew
 
         void RestartWorkDay()
         {
+            WorkDay = 1; // "The first work day begins anew"
             DropDepartedPlayers();
             BuildWorld();
             SpawnCrew(false);
@@ -474,14 +502,19 @@ namespace ClosingCrew
         /// </summary>
         void BuildWorld(int mapIndex = -1, int seed = 0)
         {
+            // Coming from a won day (behind the day-transition curtain): the new day's lighting fades from the closing
+            // look on screen back to day, instead of snapping.
+            bool dawn = State == GameState.Victory && hasLook;
             DestroyWorld();
             WorldRoot = new GameObject("World").transform;
             ShoppingCart.ResetStatics();
             if (Net.IsHost)
             {
                 seed = Random.Range(1, int.MaxValue);
-                mapIndex = StoreBuilder.MapIndex >= 0 ? StoreBuilder.MapIndex : Random.Range(0, StoreBuilder.MapCount());
+                if (mapIndex < 0) mapIndex = StoreBuilder.MapIndex >= 0 ? StoreBuilder.MapIndex : Random.Range(0, StoreBuilder.MapCount());
             }
+            else if (!Net.IsClient && mapIndex < 0 && StoreBuilder.MapIndex < 0 && StoreBuilder.MapCount() > 0)
+                mapIndex = Random.Range(0, StoreBuilder.MapCount()); // offline: the same pick the map builder made, remembered for the next work day
             WorldSeed = seed;
             WorldMapIndex = mapIndex;
             if (Net.IsHost) NetEntities.ResendAll();   // clients get every object of the new world
@@ -520,7 +553,12 @@ namespace ClosingCrew
             Phase = DayPhase.Daytime;
             Feed.Clear();
             if (CameraRig.Instance != null) CameraRig.Instance.Snap(Layout.huddlePoint);
-            ApplyLighting();
+            if (dawn)
+            {
+                ApplyDawnLighting();
+                ApplyPostFxAndStreetLights(GameConfig.DawnBlendSeconds); // grade and street lights fade back to day too
+            }
+            else ApplyLighting();
             if (Net.IsHost && NetSession.Instance != null) NetSession.Instance.SendWorldToAll();
             ShaderWarmup.Run(WorldRoot); // build the night's shader pipelines now, not during the first horde
         }
@@ -617,6 +655,8 @@ namespace ClosingCrew
             w.Write(TruckDelivered);
             w.Write(StateTimer);
             w.Write(CountdownLeft);
+            w.Write((byte)WorkDay);
+            w.Write(DayCurtain);
             bool ended = State == GameState.Victory || State == GameState.Defeat;
             w.Write(ended ? EndReason ?? "" : "");
             w.Write(ended ? EndDetails ?? "" : "");
@@ -669,6 +709,8 @@ namespace ClosingCrew
             TruckDelivered = r.ReadBoolean();
             StateTimer = r.ReadSingle();
             CountdownLeft = r.ReadSingle();
+            WorkDay = r.ReadByte();
+            DayCurtain = r.ReadSingle();
             string reason = r.ReadString(), details = r.ReadString();
             if (state == GameState.Victory || state == GameState.Defeat) { EndReason = reason; EndDetails = details; }
 
@@ -710,6 +752,7 @@ namespace ClosingCrew
         void Update()
         {
             UpdateLightingBlend();
+            UpdateDayTransition();
             // The Character Editor is a uGUI canvas: it shows only on its own screen.
             if (menuEditor != null && menuEditor.gameObject.activeSelf && State != GameState.CharacterCreator)
                 menuEditor.gameObject.SetActive(false);
@@ -738,12 +781,13 @@ namespace ClosingCrew
                 case GameState.Huddle: UpdateHuddle(); break;
                 case GameState.Playing: UpdatePlaying(); break;
                 case GameState.Victory:
-                    if (!Net.Simulates) break; // LAN client: the host decides what comes next
+                    if (!Net.Simulates || InDayTransition) break; // LAN client: the host decides what comes next
                     if (EndScreenSkipPressed()) StateTimer = 0f; // PROCEED (Enter / Start)
                     StateTimer -= Time.unscaledDeltaTime;
                     if (StateTimer <= 0f)
                     {
-                        if (Net.IsHost) GoToHuddle(); // a LAN crew stays together for the next work day
+                        if (!IsFinalWorkDay) BeginDayTransition(); // on to the next work day's team huddle
+                        else if (Net.IsHost) GoToHuddle(); // all five days done: a LAN crew stays together for a new run
                         else OpenMainMenu();
                     }
                     break;
@@ -762,12 +806,13 @@ namespace ClosingCrew
 
         /// <summary>
         /// PROCEED on the success screen / RESTART on the game over screen: moves on at once instead of waiting out the
-        /// timer (success: the team huddle on a LAN host, else the main menu; game over: the work day begins anew).
+        /// timer (success: the next work day's team huddle, or after the final day the main menu / a LAN host's huddle;
+        /// game over: the first work day begins anew).
         /// The host's PC (or an offline game) decides; a LAN client's call does nothing.
         /// </summary>
         public void ProceedFromEndScreen()
         {
-            if (!Net.Simulates || (State != GameState.Victory && State != GameState.Defeat)) return;
+            if (!Net.Simulates || InDayTransition || (State != GameState.Victory && State != GameState.Defeat)) return;
             StateTimer = 0f; // the end-state update moves on this frame, the same way the timer running out does
         }
 
@@ -998,7 +1043,16 @@ namespace ClosingCrew
                 if (c.input == null || !c.input.remote) SaveData.SaveMoney(c.slot, c.money);
             }
             SaveData.SaveStoreFunds(StoreFunds);
-            EndReason = "STORE CLOSED. YOU SURVIVED THE WORK DAY!";
+            if (IsFinalWorkDay)
+            {
+                EndReason = "STORE CLOSED. YOU SURVIVED ALL " + GameConfig.WorkDayCount + " WORK DAYS!";
+                details += "The whole work week is done.";
+            }
+            else
+            {
+                EndReason = "STORE CLOSED. YOU SURVIVED WORK DAY " + WorkDay + "!";
+                details += "Next: work day " + (WorkDay + 1) + " of " + GameConfig.WorkDayCount + ".";
+            }
             EndDetails = details;
             Sfx.Play(SfxId.LevelUp);
         }
@@ -1039,8 +1093,126 @@ namespace ClosingCrew
             State = GameState.Defeat;
             StateTimer = GameConfig.EndScreenSeconds;
             EndReason = "YOU LOSE";
-            EndDetails = reason + "\nThe first work day begins anew...";
+            EndDetails = reason + (WorkDay > 1 ? "\nWork day " + WorkDay + " was lost. The first work day begins anew..." : "\nThe first work day begins anew...");
             Sfx.Play(SfxId.GameOver);
+        }
+
+        // ------------------------------------------------------------------ Work day transition
+
+        /// <summary>Carried from a won work day into the next: each crew member's progression and gear (by slot).</summary>
+        class CrewCarry
+        {
+            public int slot, level, xp, weaponIndex;
+            public float baseSpeed, maxHealth;
+            public readonly List<WeaponDef> weapons = new List<WeaponDef>();
+            public ArmorDef armor;
+            public ProductDef[] items;
+            public byte[] itemVariants;
+        }
+
+        /// <summary>Host / offline: the success screen's PROCEED (or its timer) on work days 1-4. The screen fades to
+        /// black, the next day's huddle is built behind it, then it fades in at dawn.</summary>
+        void BeginDayTransition()
+        {
+            if (InDayTransition) return;
+            dayTransition = 0;
+            dayTransitionTime = 0f;
+            DayCurtain = 0f;
+            Sfx.Play(SfxId.Pickup);
+        }
+
+        void EndDayTransition()
+        {
+            dayTransition = -1;
+            DayCurtain = 0f;
+        }
+
+        void UpdateDayTransition()
+        {
+            if (dayTransition < 0 || !Net.Simulates) return; // a LAN client's curtain comes from the host
+            dayTransitionTime += Time.unscaledDeltaTime;
+            if (dayTransition == 0)
+            {
+                DayCurtain = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(dayTransitionTime / GameConfig.DayFadeOutSeconds));
+                if (dayTransitionTime < GameConfig.DayFadeOutSeconds) return;
+                DayCurtain = 1f;
+                StartNextWorkDay();
+                dayTransition = 1;
+                dayTransitionTime = 0f;
+                return;
+            }
+            DayCurtain = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(dayTransitionTime / GameConfig.DayFadeInSeconds));
+            if (dayTransitionTime >= GameConfig.DayFadeInSeconds) EndDayTransition();
+        }
+
+        /// <summary>
+        /// Behind the black curtain: the next work day's team huddle. The world is rebuilt on the same map, so every task
+        /// starts over (a new truck and pallets, empty shelves, stray carts, no customers, enemies, events or mist); the
+        /// store keeps its damage (the surplus already repaired it) and each crew member keeps their level, gear and items.
+        /// </summary>
+        void StartNextWorkDay()
+        {
+            float storeHealth = Store != null ? Store.health : GameConfig.StoreMaxHealth;
+            List<CrewCarry> carry = new List<CrewCarry>();
+            for (int i = 0; i < Crew.Count; i++)
+            {
+                CrewMember c = Crew[i];
+                if (c == null) continue;
+                CrewCarry k = new CrewCarry { slot = c.slot, level = c.level, xp = c.xp, weaponIndex = c.weaponIndex, baseSpeed = c.baseSpeed, maxHealth = c.health != null ? c.health.max : GameConfig.CrewBaseHealth, armor = c.armor };
+                k.weapons.AddRange(c.weapons);
+                k.items = (ProductDef[])c.items.Clone();
+                k.itemVariants = (byte[])c.itemVariants.Clone();
+                carry.Add(k);
+            }
+
+            WorkDay = Mathf.Min(GameConfig.WorkDayCount, WorkDay + 1);
+            Paused = false;
+            Time.timeScale = 1f;
+            DropDepartedPlayers();
+            BuildWorld(WorldMapIndex); // State is still Victory: the lighting fades from closing to day (dawn)
+            if (Store != null) Store.SetReplicatedHealth(Mathf.Clamp(storeHealth, 1f, GameConfig.StoreMaxHealth)); // LAN clients get it in the snapshot
+            SpawnCrew(true);
+            for (int i = 0; i < carry.Count; i++)
+            {
+                CrewMember c = CrewInSlot(carry[i].slot);
+                if (c == null) continue;
+                CrewCarry k = carry[i];
+                c.level = k.level;
+                c.xp = k.xp;
+                c.baseSpeed = k.baseSpeed;
+                if (c.health != null) c.health.Init(k.maxHealth); // rested: full health for the new day
+                if (k.weapons.Count > 0) { c.weapons.Clear(); c.weapons.AddRange(k.weapons); }
+                c.weaponIndex = Mathf.Clamp(k.weaponIndex, 0, Mathf.Max(0, c.weapons.Count - 1));
+                c.armor = k.armor;
+                for (int s = 0; s < c.items.Length && s < k.items.Length; s++) { c.items[s] = k.items[s]; c.itemVariants[s] = k.itemVariants[s]; }
+            }
+            RefreshLocalSlots();
+            State = GameState.Huddle;
+            Post("Work day " + WorkDay + " of " + GameConfig.WorkDayCount + ". Team huddle! Every task starts over.");
+        }
+
+        /// <summary>The new day's lighting fades in from what was on screen (the closing look) to the huddle's day look:
+        /// sun, sky and ambient here; the grade and street lights in <see cref="ApplyPostFxAndStreetLights"/>.</summary>
+        void ApplyDawnLighting()
+        {
+            LightingLook from = lookNow;
+            LightingLook saved = lookNow;
+            State = GameState.Huddle; // the target look is the huddle's day look
+            LightingLook target = TargetLook();
+            State = GameState.Victory;
+            lookFrom = from;
+            lookTo = target;
+            lookBlend = 0f;
+            dawnBlend = true;
+            SetLook(saved);
+            // The new map's street lights start lit, as the old ones were at closing, then fade off with the dawn.
+            if (Layout != null && Layout.mapDayNight != null) Layout.mapDayNight.SetNight(true, 0f);
+        }
+
+        void ApplyPostFxAndStreetLights(float seconds)
+        {
+            if (PostFx.Instance != null) PostFx.Instance.SetMood(DayPhase.Daytime, false, seconds);
+            if (Layout != null && Layout.mapDayNight != null) Layout.mapDayNight.SetNight(false, seconds);
         }
 
         // ------------------------------------------------------------------ Lighting
@@ -1059,6 +1231,7 @@ namespace ClosingCrew
             lookFrom = smooth && hasLook ? lookNow : target;
             lookTo = target;
             lookBlend = smooth && hasLook ? 0f : 1f;
+            dawnBlend = false;
             hasLook = true;
             SetLook(lookBlend >= 1f ? target : lookFrom);
             // Post-processing mood (LEV-16): menus and the huddle read as day; play follows the phase and the mist.
@@ -1095,6 +1268,7 @@ namespace ClosingCrew
         LightingLook lookFrom, lookTo, lookNow;
         float lookBlend = 1f;
         bool hasLook, snapNextLighting;
+        bool dawnBlend; // the current fade is a won day's closing -> next day's huddle (DawnBlendSeconds)
 
         /// <summary>0..1 through the current lighting fade (1 when settled).</summary>
         public float LightingBlend { get { return lookBlend; } }
@@ -1142,7 +1316,8 @@ namespace ClosingCrew
         void UpdateLightingBlend()
         {
             if (lookBlend >= 1f) return;
-            lookBlend = Mathf.Min(1f, lookBlend + Time.deltaTime / GameConfig.LightingBlendSeconds);
+            lookBlend = Mathf.Min(1f, lookBlend + Time.deltaTime / (dawnBlend ? GameConfig.DawnBlendSeconds : GameConfig.LightingBlendSeconds));
+            if (lookBlend >= 1f) dawnBlend = false;
             SetLook(LightingLook.Lerp(lookFrom, lookTo, Mathf.SmoothStep(0f, 1f, lookBlend)));
         }
 

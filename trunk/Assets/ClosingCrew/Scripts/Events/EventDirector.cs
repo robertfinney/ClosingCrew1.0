@@ -19,6 +19,7 @@ namespace ClosingCrew
         public const float RivalSpawnInterval = 0.3f;
         public const int HordeEdgeGroup = 6;       // a horde picks a new map-edge spawn point every this many enemies
         public const float PortalGapMin = 1.5f, PortalGapMax = 3f; // seconds between Hell on Earth portals
+        public const float WormHoleGapMin = 1.5f, WormHoleGapMax = 3f; // seconds between Giant Worms holes
 
         StoreLayout layout;
         bool nightStarted;
@@ -68,11 +69,23 @@ namespace ClosingCrew
             }
         }
 
-        void TriggerRandom()
+        /// <summary>The work day the random picks are for (the GameManager's; 1 without one).</summary>
+        public int WorkDay { get { GameManager gm = GameManager.Instance; return gm != null ? gm.WorkDay : 1; } }
+
+        /// <summary>The events a random pick can choose tonight: on today's work day (NightEventStats.csv Work Day
+        /// column) and not already running.</summary>
+        public List<NightEvent> RandomOptions()
         {
             List<NightEvent> options = new List<NightEvent>();
+            int day = WorkDay;
             foreach (NightEvent e in System.Enum.GetValues(typeof(NightEvent)))
-                if (!active.Contains(e)) options.Add(e);
+                if (!active.Contains(e) && GameConfig.EventOnDay(e, day)) options.Add(e);
+            return options;
+        }
+
+        void TriggerRandom()
+        {
+            List<NightEvent> options = RandomOptions();
             if (options.Count == 0) return;
             Trigger(options[Random.Range(0, options.Count)]);
         }
@@ -91,6 +104,8 @@ namespace ClosingCrew
                 case NightEvent.Tornado: Tornado.Spawn(transform, layout); break;
                 case NightEvent.AlienInvasion: AlienShip.Spawn(transform, layout); break;
                 case NightEvent.HellOnEarth: StartCoroutine(HellOnEarth()); break;
+                case NightEvent.GiantWorms: StartCoroutine(GiantWorms()); break;
+                case NightEvent.RobotUprising: RobotUprising(); break;
             }
         }
 
@@ -139,8 +154,68 @@ namespace ClosingCrew
             }
         }
 
-        /// <summary>A walkable spot outside the store for a hell portal, kept apart from the other portals.</summary>
-        Vector3 PortalPoint(List<Vector3> others)
+        /// <summary>Giant worms spawned by Giant Worms across all its holes (tests: 10-20).</summary>
+        public int LastWormCount { get; private set; }
+
+        /// <summary>
+        /// Giant Worms: 10-20 worms split into 1-3 groups (each at least one worm). Each group bursts out of its own hole
+        /// in the ground outside the store, the holes opening a couple of seconds apart.
+        /// </summary>
+        IEnumerator GiantWorms()
+        {
+            int worms = Random.Range(GameConfig.WormMin, GameConfig.WormMax + 1);
+            int[] sizes = Split(worms, GameConfig.WormHolesMax);
+            LastWormCount = worms;
+            List<Vector3> used = new List<Vector3>();
+            for (int g = 0; g < sizes.Length; g++)
+            {
+                Vector3 p = PortalPoint(used, WormHole.Radius);
+                used.Add(p);
+                WormHole.Spawn(transform, p, sizes[g]);
+                yield return new WaitForSeconds(Random.Range(WormHoleGapMin, WormHoleGapMax));
+            }
+        }
+
+        /// <summary>count split into 1..maxGroups groups of at least one.</summary>
+        static int[] Split(int count, int maxGroups)
+        {
+            int groups = Mathf.Max(1, Mathf.Min(Random.Range(1, maxGroups + 1), count));
+            int[] sizes = new int[groups];
+            for (int g = 0; g < groups; g++) sizes[g] = 1;
+            for (int i = groups; i < count; i++) sizes[Random.Range(0, groups)]++;
+            return sizes;
+        }
+
+        /// <summary>Synthetic robots spawned by the last Robot Uprising (tests: 5-10).</summary>
+        public int LastRobotCount { get; private set; }
+
+        /// <summary>
+        /// Robot Uprising: 5-10 synthetic robots appear all at once at the ambush points outside the store, each in a
+        /// burst of sparks, and march on the store (they hunt crew and customers in range, else assault the walls).
+        /// </summary>
+        void RobotUprising()
+        {
+            int count = Random.Range(GameConfig.RobotMin, GameConfig.RobotMax + 1);
+            LastRobotCount = count;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 p = AmbushPoint();
+                Enemy.Spawn(transform, p, GameConfig.SyntheticRobot, false);
+                Vfx.ShockImpact(transform, p + Vector3.up * 1f); // an electric flash as each robot powers up
+            }
+        }
+
+        Vector3 AmbushPoint()
+        {
+            if (layout != null && layout.ambushPoints.Count > 0)
+                return layout.ambushPoints[Random.Range(0, layout.ambushPoints.Count)] + new Vector3(Random.Range(-4f, 4f), 0f, Random.Range(-4f, 4f));
+            return new Vector3(Random.Range(-20f, 20f), 0f, Random.Range(-30f, -14f));
+        }
+
+        Vector3 PortalPoint(List<Vector3> others) { return PortalPoint(others, HellPortal.Radius); }
+
+        /// <summary>A walkable spot outside the store for a hell portal or worm hole, kept apart from the others.</summary>
+        Vector3 PortalPoint(List<Vector3> others, float radius)
         {
             Vector3 best = Vector3.zero;
             for (int attempt = 0; attempt < 8; attempt++)
@@ -154,7 +229,7 @@ namespace ClosingCrew
                 p.y = 0f;
                 best = p;
                 bool clear = true;
-                foreach (Vector3 o in others) if (Art.FlatDistance(o, p) < HellPortal.Radius * 4f) { clear = false; break; }
+                foreach (Vector3 o in others) if (Art.FlatDistance(o, p) < radius * 4f) { clear = false; break; }
                 if (clear) break;
             }
             return best;
