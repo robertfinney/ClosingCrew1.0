@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace ClosingCrew
 {
-    public enum EnemyType { Human, Zombie, Alien, Demon, TentacleBeast }
+    /// <summary>Enemy types. Append only: prefabs serialise the int.</summary>
+    public enum EnemyType { Human, Zombie, Alien, Demon, TentacleBeast, GiantWorm, Robot }
 
     /// <summary>Enemy eye colours. The first five match the crew's <see cref="EyeColor"/> (same order).</summary>
     public enum EnemyEyeColor { Blue, Brown, Hazel, Green, Grey, Black, Red, Orange, Yellow, Purple }
@@ -14,6 +15,7 @@ namespace ClosingCrew
     {
         White, Black, LightBrown, DarkBrown, Tan, LightYellow, LightPink,
         CorpseGray, AlienGray, PaleWhite, DemonRed, DemonBrown, DemonBlack, LightGray, DarkGray, Charcoal, Rust,
+        WormSand, WormBlood, WormBruise, RobotSteel, RobotGunmetal, RobotChrome,
     }
 
     /// <summary>Enemy hair styles. The first eight match the crew's <see cref="HairStyle"/> (same order).</summary>
@@ -26,7 +28,13 @@ namespace ClosingCrew
     public enum EnemyHeadGear { None, Sunglasses, RaiderGoggles }
     public enum DemonHorns { None, Ram, Bull, Gazelle }
     public enum AlienHead { Dome, Elongated, Ridged }
-    public enum EnemyWeapon { None, SpikedPipe, Baton }
+    public enum EnemyWeapon { None, SpikedPipe, Baton, ArmBlade }
+    /// <summary>Giant worm maw: petal jaws opening in four flaps, lamprey rings of teeth, or mandible pincers.</summary>
+    public enum WormMaw { PetalJaws, LampreyRings, Mandibles }
+    /// <summary>Synthetic robot head: visor helmet, mono-eye dome, or skull faceplate.</summary>
+    public enum RobotHead { Visor, MonoEye, SkullFaceplate }
+    /// <summary>Synthetic robot frame (its body layout): trooper, heavy (broad, thick limbs, pauldrons), lean (long, narrow).</summary>
+    public enum RobotFrame { Trooper, Heavy, Lean }
 
     /// <summary>
     /// Every element of one generated enemy (Enemy Generator Pipeline). Human and zombie enemies use the Character
@@ -58,10 +66,18 @@ namespace ClosingCrew
         [Range(0, 4)] public int mouthCount = 1;
         [Tooltip("Uniform body scale on top of the type's layout (variant silhouettes, e.g. alien heights).")]
         [Range(0.8f, 1.2f)] public float bodyScale = 1f;
+        [Tooltip("Giant worm: the maw (petal jaws, lamprey rings of teeth, mandible pincers).")]
+        public WormMaw wormMaw = WormMaw.PetalJaws;
+        [Tooltip("Giant worm: chitin spines along the ring segments.")]
+        public bool spines;
+        [Tooltip("Synthetic robot: head (visor helmet, mono-eye dome, skull faceplate).")]
+        public RobotHead robotHead = RobotHead.Visor;
+        [Tooltip("Synthetic robot: frame (trooper, heavy, lean).")]
+        public RobotFrame robotFrame = RobotFrame.Trooper;
 
         public EnemyAppearance Clone() { return (EnemyAppearance)MemberwiseClone(); }
 
-        public bool IsHumanoid { get { return type != EnemyType.TentacleBeast; } }
+        public bool IsHumanoid { get { return type != EnemyType.TentacleBeast && type != EnemyType.GiantWorm; } }
 
         /// <summary>Uses the crew head, hair and facial hair art (humans and zombies).</summary>
         public bool UsesCrewHead { get { return type == EnemyType.Human || type == EnemyType.Zombie; } }
@@ -85,6 +101,12 @@ namespace ClosingCrew
         public static readonly EnemyEyeColor[] BeastEyes = { EnemyEyeColor.Purple, EnemyEyeColor.Orange, EnemyEyeColor.Red, EnemyEyeColor.Blue };
         public static readonly EnemySkinColor[] BeastSkins = { EnemySkinColor.LightGray, EnemySkinColor.DarkGray, EnemySkinColor.Charcoal, EnemySkinColor.Rust };
         public static readonly EnemyHairStyle[] BeastHair = { EnemyHairStyle.Caterpillar, EnemyHairStyle.None };
+
+        public static readonly EnemySkinColor[] WormSkins = { EnemySkinColor.WormSand, EnemySkinColor.WormBlood, EnemySkinColor.WormBruise };
+
+        public static readonly EnemyEyeColor[] RobotEyes = { EnemyEyeColor.Red, EnemyEyeColor.Orange, EnemyEyeColor.Yellow, EnemyEyeColor.Blue };
+        public static readonly EnemySkinColor[] RobotPlating = { EnemySkinColor.RobotSteel, EnemySkinColor.RobotGunmetal, EnemySkinColor.RobotChrome };
+        public static readonly EnemyWeapon[] RobotWeapons = { EnemyWeapon.None, EnemyWeapon.ArmBlade };
 
         static bool In<T>(T v, IList<T> set) { return set.IndexOf(v) >= 0; }
 
@@ -138,6 +160,24 @@ namespace ClosingCrew
                     if (eyeCount < 4 || eyeCount > 8) e.Add("beasts have 4-8 eyes");
                     if (mouthCount < 1 || mouthCount > 4) e.Add("beasts have 1-4 mouths");
                     break;
+                case EnemyType.GiantWorm:
+                    if (!In(skin, WormSkins)) e.Add("worm flesh must be sand, blood red or bruise purple");
+                    if (hairStyle != EnemyHairStyle.None) e.Add("worms have no hair");
+                    if (top != EnemyTop.None || bottom != EnemyBottom.None || shoes != EnemyShoes.None) e.Add("worms wear no uniform");
+                    if (eyeCount != 0) e.Add("giant worms are eyeless");
+                    if (mouthCount != 1) e.Add("a giant worm has one maw");
+                    if (tentacles != 0) e.Add("worms have no tentacles");
+                    if (headGear != EnemyHeadGear.None || horns != DemonHorns.None || weapon != EnemyWeapon.None) e.Add("worms carry no gear, horns or weapons");
+                    break;
+                case EnemyType.Robot:
+                    if (!In(eyes, RobotEyes)) e.Add("robot eyes must glow red, orange, yellow or blue");
+                    if (!In(skin, RobotPlating)) e.Add("robot plating must be steel, gunmetal or chrome");
+                    if (hairStyle != EnemyHairStyle.None) e.Add("robots have no hair");
+                    if (top != EnemyTop.None || bottom != EnemyBottom.None || shoes != EnemyShoes.None) e.Add("robots wear no clothing: the plating is the body");
+                    if (!In(weapon, RobotWeapons)) e.Add("a robot's only weapon is its arm blade");
+                    if (headGear != EnemyHeadGear.None || horns != DemonHorns.None) e.Add("robots wear no head gear or horns");
+                    if (tentacles != 0) e.Add("robots have no tentacles");
+                    break;
             }
             return e;
         }
@@ -167,7 +207,7 @@ namespace ClosingCrew
             return a;
         }
 
-        // ---------------------------------------------------------------- the 15 generated enemies (Enemy1..Enemy15)
+        // ---------------------------------------------------------------- the 21 generated enemies (Enemy1..Enemy21)
 
         static EnemyAppearance Human(string v, BodyType b, EnemyEyeColor eye, EnemySkinColor s, EnemyHairStyle h, HairColor hc, FacialHairStyle f,
             EnemyTop t, EnemyBottom bo, EnemyShoes sh, EnemyHeadGear g = EnemyHeadGear.None, EnemyWeapon w = EnemyWeapon.None)
@@ -214,7 +254,26 @@ namespace ClosingCrew
             };
         }
 
-        /// <summary>The 15 generated enemies: 5 types x 3 variants, in prefab order (Enemy1..Enemy15).</summary>
+        static EnemyAppearance Worm(string v, EnemySkinColor flesh, WormMaw maw, bool spines, float scale)
+        {
+            return new EnemyAppearance
+            {
+                type = EnemyType.GiantWorm, variant = v, eyes = EnemyEyeColor.Black, skin = flesh, hairStyle = EnemyHairStyle.None,
+                top = EnemyTop.None, bottom = EnemyBottom.None, shoes = EnemyShoes.None, eyeCount = 0, mouthCount = 1,
+                wormMaw = maw, spines = spines, bodyScale = scale,
+            };
+        }
+
+        static EnemyAppearance Robot(string v, EnemyEyeColor eye, EnemySkinColor plating, RobotHead head, RobotFrame frame, EnemyWeapon w, float scale)
+        {
+            return new EnemyAppearance
+            {
+                type = EnemyType.Robot, variant = v, eyes = eye, skin = plating, hairStyle = EnemyHairStyle.None,
+                top = EnemyTop.None, bottom = EnemyBottom.None, shoes = EnemyShoes.None, robotHead = head, robotFrame = frame, weapon = w, bodyScale = scale,
+            };
+        }
+
+        /// <summary>The 21 generated enemies: 7 types x 3 variants, in prefab order (Enemy1..Enemy21).</summary>
         public static EnemyAppearance[] Presets
         {
             get
@@ -246,6 +305,14 @@ namespace ClosingCrew
                     Beast("Watcher", EnemyEyeColor.Purple, EnemySkinColor.Charcoal, EnemyHairStyle.Caterpillar, 6, 2),
                     Beast("Maw", EnemyEyeColor.Blue, EnemySkinColor.LightGray, EnemyHairStyle.None, 4, 1),
                     Beast("Abomination", EnemyEyeColor.Red, EnemySkinColor.Rust, EnemyHairStyle.Caterpillar, 8, 4),
+
+                    Worm("Sandmaw", EnemySkinColor.WormSand, WormMaw.PetalJaws, false, 1.0f),
+                    Worm("Lamprey", EnemySkinColor.WormBlood, WormMaw.LampreyRings, true, 0.95f),
+                    Worm("Gnasher", EnemySkinColor.WormBruise, WormMaw.Mandibles, false, 1.1f),
+
+                    Robot("Trooper", EnemyEyeColor.Red, EnemySkinColor.RobotSteel, RobotHead.Visor, RobotFrame.Trooper, EnemyWeapon.None, 1.0f),
+                    Robot("Enforcer", EnemyEyeColor.Orange, EnemySkinColor.RobotGunmetal, RobotHead.MonoEye, RobotFrame.Heavy, EnemyWeapon.None, 1.12f),
+                    Robot("Stalker", EnemyEyeColor.Blue, EnemySkinColor.RobotChrome, RobotHead.SkullFaceplate, RobotFrame.Lean, EnemyWeapon.ArmBlade, 1.04f),
                 };
             }
         }

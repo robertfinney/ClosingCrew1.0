@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ClosingCrew.EditorTools
 {
     /// <summary>
-    /// Renders review captures of the Enemy Generator Pipeline output with Unity's own renderer: the 15-enemy lineup
+    /// Renders review captures of the Enemy Generator Pipeline output with Unity's own renderer: the 21-enemy lineup
     /// (types in rows, variants side by side), an animation contact sheet per enemy type (5 clips x 5 frames), every
     /// enemy in all 8 directions, and the lineup at gameplay zoom. Output: Documentation/Pipelines/Enemy/Captures.
     /// Batch: Unity.exe -batchmode -projectPath trunk -executeMethod ClosingCrew.EditorTools.EnemyPipelineCapture.CaptureAllBatch
@@ -22,7 +22,7 @@ namespace ClosingCrew.EditorTools
             Directory.CreateDirectory(OutDir);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             WarmUp();
-            Lineup("EnemyLineup.png", 200f, 1800, 3500, new Color(0.11f, 0.09f, 0.07f));
+            Lineup("EnemyLineup.png", 200f, 1800, 700 * Rows, new Color(0.11f, 0.09f, 0.07f));
             foreach (EnemyType t in (EnemyType[])System.Enum.GetValues(typeof(EnemyType))) Sheet(t);
             Directions();
             GameplayZoom();
@@ -65,6 +65,10 @@ namespace ClosingCrew.EditorTools
             Object.DestroyImmediate(tex);
         }
 
+        /// <summary>Enemy types (lineup rows) and generated prefabs (3 variants per type).</summary>
+        static int Rows { get { return System.Enum.GetValues(typeof(EnemyType)).Length; } }
+        static int Count { get { return Rows * 3; } }
+
         public static GameObject LoadPrefab(int i) { return AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPipelineBuilder.PrefabDir + "/Enemy" + i + ".prefab"); }
 
         static GameObject Place(GameObject prefab, Camera cam, float x, float y)
@@ -88,7 +92,7 @@ namespace ClosingCrew.EditorTools
         {
             Camera cam = MakeCamera(4f, Color.black);
             List<GameObject> made = new List<GameObject>();
-            for (int i = 1; i <= 15; i++) made.Add(Place(LoadPrefab(i), cam, ((i - 1) % 5 - 2) * 1.5f, -2f));
+            for (int i = 1; i <= Count; i++) made.Add(Place(LoadPrefab(i), cam, ((i - 1) % 7 - 3) * 1.5f, -2f));
             RenderTexture rt = new RenderTexture(256, 256, 24);
             cam.targetTexture = rt;
             for (int k = 0; k < 3; k++) cam.Render();
@@ -98,20 +102,21 @@ namespace ClosingCrew.EditorTools
             Object.DestroyImmediate(cam.gameObject);
         }
 
-        /// <summary>5 rows (Human, Zombie, Alien, Demon, Tentacle Beast) x 3 variants, in the idle pose.</summary>
+        /// <summary>7 rows (Human, Zombie, Alien, Demon, Tentacle Beast, Giant Worm, Synthetic Robot) x 3 variants, in the idle pose.</summary>
         static void Lineup(string file, float ppu, int w, int h, Color bg)
         {
             Camera cam = MakeCamera(h / 2f / ppu, bg);
             List<GameObject> made = new List<GameObject>();
-            float rowH = h / ppu / 5f;
+            float rowH = h / ppu / Rows;
             AnimationClip[] idle = IdleClips();
-            for (int i = 0; i < 15; i++)
+            for (int i = 0; i < Count; i++)
             {
                 int row = i / 3, col = i % 3;
                 GameObject go = Place(LoadPrefab(i + 1), cam, (col - 1) * 2.4f, h / 2f / ppu - (row + 1) * rowH + 0.2f);
                 EnemyRig rig = go.GetComponentInChildren<EnemyRig>();
                 idle[row].SampleAnimation(rig.gameObject, 0f);
                 rig.DampLimbSwing(EnemyController.LimbSwingFor((EnemyType)row, EnemyController.EnemyState.Idle, rig.Direction)); // as in game
+                rig.DampChain(EnemyController.ChainSwingFor((EnemyType)row, EnemyController.EnemyState.Idle, rig.Direction));
                 made.Add(go);
             }
             Save(cam, w, h, file);
@@ -121,15 +126,15 @@ namespace ClosingCrew.EditorTools
 
         static AnimationClip[] IdleClips()
         {
-            return new[] { ClipFor(EnemyType.Human, "Idle"), ClipFor(EnemyType.Zombie, "Idle"), ClipFor(EnemyType.Alien, "Idle"), ClipFor(EnemyType.Demon, "Idle"), ClipFor(EnemyType.TentacleBeast, "Idle") };
+            AnimationClip[] idle = new AnimationClip[Rows];
+            for (int t = 0; t < Rows; t++) idle[t] = ClipFor((EnemyType)t, "Idle");
+            return idle;
         }
 
         /// <summary>The clip a type plays for a base state (its override controller's clip).</summary>
         public static AnimationClip ClipFor(EnemyType t, string state)
         {
-            string prefix = t == EnemyType.Human ? "" : t == EnemyType.TentacleBeast ? "Beast_" : t + "_";
-            string name = state == "Death" && t != EnemyType.TentacleBeast ? "Death" : prefix + state;
-            return AssetDatabase.LoadAssetAtPath<AnimationClip>(EnemyPipelineBuilder.AnimDir + "/" + name + ".anim");
+            return AssetDatabase.LoadAssetAtPath<AnimationClip>(EnemyPipelineBuilder.AnimDir + "/" + EnemyPipelineBuilder.ClipName(t, state) + ".anim");
         }
 
         /// <summary>One sheet per type: rows = Idle, Walk, Attack, Dodge, Death; 5 sampled frames each (first variant of
@@ -157,6 +162,7 @@ namespace ClosingCrew.EditorTools
                     clip.SampleAnimation(rig.gameObject, clip.length * c / (cols - 1f) * (clip.isLooping ? 0.999f : 1f));
                     EnemyController.EnemyState st = (EnemyController.EnemyState)System.Enum.Parse(typeof(EnemyController.EnemyState), states[r] == "Death" ? "Dead" : states[r]);
                     rig.DampLimbSwing(EnemyController.LimbSwingFor(type, st, rig.Direction)); // as EnemyController does in game
+                    rig.DampChain(EnemyController.ChainSwingFor(type, st, rig.Direction));
                     if (states[r] == "Death") rig.Part("Backlight").gameObject.SetActive(false); // as EnemyController does on death
                     made.Add(go);
                 }
@@ -166,7 +172,7 @@ namespace ClosingCrew.EditorTools
             Object.DestroyImmediate(cam.gameObject);
         }
 
-        /// <summary>All 15 enemies in all 8 directions (mid-stride): face, side profile and back of head.</summary>
+        /// <summary>All 21 enemies in all 8 directions (mid-stride): face, side profile and back of head.</summary>
         static void Directions()
         {
             const float ppu = 110f, cellW = 230f, cellH = 330f;
@@ -175,7 +181,7 @@ namespace ClosingCrew.EditorTools
                 CharacterDirection.Down, CharacterDirection.DownRight, CharacterDirection.Right, CharacterDirection.UpRight,
                 CharacterDirection.Up, CharacterDirection.UpLeft, CharacterDirection.Left, CharacterDirection.DownLeft,
             };
-            int cols = dirs.Length, rows = 15;
+            int cols = dirs.Length, rows = Count;
             int w = (int)(cols * cellW), h = (int)(rows * cellH);
             Camera cam = MakeCamera(h / 2f / ppu, new Color(0.11f, 0.09f, 0.07f));
             List<GameObject> made = new List<GameObject>();
@@ -193,7 +199,8 @@ namespace ClosingCrew.EditorTools
                     EnemyRig rig = go.GetComponentInChildren<EnemyRig>();
                     SetDirection(rig, dirs[c]);
                     walk.SampleAnimation(rig.gameObject, walk.length * 0.25f);
-                    if (type != EnemyType.TentacleBeast) rig.DampLimbSwing(CharacterLook.WalkSwingFor(dirs[c]));
+                    if (type != EnemyType.TentacleBeast && type != EnemyType.GiantWorm) rig.DampLimbSwing(CharacterLook.WalkSwingFor(dirs[c]));
+                    rig.DampChain(EnemyController.ChainSwingFor(type, EnemyController.EnemyState.Walk, dirs[c]));
                     made.Add(go);
                 }
             }
@@ -202,7 +209,7 @@ namespace ClosingCrew.EditorTools
             Object.DestroyImmediate(cam.gameObject);
         }
 
-        /// <summary>All 15 enemies and a crew member at the prototype's in-game zoom (orthographic size 12) on the game's
+        /// <summary>All 21 enemies and a crew member at the prototype's in-game zoom (orthographic size 12) on the game's
         /// real outdoor ground colour (StoreBuilder), where event enemies arrive (eval D1).</summary>
         static void GameplayZoom()
         {
@@ -212,11 +219,11 @@ namespace ClosingCrew.EditorTools
             if (crew != null)
             {
                 GameObject c = (GameObject)PrefabUtility.InstantiatePrefab(crew);
-                c.transform.position = cam.transform.right * -19f + cam.transform.up * -1f;
+                c.transform.position = cam.transform.right * -20.5f + cam.transform.up * -1f;
                 c.GetComponentInChildren<CharacterBillboard>().Apply(cam);
                 made.Add(c);
             }
-            for (int i = 0; i < 15; i++) made.Add(Place(LoadPrefab(i + 1), cam, -16f + i * 2.4f, -1f));
+            for (int i = 0; i < Count; i++) made.Add(Place(LoadPrefab(i + 1), cam, -18.5f + i * 1.85f, -1f));
             Save(cam, 1920, 1080, "GameplayZoom_Ortho12.png");
             foreach (GameObject g in made) Object.DestroyImmediate(g);
             Object.DestroyImmediate(cam.gameObject);

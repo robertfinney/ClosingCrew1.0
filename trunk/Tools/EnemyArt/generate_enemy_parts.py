@@ -945,6 +945,504 @@ def _():
             '<ellipse cx="0" cy="-118" rx="108" ry="128" fill="url(#bl)"/>')
 
 
+# ------------------------------------------------------------------ giant worm (LEV-50)
+# A huge eyeless worm rearing out of a hole: 6 ring segments on their own bone chain (WormSeg_1..6, base to neck), a
+# head with a big toothed maw, two animated jaw elements, a trailing body hump breaching the ground behind it and a
+# broken-earth lip around its base. Flesh (rings, head, petals, tail hump) is white base art tinted in Unity; the maw
+# (throat + teeth), chitin spines and pincers and all earth keep their fixed colours on separate slots.
+EARTH, EARTH_D, EARTH_L, HOLE = "#5a4028", "#3a2818", "#86643e", "#140d08"
+THROAT, THROAT_D = "#5a0e16", "#1e0406"
+CHITIN, CHITIN_H = "#2e2228", "#6a5660"
+FANG = "#e2d6b8"
+WORM_SEG = {"a": 112, "b": 96, "c": 82}   # ring widths, base to neck
+WORM_STEP = 42                            # joint-to-joint length of a ring segment (art units)
+
+
+def ell(cx, cy, rx, ry, n=18, a0=0.0):
+    return [(cx + rx * math.cos(a0 + i / n * 2 * math.pi), cy + ry * math.sin(a0 + i / n * 2 * math.pi)) for i in range(n)]
+
+
+def arc_through(p0, mid_y, p2, n=10):
+    """Quadratic curve from p0 to p2 whose midpoint sits at height mid_y (x midway)."""
+    cx = (p0[0] + p2[0]) / 2
+    cy = 2 * mid_y - (p0[1] + p2[1]) / 2
+    return quad(p0, (cx, cy), p2, n)
+
+
+def chitin_spike(base, tip, w, bend=0.0):
+    """A curved chitin spine / pincer blade: dark plate with a lighter ridge."""
+    mx, my = (base[0] + tip[0]) / 2, (base[1] + tip[1]) / 2
+    dx, dy = tip[0] - base[0], tip[1] - base[1]
+    c = quad(base, (mx - dy * bend, my + dx * bend), tip, 8)
+    o = P(tapered(c, w, 1.5), CHITIN, 4)
+    o += f'<polygon points="{pts(tapered(c[:6], w * 0.35, 1))}" fill="{CHITIN_H}" opacity="0.85"/>'
+    return o
+
+
+def teeth_ring(cx, cy, rx, ry, n, depth, w, col=FANG, a0=0.0):
+    """n fangs on an ellipse, pointing at its centre (a ring of teeth in a round maw)."""
+    o = ""
+    for i in range(n):
+        a = a0 + i / n * 2 * math.pi
+        bx, by = cx + rx * math.cos(a), cy + ry * math.sin(a)
+        tx, ty = cx + (rx - depth) * math.cos(a), cy + (ry - depth) * math.sin(a)
+        nx, ny = -math.sin(a) * w / 2, math.cos(a) * w / 2
+        o += P([(bx + nx, by + ny), (tx, ty), (bx - nx, by - ny)], col, 1.6)
+    return o
+
+
+def worm_seg(w):
+    """One ring segment. Pivot = its lower joint; the next ring's joint is WORM_STEP above. The bottom edge bulges
+    down over the ring below (rings overlap like a real worm's annuli); the narrower ring above hides the top edge."""
+    h = w / 2
+    bottom = arc_through((h, -2), 9, (-h, -2), 8)
+    top = arc_through((-h + 5, -WORM_STEP - 5), -WORM_STEP + 3, (h - 5, -WORM_STEP - 5), 8)
+    poly = bottom + [(-h - 4, -20)] + top + [(h + 4, -20)]
+    o = P(poly, WHITE, 6)
+    o += slab([(h * 0.35, -WORM_STEP - 2), (h - 5, -WORM_STEP - 5), (h + 4, -20), (h, -2), (h * 0.4, 6)], 0.4)
+    o += line("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in arc_through((-h + 6, -29), -23, (h - 6, -29), 8)), 3.5, 0.75)  # annulus fold
+    for i, x in enumerate((-0.62, -0.3, 0.05, 0.4)):
+        o += line(f"M{x * h:.1f},{2 - i % 2 * 2} L{x * h + 2:.1f},-9", 2.5, 0.55)                                            # wrinkles
+    o += f'<polygon points="{pts([(h * 0.4, -WORM_STEP), (h + 2, -20), (h * 0.5, 4)])}" fill="url(#stip)" opacity="0.35"/>'
+    return o
+
+
+def worm_spines(w, seed):
+    """Chitin spines jutting from the flanks of one ring (lamprey worm). Fixed colours."""
+    h = w / 2
+    o = chitin_spike((-h + 6, -14), (-h - 32, -34 - seed * 4), 16, 0.15) + chitin_spike((h - 6, -16), (h + 30, -38 + seed * 3), 16, -0.15)
+    if seed % 2 == 0:
+        o += chitin_spike((-h * 0.3, -30), (-h * 0.45, -58), 11, 0.1)
+    else:
+        o += chitin_spike((h * 0.25, -30), (h * 0.4, -58), 11, -0.1)
+    return o
+
+
+for _k, _w in WORM_SEG.items():
+    add(f"worm_seg_{_k}", (-_w / 2 - 10, -WORM_STEP - 14, _w / 2 + 10, 16), worm_seg(_w))
+    add(f"worm_spines_{_k}", (-_w / 2 - 40, -70, _w / 2 + 40, 4), worm_spines(_w, len(_k) + "abc".index(_k)))
+
+# Heads. Pivot = the neck joint (top of WormSeg_6). Front: the maw faces the camera. Side: it opens forward (+x).
+WORM_MOUTH = (0, -60)        # front maw centre
+WORM_MOUTH_SIDE = (34, -62)  # side maw centre (seen edge-on)
+
+
+def worm_head_front(kind):
+    cx, cy = WORM_MOUTH
+    o = ""
+    if kind == "petal":
+        # top and bottom petals (the side petals are the animated jaws), folded open around the maw
+        o += P([(-16, cy - 26), (-10, cy - 52), (0, cy - 66), (10, cy - 52), (16, cy - 26)], WHITE, 5)
+        o += slab([(0, cy - 66), (10, cy - 52), (16, cy - 26), (4, cy - 30)], 0.4, False) + line(f"M0,{cy - 30} L0,{cy - 60}", 2.5, 0.7)
+    dome = ell(0, -56, 46 if kind != "lamprey" else 50, 56, 22, math.pi / 22)
+    o += P(dome, WHITE, 6.5)
+    o += slab([(8, -112), (30, -104), (44, -80), (47, -50), (40, -22), (24, -4), (14, -4), (30, -40), (26, -90)], 0.38)
+    if kind == "lamprey":
+        lip = ell(cx, cy, 42, 40, 24)
+        o += P(lip, WHITE, 6) + slab(ell(cx + 6, cy + 4, 34, 32, 12, -0.6)[:7], 0.3, False)
+        for i in range(16):  # radial sucker folds
+            a = i / 16 * 2 * math.pi
+            o += line(f"M{cx + 34 * math.cos(a):.1f},{cy + 32 * math.sin(a):.1f} L{cx + 41 * math.cos(a):.1f},{cy + 39 * math.sin(a):.1f}", 2.5, 0.8)
+        o += line("M-40,-100 Q0,-122 40,-100 M-46,-16 Q0,6 46,-16", 3, 0.6)
+    else:
+        lip = ell(cx, cy, 33, 31, 20)
+        o += P(lip, WHITE, 5.5)
+        o += line("M-34,-104 Q0,-120 34,-104", 3, 0.6) + line("M-40,-22 Q0,-6 40,-22", 3, 0.6)
+        if kind == "mandible":
+            # heavy ridged brow plates over the maw
+            o += P([(-40, -90), (-12, -98), (0, -94), (12, -98), (40, -90), (36, -82), (12, -88), (0, -84), (-12, -88), (-36, -82)], WHITE, 5)
+            o += slab([(0, -94), (12, -98), (40, -90), (36, -82), (12, -88), (0, -84)], 0.4, False)
+    if kind == "petal":
+        o += P([(-14, cy + 26), (-8, cy + 44), (0, cy + 52), (8, cy + 44), (14, cy + 26)], WHITE, 5) + line(f"M0,{cy + 28} L0,{cy + 48}", 2.5, 0.7)
+    o += f'<polygon points="{pts(dome)}" fill="url(#stip)" opacity="0.18"/>'
+    return o
+
+
+def worm_head_side(kind):
+    mx, my = WORM_MOUTH_SIDE
+    back = [(40 * math.cos(math.radians(a)), -56 + 56 * math.sin(math.radians(a))) for a in range(100, 271, 17)]
+    shape = back + [(14, -112), (32, -102), (42, -86), (46, -62), (42, -40), (34, -20), (20, -4)]
+    o = P(shape, WHITE, 6.5)
+    o += slab(back[:8] + [(-18, -70), (-14, -30)], 0.38)
+    o += line("M-30,-90 Q-46,-58 -32,-20", 3, 0.6) + line("M-4,-104 Q-22,-60 -6,-10", 3, 0.6)   # annulus folds wrapping round
+    if kind == "lamprey":
+        o += P([(mx - 8, my - 40), (mx + 8, my - 36), (mx + 12, my), (mx + 8, my + 36), (mx - 8, my + 40), (mx - 4, my)], WHITE, 5.5)  # sucker disc rim
+    elif kind == "mandible":
+        o += P([(-12, -104), (14, -108), (34, -96), (38, -86), (14, -94), (-10, -92)], WHITE, 5) + slab([(14, -108), (34, -96), (38, -86), (14, -94)], 0.4, False)
+    else:
+        o += P([(mx - 6, my - 32), (mx + 6, my - 28), (mx + 8, my), (mx + 6, my + 28), (mx - 6, my + 32), (mx - 2, my)], WHITE, 5)
+    if kind == "petal":
+        o += P([(-6, my + 30), (14, my + 44), (24, my + 52), (14, my + 36)], WHITE, 4.5)   # near lower petal, folded back
+    return o
+
+
+def worm_head_back(kind):
+    dome = ell(0, -56, 46 if kind != "lamprey" else 50, 56, 22, math.pi / 22)
+    o = P(dome, WHITE, 6.5)
+    o += slab([(8, -112), (30, -104), (44, -80), (47, -50), (40, -22), (24, -4), (14, -4), (30, -40), (26, -90)], 0.38)
+    for y in (-96, -70, -42):
+        o += line(f"M-40,{y} Q0,{y + 14} 40,{y}", 3.5, 0.7)                  # rings wrapping round the back of the head
+    if kind == "mandible":
+        o += P([(-40, -90), (-12, -100), (0, -96), (12, -100), (40, -90), (36, -82), (0, -88), (-36, -82)], WHITE, 5)
+    if kind == "petal":
+        o += P([(-16, -100), (-10, -122), (0, -130), (10, -122), (16, -100)], WHITE, 5)   # top petal folded back over the crown
+    return o
+
+
+def worm_maw_front(kind):
+    cx, cy = WORM_MOUTH
+    if kind == "lamprey":
+        o = P(ell(cx, cy, 34, 32, 24), THROAT, 4)
+        o += teeth_ring(cx, cy, 33, 31, 18, 9, 6.5) + teeth_ring(cx, cy, 23, 21, 14, 7, 5.5, a0=0.2) + teeth_ring(cx, cy, 14, 13, 9, 5, 4.5, a0=0.4)
+        return o + P(ell(cx, cy, 7, 6, 12), THROAT_D, 2.5)
+    o = P(ell(cx, cy, 26, 24, 20), THROAT, 4)
+    o += f'<polygon points="{pts(ell(cx + 2, cy + 3, 15, 13, 14))}" fill="{THROAT_D}"/>'
+    o += teeth_ring(cx, cy, 25, 23, 14 if kind == "petal" else 10, 8, 6.5) + teeth_ring(cx, cy, 14, 12, 8, 5, 4.5, a0=0.3)
+    if kind == "mandible":
+        o += P([(cx - 4, cy + 24), (cx, cy + 10), (cx + 4, cy + 24)], FANG, 1.6)
+    return o
+
+
+def worm_maw_side(kind):
+    mx, my = WORM_MOUTH_SIDE
+    r = 36 if kind == "lamprey" else 28
+    o = P([(mx - 4, my - r), (mx + 6, my - r + 4), (mx + 8, my), (mx + 6, my + r - 4), (mx - 4, my + r), (mx, my)], THROAT, 3.5)
+    n = 7 if kind == "lamprey" else 5
+    for i in range(n):  # fangs fringing the opening, pointing forward
+        y = my - r + 6 + i * (2 * r - 12) / (n - 1)
+        o += P([(mx + 4, y - 3.5), (mx + 18 + (4 if kind == "lamprey" else 0), y + (1 if y > my else -1)), (mx + 4, y + 3.5)], FANG, 1.6)
+    return o
+
+
+def petal_jaw():
+    # A side petal, hinge at (0,0) on the lower rim, leaf leaning in over the maw. Flesh (tinted).
+    leaf = [(-7, 4), (-15, -16), (-12, -42), (-2, -66), (10, -78), (14, -60), (12, -32), (7, -8), (5, 4)]
+    return P(leaf, WHITE, 5) + slab([(10, -78), (14, -60), (12, -32), (7, -8), (5, 4), (2, -30)], 0.4, False) + line("M0,0 Q-2,-40 9,-72", 2.5, 0.7)
+
+
+def petal_jaw_side():
+    # The upper petal in profile, hinge at (0,0), curling forward and down in front of the maw (the lower is mirrored).
+    leaf = [(0, -7), (20, -16), (44, -12), (60, 2), (64, 18), (52, 12), (34, 6), (14, 6), (0, 6)]
+    return P(leaf, WHITE, 5) + slab([(14, 6), (34, 6), (52, 12), (64, 18), (44, 0)], 0.4, False) + line("M2,0 Q36,-6 58,12", 2.5, 0.7)
+
+
+def mandible_jaw():
+    # A pincer mandible, hinge at (0,0) beside the maw: rises, then hooks in over it. Chitin (fixed colour).
+    c = [(0, 0), (-12, -26), (-8, -52), (6, -70), (26, -76)]
+    o = P(tapered(c, 20, 3), CHITIN, 4.5)
+    o += f'<polygon points="{pts(tapered(c[:4], 7, 2))}" fill="{CHITIN_H}" opacity="0.8"/>'
+    for x, y in ((-2, -30), (2, -48), (12, -64)):   # serrated inner edge
+        o += P([(x + 4, y - 3), (x + 12, y + 2), (x + 4, y + 4)], FANG, 1.4)
+    return o
+
+
+def mandible_jaw_side():
+    c = [(0, 0), (24, -10), (48, -4), (62, 12), (64, 30)]
+    o = P(tapered(c, 20, 3), CHITIN, 4.5) + f'<polygon points="{pts(tapered(c[:4], 7, 2))}" fill="{CHITIN_H}" opacity="0.8"/>'
+    for x, y in ((26, -2), (44, 4)):
+        o += P([(x - 3, y + 4), (x + 2, y + 13), (x + 4, y + 3)], FANG, 1.4)
+    return o
+
+
+for _k in ("petal", "lamprey", "mandible"):
+    add(f"worm_head_{_k}", (-62, -136, 62, 12), worm_head_front(_k))
+    add(f"worm_head_{_k}_side", (-50, -124, 62, 8), worm_head_side(_k))
+    add(f"worm_head_{_k}_back", (-58, -138, 58, 8), worm_head_back(_k))
+    add(f"worm_maw_{_k}", (-42, -100, 42, -20), worm_maw_front(_k))
+    add(f"worm_maw_{_k}_side", (20, -106, 64, -18), worm_maw_side(_k))
+add("worm_jaw_petal", (-22, -86, 22, 10), petal_jaw())
+add("worm_jaw_petal_side", (-6, -24, 72, 26), petal_jaw_side())
+add("worm_jaw_mandible", (-26, -86, 34, 14), mandible_jaw())
+add("worm_jaw_mandible_side", (-10, -24, 74, 38), mandible_jaw_side())
+
+
+@part("worm_tail", (-58, -62, 58, 8))
+def _():
+    # The trailing body breaching the ground behind the worm: an arched hump of rings (flesh, tinted).
+    c = arc_through((-44, 0), -40, (44, 0), 12)
+    o = P(tapered(c, 34, 30), WHITE, 6)
+    o += f'<polygon points="{pts(tapered(c[6:], 20, 30))}" fill="#000" opacity="0.32"/>'
+    for i in range(2, 11, 2):
+        (x0, y0), (x1, y1) = c[i - 1], c[i + 1]
+        nx, ny = -(y1 - y0), x1 - x0
+        d = math.hypot(nx, ny) or 1
+        x, y = c[i]
+        o += line(f"M{x + nx / d * 16:.1f},{y + ny / d * 16:.1f} L{x - nx / d * 16:.1f},{y - ny / d * 16:.1f}", 3, 0.7)
+    return o
+
+
+def clod(cx, cy, r, seed, col=EARTH):
+    k = 7
+    p = [(cx + r * (1 if (i + seed) % 3 else 0.62) * math.cos(i / k * 2 * math.pi + seed), cy + r * 0.7 * (1 if (i + seed) % 2 else 0.7) * math.sin(i / k * 2 * math.pi + seed)) for i in range(k)]
+    return P(p, col, 3.5) + f'<polygon points="{pts(p[:3] + [(cx, cy)])}" fill="{EARTH_L}" opacity="0.7"/>'
+
+
+@part("worm_tail_dirt", (-70, -24, 70, 14))
+def _():
+    # Broken earth where the hump dives in and out of the ground (fixed colours).
+    o = ""
+    for sx in (-1, 1):
+        o += P([(sx * 62, 6), (sx * 56, -6), (sx * 46, -14), (sx * 34, -10), (sx * 26, 0), (sx * 30, 8)], EARTH, 4)
+        o += clod(sx * 46, -10, 7, 1 + sx) + clod(sx * 58, 2, 5, 3) + clod(sx * 30, 4, 5, 2)
+    return o
+
+
+@part("worm_mound", (-92, -30, 92, 34))
+def _():
+    # The broken-earth lip in front of the worm's base: upturned slabs of dirt and clods (fixed colours).
+    rim = arc_through((-80, -2), 24, (80, -2), 12)
+    o = P([(-84, -6)] + rim + [(84, -6), (70, -14), (40, -4), (0, 0), (-40, -4), (-70, -14)], EARTH, 5)
+    o += slab([(10, 0), (40, -4), (70, -14), (84, -6), (66, 16), (30, 22)], 0.4)
+    for x, y, r, s in ((-62, -10, 12, 1), (-30, -4, 14, 2), (6, 0, 12, 3), (38, -6, 14, 4), (66, -12, 11, 5), (-48, 10, 8, 6), (24, 14, 8, 7)):
+        o += clod(x, y, r, s, EARTH_D if s % 3 == 0 else EARTH)
+    o += line("M-70,14 L-60,8 M-14,22 L-6,16 M44,18 L52,12", 2.5, 0.8)
+    return o
+
+
+@part("worm_mound_back", (-92, -40, 92, 20))
+def _():
+    # The hole behind / under the body and the far rim of broken earth (drawn behind the rings).
+    o = P(ell(0, 0, 80, 20, 20), HOLE, 5)
+    o += P([(-84, 0), (-78, -16), (-50, -26), (-14, -30), (20, -30), (52, -26), (80, -16), (84, 0), (60, -8), (20, -14), (-20, -14), (-60, -8)], EARTH_D, 4.5)
+    for x, y, r, s in ((-56, -18, 10, 2), (-18, -24, 11, 4), (24, -24, 10, 5), (60, -16, 9, 1)):
+        o += clod(x, y, r, s, EARTH)
+    return o
+
+
+# ------------------------------------------------------------------ synthetic robot (LEV-50)
+# Original humanoid war machines on their own "robot" layouts: plated torso with a glowing core socket, ball joints
+# and hydraulic pistons on metal limbs, claw hands, armoured feet, three heads (visor helmet, mono-eye dome, skull
+# faceplate). Plating is white base art tinted in Unity (steel / gunmetal / chrome); joints and gaps are drawn dark
+# grey so they stay dark under any tint. Eyes and the chest core are white glows tinted by the eye colour.
+JOINT, JOINT_D, ROD = "#4a4e56", "#24262c", "#d8dce2"
+
+
+def rivets(points, r=2.2):
+    return "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{ROD}" stroke="{INK}" stroke-width="1.2"/>' for x, y in points)
+
+
+def ball(cx, cy, r):
+    return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{JOINT}" stroke="{INK}" stroke-width="4"/>'
+            f'<circle cx="{cx - r * 0.3:.1f}" cy="{cy - r * 0.3:.1f}" r="{r * 0.35:.1f}" fill="{ROD}" opacity="0.6"/>')
+
+
+def piston(x0, y0, x1, y1, w=5):
+    return line(f"M{x0},{y0} L{x1},{y1}", w + 3.5) + line(f"M{x0},{y0} L{x1},{y1}", w, 1.0, ROD)
+
+
+def robot_torso(shw, wst, back=False, heavy=False):
+    body = [(-wst, 4), (wst, 4), (wst + 4, -36), (shw - 2, -100), (shw, -116), (18, -126), (0, -122), (-18, -126),
+            (-shw, -116), (-shw + 2, -100), (-wst - 4, -36)]
+    o = P(body, WHITE, 7)
+    # dark mechanical gaps between the abdomen plates (stay dark under the tint)
+    o += P([(-wst + 2, -58), (wst - 2, -58), (wst, -6), (-wst, -6)], JOINT_D, 4)
+    for i, y in enumerate((-54, -36, -18)):
+        ww = wst - 3 - i * 1.5
+        o += P([(-ww, y), (ww, y), (ww - 2, y + 12), (-ww + 2, y + 12)], WHITE, 4)
+    if back:
+        o += P([(-7, -120), (7, -120), (7, -60), (-7, -60)], JOINT_D, 3.5)                      # spine housing
+        for y in (-112, -98, -84, -70):
+            o += P([(-11, y), (11, y), (9, y + 9), (-9, y + 9)], WHITE, 3)                      # vertebra plates
+        for sx in (-1, 1):
+            for y in (-104, -92, -80):
+                o += P([(sx * 18, y), (sx * (shw - 12), y - 2), (sx * (shw - 12), y + 4), (sx * 18, y + 5)], JOINT_D, 2.5)  # vents
+    else:
+        for sx in (-1, 1):  # angular chest plates around the core socket
+            o += P([(sx * 6, -120), (sx * (shw - 6), -112), (sx * (shw - 10), -86), (sx * (wst + 2), -64), (sx * 14, -66), (sx * 18, -88)], WHITE, 5)
+        o += f'<circle cx="0" cy="-88" r="17" fill="{JOINT_D}" stroke="{INK}" stroke-width="5"/>'   # core socket (the glow is its own slot)
+        o += rivets([(-shw + 12, -108), (shw - 12, -108), (-wst - 2, -70), (wst + 2, -70)])
+        if heavy:
+            o += P([(-shw + 4, -118), (-shw + 22, -126), (-18, -126), (-22, -114), (-shw + 10, -108)], WHITE, 4)
+            o += P([(shw - 4, -118), (shw - 22, -126), (18, -126), (22, -114), (shw - 10, -108)], WHITE, 4)
+    o += slab([(8, -122), (shw, -116), (shw - 2, -100), (wst + 4, -36), (wst, 4), (12, 4), (18, -50), (12, -96)], 0.4)
+    o += line(f"M{-shw + 3},-110 L{-wst - 3},-40", 3.5, 0.55, ROD)   # cold rim light
+    return o
+
+
+for _n, (_shw, _wst, _hv) in {"robot_torso": (50, 32, False), "robot_torso_heavy": (62, 40, True), "robot_torso_lean": (40, 24, False)}.items():
+    add(_n, (-_shw - 10, -138, _shw + 10, 12), robot_torso(_shw, _wst, heavy=_hv))
+    add(_n + "_back", (-_shw - 10, -138, _shw + 10, 12), robot_torso(_shw, _wst, back=True, heavy=_hv))
+
+
+@part("robot_core", (-32, -120, 32, -56))
+def _():
+    # The chest core glow, drawn where the torso's socket is (pivot = the torso joint). Tinted by eye colour.
+    return ('<defs><radialGradient id="cg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/>'
+            '<stop offset="0.45" stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
+            '<circle cx="0" cy="-88" r="30" fill="url(#cg)"/>'
+            f'<circle cx="0" cy="-88" r="11" fill="#fff" stroke="{INK}" stroke-width="2.5"/>'
+            f'<path d="M-6,-88 L6,-88 M0,-94 L0,-82" stroke="{INK}" stroke-width="1.6" opacity="0.5"/>')
+
+
+@part("robot_hips", (-44, -24, 44, 32))
+def _():
+    o = P([(-36, -16), (36, -16), (38, 10), (16, 26), (0, 20), (-16, 26), (-38, 10)], WHITE, 6)
+    o += P([(-34, -18), (34, -18), (34, -8), (-34, -8)], JOINT_D, 4)                               # waist servo ring
+    o += P([(-10, -4), (10, -4), (8, 18), (0, 22), (-8, 18)], WHITE, 4)                            # groin plate
+    o += slab([(10, -16), (36, -16), (38, 10), (16, 26)], 0.4) + rivets([(-26, 2), (26, 2)])
+    return o
+
+
+@part("robot_upperarm", (-20, -16, 20, 72))
+def _():
+    o = P([(-12, 6), (12, 6), (10, 62), (-10, 62)], WHITE, 6) + slab([(2, 6), (12, 6), (10, 62), (3, 62)], 0.4)
+    o += piston(-8, 12, -6, 56, 4) + line("M-12,34 L12,32", 2.5, 0.7)
+    return ball(0, 0, 12) + o
+
+
+@part("robot_forearm", (-18, -14, 18, 64))
+def _():
+    o = P([(-9, 6), (9, 6), (12, 50), (-12, 50)], WHITE, 6) + slab([(2, 6), (9, 6), (12, 50), (3, 50)], 0.4)
+    o += P([(-12, 48), (12, 48), (11, 58), (-11, 58)], JOINT_D, 3.5) + piston(6, 10, 8, 44, 3.5)
+    return ball(0, 0, 10) + o
+
+
+@part("robot_hand", (-20, -10, 22, 46))
+def _():
+    # Claw hand: a palm block and three hooked talons (dark steel, stays dark under the tint).
+    o = ""
+    for x0, x1 in ((-9, -14), (0, 0), (9, 15)):
+        o += P([(x0 - 3.5, 16), (x0 + 3.5, 16), (x1 + 3, 36), (x1 - 1, 42), (x1 - 3, 34)], JOINT_D, 3)
+    o += P([(-12, -4), (11, -6), (14, 10), (10, 20), (-9, 20), (-14, 10)], WHITE, 5.5)
+    o += slab([(3, -5), (11, -6), (14, 10), (10, 20), (2, 20)], 0.4, False) + line("M-10,8 L10,6", 2.5, 0.8)
+    return o
+
+
+@part("robot_thigh", (-24, -18, 24, 100))
+def _():
+    o = P([(-16, 8), (16, 8), (13, 92), (-12, 92)], WHITE, 6.5) + slab([(4, 8), (16, 8), (13, 92), (6, 92)], 0.4)
+    o += piston(10, 16, 8, 82, 5) + line("M-14,48 L14,46", 2.5, 0.7) + rivets([(-8, 18), (-7, 80)])
+    return ball(0, 0, 14) + o
+
+
+@part("robot_shin", (-22, -16, 22, 98))
+def _():
+    o = P([(-13, 6), (14, 6), (11, 90), (-9, 90)], WHITE, 6.5) + slab([(3, 6), (14, 6), (11, 90), (4, 90)], 0.42)
+    o += P([(4, 10), (16, 14), (14, 60), (6, 54)], WHITE, 4)                                       # shin guard ridge
+    o += P([(-11, 78), (12, 78), (11, 90), (-9, 90)], JOINT_D, 3.5) + piston(-8, 14, -6, 72, 3.5)
+    return ball(0, 0, 12) + o
+
+
+@part("robot_foot", (-24, -16, 46, 24))
+def _():
+    o = P([(-15, -12), (11, -12), (17, 2), (36, 8), (37, 18), (-17, 18), (-17, 4)], WHITE, 6)
+    o += P([(-17, 12), (37, 12), (37, 18), (-17, 18)], JOINT_D, 3)
+    o += P([(30, 8), (42, 12), (40, 18), (30, 16)], JOINT_D, 2.5) + slab([(10, -12), (17, 2), (36, 8), (37, 12), (12, 12)], 0.35, False)
+    return o + line("M-4,-8 L4,4", 2.5, 0.7)
+
+
+@part("robot_neck", (-14, -24, 14, 10))
+def _():
+    return (P([(-6, 6), (6, 6), (5, -20), (-5, -20)], JOINT_D, 4) + piston(-8, 4, -7, -18, 3.5) + piston(8, 4, 7, -18, 3.5))
+
+
+@part("robot_pauldron", (-32, -32, 32, 32))
+def _():
+    # Heavy layered shoulder armour (the enforcer's frame), plating tinted.
+    o = P([(-24, -12), (-8, -24), (16, -24), (27, -10), (23, 24), (-22, 24)], WHITE, 6)
+    o += P([(-22, 6), (24, 4), (23, 24), (-22, 24)], WHITE, 4) + slab([(8, -24), (16, -24), (27, -10), (23, 24), (10, 24)], 0.4, False)
+    return o + rivets([(-14, 14), (0, 14), (14, 14), (-10, -10), (10, -12)]) + line("M-18,-6 L20,-8", 2.5, 0.7)
+
+
+@part("robot_armblade", (-18, -8, 26, 136))
+def _():
+    # The stalker's forearm blade: a bracket on the forearm and a long steel blade past the claw (fixed colours).
+    o = P([(4, 12), (14, 18), (20, 96), (16, 128), (8, 100), (4, 40)], "#cfd5dd", 4.5)
+    o += f'<polygon points="{pts([(12, 18), (14, 18), (20, 96), (16, 128), (16, 98)])}" fill="#7a828e" opacity="0.8"/>'
+    o += line("M7,30 L10,98", 2, 0.9, "#ffffff")
+    o += P([(-10, 18), (10, 16), (11, 34), (-10, 36)], "#3a3e46", 3.5) + rivets([(-4, 26), (5, 25)], 1.8)
+    return o
+
+
+ROBOT_HEADS = {
+    # name: (front outline, side outline)
+    "visor": ([(-26, -58), (-22, -78), (0, -86), (22, -78), (26, -58), (26, -30), (20, -14), (10, -4), (-10, -4), (-20, -14), (-26, -30)],
+              [(-24, -70), (-6, -86), (14, -82), (26, -68), (28, -52), (30, -30), (24, -12), (10, -2), (-8, -4), (-22, -16), (-28, -40)]),
+    "mono": ([(-31, -56), (-27, -80), (0, -90), (27, -80), (31, -56), (31, -26), (24, -8), (-24, -8), (-31, -26)],
+             [(-28, -72), (-8, -90), (16, -86), (30, -70), (33, -50), (32, -24), (26, -8), (-14, -8), (-26, -20), (-32, -44)]),
+    "skull": ([(-24, -60), (-21, -78), (0, -86), (21, -78), (24, -60), (22, -40), (16, -28), (14, -14), (8, -4), (-8, -4), (-14, -14), (-16, -28), (-22, -40)],
+              [(-24, -72), (-6, -86), (14, -82), (24, -68), (26, -50), (24, -36), (18, -28), (20, -14), (12, -2), (-6, -4), (-20, -16), (-28, -42)]),
+}
+
+
+def robot_head(kind, view):
+    front, side = ROBOT_HEADS[kind]
+    if view == "side":
+        o = P(side, WHITE, 6.5)
+        o += slab([(-24, -70), (-6, -86), (-8, -60), (-12, -30), (-8, -4), (-20, -16), (-28, -40)], 0.38)
+        o += P([(-12, -52), (-2, -52), (-2, -34), (-12, -34)], JOINT, 3) + line("M-10,-47 L-4,-47 M-10,-43 L-4,-43 M-10,-39 L-4,-39", 1.5, 0.8)  # ear vent
+        if kind == "visor":
+            o += P([(8, -54), (29, -50), (29, -38), (10, -38)], JOINT_D, 3.5)
+            o += line("M16,-22 L26,-22 M16,-16 L25,-16", 2.5, 0.8)
+            o += line("M-20,-76 Q4,-92 22,-74", 3, 0.6)
+        elif kind == "mono":
+            o += f'<circle cx="24" cy="-50" r="11" fill="{JOINT_D}" stroke="{INK}" stroke-width="4"/>'
+            o += P([(12, -30), (32, -28), (30, -12), (12, -12)], JOINT, 3.5) + line("M16,-26 L28,-25 M16,-20 L28,-19", 2, 0.8)
+        else:
+            o += P([(10, -52), (22, -52), (24, -40), (12, -38)], JOINT_D, 3)
+            o += P([(19, -34), (25, -30), (19, -27)], JOINT_D, 2) + line("M10,-12 L10,-4 M14,-12 L14,-4", 2, 0.9)
+        return o
+    o = P(front, WHITE, 6.5)
+    o += slab([(6, -86), (22, -78), (front[4][0], front[4][1]), (front[5][0], front[5][1]), (10, -4), (8, -40)], 0.36)
+    if view == "back":
+        o += line("M0,-84 L0,-10", 3, 0.6) + line("M-20,-56 L20,-56 M-18,-34 L18,-34", 2.5, 0.6)
+        o += P([(-6, -88), (6, -88), (4, -100), (-4, -100)], JOINT_D, 3)                                     # antenna stub
+        return o + "".join(P([(-14, y), (14, y), (14, y + 4), (-14, y + 4)], JOINT_D, 2) for y in (-26, -18))
+    if kind == "visor":
+        o += P([(-25, -54), (0, -48), (25, -54), (24, -38), (0, -34), (-24, -38)], JOINT_D, 4)               # visor band
+        o += line("M0,-86 L0,-60", 4, 0.8) + line("M-12,-22 L12,-22 M-11,-16 L11,-16 M-9,-10 L9,-10", 2.5, 0.85)
+        o += P([(-31, -48), (-26, -50), (-26, -34), (-31, -36)], JOINT, 3) + P([(31, -48), (26, -50), (26, -34), (31, -36)], JOINT, 3)
+    elif kind == "mono":
+        o += f'<circle cx="0" cy="-50" r="16" fill="{JOINT_D}" stroke="{INK}" stroke-width="5"/>'           # big lens socket
+        o += P([(-18, -30), (18, -30), (16, -12), (-16, -12)], JOINT, 4) + line("M-10,-27 L-10,-15 M-3,-27 L-3,-15 M4,-27 L4,-15 M11,-27 L11,-15", 2.5, 0.85)
+        o += line("M-28,-66 L-14,-62 M28,-66 L14,-62", 3, 0.8)
+    else:
+        for sx in (-1, 1):  # angular eye sockets, cheekbones
+            o += P([(sx * 3, -52), (sx * 18, -54), (sx * 20, -44), (sx * 6, -38)], JOINT_D, 3.5)
+            o += line(f"M{sx * 20},-34 L{sx * 10},-28", 3, 0.85)
+        o += P([(0, -36), (-4, -28), (4, -28)], JOINT_D, 2.5)                                                 # nasal cut-out
+        o += P([(-10, -20), (10, -20), (8, -8), (-8, -8)], JOINT, 3) + line("M-5,-19 L-5,-9 M0,-19 L0,-9 M5,-19 L5,-9", 2, 0.9)  # teeth grille
+    return o
+
+
+for _k in ROBOT_HEADS:
+    add(f"robot_head_{_k}", (-40, -106, 40, 6), robot_head(_k, "front"))
+    add(f"robot_head_{_k}_side", (-40, -100, 44, 6), robot_head(_k, "side"))
+    add(f"robot_head_{_k}_back", (-40, -106, 40, 6), robot_head(_k, "back"))
+
+
+def glow(rx, ry, gid):
+    return (f'<defs><radialGradient id="{gid}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/>'
+            f'<stop offset="0.5" stop-color="#fff" stop-opacity="0.4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
+            f'<ellipse cx="0" cy="0" rx="{rx}" ry="{ry}" fill="url(#{gid})"/>')
+
+
+@part("robot_eye_visor", (-34, -14, 34, 14))
+def _():
+    return glow(32, 12, "gv") + f'<polygon points="{pts([(-20, -3), (0, 0), (20, -3), (19, 3), (0, 5), (-19, 3)])}" fill="#fff" stroke="{INK}" stroke-width="1.5"/>'
+
+
+@part("robot_eye_visor_side", (-16, -14, 16, 14))
+def _():
+    return glow(14, 11, "gvs") + f'<polygon points="{pts([(-6, -3), (8, -2), (8, 4), (-5, 4)])}" fill="#fff" stroke="{INK}" stroke-width="1.5"/>'
+
+
+@part("robot_eye_mono", (-26, -26, 26, 26))
+def _():
+    return (glow(24, 24, "gm") + f'<circle cx="0" cy="0" r="9" fill="#fff" stroke="{INK}" stroke-width="2"/>'
+            f'<circle cx="0" cy="0" r="3.5" fill="none" stroke="{INK}" stroke-width="1.5" opacity="0.6"/>')
+
+
+@part("robot_eye_mono_side", (-18, -22, 18, 22))
+def _():
+    return glow(14, 20, "gms") + f'<ellipse cx="0" cy="0" rx="4.5" ry="9" fill="#fff" stroke="{INK}" stroke-width="2"/>'
+
+
+@part("robot_eye_skull", (-16, -16, 16, 16))
+def _():
+    return glow(14, 14, "gs") + f'<circle cx="0" cy="0" r="4.6" fill="#fff" stroke="{INK}" stroke-width="1.6"/>'
+
+
 # ------------------------------------------------------------------ body layouts (art units, y down; child joint relative to parent)
 LAYOUTS = {
     "alien": {"Hips": (0, -238), "Torso": (0, 0), "Neck": (0, -126), "Head": (0, -28),
@@ -978,6 +1476,45 @@ EYES = {
 # Tentacle beast sockets on the body (relative to the Torso joint). The first N are used for N eyes / mouths.
 BEAST_EYES = [(-22, -148), (24, -150), (-54, -118), (52, -120), (0, -176), (-32, -172), (32, -170), (-2, -120)]
 BEAST_MOUTHS = [(0, -76), (-46, -46), (46, -48), (2, -30)]
+
+# LEV-50 layouts. Giant worm: Hips = the base of the ring chain just above the ground; WormSeg_1..6 chain up from it
+# (WORM_STEP apart), WormHead caps the chain, WormTail (the breaching hump) and WormMound (the earth lip) sit on the
+# ground (children of Visual). Its crew bones stay unused. Robots: humanoid frames on the crew skeleton.
+LAYOUTS.update({
+    "worm": dict({"Hips": (0, -22), "Torso": (0, 0), "Neck": (0, -120), "Head": (0, -20),
+                  "WormSeg_1": (0, 0), "WormHead": (0, -WORM_STEP), "WormTail": (0, 0), "WormMound": (0, 0)},
+                 **{f"WormSeg_{k}": (0, -WORM_STEP) for k in range(2, 7)},
+                 limbScale=1.0, limbWidth=1.0, headScale=1.0, torso="worm_seg_a"),
+    "robot": {"Hips": (0, -204), "Torso": (0, 0), "Neck": (0, -128), "Head": (0, -14),
+              "UpperArm_R": (46, -108), "Forearm_R": (0, 66), "Hand_R": (0, 60),
+              "UpperArm_L": (-46, -108), "Forearm_L": (0, 66), "Hand_L": (0, 60),
+              "Thigh_R": (16, 4), "Shin_R": (0, 92), "Foot_R": (0, 90),
+              "Thigh_L": (-16, 4), "Shin_L": (0, 92), "Foot_L": (0, 90),
+              "limbScale": 1.03, "limbWidth": 1.15, "headScale": 1.1, "torso": "robot_torso"},
+    # The enforcer: broad, heavy limbs (its extra height is the preset's bodyScale).
+    "robot_heavy": {"Hips": (0, -206), "Torso": (0, 0), "Neck": (0, -128), "Head": (0, -12),
+                    "UpperArm_R": (58, -106), "Forearm_R": (0, 66), "Hand_R": (0, 60),
+                    "UpperArm_L": (-58, -106), "Forearm_L": (0, 66), "Hand_L": (0, 60),
+                    "Thigh_R": (20, 4), "Shin_R": (0, 92), "Foot_R": (0, 90),
+                    "Thigh_L": (-20, 4), "Shin_L": (0, 92), "Foot_L": (0, 90),
+                    "limbScale": 1.03, "limbWidth": 1.5, "headScale": 1.12, "torso": "robot_torso_heavy"},
+    # The stalker: narrow, long-limbed.
+    "robot_lean": {"Hips": (0, -214), "Torso": (0, 0), "Neck": (0, -128), "Head": (0, -14),
+                   "UpperArm_R": (37, -108), "Forearm_R": (0, 70), "Hand_R": (0, 64),
+                   "UpperArm_L": (-37, -108), "Forearm_L": (0, 70), "Hand_L": (0, 64),
+                   "Thigh_R": (13, 4), "Shin_R": (0, 97), "Foot_R": (0, 95),
+                   "Thigh_L": (-13, 4), "Shin_L": (0, 97), "Foot_L": (0, 95),
+                   "limbScale": 1.09, "limbWidth": 0.92, "headScale": 1.08, "torso": "robot_torso_lean"},
+})
+
+# Robot eye positions per head (relative to the Head joint; single-eye heads use L for the front view), and the worm's
+# jaw hinges relative to WormHead (JawFront = the left jaw's hinge in the front view; the right one is mirrored).
+EYES.update({
+    "robot_visor": {"L": (0, -45), "R": (0, -45), "Side": (20, -45)},
+    "robot_mono": {"L": (0, -50), "R": (0, -50), "Side": (25, -50)},
+    "robot_skull": {"L": (-11, -46), "R": (11, -46), "Side": (17, -46)},
+    "worm": {"JawFront": (-30, -40), "JawSideUpper": (26, -86), "JawSideLower": (26, -38)},
+})
 
 
 def main():

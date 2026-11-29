@@ -12,7 +12,7 @@
 | Token budget | Proposed 45,000 in / 30,000 out |
 
 ## Role
-Generates enemy sprites in the Closing Crew art style and turns them into rigged, animated sprite prefabs with their own AI. The art style follows the Darkest Dungeon direction: heavy jagged black ink, flat colour blocks and angular hatched shadow slabs. The agent produces **15 enemies: 5 types with 3 variants each**. Human and zombie enemies reuse the crew rig, heads, hair and facial hair from the Character Generator Pipeline, but they never wear the crew's red-shirt-and-khakis store uniform.
+Generates enemy sprites in the Closing Crew art style and turns them into rigged, animated sprite prefabs with their own AI. The art style follows the Darkest Dungeon direction: heavy jagged black ink, flat colour blocks and angular hatched shadow slabs. The agent produces **21 enemies: 7 types with 3 variants each** (giant worms and synthetic robots were added in LEV-50). Human and zombie enemies reuse the crew rig, heads, hair and facial hair from the Character Generator Pipeline, but they never wear the crew's red-shirt-and-khakis store uniform.
 
 ## Input -> Output
 - **Input:** the pipeline document, the Character Generator Pipeline outputs (part library, rig, `CharacterLook`), GDD art style and enemies, and the Lead Artist's style guide (~45,000 tokens).
@@ -20,7 +20,7 @@ Generates enemy sprites in the Closing Crew art style and turns them into rigged
   - Enemy sprite parts plus `parts.json` (`Tools/EnemyArt/generate_enemy_parts.py` → `Assets/ClosingCrew/Art/Enemies/Parts`).
   - The `EnemyPartLibrary` asset.
   - Animation clips (Idle, Walk, Attack, Dodge, Death per type), `Enemy.controller` and one override controller per type.
-  - `Prefabs/Enemy/Enemy1..15.prefab`, each carrying `EnemyController.cs` and **no** `CrewMemberInput`.
+  - `Prefabs/Enemy/Enemy1..21.prefab`, each carrying `EnemyController.cs` and **no** `CrewMemberInput`.
   - The `EnemyReview.unity` scene.
   - `Assets/Resources/EnemyPrefabSet.asset`, which the game's night events load: the prototype `Enemy` brain drives each prefab as a Puppet body.
 
@@ -32,8 +32,10 @@ Generates enemy sprites in the Closing Crew art style and turns them into rigged
 | Alien | black | gray | none | none | tall, lean, lanky body: long legs, thin limbs, long neck, big cranium (dome, elongated or ridged) |
 | Demon | red, orange, yellow, black | pale white, red, brown, black | bald, mohawk, long hair, balding with spiky sides | obsidian battle armor, spiked chain bandolier, none | long sharp teeth, talons on fingers and toes, asymmetric bone spikes through the flesh, ram, bull or gazelle horns |
 | Tentacle beast | purple, orange, red, blue | light gray, dark gray, charcoal, rust | caterpillar, none | none | 8 tentacles, 4-8 eyes, 1-4 mouths |
+| Giant worm | none (eyeless) | sand, blood red, bruise purple (flesh) | none | none | 6 ring segments on their own bone chain, a big toothed maw (petal jaws opening in four flaps, lamprey rings of teeth, or mandible pincers), optional chitin spines, a trailing body hump breaching the ground and a broken-earth lip at the base |
+| Synthetic robot | red, orange, yellow, blue (glowing) | steel, gunmetal, chrome (plating) | none | none (the plating is the body) | plated torso with a glowing core, ball joints and pistons, claw hands; visor helmet, mono-eye dome or skull faceplate; trooper, heavy (pauldrons, thick limbs) or lean frame; optional arm blade |
 
-`EnemyAppearance.Validate()` encodes these rules. The 15 presets live in `EnemyAppearance.Presets`.
+`EnemyAppearance.Validate()` encodes these rules. The 21 presets live in `EnemyAppearance.Presets`.
 
 ## How to run the pipeline
 1. Build the Character Generator Pipeline first, because the enemy library references the crew part library.
@@ -46,10 +48,10 @@ Generates enemy sprites in the Closing Crew art style and turns them into rigged
 |---|---|---|
 | Idle | nothing in aggro range | no input |
 | 8-axis movement | chases the nearest crew member or customer | WASD, camera-relative |
-| Attack | in reach: weapon, claws, talons or tentacles hit Crew and Customer in an arc | left click |
+| Attack | in reach: weapon, claws, talons, tentacles, a worm's lunge-bite or a robot's punch / blade hit Crew and Customer in an arc | left click |
 | Dodge | dodges a crew swing aimed at it (chance per type) | space (invulnerable dash) |
 
-Humans and zombies show the face moving down, a side profile moving left or right, and the back of the head moving up, with the far limbs tucked behind the body, exactly like crew members. Aliens and demons have their own front, profile and back heads. The tentacle beast has front, side and back body views.
+Humans and zombies show the face moving down, a side profile moving left or right, and the back of the head moving up, with the far limbs tucked behind the body, exactly like crew members. Aliens, demons and robots have their own front, profile and back heads (robots also turn like crew members). The tentacle beast has front, side and back body views. The giant worm shows its gaping maw moving down, its maw in profile moving sideways and the back of its head moving up, with its trailing hump behind it.
 
 ## When this agent runs
 A new pipeline ticket from the Orchestrator, or a revision request from the **Enemy Revisor Agent**. See [`TicketLifecycle.md`](../TicketLifecycle.md).

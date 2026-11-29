@@ -8,20 +8,22 @@ The [Enemy Generator Pipeline](Enemy%20Generator%20Pipeline.docx) ran end to end
 
 | Content | Where |
 |---|---|
-| **15 rigged, animated enemy prefabs**, `Enemy1`–`Enemy15`: 5 types × 3 variants | `trunk/Assets/Prefabs/Enemy/` |
+| **21 rigged, animated enemy prefabs**, `Enemy1`–`Enemy21`: 7 types × 3 variants (giant worms and synthetic robots added in LEV-50) | `trunk/Assets/Prefabs/Enemy/` |
 | Human: Looter (hoodie, jeans, sneakers), Raider (patchwork leather and metal, goggles, spiked pipe), Secret Agent (black suit, tie, white shirt, sunglasses, baton) | Enemy1–3 |
 | Zombie: Shambler, Screamer, Rotter. Corpse-gray skin, feral snarling faces, torn and bloody NPC clothes | Enemy4–6 |
 | Alien: Dome Grey, Tallhead, Ridgeback. Black eyes, gray skin, no hair or uniform, tall and lanky at three heights | Enemy7–9 |
 | Demon: Warlord (obsidian armor, ram horns), Chainbearer (spiked chain bandolier, bull horns), Hollow (no uniform, gazelle horns). Fangs, talons, asymmetric bone spikes | Enemy10–12 |
 | Tentacle beast: Watcher (6 eyes, 2 mouths), Maw (4, 1), Abomination (8, 4). 8 three-segment tentacles each | Enemy13–15 |
-| **146 sprite parts** from a re-runnable generator that reuses the crew generator's ink style. Humans and zombies also use the crew's heads, hair, facial hair and limbs | `trunk/Tools/EnemyArt/generate_enemy_parts.py` → `Assets/ClosingCrew/Art/Enemies/Parts/` |
+| Giant worm: Sandmaw (sand, petal jaws opening in four flaps), Lamprey (blood red, rings of teeth, chitin spines), Gnasher (bruise purple, mandible pincers). Eyeless; 6 ring segments on their own bone chain, a toothed maw, a trailing body hump breaching the ground and a broken-earth lip at the base | Enemy16–18 |
+| Synthetic robot: Trooper (visor helmet, red eyes, steel), Enforcer (mono-eye dome, orange eye, gunmetal, pauldrons, thick limbs, taller), Stalker (skull faceplate, blue eyes, chrome, lean, arm blade). Plated torso with a glowing core, ball joints and pistons, claw hands | Enemy19–21 |
+| **206 sprite parts** from a re-runnable generator that reuses the crew generator's ink style. Humans and zombies also use the crew's heads, hair, facial hair and limbs | `trunk/Tools/EnemyArt/generate_enemy_parts.py` → `Assets/ClosingCrew/Art/Enemies/Parts/` |
 | **Every element** in the document as data, with a validator for each type's rules | `EnemyAppearance.cs`, `EnemyPartLibrary.asset` |
 | **Rig.** `EnemyRig` extends the crew `CharacterRig`. Humans and zombies show their face, side profile or back of head across the 8 directions, with far limbs tucked behind the body, exactly like the crew | `Scripts/Enemies/EnemyRig.cs`, `EnemyLook.cs` |
-| **25 animation clips**: Idle, Walk, Attack, Dodge and Death for each type (zombie shamble and claw, alien lanky stride and stab, demon stomp and talon slash, beast tentacle ripple and whip). One Animator Controller plus 4 override controllers | `Art/Enemies/Animations/` |
+| **35 animation clips**: Idle, Walk, Attack, Dodge and Death for each type (zombie shamble and claw, alien lanky stride and stab, demon stomp and talon slash, beast tentacle ripple and whip, worm undulating sway, rear-back lunge-bite, duck into its hole and collapse, robot servo march, piston punch / blade thrust, servo side-step and stiff topple). One Animator Controller plus 6 override controllers | `Art/Enemies/Animations/` |
 | **`EnemyController.cs`**: idle, 8-axis movement, attack and dodge. AI chases and attacks crew and customers, telegraphs its swings and dodges crew swings. Player and Scripted modes are for review and tests. No `CrewMemberInput` | `Scripts/Enemies/` |
 | **Review scene**: one row per type with its variants side by side. **Tab** selects, **P** takes control (WASD, click, space), **H** makes everyone hunt a crew bait that fights back, **J** hits, **K** kills, **R** resets, **O** gives an overview, **G** switches to game zoom, the mouse wheel and **Z** zoom | `Assets/ClosingCrew/Scenes/EnemyReview.unity` |
-| **In the game**: night events (panicked mob, rival store, zombie outbreak, alien invasion, mist, and Hell on Earth for the demons) spawn these prefabs. The prototype enemy brain keeps the pathing, targeting, store assault, loot and balance; the prefab is its animated body. Mobs and hordes get a random look per spawn | `Actors/Enemy.cs`, `Assets/Resources/EnemyPrefabSet.asset`; [night capture](Captures/GameNight_Events.png) |
-| **40 enemy PlayMode tests** (83 in the full suite, all passing), including one that plays a real night in `ClosingCrew.unity`; a one-click builder and review captures | `Tests/PlayMode/EnemyPipelineTests.cs`; **Closing Crew › Enemy Pipeline › Build All / Capture Review Images**; `Captures/` |
+| **In the game**: night events (panicked mob, rival store, zombie outbreak, alien invasion, mist, Hell on Earth for the demons, Giant Worms and Robot Uprising) spawn these prefabs. The prototype enemy brain keeps the pathing, targeting, store assault, loot and balance; the prefab is its animated body. Mobs and hordes get a random look per spawn | `Actors/Enemy.cs`, `Assets/Resources/EnemyPrefabSet.asset`; [night capture](Captures/GameNight_Events.png) |
+| **48 enemy PlayMode tests** (40 passing before LEV-50; the 8 worm / robot tests and the 21-enemy updates still need a Unity run), including one that plays a real night in `ClosingCrew.unity`; a one-click builder and review captures | `Tests/PlayMode/EnemyPipelineTests.cs`; **Closing Crew › Enemy Pipeline › Build All / Capture Review Images**; `Captures/` |
 
 ## Does it look and play like your game?
 
@@ -48,3 +50,12 @@ The **Evaluator** reported 1 Major and 11 Minor defects (D1–D12; its summary l
 The **Revisor** fixed all of them and added 10 regression tests. After your go-ahead, the Revisor also wired the prefabs into the night events (D7), with 6 more tests. One of those tests caught a new problem: enemies dodged *after* a hit had already landed. That is fixed too.
 
 **Studio Director decisions (2026-11-14):** the alien's "endomorph" in the pipeline document meant *ectomorph*, so tall and thin as built is correct. The prefabs replace the prototype enemies in events now (see the Revision Log, D7).
+
+## LEV-50: giant worms and synthetic robots
+
+Two types were appended (`EnemyType.GiantWorm`, `EnemyType.Robot`; prefabs Enemy16–21; `EnemyPrefabSet.worms` / `.robots`), with stats from `GameConfig.GiantWorm` / `GameConfig.SyntheticRobot` and `Documentation/NightEventStats.csv`.
+
+- **Giant worm** (`worm` layout): the crew bones stay hidden; `WormSeg_1`–`WormSeg_6` chain up from `Hips`, `WormHead` caps them, `WormJawA` / `WormJawB` open the maw, and `WormTail` (the hump) and `WormMound` (the earth lip) sit on the ground. Flesh is tinted (new skins `WormSand`, `WormBlood`, `WormBruise`). The maw, spines, pincers and earth keep fixed colours on their own slots. Facing or backing the camera, `EnemyRig.DampChain` straightens the side-on S-curve (`EnemyController.ChainSwingFor`).
+- **Synthetic robot** (`robot`, `robot_heavy`, `robot_lean` layouts by `RobotFrame`): crew skeleton, robot parts, plating tinted by the new skins `RobotSteel`, `RobotGunmetal`, `RobotChrome`, eyes and the chest `Core` slot tinted by eye colour. Heads are `RobotHead.Visor`, `MonoEye` and `SkullFaceplate`; `EnemyWeapon.ArmBlade` is drawn on `ForearmOver_R`.
+- Attack / Dodge lengths: worm 0.6 / 0.45 s, robot 0.55 / 0.3 s.
+- **To finish on Windows:** render only the new parts with `python trunk/Tools/EnemyArt/generate_enemy_parts.py trunk/Assets/ClosingCrew/Art/Enemies/Parts worm_ robot_` (existing parts are kept in `parts.json`), run **Build All**, then **Capture Review Images** and the `EnemyPipelineTests`.
