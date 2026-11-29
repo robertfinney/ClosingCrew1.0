@@ -1021,6 +1021,9 @@ def worm_spines(w, seed):
 for _k, _w in WORM_SEG.items():
     add(f"worm_seg_{_k}", (-_w / 2 - 10, -WORM_STEP - 14, _w / 2 + 10, 16), worm_seg(_w))
     add(f"worm_spines_{_k}", (-_w / 2 - 40, -70, _w / 2 + 40, 4), worm_spines(_w, len(_k) + "abc".index(_k)))
+# Rings 1 and 2 are both size a: ring 2 gets its own seed (dorsal spine on the other side, flank tips swapped in
+# height) so the two stacked base rings do not repeat (LEV-58). Same width, box and spine count as worm_spines_a.
+add("worm_spines_a2", (-WORM_SEG["a"] / 2 - 40, -70, WORM_SEG["a"] / 2 + 40, 4), worm_spines(WORM_SEG["a"], 0))
 
 # Heads. Pivot = the neck joint (top of WormSeg_6). Front: the maw faces the camera. Side: it opens forward (+x).
 WORM_MOUTH = (0, -60)        # front maw centre

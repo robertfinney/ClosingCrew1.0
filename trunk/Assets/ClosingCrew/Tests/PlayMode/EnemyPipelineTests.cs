@@ -533,6 +533,7 @@ namespace ClosingCrew.Tests
                 if (m != WormMaw.LampreyRings) Assert.IsTrue(lib.Has("worm_jaw_" + k) && lib.Has("worm_jaw_" + k + "_side"), "worm jaws " + m);
             }
             foreach (string size in new[] { "a", "b", "c" }) Assert.IsTrue(lib.Has("worm_seg_" + size) && lib.Has("worm_spines_" + size), "worm ring " + size);
+            Assert.IsTrue(lib.Has("worm_spines_a2"), "ring 2 spines (LEV-58)");
             foreach (string n in new[] { "worm_tail", "worm_tail_dirt", "worm_mound", "worm_mound_back", "robot_core", "robot_hips", "robot_neck", "robot_upperarm",
                 "robot_forearm", "robot_hand", "robot_thigh", "robot_shin", "robot_foot", "robot_pauldron", "robot_armblade", "robot_band_lean", "robot_band_lean_back", "robot_eye_visor", "robot_eye_visor_side",
                 "robot_eye_mono", "robot_eye_mono_side", "robot_eye_skull" })
@@ -1471,6 +1472,23 @@ namespace ClosingCrew.Tests
                 Assert.AreEqual(new Vector2(w, h), sp.rect.size, n + " sprite is stale: run Build All after re-rendering");
             }
             finally { Object.DestroyImmediate(tex); }
+        }
+
+        // LEV-58: the Lamprey's two size-a base rings drew the same spine sprite, so the repeat showed on the column. Ring 2
+        // now uses its own seed (worm_spines_a2): same width, box and spine count, different spines.
+        [UnityTest]
+        public IEnumerator LEV58_LampreyRings1And2_UseDifferentSpineArt()
+        {
+            EnemyRig rig = LiveRig(Prefab(17), spawned);
+            yield return null;
+            Assert.IsTrue(rig.look.spines, "Enemy17 is the spined Lamprey");
+            string r1 = SpriteName(rig, EnemyLook.WormSegOver(1)), r2 = SpriteName(rig, EnemyLook.WormSegOver(2));
+            Assert.AreEqual("worm_spines_a", r1, "ring 1 spines");
+            Assert.AreEqual("worm_spines_a2", r2, "ring 2 spines (re-render worm_spines_a2, then Build All)");
+            Assert.AreNotSame(rig.Part(EnemyLook.WormSegOver(1)).sprite, rig.Part(EnemyLook.WormSegOver(2)).sprite, "rings 1 and 2 resolve to different spine sprites");
+            Assert.AreEqual(rig.Part(EnemyLook.WormSegOver(1)).sprite.rect.size, rig.Part(EnemyLook.WormSegOver(2)).sprite.rect.size, "both are size-a spines (same silhouette box)");
+            for (int k = 3; k <= EnemyLook.WormSegments; k++)
+                Assert.AreEqual("worm_spines_" + EnemyLook.WormSegSize(k), SpriteName(rig, EnemyLook.WormSegOver(k)), "ring " + k + " spines unchanged");
         }
 
         // ---------------------------------------------------------------- night events use the generated prefabs
