@@ -2438,11 +2438,11 @@
   },
   {
    "file": "worm_mound_back.png",
-   "height": 120,
+   "height": 136,
    "name": "worm_mound_back",
    "pivotX": 0.5,
-   "pivotY": 0.33333,
-   "width": 368
+   "pivotY": 0.41176,
+   "width": 376
   },
   {
    "file": "worm_seg_a.png",
