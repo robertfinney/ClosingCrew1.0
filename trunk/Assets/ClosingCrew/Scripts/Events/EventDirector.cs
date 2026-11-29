@@ -199,6 +199,7 @@ namespace ClosingCrew
             LastRobotCount = count;
             for (int i = 0; i < count; i++)
             {
+                if (Enemy.All.Count >= MaxEnemies) break; // NightEventStats: at most MaxEnemies alive at once (eval D9)
                 Vector3 p = AmbushPoint();
                 Enemy.Spawn(transform, p, GameConfig.SyntheticRobot, false);
                 Vfx.ShockImpact(transform, p + Vector3.up * 1f); // an electric flash as each robot powers up

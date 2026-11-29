@@ -232,6 +232,105 @@ namespace ClosingCrew.Tests
             yield return null;
         }
 
+        /// <summary>Starts a work day with no random events and an invulnerable crew and store.</summary>
+        static IEnumerator QuietNight()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.Director.suppressRandomEvents = true;
+            Gm.StartWorkDay();
+            for (int i = 0; i < Gm.Crew.Count; i++) Gm.Crew[i].health.invulnerable = true;
+            if (Gm.Store != null) Gm.Store.health = 1e6f;
+            yield return null;
+        }
+
+        // Worm/Robot eval D7: NightEventStats says each hole (and portal) closes 2.5 s after its last enemy comes out.
+        // Six enemies come out after OpenTime + LingerTime, so the old rule (close at 3.7 s) cut the linger short.
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator WormHolesAndHellPortals_CloseLingerTimeAfterTheirLastEnemy()
+        {
+            yield return QuietNight();
+            Transform parent = Gm.Director.transform;
+            WormHole hole = WormHole.Spawn(parent, new Vector3(-12f, 0f, -22f), 6);
+            HellPortal portal = HellPortal.Spawn(parent, new Vector3(12f, 0f, -22f), 6);
+            float holeLast = -1f, holeClose = -1f, portalLast = -1f, portalClose = -1f, maxDt = 0f;
+            float until = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < until && (holeClose < 0f || portalClose < 0f))
+            {
+                maxDt = Mathf.Max(maxDt, Time.deltaTime);
+                if (hole != null && hole.CloseStartAge >= 0f && holeClose < 0f) { holeClose = hole.CloseStartAge; holeLast = hole.LastSpawnAge; }
+                if (portal != null && portal.CloseStartAge >= 0f && portalClose < 0f) { portalClose = portal.CloseStartAge; portalLast = portal.LastSpawnAge; }
+                yield return null;
+            }
+            Assert.GreaterOrEqual(holeClose, 0f, "the worm hole starts to close");
+            Assert.GreaterOrEqual(portalClose, 0f, "the hell portal starts to seal");
+            Assert.Greater(holeLast, WormHole.OpenTime + WormHole.LingerTime - WormHole.SpawnInterval, "six worms: the last comes out late");
+            Assert.That(holeClose - holeLast, Is.InRange(WormHole.LingerTime, WormHole.LingerTime + maxDt + 0.001f), "the hole lingers 2.5 s after its last worm");
+            Assert.That(portalClose - portalLast, Is.InRange(HellPortal.LingerTime, HellPortal.LingerTime + maxDt + 0.001f), "the portal lingers 2.5 s after its last demon");
+        }
+
+        // Worm/Robot eval D9: Robot Uprising respects the 70-enemy cap like every other event.
+        [UnityTest]
+        public IEnumerator RobotUprising_RespectsTheEnemyCap()
+        {
+            yield return QuietNight();
+            Transform parent = Gm.Director.transform;
+            while (Enemy.All.Count < EventDirector.MaxEnemies - 2)
+                Enemy.Spawn(parent, new Vector3(Random.Range(-20f, 20f), 0f, Random.Range(-30f, -14f)), GameConfig.Zombie, false);
+            Gm.Director.Trigger(NightEvent.RobotUprising);
+            Assert.That(Gm.Director.LastRobotCount, Is.GreaterThan(2), "the roll wanted more robots than the cap allows");
+            int robots = 0;
+            foreach (Enemy e in Enemy.All) if (e != null && e.def == GameConfig.SyntheticRobot) robots++;
+            Assert.AreEqual(2, robots, "only the two free slots are filled");
+            Assert.AreEqual(EventDirector.MaxEnemies, Enemy.All.Count, "never more than the cap alive at once");
+            yield return null;
+        }
+
+        // Worm/Robot eval D12: a puppet enemy's hit lands when its Attack clip connects (hitDelay), not when it starts.
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator PuppetEnemies_HitWhenTheAttackConnects_NotWhenItStarts()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.Director.suppressRandomEvents = true;
+            Gm.StartWorkDay();
+            yield return null;
+            float lastHit = -1f;
+            System.Action<Health, float> onHit = (h, d) => { lastHit = Time.time; };
+            List<Health> prey = new List<Health>();
+            for (int i = 0; i < Hittable.All.Count; i++)
+            {
+                Health h = Hittable.All[i] as Health;
+                if (h == null || (h.team != Team.Crew && h.team != Team.Customer)) continue;
+                h.Init(1e6f);
+                h.Damaged += onHit;
+                prey.Add(h);
+            }
+            CrewMember crew = Gm.Crew[0];
+            Enemy worm = Enemy.Spawn(Gm.Director.transform, crew.transform.position + new Vector3(1f, 0f, 0f), GameConfig.GiantWorm, false);
+            Assert.IsNotNull(worm.Body, "the worm is a generated puppet body");
+            worm.GetComponent<Health>().invulnerable = true;
+            float hitDelay = worm.Body.stats.hitDelay;
+            Assert.Greater(hitDelay, 0.2f, "the worm rears back before it bites");
+
+            float start = Time.realtimeSinceStartup;
+            while (worm.attacks == 0)
+            {
+                if (Time.realtimeSinceStartup - start > 30f) Assert.Fail("the worm never attacked");
+                yield return null;
+            }
+            float attackAt = Time.time;
+            Assert.Less(lastHit, attackAt, "no damage on the frame the attack starts");
+            Assert.IsTrue(worm.HitPending, "the bite waits for the clip");
+            start = Time.realtimeSinceStartup;
+            while (lastHit < attackAt && Time.realtimeSinceStartup - start < 10f) yield return null;
+            Assert.GreaterOrEqual(lastHit, attackAt, "the bite lands");
+            Assert.GreaterOrEqual(lastHit - attackAt, hitDelay - 0.001f, "the bite lands after hitDelay, as the jaws close");
+            foreach (Health h in prey) if (h != null) h.Damaged -= onHit;
+        }
+
         /// <summary>The night as the player sees it, for the pipeline README (Documentation/Pipelines/Enemy/Captures).</summary>
         static void Capture()
         {

@@ -27,6 +27,10 @@ namespace ClosingCrew
 
         /// <summary>Demons still waiting to climb out (host).</summary>
         public int DemonsLeft { get { return demonsLeft; } }
+        /// <summary>Portal age when its last demon climbed out (host; tests).</summary>
+        public float LastSpawnAge { get { return lastSpawnAge; } }
+        /// <summary>Portal age when it started to seal, or -1 while open (host; tests).</summary>
+        public float CloseStartAge { get; private set; } = -1f;
         /// <summary>Demons this portal released (host; tests).</summary>
         public readonly List<Enemy> Released = new List<Enemy>();
 
@@ -34,6 +38,7 @@ namespace ClosingCrew
         float age;
         float spawnTimer;
         float closeTimer = -1f;
+        float lastSpawnAge;
         Light glow;
         Transform pit;
         ParticleSystem[] fire;
@@ -101,9 +106,15 @@ namespace ClosingCrew
                         Vector3 p = transform.position + new Vector3(Random.Range(-0.6f, 0.6f), 0f, Random.Range(-0.6f, 0.6f));
                         Released.Add(Enemy.Spawn(transform.parent, p, GameConfig.Demon, false));
                         demonsLeft--;
+                        lastSpawnAge = age;
                     }
                 }
-                if (demonsLeft <= 0 && age >= OpenTime + LingerTime) closeTimer = CloseTime;
+                // NightEventStats: each portal closes LingerTime after its last demon (Worm/Robot eval D7), not after it opened.
+                if (demonsLeft <= 0 && age >= Mathf.Max(OpenTime, lastSpawnAge) + LingerTime)
+                {
+                    closeTimer = CloseTime;
+                    CloseStartAge = age;
+                }
                 return;
             }
 

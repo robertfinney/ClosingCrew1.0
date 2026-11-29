@@ -21,6 +21,9 @@ namespace ClosingCrew
         Health target;
         float retargetTimer;
         float attackTimer;
+        // A bite or blow lands when the body's Attack clip connects, not when it starts (Worm/Robot eval D12).
+        Health pendingHitTarget;
+        float pendingHitTimer;
         bool ambusher;
         Vector3 post;
         bool dead;
@@ -35,6 +38,11 @@ namespace ClosingCrew
         void OnDisable() { All.Remove(this); }
 
         public bool IsAlive { get { return !dead; } }
+        /// <summary>An attack has started and its hit waits for the body's hitDelay (tests).</summary>
+        public bool HitPending { get { return pendingHitTarget != null; } }
+
+        /// <summary>Slack on top of the attack reach before a queued hit counts as having lost its target.</summary>
+        public const float HitReachSlack = 0.5f;
 
         static System.Random lookRng;
 
@@ -251,6 +259,7 @@ namespace ClosingCrew
             GameManager gm = GameManager.Instance;
             if (gm == null || gm.State != GameState.Playing) return;
 
+            TickPendingHit(Time.deltaTime);
             retargetTimer -= Time.deltaTime;
             if (retargetTimer <= 0f || target == null || target.IsDead)
             {
@@ -270,8 +279,13 @@ namespace ClosingCrew
                     {
                         attackTimer = def.attackInterval;
                         attacks++;
-                        if (Body != null) Body.PuppetAttack(target.transform.position);
-                        target.ReceiveHit(def.damage, Team.Enemy, null);
+                        if (Body != null && Body.stats.hitDelay > 0f)
+                        {
+                            Body.PuppetAttack(target.transform.position);
+                            pendingHitTarget = target;
+                            pendingHitTimer = Body.stats.hitDelay;
+                        }
+                        else target.ReceiveHit(def.damage, Team.Enemy, null);
                     }
                 }
                 else mover.MoveTo(target.transform.position);
@@ -300,6 +314,22 @@ namespace ClosingCrew
                 }
             }
             else mover.MoveTo(p);
+        }
+
+        /// <summary>
+        /// Lands a queued hit once the body's hitDelay has run out. Cancelled if the body dies or dodges, or the target
+        /// dies or has moved out of reach.
+        /// </summary>
+        void TickPendingHit(float dt)
+        {
+            if (pendingHitTarget == null) return;
+            Health t = pendingHitTarget;
+            if (t.IsDead || (Body != null && (Body.IsDead || Body.IsDodging))) { pendingHitTarget = null; return; }
+            pendingHitTimer -= dt;
+            if (pendingHitTimer > 0f) return;
+            pendingHitTarget = null;
+            if (Art.FlatDistance(transform.position, t.transform.position) <= 1.2f + t.HitRadius + HitReachSlack)
+                t.ReceiveHit(def.damage, Team.Enemy, null);
         }
 
         void Face(Vector3 point)
@@ -356,6 +386,7 @@ namespace ClosingCrew
         void OnDied(Health h, CrewMember killer)
         {
             dead = true;
+            pendingHitTarget = null;
             mover.Disable();
             if (killer != null) killer.GainXp(def.xp);
             LootDrop.Roll(transform.parent, transform.position, def);

@@ -27,6 +27,10 @@ namespace ClosingCrew
 
         /// <summary>Worms still waiting to come up (host).</summary>
         public int WormsLeft { get { return wormsLeft; } }
+        /// <summary>Hole age when its last worm came up (host; tests).</summary>
+        public float LastSpawnAge { get { return lastSpawnAge; } }
+        /// <summary>Hole age when it started to cave in, or -1 while open (host; tests).</summary>
+        public float CloseStartAge { get; private set; } = -1f;
         /// <summary>Worms this hole released (host; tests).</summary>
         public readonly List<Enemy> Released = new List<Enemy>();
 
@@ -34,6 +38,7 @@ namespace ClosingCrew
         float age;
         float spawnTimer;
         float closeTimer = -1f;
+        float lastSpawnAge;
         float heave;
         readonly List<Transform> chunks = new List<Transform>();
         readonly List<Vector3> chunkRest = new List<Vector3>();
@@ -99,9 +104,15 @@ namespace ClosingCrew
                         Vector3 p = transform.position + new Vector3(Random.Range(-0.6f, 0.6f), 0f, Random.Range(-0.6f, 0.6f));
                         Released.Add(Enemy.Spawn(transform.parent, p, GameConfig.GiantWorm, false));
                         wormsLeft--;
+                        lastSpawnAge = age;
                     }
                 }
-                if (wormsLeft <= 0 && age >= OpenTime + LingerTime) closeTimer = CloseTime;
+                // NightEventStats: each hole closes LingerTime after its last worm (eval D7), not after it opened.
+                if (wormsLeft <= 0 && age >= Mathf.Max(OpenTime, lastSpawnAge) + LingerTime)
+                {
+                    closeTimer = CloseTime;
+                    CloseStartAge = age;
+                }
                 return;
             }
 
