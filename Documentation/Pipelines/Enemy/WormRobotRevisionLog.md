@@ -36,7 +36,7 @@ Some poses could not be rendered in Unity here. These are the worm Death and Dod
 | Nit | Outcome |
 |---|---|
 | `EnemyPrefabSet.cs` comments say "Enemy1..15" and "15 clones" | **Fixed:** they now say "Enemy1..21" and "a crowd of clones". |
-| `worm_tail` outline clipped by about 4 art units at its base (hidden under the mound) | **Deferred** (owner: Lead Artist). It is not visible in game, and fixing it means re-rendering the tail. |
+| `worm_tail` outline clipped by about 4 art units at its base (hidden under the mound) | **Deferred** (owner: Lead Artist). It is not visible in game, and fixing it means re-rendering the tail. **Resolved in LEV-57:** the `worm_tail` box is now (−68, −64, 68, 18), was (−58, −62, 58, 8). The stroked hump reaches x −62.8…61.0 and y −59.0…12.8, so the old box also cut its sides by up to 4.8. The pivot is still the authored (0,0), so the tail meets the body and mound in the same place. `worm_tail_dirt` already fit. Re-render `worm_tail`, then run Build All. Test: `LEV57_WormTail_InkNeverTouchesTheCanvasBorder`. |
 | Rings 1 and 2 share identical spine art (same size and seed) | **Deferred** (owner: Lead Artist). Varying them needs a second size-a spine sprite and a slot change. Only the Lamprey has spines. |
 | The Enforcer's pauldrons extend past its 0.4 collider radius | **No change.** It is cosmetic, as the report says. |
 

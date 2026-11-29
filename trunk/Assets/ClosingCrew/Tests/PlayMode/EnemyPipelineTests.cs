@@ -1285,6 +1285,38 @@ namespace ClosingCrew.Tests
             }
         }
 
+        // LEV-57: the worm_tail canvas was too tight and clipped the hump's ink outline at its base. A part whose full
+        // outline renders leaves a transparent margin on every edge of its PNG.
+        [Test]
+        public void LEV57_WormTail_InkNeverTouchesTheCanvasBorder()
+        {
+            foreach (string n in new[] { "worm_tail", "worm_tail_dirt" })
+            {
+                string path = "Assets/ClosingCrew/Art/Enemies/Parts/" + n + ".png";
+                Texture2D tex = new Texture2D(2, 2);
+                try
+                {
+                    Assert.IsTrue(tex.LoadImage(System.IO.File.ReadAllBytes(path)), n + ": cannot read " + path);
+                    int w = tex.width, h = tex.height, touching = 0;
+                    for (int x = 0; x < w; x++)
+                    {
+                        if (tex.GetPixel(x, 0).a > 0.02f) touching++;
+                        if (tex.GetPixel(x, h - 1).a > 0.02f) touching++;
+                    }
+                    for (int y = 1; y < h - 1; y++)
+                    {
+                        if (tex.GetPixel(0, y).a > 0.02f) touching++;
+                        if (tex.GetPixel(w - 1, y).a > 0.02f) touching++;
+                    }
+                    Assert.AreEqual(0, touching, n + ": ink touches the canvas border (outline clipped); widen its @part box and re-render");
+                    Sprite sp = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                    Assert.IsNotNull(sp, n + " sprite");
+                    Assert.AreEqual(new Vector2(w, h), sp.rect.size, n + " sprite is stale: run Build All after re-rendering");
+                }
+                finally { Object.DestroyImmediate(tex); }
+            }
+        }
+
         // ---------------------------------------------------------------- night events use the generated prefabs
 
         static readonly EnemyDef[] EventDefs = { GameConfig.Protester, GameConfig.RivalCrew, GameConfig.Zombie, GameConfig.AlienTrooper, GameConfig.TentacleBeast, GameConfig.GiantWorm, GameConfig.SyntheticRobot };
