@@ -191,6 +191,11 @@ namespace ClosingCrew.Tests
             robot = EnemyAppearance.Presets[18].Clone();
             robot.weapon = EnemyWeapon.SpikedPipe;
             Assert.IsNotEmpty(robot.Validate(), "a robot's only weapon is its arm blade");
+            robot = EnemyAppearance.Presets[18].Clone();
+            robot.eyes = EnemyEyeColor.Blue;
+            Assert.IsNotEmpty(robot.Validate(), "the crew's iris blue is too dark to glow: robots use cyan (WR D5)");
+            robot.eyes = EnemyEyeColor.Cyan;
+            Assert.IsEmpty(robot.Validate(), "cyan is a robot glow");
         }
 
         // ---------------------------------------------------------------- the pipeline document's elements, as drawn
@@ -207,6 +212,46 @@ namespace ClosingCrew.Tests
         {
             SpriteRenderer r = rig.Part(slot);
             return r != null && r.enabled && r.sprite != null ? r.sprite.name : null;
+        }
+
+        /// <summary>Ground decals (earth, the breaching hump) and the aura: not part of the body's silhouette.</summary>
+        static readonly string[] GroundSlots = { "Backlight", "WormMound", "WormMoundBack", "WormTail", "WormTailDirt" };
+
+        static bool Drawn(SpriteRenderer r) { return r != null && r.enabled && r.sprite != null && r.gameObject.activeInHierarchy; }
+
+        /// <summary>Rect of one part's sprite in the rig's card space (the Visual's local x right / y up, feet at y = 0):
+        /// independent of the billboard's stretch, depth slide and mirroring. Empty rect when the slot is not drawn.</summary>
+        static Rect CardRect(EnemyRig rig, SpriteRenderer r)
+        {
+            if (!Drawn(r)) return Rect.zero;
+            Bounds b = r.sprite.bounds;
+            Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 c = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, i < 2 ? b.min.y : b.max.y, 0f);
+                Vector3 p = rig.transform.InverseTransformPoint(r.transform.TransformPoint(c));
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        static Vector2 CardCenter(EnemyRig rig, string slot) { return CardRect(rig, rig.Part(slot)).center; }
+        static float CardTop(EnemyRig rig, string slot) { return CardRect(rig, rig.Part(slot)).yMax; }
+
+        /// <summary>Card-space bounds of every drawn body part (ground decals and the aura excluded).</summary>
+        static Rect BodyCardRect(EnemyRig rig)
+        {
+            bool any = false;
+            Rect all = Rect.zero;
+            foreach (CharacterRig.NamedPart p in rig.parts)
+            {
+                if (!Drawn(p.renderer) || Array.IndexOf(GroundSlots, p.slot) >= 0) continue;
+                Rect r = CardRect(rig, p.renderer);
+                all = any ? Rect.MinMaxRect(Mathf.Min(all.xMin, r.xMin), Mathf.Min(all.yMin, r.yMin), Mathf.Max(all.xMax, r.xMax), Mathf.Max(all.yMax, r.yMax)) : r;
+                any = true;
+            }
+            return all;
         }
 
         [UnityTest]
@@ -379,7 +424,8 @@ namespace ClosingCrew.Tests
             StringAssert.EndsWith("_side", SpriteName(e.rig, "WormHead"), "moving right shows the profile");
             StringAssert.EndsWith("_side", SpriteName(e.rig, "WormMaw"));
             Assert.Less(e.rig.Part("WormTail").sortingOrder, e.rig.Part(EnemyLook.WormSeg(1)).sortingOrder, "the hump trails behind");
-            Assert.Less(e.rig.PartTransform("WormTail").localPosition.x, 0f, "the hump trails behind (rig -x)");
+            // As drawn, not the DressWorm constant (WR D14b): the hump lies behind the head in the rig's facing.
+            Assert.Less(CardCenter(e.rig, "WormTail").x, CardCenter(e.rig, "WormHead").x - 0.2f, "the hump trails behind the head");
             input.move = Vector2.down;
             yield return Seconds(0.25f);
             Assert.AreEqual("worm_head_petal", SpriteName(e.rig, "WormHead"));
@@ -393,6 +439,7 @@ namespace ClosingCrew.Tests
             Assert.Less(EnemyController.ChainSwingFor(EnemyType.GiantWorm, EnemyController.EnemyState.Attack, CharacterDirection.Up), 0.5f);
             Assert.AreEqual(1f, EnemyController.ChainSwingFor(EnemyType.GiantWorm, EnemyController.EnemyState.Walk, CharacterDirection.Right));
             Assert.AreEqual(1f, EnemyController.ChainSwingFor(EnemyType.GiantWorm, EnemyController.EnemyState.Dead, CharacterDirection.Down), "the collapse is never damped");
+            Assert.AreEqual(1f, EnemyController.ChainSwingFor(EnemyType.GiantWorm, EnemyController.EnemyState.Dodge, CharacterDirection.Up), "the duck into the hole is never damped");
             Assert.AreEqual(1f, EnemyController.ChainSwingFor(EnemyType.Robot, EnemyController.EnemyState.Idle, CharacterDirection.Down));
             Assert.AreEqual(1f, EnemyController.LimbSwingFor(EnemyType.GiantWorm, EnemyController.EnemyState.Walk, CharacterDirection.Down), "a worm has no crew limbs to damp");
             Assert.Less(EnemyController.LimbSwingFor(EnemyType.Robot, EnemyController.EnemyState.Walk, CharacterDirection.Down), 0.5f, "robot strides foreshorten like crew");
@@ -433,7 +480,8 @@ namespace ClosingCrew.Tests
             Assert.IsNull(SpriteName(trooper, "Sleeve_R"));
             Assert.AreEqual("robot_pauldron", SpriteName(enforcer, "Sleeve_R"), "the enforcer wears pauldrons");
             Assert.Greater(enforcer.PartTransform("UpperArm_R").localScale.x, trooper.PartTransform("UpperArm_R").localScale.x, "the enforcer has thicker limbs");
-            Assert.Greater(enforcer.Bone("Bob").localScale.y, trooper.Bone("Bob").localScale.y, "the enforcer is taller");
+            // As drawn, not the preset's bodyScale (WR D14b): the top of the enforcer's head is higher.
+            Assert.Greater(CardTop(enforcer, "Head"), CardTop(trooper, "Head") + 0.05f, "the enforcer is taller");
             Assert.AreEqual("robot_armblade", SpriteName(stalker, "ForearmOver_R"), "the stalker has an arm blade");
             Assert.IsNull(SpriteName(trooper, "ForearmOver_R"));
             Assert.Less(stalker.PartTransform("UpperArm_R").localScale.x, trooper.PartTransform("UpperArm_R").localScale.x, "the stalker is lean");
@@ -722,7 +770,10 @@ namespace ClosingCrew.Tests
             Assert.IsTrue(e.health.invulnerable);
             yield return WaitForState(e.animator, "Dodge");
             yield return Seconds(0.1f);
-            Assert.Less(e.rig.Bone(EnemyLook.WormSeg(1)).localScale.y, 0.8f, "the ring column squashes down into the ground");
+            // WR D11: the column sinks and folds (uniform scale); squashing the rotated base ring sheared every ring.
+            Assert.Less(e.rig.Bone("Bob").localPosition.y, -0.08f, "the ring column sinks into its hole");
+            foreach (string bone in EnemyLook.WormChainNames)
+                Assert.AreEqual(1f, e.rig.Bone(bone).localScale.y, 0.001f, bone + " keeps a uniform scale (no shear)");
             Assert.Greater(e.rig.Bone("WormMound").localScale.y, 1.05f, "the earth heaves");
             yield return Seconds(e.stats.dodgeDuration);
             Assert.IsFalse(e.health.invulnerable);
@@ -952,6 +1003,286 @@ namespace ClosingCrew.Tests
             Assert.Less(a, b);
             Assert.Less(b, c);
             Assert.AreEqual(c, Prefab(9).GetComponentInChildren<EnemyRig>().Bone("Bob").localScale.y, 0.001f);
+        }
+
+        // ---------------------------------------------------------------- revision regression tests (WormRobotEvaluationReport, LEV-53)
+
+        static Vector3 ScreenRight { get { return Flat(CrewMemberInput.ToWorld(Vector2.right)).normalized; } }
+        static Vector3 ScreenDown { get { return Flat(CrewMemberInput.ToWorld(Vector2.down)).normalized; } }
+
+        /// <summary>A held (no input) live enemy facing a world direction, despawn off.</summary>
+        EnemyController Held(int index, Vector3 at, Vector3 facing)
+        {
+            GameObject go = Track(Object.Instantiate(Prefab(index), at, Quaternion.identity));
+            EnemyController e = go.GetComponent<EnemyController>();
+            e.SetMode(EnemyController.ControlMode.Hold);
+            e.despawnDelay = 0f;
+            e.Face(facing);
+            return e;
+        }
+
+        [UnityTest]
+        public IEnumerator WR_D1_WormDeath_CollapsesIntoItsHole_WithinItsFootprint()
+        {
+            // Every worm variant, in profile and facing the camera.
+            List<EnemyController> worms = new List<EnemyController>();
+            List<string> labels = new List<string>();
+            for (int i = 16; i <= 18; i++)
+            {
+                worms.Add(Held(i, new Vector3((i - 17) * 3f, 0f, 3f), ScreenRight));
+                labels.Add("Enemy" + i + " profile");
+                worms.Add(Held(i, new Vector3((i - 17) * 3f, 0f, -3f), ScreenDown));
+                labels.Add("Enemy" + i + " facing the camera");
+            }
+            yield return Seconds(0.3f);
+            float[] standingTop = new float[worms.Count];
+            for (int w = 0; w < worms.Count; w++) standingTop[w] = BodyCardRect(worms[w].rig).yMax;
+            foreach (EnemyController e in worms) e.health.TakeDamage(999f, null);
+            yield return WaitForState(worms[0].animator, "Death");
+            yield return Seconds(1.2f); // Death is 0.9 s, then it holds the last pose
+            for (int w = 0; w < worms.Count; w++)
+            {
+                EnemyController e = worms[w];
+                string n = labels[w];
+                float radius = e.GetComponent<CharacterController>().radius;
+                Rect body = BodyCardRect(e.rig);
+                Assert.LessOrEqual(Mathf.Max(-body.xMin, body.xMax), 2f * radius, n + ": the corpse leaves its footprint " + body);
+                Assert.Less(body.yMax, standingTop[w] * 0.75f, n + ": the body did not collapse " + body);
+                Assert.LessOrEqual(e.rig.Bone("Bob").localPosition.y, 0.001f, n + ": the fallen body hovers above its hole");
+                Assert.GreaterOrEqual(body.yMin, CardRect(e.rig, e.rig.Part("WormMound")).yMin, n + ": the body pokes out below the earth lip " + body);
+            }
+            for (int w = 0; w < worms.Count; w += 2)
+            {
+                Vector3 up = worms[w].rig.transform.InverseTransformDirection(worms[w].rig.Bone("WormHead").up);
+                Assert.Less(up.y, 0f, labels[w] + ": the dead worm's head droops, maw to the ground");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WR_D2_RobotDeath_RestsOnTheGroundLine_NoArmBelowIt()
+        {
+            List<EnemyController> robots = new List<EnemyController>();
+            for (int i = 19; i <= 21; i++) robots.Add(Held(i, new Vector3((i - 20) * 3.5f, 0f, 0f), ScreenRight));
+            yield return Seconds(0.3f);
+            float[] footLine = new float[robots.Count];
+            for (int r = 0; r < robots.Count; r++) footLine[r] = BodyCardRect(robots[r].rig).yMin;
+            foreach (EnemyController e in robots) e.health.TakeDamage(999f, null);
+            yield return WaitForState(robots[0].animator, "Death");
+            yield return Seconds(1.2f);
+            for (int r = 0; r < robots.Count; r++)
+            {
+                EnemyRig rig = robots[r].rig;
+                foreach (CharacterRig.NamedPart p in rig.parts)
+                {
+                    if (!Drawn(p.renderer) || Array.IndexOf(GroundSlots, p.slot) >= 0) continue;
+                    Assert.GreaterOrEqual(CardRect(rig, p.renderer).yMin, footLine[r] - 0.03f, robots[r].name + " " + p.slot + " sinks below the ground line in profile");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WR_D3_RobotDodge_IsAServoSnap_FeetPlanted_BodyOffItsLine()
+        {
+            ScriptedCharacterInput input;
+            EnemyController e = Spawn(19, Vector3.zero, out input);
+            e.Face(ScreenRight);
+            yield return Seconds(0.3f);
+            Rect footL = CardRect(e.rig, e.rig.Part("Foot_L")), footR = CardRect(e.rig, e.rig.Part("Foot_R"));
+            float ground = Mathf.Min(footL.yMin, footR.yMin);
+            input.move = Vector2.right;
+            input.dodge = true;
+            yield return null;
+            input.move = Vector2.zero;
+            yield return WaitForState(e.animator, "Dodge");
+            yield return Seconds(0.08f);
+            Assert.IsTrue(e.IsDodging);
+            footL = CardRect(e.rig, e.rig.Part("Foot_L"));
+            footR = CardRect(e.rig, e.rig.Part("Foot_R"));
+            Assert.AreEqual(ground, footL.yMin, 0.04f, "near foot planted (a stride lifts one foot)");
+            Assert.AreEqual(ground, footR.yMin, 0.04f, "far foot planted (a stride lifts one foot)");
+            Assert.Less(e.rig.Bone("Bob").localPosition.x, -0.08f, "the body snaps off its line");
+            Assert.Greater(e.rig.Bone("Forearm_L").localEulerAngles.z, 40f, "arms pulled in to a guard, not swinging");
+            Assert.Greater(e.rig.Bone("Forearm_R").localEulerAngles.z, 40f, "arms pulled in to a guard, not swinging");
+            yield return Seconds(0.4f);
+            Assert.AreEqual(0f, e.rig.Bone("Bob").localPosition.x, 0.001f, "back on its line after the dodge");
+        }
+
+        [UnityTest]
+        public IEnumerator WR_D4_EnforcerEye_IsASlitAboveTheCore_NotASecondDisc()
+        {
+            EnemyRig enforcer = LiveRig(Prefab(20), spawned);
+            yield return null;
+            Assert.AreEqual(RobotHead.MonoEye, enforcer.look.robotHead);
+            Rect eye = CardRect(enforcer, enforcer.Part("Eye_L")), core = CardRect(enforcer, enforcer.Part("Core"));
+            Assert.Greater(eye.width / eye.height, 1.8f, "the mono-eye is a horizontal slit " + eye);
+            Assert.AreEqual(1f, core.width / core.height, 0.15f, "the core is round " + core);
+            Assert.Greater(eye.center.y - core.center.y, 0.5f, "the eye sits in the head, well above the core");
+            Rect head = CardRect(enforcer, enforcer.Part("Head"));
+            Assert.Greater(eye.center.y, head.center.y, "the slit is set high in the dome");
+        }
+
+        static float Brightness(Color c) { float h, s, v; Color.RGBToHSV(c, out h, out s, out v); return v; }
+        static float Saturation(Color c) { float h, s, v; Color.RGBToHSV(c, out h, out s, out v); return s; }
+
+        [Test]
+        public void WR_D5_RobotGlows_AreBrightAndSaturated_StalkerIsCyan()
+        {
+            EnemyPartLibrary lib = Prefab(19).GetComponentInChildren<EnemyRig>().enemyLibrary;
+            Assert.AreEqual(Enum.GetValues(typeof(EnemyEyeColor)).Length, lib.eyeColors.Length, "one palette colour per eye colour");
+            Assert.AreEqual((int)EnemyEyeColor.Purple + 1, (int)EnemyEyeColor.Cyan, "Cyan is appended: prefabs serialise the int");
+            foreach (EnemyEyeColor e in EnemyAppearance.RobotEyes)
+            {
+                Color c = lib.EyeColorOf(e);
+                Assert.GreaterOrEqual(Brightness(c), 0.8f, "robot glow " + e + " is too dark to glow");
+                Assert.GreaterOrEqual(Saturation(c), 0.6f, "robot glow " + e + " is washed out");
+            }
+            Assert.Less(Brightness(lib.EyeColorOf(EnemyEyeColor.Blue)), 0.8f, "the crew iris blue (the old Stalker glow) fails the glow rule");
+            Assert.AreEqual(EnemyEyeColor.Cyan, EnemyAppearance.Presets[20].eyes, "the Stalker glows cyan");
+            EnemyRig stalker = Prefab(21).GetComponentInChildren<EnemyRig>();
+            Assert.AreEqual(EnemyEyeColor.Cyan, stalker.look.eyes, "Enemy21 prefab rebuilt with the cyan glow");
+            EnemyAppearance human = EnemyAppearance.Presets[0].Clone();
+            human.eyes = EnemyEyeColor.Cyan;
+            Assert.IsNotEmpty(human.Validate(), "cyan is not a crew eye colour");
+        }
+
+        [UnityTest]
+        public IEnumerator WR_D6_StalkerBlade_IsOnTheNearForearm_InProfileAndOnDiagonals()
+        {
+            Assert.AreEqual("ForearmOver_R", EnemyLook.BladeSlot(CharacterDirection.Down));
+            Assert.AreEqual("ForearmOver_R", EnemyLook.BladeSlot(CharacterDirection.Up));
+            foreach (CharacterDirection d in new[] { CharacterDirection.Right, CharacterDirection.Left, CharacterDirection.DownRight, CharacterDirection.UpLeft })
+                Assert.AreEqual("ForearmOver" + CharacterLook.NearSide(d), EnemyLook.BladeSlot(d), d.ToString());
+            ScriptedCharacterInput input;
+            EnemyController e = Spawn(21, Vector3.zero, out input);
+            foreach (Vector2 move in new[] { Vector2.right, Vector2.left })
+            {
+                input.move = move;
+                yield return Seconds(0.25f);
+                string near = "ForearmOver" + CharacterLook.NearSide(e.rig.Direction), far = near.EndsWith("_L") ? "ForearmOver_R" : "ForearmOver_L";
+                Assert.AreEqual("robot_armblade", SpriteName(e.rig, near), "profile " + move + ": the blade is on the near forearm");
+                Assert.IsNull(SpriteName(e.rig, far), "profile " + move + ": one blade only");
+                Assert.Greater(e.rig.Part(near).sortingOrder, e.rig.Part("Torso").sortingOrder, "profile " + move + ": the blade draws over the body");
+            }
+            input.move = Vector2.down;
+            yield return Seconds(0.25f);
+            Assert.AreEqual("robot_armblade", SpriteName(e.rig, "ForearmOver_R"), "facing the camera the blade stays on the right arm");
+        }
+
+        [UnityTest]
+        public IEnumerator WR_D8_WormChainDamping_DoesNotAllocate()
+        {
+            EnemyRig rig = LiveRig(Prefab(16), spawned);
+            yield return null;
+            Transform[] chain = rig.WormChainBones();
+            Assert.AreSame(chain, rig.WormChainBones(), "the chain is looked up once and cached");
+            Assert.AreEqual(EnemyLook.WormSegments + 1, chain.Length);
+            for (int i = 0; i < chain.Length; i++) Assert.IsNotNull(chain[i], EnemyLook.WormChainNames[i]);
+            Assert.AreEqual("WormSeg_3", EnemyLook.WormSeg(3));
+            Assert.AreEqual("WormSegOver_6", EnemyLook.WormSegOver(6));
+            rig.DampChain(0.45f); // warm up
+            Assert.That(() =>
+            {
+                for (int f = 0; f < 60; f++)
+                    rig.DampChain(EnemyController.ChainSwingFor(EnemyType.GiantWorm, EnemyController.EnemyState.Idle, CharacterDirection.Down));
+            }, UnityEngine.TestTools.Constraints.ConstraintExtensions.AllocatingGCMemory(Is.Not), "60 frames of front-facing body-curve damping allocated memory");
+        }
+
+        static float ChainBend(EnemyRig rig)
+        {
+            float sum = 0f;
+            foreach (Transform b in rig.WormChainBones()) sum += Mathf.Abs(Mathf.DeltaAngle(0f, b.localEulerAngles.z));
+            return sum;
+        }
+
+        [UnityTest]
+        public IEnumerator WR_D10_D14a_LiveWormBones_AreDamped_AndEaseWhenItDies()
+        {
+            // Same frame, same Idle clip time: one in profile, one facing the camera.
+            EnemyController side = Held(16, new Vector3(-2f, 0f, 0f), ScreenRight), front = Held(16, new Vector3(2f, 0f, 0f), ScreenDown);
+            yield return Seconds(0.4f);
+            Assert.AreEqual(1f, side.ChainSwing, 0.001f);
+            Assert.AreEqual(0.45f, front.ChainSwing, 0.001f);
+            float sideBend = ChainBend(side.rig), frontBend = ChainBend(front.rig);
+            Assert.Greater(sideBend, 30f, "the profile worm rears in its S-curve");
+            Assert.Less(frontBend, sideBend * 0.6f, "the live bones of a worm facing the camera are straightened after LateUpdate");
+            front.health.TakeDamage(999f, null);
+            float dt = Time.deltaTime;
+            yield return null;
+            Assert.LessOrEqual(front.ChainSwing, 0.45f + dt / EnemyController.ChainBlendTime + 0.01f, "the body curve snapped to full on the frame it died");
+            if (dt < 0.05f) Assert.Less(front.ChainSwing, 1f, "the body curve snapped to full on the frame it died");
+            yield return Seconds(EnemyController.ChainBlendTime + 0.1f);
+            Assert.AreEqual(1f, front.ChainSwing, 0.001f, "the collapse plays undamped once eased in");
+        }
+
+        [Test]
+        public void WR_D13_WormAndRobotStats_ComeFromGameConfig_AndThePrefabsMatch()
+        {
+            EnemyType[] types = { EnemyType.GiantWorm, EnemyType.Robot };
+            EnemyDef[] defs = { GameConfig.GiantWorm, GameConfig.SyntheticRobot };
+            for (int t = 0; t < types.Length; t++)
+            {
+                EnemyStats s = EnemyStats.For(types[t]);
+                EnemyDef d = defs[t];
+                Assert.AreEqual(d.health, s.maxHealth, types[t] + " health");
+                Assert.AreEqual(d.speed, s.moveSpeed, types[t] + " speed");
+                Assert.AreEqual(d.damage, s.damage, types[t] + " damage");
+                Assert.AreEqual(d.attackInterval, s.attackCooldown, types[t] + " attack interval");
+                Assert.AreEqual(d.aggroRange, s.aggroRange, types[t] + " aggro range");
+            }
+            for (int i = 16; i <= 21; i++)
+            {
+                EnemyController ec = Prefab(i).GetComponent<EnemyController>();
+                EnemyStats want = EnemyStats.For(ec.enemyType);
+                string n = "Enemy" + i + " prefab stats are stale: run Build All";
+                Assert.AreEqual(want.maxHealth, ec.stats.maxHealth, n);
+                Assert.AreEqual(want.moveSpeed, ec.stats.moveSpeed, n);
+                Assert.AreEqual(want.damage, ec.stats.damage, n);
+                Assert.AreEqual(want.attackCooldown, ec.stats.attackCooldown, n);
+                Assert.AreEqual(want.aggroRange, ec.stats.aggroRange, n);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WR_D14c_PuppetBodies_EveryWormAndRobotVariant_Attacks()
+        {
+            for (int i = 16; i <= 21; i++)
+            {
+                GameObject go = Track(Object.Instantiate(Prefab(i), new Vector3((i - 18) * 3f, 0f, 0f), Quaternion.identity));
+                EnemyController e = go.GetComponent<EnemyController>();
+                e.SetMode(EnemyController.ControlMode.Puppet);
+                yield return null;
+                e.PuppetAttack(go.transform.position + ScreenRight);
+                yield return null;
+                Assert.AreEqual(EnemyController.EnemyState.Attack, e.State, "Enemy" + i + " puppet attack");
+                Assert.AreEqual(CharacterDirection.Right, e.rig.Direction, "Enemy" + i + " faces what it attacks");
+                yield return WaitForState(e.animator, "Attack");
+                yield return Seconds(e.stats.attackLockTime + 0.1f);
+                Assert.AreNotEqual(EnemyController.EnemyState.Attack, e.State, "Enemy" + i + " recovers from its attack");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WR_D14d_WormsAndRobots_DieAndRevive()
+        {
+            for (int i = 16; i <= 21; i++)
+            {
+                EnemyController e = Held(i, new Vector3((i - 18) * 3f, 0f, 0f), ScreenDown);
+                yield return null;
+                e.health.TakeDamage(999f, null);
+                yield return WaitForState(e.animator, "Death");
+                Assert.AreEqual(EnemyController.EnemyState.Dead, e.State, "Enemy" + i);
+                Assert.IsFalse(e.GetComponent<CharacterController>().enabled, "Enemy" + i + " corpse is not solid");
+                Assert.IsFalse(e.rig.Part("Backlight").gameObject.activeSelf, "Enemy" + i + " corpse keeps its aura");
+                yield return Seconds(0.5f);
+                e.Revive();
+                yield return Seconds(0.3f);
+                Assert.AreNotEqual(EnemyController.EnemyState.Dead, e.State, "Enemy" + i + " revived");
+                Assert.IsTrue(InState(e.animator, "Idle"), "Enemy" + i + " stands up in Idle");
+                Assert.AreEqual(e.stats.maxHealth, e.health.current, "Enemy" + i);
+                Assert.IsTrue(e.GetComponent<CharacterController>().enabled, "Enemy" + i);
+                Assert.IsTrue(e.rig.Part("Backlight").gameObject.activeSelf, "Enemy" + i + " aura back on");
+                if (e.enemyType == EnemyType.GiantWorm) Assert.AreEqual(0.45f, e.ChainSwing, 0.001f, "Enemy" + i + " body curve damped again");
+            }
         }
 
         // ---------------------------------------------------------------- night events use the generated prefabs

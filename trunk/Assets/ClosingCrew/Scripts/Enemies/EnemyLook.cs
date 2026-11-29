@@ -49,18 +49,21 @@ namespace ClosingCrew
         /// <summary>Rest angle of the jaws (WormJawA opens with +z, WormJawB with -z).</summary>
         public const float WormJawRest = 4f;
 
-        public static string WormSeg(int k) { return "WormSeg_" + k; }
-        public static string WormSegOver(int k) { return "WormSegOver_" + k; }
+        // Static names so per-frame code never builds strings (eval D8).
+        static readonly string[] WormSegNames = { "WormSeg_1", "WormSeg_2", "WormSeg_3", "WormSeg_4", "WormSeg_5", "WormSeg_6" };
+        static readonly string[] WormSegOverNames = { "WormSegOver_1", "WormSegOver_2", "WormSegOver_3", "WormSegOver_4", "WormSegOver_5", "WormSegOver_6" };
+
+        /// <summary>The worm bones that bend its body: the ring segments, then the head. Shared, do not modify.</summary>
+        public static readonly string[] WormChainNames = { "WormSeg_1", "WormSeg_2", "WormSeg_3", "WormSeg_4", "WormSeg_5", "WormSeg_6", "WormHead" };
+
+        public static string WormSeg(int k) { return k >= 1 && k <= WormSegments ? WormSegNames[k - 1] : "WormSeg_" + k; }
+        public static string WormSegOver(int k) { return k >= 1 && k <= WormSegments ? WormSegOverNames[k - 1] : "WormSegOver_" + k; }
 
         /// <summary>Ring art size of segment k: thick at the base, thinner toward the neck.</summary>
         public static string WormSegSize(int k) { return k <= 2 ? "a" : k <= 4 ? "b" : "c"; }
 
-        /// <summary>The worm bones that bend its body: the ring segments, then the head.</summary>
-        public static IEnumerable<string> WormChain()
-        {
-            for (int k = 1; k <= WormSegments; k++) yield return WormSeg(k);
-            yield return "WormHead";
-        }
+        /// <summary>The worm bones that bend its body: the ring segments, then the head (no allocation).</summary>
+        public static string[] WormChain() { return WormChainNames; }
 
         public static string WormMawKey(WormMaw m)
         {
@@ -446,7 +449,7 @@ namespace ClosingCrew
                 for (int i = 0; i < MaxBeastMouths; i++) PlaceBeastFeature(rig, "BeastMouth_" + (i + 1), i < a.mouthCount && i < lib.beastMouths.Count ? lib.beastMouths[i] : (Vector2?)null, v, lib.Get("beast_mouth"), white, S);
             }
             else if (a.type == EnemyType.GiantWorm) DressWorm(rig, a, lib, v, skin, S);
-            else if (a.type == EnemyType.Robot) DressRobot(rig, a, lib, v, back, skin, eye, dims, S);
+            else if (a.type == EnemyType.Robot) DressRobot(rig, a, lib, d, back, skin, eye, dims, S);
             else
             {
                 // ---- skin: neck, arms, hands
@@ -683,9 +686,10 @@ namespace ClosingCrew
 
         /// <summary>Synthetic robot: plating (tinted steel / gunmetal / chrome) on every part, its frame's torso, claw
         /// hands, pauldrons on the heavy frame, the arm blade, and glowing eyes and chest core tinted by the eye colour.
-        /// Visor and mono-eye heads have one eye (a band / a lens); the skull faceplate has two.</summary>
-        static void DressRobot(EnemyRig rig, EnemyAppearance a, EnemyPartLibrary lib, HeadView v, string back, Color plate, Color glow, BodyDims dims, System.Action<string, Sprite, Color> S)
+        /// Visor and mono-eye heads have one eye (a band / a slit); the skull faceplate has two.</summary>
+        static void DressRobot(EnemyRig rig, EnemyAppearance a, EnemyPartLibrary lib, CharacterDirection d, string back, Color plate, Color glow, BodyDims dims, System.Action<string, Sprite, Color> S)
         {
+            HeadView v = CharacterLook.ViewOf(d);
             S("Neck", lib.Get("robot_neck"), plate);
             foreach (string s in new[] { "_L", "_R" })
             {
@@ -701,7 +705,7 @@ namespace ClosingCrew
             S("Torso", torso != null ? torso : lib.Get(dims.torso), plate);
             S("Hips", lib.Get("robot_hips"), plate);
             S("Core", v == HeadView.Front ? lib.Get("robot_core") : null, glow);
-            if (a.weapon == EnemyWeapon.ArmBlade) S("ForearmOver_R", lib.Get("robot_armblade"), Color.white);
+            if (a.weapon == EnemyWeapon.ArmBlade) S(BladeSlot(d), lib.Get("robot_armblade"), Color.white);
 
             string key = RobotKey(a.robotHead);
             S("Head", ViewSprite(lib, "robot_head_" + key, v), plate);
@@ -717,6 +721,14 @@ namespace ClosingCrew
                 er.localPosition = lib.Eye("robot_" + key + (v == HeadView.Side ? ".Side" : ".R"));
                 er.localScale = Vector3.one;
             }
+        }
+
+        /// <summary>The forearm that carries the robot arm blade for direction d: the right forearm facing or backing the
+        /// camera, the near forearm on diagonals and in profile, where the far arm is drawn behind the torso and would
+        /// hide the blade (eval D6).</summary>
+        public static string BladeSlot(CharacterDirection d)
+        {
+            return CharacterLook.HasFarLeg(d) ? "ForearmOver" + CharacterLook.NearSide(d) : "ForearmOver_R";
         }
 
         /// <summary>Aura tint per type (alpha = strength). Cool for the undead / alien, ember for demons, bile for beasts,

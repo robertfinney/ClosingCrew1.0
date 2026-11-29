@@ -192,6 +192,8 @@ namespace ClosingCrew.EditorTools
 
             public ClipBuilder Rot(string bone, params float[] tv) { Curve(bone, "localEulerAnglesRaw.z", tv); return this; }
             public ClipBuilder PosY(string bone, params float[] tv) { Curve(bone, "m_LocalPosition.y", tv); return this; }
+            /// <summary>Only for bones the layout leaves at x = 0 (Bob): clips without the curve write the default back.</summary>
+            public ClipBuilder PosX(string bone, params float[] tv) { Curve(bone, "m_LocalPosition.x", tv); return this; }
             public ClipBuilder ScaleY(string bone, params float[] tv) { Curve(bone, "m_LocalScale.y", tv); return this; }
 
             /// <summary>A looping sine wave: rest + amp * sin(2 pi (t / length) * cycles + phase), sampled in n keys.</summary>
@@ -495,7 +497,7 @@ namespace ClosingCrew.EditorTools
             };
 
             // ---- giant worm: an undulating sway rising up the ring chain, rear back and lunge-bite, a duck back into its
-            // hole (the earth heaves), and a collapse onto the ground. The mound and the breaching tail hump heave as it
+            // hole (the earth heaves), and a collapse down into its hole. The mound and the breaching tail hump heave as it
             // moves so it reads as burrowing. Lengths: Attack 0.6 / Dodge 0.45 (EnemyStats).
             int ws = EnemyLook.WormSegments;
             c[EnemyType.GiantWorm] = new[]
@@ -527,24 +529,29 @@ namespace ClosingCrew.EditorTools
                 }),
                 Clip("GiantWorm_Dodge", false, b =>
                 {
-                    // ducks back into its hole: the ring column squashes down, the earth lip heaves up around it
+                    // ducks back into its hole: the column sinks and folds down on itself with the maw held level at the
+                    // threat, the earth lip heaves up around it. Uniform scale only (eval D11: squashing the rotated base
+                    // ring sheared every ring above it); the heaved mound covers the sunk base ring.
                     float[] t = { 0f, 0.12f, 0.32f, 0.45f };
-                    WormPose(b, t, new float[7], new[] { 0f, 10f, 0f, -10f, 0f, 0f, 8f }, new[] { 0f, 8f, 0f, -8f, 0f, 0f, 6f }, new float[7]);
+                    WormPose(b, t, new float[7], new[] { -6f, 27f, -64f, 85f, -67f, 61f, -80f }, new[] { -5f, 24f, -58f, 77f, -60f, 55f, -72f }, new float[7]);
                     WormJaws(b, t, new[] { 0f, -4f, -4f, 0f });
-                    b.ScaleY("WormSeg_1", 0f, 1f, 0.12f, 0.45f, 0.32f, 0.5f, 0.45f, 1f)
+                    b.PosY("Bob", 0f, 0f, 0.12f, -0.16f, 0.32f, -0.14f, 0.45f, 0f)
                         .ScaleY("WormMound", 0f, 1f, 0.12f, 1.25f, 0.32f, 1.2f, 0.45f, 1f)
                         .ScaleY("WormTail", 0f, 1f, 0.12f, 0.6f, 0.32f, 0.65f, 0.45f, 1f);
                 }),
                 Clip("GiantWorm_Death", false, b =>
                 {
-                    // recoils, then the column topples forward and lies along the ground; the jaws go slack
-                    float[] t = { 0f, 0.2f, 0.6f, 0.75f, 0.9f };
-                    float[] down = { -84f, -16f, 0f, 16f, 18f, 14f, 26f };
-                    float[] bounce = { -80f, -14f, 2f, 14f, 16f, 12f, 30f };
-                    WormPose(b, t, new float[7], new[] { 6f, 6f, 4f, 4f, 2f, 2f, 10f }, down, bounce, down);
-                    WormJaws(b, t, new[] { 0f, 20f, 16f, 18f, 16f });
-                    b.PosY("Bob", 0f, 0f, 0.2f, 0.02f, 0.6f, 0.18f, 0.75f, 0.2f, 0.9f, 0.18f) // lying rings rest on the ground, not in it
-                        .ScaleY("WormMound", 0f, 1f, 0.9f, 0.92f).ScaleY("WormTail", 0f, 1f, 0.9f, 0.55f);
+                    // recoils, then collapses down into its own hole (eval D1): the rings fold back and forth on each other
+                    // so the body piles up over the hole (within ~0.65 units of it in every view), and the head droops
+                    // forward with the maw to the ground and the jaws slack. The base stays in the mound (Bob <= 0).
+                    float[] t = { 0f, 0.2f, 0.5f, 0.7f, 0.9f };
+                    float[] crumple = { -9f, 44f, -102f, 137f, -108f, 97f, -150f };
+                    float[] bounce = { -7f, 36f, -84f, 112f, -88f, 80f, -141f };
+                    float[] pile = { -8f, 39f, -91f, 122f, -96f, 87f, -153f };
+                    WormPose(b, t, new float[7], new[] { 6f, 6f, 4f, 4f, 2f, 2f, 10f }, crumple, bounce, pile);
+                    WormJaws(b, t, new[] { 0f, 20f, 10f, 16f, 14f });
+                    b.PosY("Bob", 0f, 0f, 0.2f, 0.02f, 0.5f, -0.14f, 0.7f, -0.08f, 0.9f, -0.1f)
+                        .ScaleY("WormMound", 0f, 1f, 0.5f, 1.1f, 0.9f, 1.04f).ScaleY("WormTail", 0f, 1f, 0.9f, 0.55f);
                 }),
             };
 
@@ -582,21 +589,28 @@ namespace ClosingCrew.EditorTools
                     .Rot("Thigh_R", 0f, 3f, 0.27f, 16f, 0.55f, 3f).Rot("Thigh_L", 0f, -3f, 0.27f, -14f, 0.55f, -3f)
                     .PosY("Bob", 0f, 0f, 0.15f, 0.01f, 0.27f, -0.03f, 0.55f, 0f)),
                 Clip("Robot_Dodge", false, b => b
-                    // a snapped side-step: hips kick over, the torso counter-leans so the head stays level, arms flare
-                    .PosY("Bob", 0f, 0f, 0.06f, -0.08f, 0.2f, -0.06f, 0.3f, 0f)
-                    .Rot("Hips", 0f, 0f, 0.06f, 10f, 0.2f, 8f, 0.3f, 0f).Rot("Torso", 0f, 0f, 0.06f, -14f, 0.2f, -10f, 0.3f, 0f)
-                    .Rot("Thigh_R", 0f, 3f, 0.06f, 30f, 0.2f, 26f, 0.3f, 3f).Rot("Shin_R", 0f, 0f, 0.06f, -30f, 0.2f, -26f, 0.3f, 0f)
-                    .Rot("Thigh_L", 0f, -3f, 0.06f, -26f, 0.2f, -22f, 0.3f, -3f).Rot("Shin_L", 0f, 0f, 0.06f, -10f, 0.3f, 0f)
-                    .Rot("UpperArm_R", 0f, 4f, 0.06f, 40f, 0.2f, 36f, 0.3f, 4f).Rot("UpperArm_L", 0f, -4f, 0.06f, -36f, 0.2f, -30f, 0.3f, -4f)
-                    .Rot("Forearm_R", 0f, 16f, 0.06f, 50f, 0.3f, 16f).Rot("Forearm_L", 0f, 16f, 0.06f, 50f, 0.3f, 16f)),
+                    // a servo-snap (eval D3: not a stride): both feet planted wide in a stiff A-frame, the whole body
+                    // snapped back off its line and held (a skid), arms pulled in to a guard, a lean into the threat, then
+                    // it snaps back. Hips lean -8, so the thighs (+8) and feet keep their absolute angles on the ground.
+                    .PosY("Bob", 0f, 0f, 0.05f, -0.04f, 0.2f, -0.035f, 0.3f, 0f) // the A-frame's drop: feet stay on the ground line
+                    .PosX("Bob", 0f, 0f, 0.05f, -0.14f, 0.2f, -0.16f, 0.3f, 0f)
+                    .Rot("Hips", 0f, 0f, 0.05f, -8f, 0.2f, -6f, 0.3f, 0f).Rot("Torso", 0f, 0f, 0.3f, 0f)
+                    .Rot("Head", 0f, 0f, 0.05f, 8f, 0.2f, 6f, 0.3f, 0f)
+                    .Rot("Thigh_R", 0f, 3f, 0.05f, 24f, 0.2f, 22f, 0.3f, 3f).Rot("Thigh_L", 0f, -3f, 0.05f, -8f, 0.2f, -10f, 0.3f, -3f)
+                    .Rot("Shin_R", 0f, 0f, 0.3f, 0f).Rot("Shin_L", 0f, 0f, 0.3f, 0f)
+                    .Rot("Foot_R", 0f, 0f, 0.05f, -16f, 0.2f, -16f, 0.3f, 0f).Rot("Foot_L", 0f, 0f, 0.05f, 16f, 0.2f, 16f, 0.3f, 0f)
+                    .Rot("UpperArm_R", 0f, 4f, 0.05f, 8f, 0.2f, 8f, 0.3f, 4f).Rot("UpperArm_L", 0f, -4f, 0.05f, 8f, 0.2f, 8f, 0.3f, -4f)
+                    .Rot("Forearm_R", 0f, 16f, 0.05f, 64f, 0.2f, 58f, 0.3f, 16f).Rot("Forearm_L", 0f, 16f, 0.05f, 64f, 0.2f, 58f, 0.3f, 16f)),
                 Clip("Robot_Death", false, b => b
-                    // servos fail: the head twitches, then the frame topples forward as one stiff plank and clanks down
+                    // servos fail: the head twitches, then the frame topples forward as one stiff plank and clanks down.
+                    // The arms lie along the plank (eval D2: keyed down and away they hung below the body line) and Bob
+                    // stops short enough that the plating rests on the ground line, not in it.
                     .Rot("Head", 0f, 0f, 0.08f, 18f, 0.16f, -14f, 0.24f, 10f, 0.6f, 24f, 0.9f, 20f)
                     .Rot("Torso", 0f, 0f, 0.08f, -8f, 0.16f, 6f, 0.36f, 0f, 0.9f, 0f)
                     .Rot("Hips", 0f, 0f, 0.24f, 6f, 0.36f, 0f, 0.62f, -88f, 0.7f, -92f, 0.78f, -88f, 0.9f, -90f)
-                    .PosY("Bob", 0f, 0f, 0.24f, 0.02f, 0.36f, 0f, 0.62f, -0.84f, 0.7f, -0.8f, 0.78f, -0.85f, 0.9f, -0.84f)
-                    .Rot("UpperArm_R", 0f, 4f, 0.36f, 10f, 0.62f, 30f, 0.9f, 24f).Rot("UpperArm_L", 0f, -4f, 0.36f, -2f, 0.62f, 20f, 0.9f, 16f)
-                    .Rot("Forearm_R", 0f, 16f, 0.9f, 16f).Rot("Forearm_L", 0f, 16f, 0.9f, 16f)
+                    .PosY("Bob", 0f, 0f, 0.24f, 0.02f, 0.36f, 0f, 0.62f, -0.72f, 0.7f, -0.68f, 0.78f, -0.73f, 0.9f, -0.72f)
+                    .Rot("UpperArm_R", 0f, 4f, 0.36f, 10f, 0.62f, -12f, 0.9f, -10f).Rot("UpperArm_L", 0f, -4f, 0.36f, -2f, 0.62f, -12f, 0.9f, -10f)
+                    .Rot("Forearm_R", 0f, 16f, 0.36f, 16f, 0.62f, 4f, 0.9f, 0f).Rot("Forearm_L", 0f, 16f, 0.36f, 16f, 0.62f, 4f, 0.9f, 0f)
                     .Rot("Thigh_R", 0f, 3f, 0.9f, 3f).Rot("Thigh_L", 0f, -3f, 0.9f, -3f)
                     .Rot("Shin_R", 0f, 0f, 0.9f, 0f).Rot("Shin_L", 0f, 0f, 0.9f, 0f)),
             };

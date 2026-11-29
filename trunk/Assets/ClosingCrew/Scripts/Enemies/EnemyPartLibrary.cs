@@ -50,6 +50,7 @@ namespace ClosingCrew
         {
             Hex("#3a6aa8"), Hex("#5a3418"), Hex("#7a7034"), Hex("#3e7a3a"), Hex("#7a8088"),   // crew: blue brown hazel green grey
             Hex("#101014"), Hex("#d8221a"), Hex("#e8801c"), Hex("#ecd02a"), Hex("#8a3ac0"),   // black red orange yellow purple
+            Hex("#46c8ff"),                                                                   // cyan: robot glow (eval D5)
         };
         public Color[] skinColors =
         {
