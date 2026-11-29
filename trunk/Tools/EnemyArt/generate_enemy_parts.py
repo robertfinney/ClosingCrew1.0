@@ -1156,7 +1156,9 @@ add("worm_jaw_mandible", (-26, -86, 34, 14), mandible_jaw())
 add("worm_jaw_mandible_side", (-10, -24, 74, 38), mandible_jaw_side())
 
 
-@part("worm_tail", (-58, -62, 58, 8))
+# LEV-57: the stroked hump reaches x -62.8..61.0, y -59.0..12.8 (the mitered base corners poke out below and to the
+# sides); the box keeps 5+ units clear on every side so lifting poses never show a flat cut. The joint stays at (0,0).
+@part("worm_tail", (-68, -64, 68, 18))
 def _():
     # The trailing body breaching the ground behind the worm: an arched hump of rings (flesh, tinted).
     c = arc_through((-44, 0), -40, (44, 0), 12)
