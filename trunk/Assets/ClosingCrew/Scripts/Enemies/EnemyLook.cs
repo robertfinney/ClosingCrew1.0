@@ -61,6 +61,9 @@ namespace ClosingCrew
 
         /// <summary>Ring art size of segment k: thick at the base, thinner toward the neck.</summary>
         public static string WormSegSize(int k) { return k <= 2 ? "a" : k <= 4 ? "b" : "c"; }
+        /// <summary>Chitin spine sprite for ring k (lamprey). Rings 1 and 2 are both size a; ring 2 has its own seed so the
+        /// two base rings do not repeat (LEV-58).</summary>
+        public static string WormSpines(int k) { return k == 2 ? "worm_spines_a2" : "worm_spines_" + WormSegSize(k); }
 
         /// <summary>The worm bones that bend its body: the ring segments, then the head (no allocation).</summary>
         public static string[] WormChain() { return WormChainNames; }
@@ -644,7 +647,7 @@ namespace ClosingCrew
             {
                 string size = WormSegSize(k);
                 S(WormSeg(k), lib.Get("worm_seg_" + size), flesh);
-                S(WormSegOver(k), a.spines ? lib.Get("worm_spines_" + size) : null, white);
+                S(WormSegOver(k), a.spines ? lib.Get(WormSpines(k)) : null, white);
             }
             string maw = WormMawKey(a.wormMaw);
             S("WormHead", ViewSprite(lib, "worm_head_" + maw, v), flesh);
