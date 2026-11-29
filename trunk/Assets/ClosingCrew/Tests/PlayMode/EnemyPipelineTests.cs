@@ -1400,31 +1400,42 @@ namespace ClosingCrew.Tests
         [Test]
         public void LEV57_WormTail_InkNeverTouchesTheCanvasBorder()
         {
-            foreach (string n in new[] { "worm_tail", "worm_tail_dirt" })
+            foreach (string n in new[] { "worm_tail", "worm_tail_dirt" }) AssertInkClearOfCanvasBorder(n);
+        }
+
+        // LEV-59: the same check over every worm part (worm_mound_back's hole outline was cut off at its base).
+        [Test]
+        public void LEV59_AllWormParts_InkNeverTouchesTheCanvasBorder()
+        {
+            string[] files = System.IO.Directory.GetFiles("Assets/ClosingCrew/Art/Enemies/Parts", "worm_*.png");
+            Assert.GreaterOrEqual(files.Length, 29, "worm part PNGs missing");
+            foreach (string f in files) AssertInkClearOfCanvasBorder(System.IO.Path.GetFileNameWithoutExtension(f));
+        }
+
+        static void AssertInkClearOfCanvasBorder(string n)
+        {
+            string path = "Assets/ClosingCrew/Art/Enemies/Parts/" + n + ".png";
+            Texture2D tex = new Texture2D(2, 2);
+            try
             {
-                string path = "Assets/ClosingCrew/Art/Enemies/Parts/" + n + ".png";
-                Texture2D tex = new Texture2D(2, 2);
-                try
+                Assert.IsTrue(tex.LoadImage(System.IO.File.ReadAllBytes(path)), n + ": cannot read " + path);
+                int w = tex.width, h = tex.height, touching = 0;
+                for (int x = 0; x < w; x++)
                 {
-                    Assert.IsTrue(tex.LoadImage(System.IO.File.ReadAllBytes(path)), n + ": cannot read " + path);
-                    int w = tex.width, h = tex.height, touching = 0;
-                    for (int x = 0; x < w; x++)
-                    {
-                        if (tex.GetPixel(x, 0).a > 0.02f) touching++;
-                        if (tex.GetPixel(x, h - 1).a > 0.02f) touching++;
-                    }
-                    for (int y = 1; y < h - 1; y++)
-                    {
-                        if (tex.GetPixel(0, y).a > 0.02f) touching++;
-                        if (tex.GetPixel(w - 1, y).a > 0.02f) touching++;
-                    }
-                    Assert.AreEqual(0, touching, n + ": ink touches the canvas border (outline clipped); widen its @part box and re-render");
-                    Sprite sp = AssetDatabase.LoadAssetAtPath<Sprite>(path);
-                    Assert.IsNotNull(sp, n + " sprite");
-                    Assert.AreEqual(new Vector2(w, h), sp.rect.size, n + " sprite is stale: run Build All after re-rendering");
+                    if (tex.GetPixel(x, 0).a > 0.02f) touching++;
+                    if (tex.GetPixel(x, h - 1).a > 0.02f) touching++;
                 }
-                finally { Object.DestroyImmediate(tex); }
+                for (int y = 1; y < h - 1; y++)
+                {
+                    if (tex.GetPixel(0, y).a > 0.02f) touching++;
+                    if (tex.GetPixel(w - 1, y).a > 0.02f) touching++;
+                }
+                Assert.AreEqual(0, touching, n + ": ink touches the canvas border (outline clipped); widen its @part box and re-render");
+                Sprite sp = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                Assert.IsNotNull(sp, n + " sprite");
+                Assert.AreEqual(new Vector2(w, h), sp.rect.size, n + " sprite is stale: run Build All after re-rendering");
             }
+            finally { Object.DestroyImmediate(tex); }
         }
 
         // ---------------------------------------------------------------- night events use the generated prefabs

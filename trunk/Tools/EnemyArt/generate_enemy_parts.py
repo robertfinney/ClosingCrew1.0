@@ -1201,7 +1201,9 @@ def _():
     return o
 
 
-@part("worm_mound_back", (-92, -40, 92, 20))
+# LEV-59: the stroked hole ellipse reaches y 22.5 and the far rim x -87.8..87.2, y -33.7; the old box (-92, -40, 92, 20)
+# cut 2.5 units off the hole's lower outline. The box keeps 5+ units clear on every side. The joint stays at (0,0).
+@part("worm_mound_back", (-94, -40, 94, 28))
 def _():
     # The hole behind / under the body and the far rim of broken earth (drawn behind the rings).
     o = P(ell(0, 0, 80, 20, 20), HOLE, 5)
