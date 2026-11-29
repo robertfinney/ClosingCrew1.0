@@ -154,6 +154,68 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 28c4121881b1903459bb95a2c0388282, type: 3}
   - name: neck_demon
     sprite: {fileID: 21300000, guid: cde74b040946c1d4d8f3251186ba9f67, type: 3}
+  - name: robot_armblade
+    sprite: {fileID: 21300000, guid: 595b63e52d0f17842b0d12907af0d126, type: 3}
+  - name: robot_core
+    sprite: {fileID: 21300000, guid: 08078e506a41e4d498d00e536d58f3c8, type: 3}
+  - name: robot_eye_mono
+    sprite: {fileID: 21300000, guid: e895b80a02037c74488f6d93c11d74bc, type: 3}
+  - name: robot_eye_mono_side
+    sprite: {fileID: 21300000, guid: f82d7b3b131250a408df1384e333d73b, type: 3}
+  - name: robot_eye_skull
+    sprite: {fileID: 21300000, guid: af9fe4f73efc5034498e4f8785c18bd0, type: 3}
+  - name: robot_eye_visor
+    sprite: {fileID: 21300000, guid: 72866f8293c6ed345bbd46e0972369d4, type: 3}
+  - name: robot_eye_visor_side
+    sprite: {fileID: 21300000, guid: e53f4283762cabf4f88ee75a64306fea, type: 3}
+  - name: robot_foot
+    sprite: {fileID: 21300000, guid: 44156bff5a10bd246995a7b4ac63d9ef, type: 3}
+  - name: robot_forearm
+    sprite: {fileID: 21300000, guid: 27f4b5b3cf6d81741b5696dd8c57025d, type: 3}
+  - name: robot_hand
+    sprite: {fileID: 21300000, guid: 85f7963737433a042adbad65f6180e28, type: 3}
+  - name: robot_head_mono
+    sprite: {fileID: 21300000, guid: b24c94d3491ebaf47a40acd33948d333, type: 3}
+  - name: robot_head_mono_back
+    sprite: {fileID: 21300000, guid: 81c898026333d9b4ab34d659f15e4e7b, type: 3}
+  - name: robot_head_mono_side
+    sprite: {fileID: 21300000, guid: b21ec111794187748a453565660c43db, type: 3}
+  - name: robot_head_skull
+    sprite: {fileID: 21300000, guid: 6aa9de50b1dcbc94c962c22eb57037ca, type: 3}
+  - name: robot_head_skull_back
+    sprite: {fileID: 21300000, guid: 8d122f179e365e44a941a846ab5b3412, type: 3}
+  - name: robot_head_skull_side
+    sprite: {fileID: 21300000, guid: 857319fab83e2074d99a9462e6d3dfb2, type: 3}
+  - name: robot_head_visor
+    sprite: {fileID: 21300000, guid: e86b2b543af79684082382127d5a59ed, type: 3}
+  - name: robot_head_visor_back
+    sprite: {fileID: 21300000, guid: 44619ffebe979674fb70e667bd16b41e, type: 3}
+  - name: robot_head_visor_side
+    sprite: {fileID: 21300000, guid: 210f8b1d9c6db8145a6bd3f45354d039, type: 3}
+  - name: robot_hips
+    sprite: {fileID: 21300000, guid: cfc2e3977864dd94e8728d391c1c6f8d, type: 3}
+  - name: robot_neck
+    sprite: {fileID: 21300000, guid: 6a53e98d8928cb744ab68382c87e7f6d, type: 3}
+  - name: robot_pauldron
+    sprite: {fileID: 21300000, guid: 239df6888ce80ab4f951444fa97fa9b1, type: 3}
+  - name: robot_shin
+    sprite: {fileID: 21300000, guid: 3900104645c99b0409abf223a088513f, type: 3}
+  - name: robot_thigh
+    sprite: {fileID: 21300000, guid: 90124600ba0747b49bd9f135dbdd2884, type: 3}
+  - name: robot_torso
+    sprite: {fileID: 21300000, guid: 0397a66b3bfdbdc4cbcf81cf26cf6037, type: 3}
+  - name: robot_torso_back
+    sprite: {fileID: 21300000, guid: 5b6da5f19bd373040b1bed0be6a64b83, type: 3}
+  - name: robot_torso_heavy
+    sprite: {fileID: 21300000, guid: b86a5fa06d90a6e4ab088899f1eb1873, type: 3}
+  - name: robot_torso_heavy_back
+    sprite: {fileID: 21300000, guid: 078bc1b2f913ed048baa16e18920d267, type: 3}
+  - name: robot_torso_lean
+    sprite: {fileID: 21300000, guid: aa87bf7c56dfe68488943bfa607d5073, type: 3}
+  - name: robot_torso_lean_back
+    sprite: {fileID: 21300000, guid: bab38a17115360141aa3480960f9170a, type: 3}
+  - name: robot_upperarm
+    sprite: {fileID: 21300000, guid: b0214887c239094458c71503ad50e67b, type: 3}
   - name: shin_bare
     sprite: {fileID: 21300000, guid: 18f5ec641b2381e43a6d2c95806d34cc, type: 3}
   - name: shin_jeans
@@ -306,6 +368,64 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 722b6b102c361be49b16851677cdd426, type: 3}
   - name: weapon_spikedpipe
     sprite: {fileID: 21300000, guid: 83c85e5cc37b25a4fa9853008ba92f9c, type: 3}
+  - name: worm_head_lamprey
+    sprite: {fileID: 21300000, guid: b68f98dfc5ea8b2489700c5ac2324535, type: 3}
+  - name: worm_head_lamprey_back
+    sprite: {fileID: 21300000, guid: 9c5ceac57d6b1714a997a7a45a70da9b, type: 3}
+  - name: worm_head_lamprey_side
+    sprite: {fileID: 21300000, guid: ea6745240854fd84080504f0aae1852d, type: 3}
+  - name: worm_head_mandible
+    sprite: {fileID: 21300000, guid: 34134e7d5c2aa08468eac045d4fc09fc, type: 3}
+  - name: worm_head_mandible_back
+    sprite: {fileID: 21300000, guid: 0720489f918107845b2a7974d90bee1c, type: 3}
+  - name: worm_head_mandible_side
+    sprite: {fileID: 21300000, guid: 4f3dbea78b27b774e88783c4e0632a48, type: 3}
+  - name: worm_head_petal
+    sprite: {fileID: 21300000, guid: 2dd5d6d174af4054793a0ad2c2988cce, type: 3}
+  - name: worm_head_petal_back
+    sprite: {fileID: 21300000, guid: dfa48f96b642c18498514efa0f70b098, type: 3}
+  - name: worm_head_petal_side
+    sprite: {fileID: 21300000, guid: 569c042ab0c47ec41bcd545dd5b45718, type: 3}
+  - name: worm_jaw_mandible
+    sprite: {fileID: 21300000, guid: bf684e54908208247b6dc14eb1c6b6e6, type: 3}
+  - name: worm_jaw_mandible_side
+    sprite: {fileID: 21300000, guid: 9d932bb9d754b0a45b4381fd6510fc04, type: 3}
+  - name: worm_jaw_petal
+    sprite: {fileID: 21300000, guid: 41051c2699456f54dab48817898ce9bc, type: 3}
+  - name: worm_jaw_petal_side
+    sprite: {fileID: 21300000, guid: 350b05c3e5e0c5b40ac974969baa6e0c, type: 3}
+  - name: worm_maw_lamprey
+    sprite: {fileID: 21300000, guid: e39359197935bc04abdc4b8d55906e48, type: 3}
+  - name: worm_maw_lamprey_side
+    sprite: {fileID: 21300000, guid: 7722db5bb1bd97a49beb84f2898fbae9, type: 3}
+  - name: worm_maw_mandible
+    sprite: {fileID: 21300000, guid: e551b2fb7fb2d01419ab8982977f0b64, type: 3}
+  - name: worm_maw_mandible_side
+    sprite: {fileID: 21300000, guid: f35a506b55c476440a5882d4935b2bdc, type: 3}
+  - name: worm_maw_petal
+    sprite: {fileID: 21300000, guid: 378340e06510e3344902aa802703b239, type: 3}
+  - name: worm_maw_petal_side
+    sprite: {fileID: 21300000, guid: 6d495af92d9dcf74ebe3a181328e6db7, type: 3}
+  - name: worm_mound
+    sprite: {fileID: 21300000, guid: b9cd614bc3d883e4da77c8a8f2e93025, type: 3}
+  - name: worm_mound_back
+    sprite: {fileID: 21300000, guid: 30bfa4a92221ae64f89fd708d1c734f5, type: 3}
+  - name: worm_seg_a
+    sprite: {fileID: 21300000, guid: 79e73babe7095ed4b9a6bacccc7ea6dd, type: 3}
+  - name: worm_seg_b
+    sprite: {fileID: 21300000, guid: 32495ef46ffed2c4faa4d5c87f3b057d, type: 3}
+  - name: worm_seg_c
+    sprite: {fileID: 21300000, guid: edb7023e4f5fedc48af726f54bf8a156, type: 3}
+  - name: worm_spines_a
+    sprite: {fileID: 21300000, guid: b2e2e01e21345614c924ebe07360cbc9, type: 3}
+  - name: worm_spines_b
+    sprite: {fileID: 21300000, guid: b5b20b96762e34648b6e3f6bb55a1971, type: 3}
+  - name: worm_spines_c
+    sprite: {fileID: 21300000, guid: 0cf5b5508b4de0e418f54ce42c8bf29f, type: 3}
+  - name: worm_tail
+    sprite: {fileID: 21300000, guid: 8ecfb03bc309da34893a01592b0d311b, type: 3}
+  - name: worm_tail_dirt
+    sprite: {fileID: 21300000, guid: 9a682adfcdf792a44a1b6973c5b4579f, type: 3}
   layouts:
   - name: alien
     limbScale: 1.27
@@ -445,6 +565,152 @@ MonoBehaviour:
       offset: {x: 0, y: -0.29}
     - name: TArmA_R_3
       offset: {x: 0, y: -0.26}
+  - name: worm
+    limbScale: 1
+    limbWidth: 1
+    headScale: 1
+    torsoSprite: worm_seg_a
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 0.11}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 0.6}
+    - name: Head
+      offset: {x: 0, y: 0.1}
+    - name: WormSeg_1
+      offset: {x: 0, y: 0}
+    - name: WormHead
+      offset: {x: 0, y: 0.21}
+    - name: WormTail
+      offset: {x: 0, y: 0}
+    - name: WormMound
+      offset: {x: 0, y: 0}
+    - name: WormSeg_2
+      offset: {x: 0, y: 0.21}
+    - name: WormSeg_3
+      offset: {x: 0, y: 0.21}
+    - name: WormSeg_4
+      offset: {x: 0, y: 0.21}
+    - name: WormSeg_5
+      offset: {x: 0, y: 0.21}
+    - name: WormSeg_6
+      offset: {x: 0, y: 0.21}
+  - name: robot
+    limbScale: 1.03
+    limbWidth: 1.15
+    headScale: 1.1
+    torsoSprite: robot_torso
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 1.02}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 0.64}
+    - name: Head
+      offset: {x: 0, y: 0.07}
+    - name: UpperArm_R
+      offset: {x: 0.23, y: 0.54}
+    - name: Forearm_R
+      offset: {x: 0, y: -0.33}
+    - name: Hand_R
+      offset: {x: 0, y: -0.3}
+    - name: UpperArm_L
+      offset: {x: -0.23, y: 0.54}
+    - name: Forearm_L
+      offset: {x: 0, y: -0.33}
+    - name: Hand_L
+      offset: {x: 0, y: -0.3}
+    - name: Thigh_R
+      offset: {x: 0.08, y: -0.02}
+    - name: Shin_R
+      offset: {x: 0, y: -0.46}
+    - name: Foot_R
+      offset: {x: 0, y: -0.45}
+    - name: Thigh_L
+      offset: {x: -0.08, y: -0.02}
+    - name: Shin_L
+      offset: {x: 0, y: -0.46}
+    - name: Foot_L
+      offset: {x: 0, y: -0.45}
+  - name: robot_heavy
+    limbScale: 1.03
+    limbWidth: 1.5
+    headScale: 1.12
+    torsoSprite: robot_torso_heavy
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 1.03}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 0.64}
+    - name: Head
+      offset: {x: 0, y: 0.06}
+    - name: UpperArm_R
+      offset: {x: 0.29, y: 0.53}
+    - name: Forearm_R
+      offset: {x: 0, y: -0.33}
+    - name: Hand_R
+      offset: {x: 0, y: -0.3}
+    - name: UpperArm_L
+      offset: {x: -0.29, y: 0.53}
+    - name: Forearm_L
+      offset: {x: 0, y: -0.33}
+    - name: Hand_L
+      offset: {x: 0, y: -0.3}
+    - name: Thigh_R
+      offset: {x: 0.1, y: -0.02}
+    - name: Shin_R
+      offset: {x: 0, y: -0.46}
+    - name: Foot_R
+      offset: {x: 0, y: -0.45}
+    - name: Thigh_L
+      offset: {x: -0.1, y: -0.02}
+    - name: Shin_L
+      offset: {x: 0, y: -0.46}
+    - name: Foot_L
+      offset: {x: 0, y: -0.45}
+  - name: robot_lean
+    limbScale: 1.09
+    limbWidth: 0.92
+    headScale: 1.08
+    torsoSprite: robot_torso_lean
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 1.07}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 0.64}
+    - name: Head
+      offset: {x: 0, y: 0.07}
+    - name: UpperArm_R
+      offset: {x: 0.185, y: 0.54}
+    - name: Forearm_R
+      offset: {x: 0, y: -0.35}
+    - name: Hand_R
+      offset: {x: 0, y: -0.32}
+    - name: UpperArm_L
+      offset: {x: -0.185, y: 0.54}
+    - name: Forearm_L
+      offset: {x: 0, y: -0.35}
+    - name: Hand_L
+      offset: {x: 0, y: -0.32}
+    - name: Thigh_R
+      offset: {x: 0.065, y: -0.02}
+    - name: Shin_R
+      offset: {x: 0, y: -0.485}
+    - name: Foot_R
+      offset: {x: 0, y: -0.475}
+    - name: Thigh_L
+      offset: {x: -0.065, y: -0.02}
+    - name: Shin_L
+      offset: {x: 0, y: -0.485}
+    - name: Foot_L
+      offset: {x: 0, y: -0.475}
   eyes:
   - name: human.L
     point: {x: -0.05, y: 0.2175}
@@ -464,6 +730,30 @@ MonoBehaviour:
     point: {x: 0.075, y: 0.25}
   - name: alien.Side
     point: {x: 0.07, y: 0.25}
+  - name: robot_visor.L
+    point: {x: 0, y: 0.225}
+  - name: robot_visor.R
+    point: {x: 0, y: 0.225}
+  - name: robot_visor.Side
+    point: {x: 0.1, y: 0.225}
+  - name: robot_mono.L
+    point: {x: 0, y: 0.25}
+  - name: robot_mono.R
+    point: {x: 0, y: 0.25}
+  - name: robot_mono.Side
+    point: {x: 0.125, y: 0.25}
+  - name: robot_skull.L
+    point: {x: -0.055, y: 0.23}
+  - name: robot_skull.R
+    point: {x: 0.055, y: 0.23}
+  - name: robot_skull.Side
+    point: {x: 0.085, y: 0.23}
+  - name: worm.JawFront
+    point: {x: -0.15, y: 0.2}
+  - name: worm.JawSideUpper
+    point: {x: 0.13, y: 0.43}
+  - name: worm.JawSideLower
+    point: {x: 0.13, y: 0.19}
   beastEyes:
   - {x: -0.11, y: 0.74}
   - {x: 0.12, y: 0.75}
@@ -507,3 +797,9 @@ MonoBehaviour:
   - {r: 0.42352942, g: 0.43137255, b: 0.44705883, a: 1}
   - {r: 0.3137255, g: 0.32156864, b: 0.34509805, a: 1}
   - {r: 0.5803922, g: 0.3137255, b: 0.17254902, a: 1}
+  - {r: 0.78431374, g: 0.6431373, b: 0.41568628, a: 1}
+  - {r: 0.65882355, g: 0.20392157, b: 0.16470589, a: 1}
+  - {r: 0.5019608, g: 0.3137255, b: 0.5411765, a: 1}
+  - {r: 0.5568628, g: 0.6039216, b: 0.65882355, a: 1}
+  - {r: 0.36862746, g: 0.39607844, b: 0.43137255, a: 1}
+  - {r: 0.78431374, g: 0.8156863, b: 0.85490197, a: 1}

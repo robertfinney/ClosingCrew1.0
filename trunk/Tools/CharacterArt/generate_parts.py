@@ -580,10 +580,25 @@ def render(name, body, bbox, outdir):
     with open(html, "w", encoding="utf-8") as f:
         f.write('<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}</style></head><body>' + svg + "</body></html>")
     png = os.path.join(outdir, name + ".png")
-    subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--default-background-color=00000000",
-                    f"--user-data-dir={os.path.join(outdir, '_edge_' + name)}",
-                    f"--window-size={pw},{ph}", f"--screenshot={png}", "file:///" + html.replace("\\", "/")],
-                   capture_output=True, timeout=120)
+    if os.path.exists(png):
+        os.remove(png)
+    # Headless Edge can write the screenshot and then never exit: wait for the PNG to appear and settle, then kill
+    # only this Edge process tree (never every msedge.exe: that would close the user's browser).
+    proc = subprocess.Popen([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--default-background-color=00000000",
+                             f"--user-data-dir={os.path.join(outdir, '_edge_' + name)}",
+                             f"--window-size={pw},{ph}", f"--screenshot={png}", "file:///" + html.replace("\\", "/")],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    import time
+    deadline, last = time.time() + 120, -1
+    while time.time() < deadline and proc.poll() is None:
+        size = os.path.getsize(png) if os.path.exists(png) else -1
+        if size > 0 and size == last:
+            break
+        last = size
+        time.sleep(0.5)
+    if proc.poll() is None:
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+        proc.wait()
     os.remove(html)
     import shutil
     shutil.rmtree(os.path.join(outdir, "_edge_" + name), ignore_errors=True)

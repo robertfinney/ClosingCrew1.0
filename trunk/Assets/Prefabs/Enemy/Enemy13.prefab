@@ -3462,6 +3462,7 @@ MonoBehaviour:
     hairStyle: 3
     hairColor: 6
     facialHair: 3
+    characterName: 
   bones:
   - name: Bob
     bone: {fileID: 2923742056571851131}
@@ -3705,6 +3706,10 @@ MonoBehaviour:
     eyeCount: 6
     mouthCount: 2
     bodyScale: 1
+    wormMaw: 0
+    spines: 0
+    robotHead: 0
+    robotFrame: 0
 --- !u!1 &3447641957175359186
 GameObject:
   m_ObjectHideFlags: 0
