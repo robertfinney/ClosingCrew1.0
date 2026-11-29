@@ -462,7 +462,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 0.58, y: 0.35}
+  m_Size: {x: 0.68, y: 0.41}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -2061,6 +2061,7 @@ MonoBehaviour:
     spines: 0
     robotHead: 0
     robotFrame: 0
+    plateBand: 0
 --- !u!1 &3341796834180750119
 GameObject:
   m_ObjectHideFlags: 0

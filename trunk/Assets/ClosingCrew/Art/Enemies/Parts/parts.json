@@ -1406,11 +1406,27 @@
   },
   {
    "file": "robot_armblade.png",
-   "height": 288,
+   "height": 396,
    "name": "robot_armblade",
-   "pivotX": 0.40909,
-   "pivotY": 0.94444,
-   "width": 88
+   "pivotX": 0.35714,
+   "pivotY": 0.94949,
+   "width": 112
+  },
+  {
+   "file": "robot_band_lean.png",
+   "height": 152,
+   "name": "robot_band_lean",
+   "pivotX": 0.5,
+   "pivotY": 0.05263,
+   "width": 176
+  },
+  {
+   "file": "robot_band_lean_back.png",
+   "height": 152,
+   "name": "robot_band_lean_back",
+   "pivotX": 0.5,
+   "pivotY": 0.05263,
+   "width": 176
   },
   {
    "file": "robot_core.png",
@@ -2478,11 +2494,11 @@
   },
   {
    "file": "worm_tail.png",
-   "height": 140,
+   "height": 164,
    "name": "worm_tail",
    "pivotX": 0.5,
-   "pivotY": 0.11429,
-   "width": 232
+   "pivotY": 0.21951,
+   "width": 272
   },
   {
    "file": "worm_tail_dirt.png",

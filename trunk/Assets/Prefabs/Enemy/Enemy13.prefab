@@ -3710,6 +3710,7 @@ MonoBehaviour:
     spines: 0
     robotHead: 0
     robotFrame: 0
+    plateBand: 0
 --- !u!1 &3447641957175359186
 GameObject:
   m_ObjectHideFlags: 0
