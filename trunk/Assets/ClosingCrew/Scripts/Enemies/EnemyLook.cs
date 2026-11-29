@@ -685,7 +685,7 @@ namespace ClosingCrew
         }
 
         /// <summary>Synthetic robot: plating (tinted steel / gunmetal / chrome) on every part, its frame's torso, claw
-        /// hands, pauldrons on the heavy frame, the arm blade, and glowing eyes and chest core tinted by the eye colour.
+        /// hands, pauldrons on the heavy frame, the arm blade, the dark plating band, and glowing eyes and chest core tinted by the eye colour.
         /// Visor and mono-eye heads have one eye (a band / a slit); the skull faceplate has two.</summary>
         static void DressRobot(EnemyRig rig, EnemyAppearance a, EnemyPartLibrary lib, CharacterDirection d, string back, Color plate, Color glow, BodyDims dims, System.Action<string, Sprite, Color> S)
         {
@@ -706,6 +706,7 @@ namespace ClosingCrew
             S("Hips", lib.Get("robot_hips"), plate);
             S("Core", v == HeadView.Front ? lib.Get("robot_core") : null, glow);
             if (a.weapon == EnemyWeapon.ArmBlade) S(BladeSlot(d), lib.Get("robot_armblade"), Color.white);
+            if (a.plateBand) S("Armor", lib.Has(BandSprite + back) ? lib.Get(BandSprite + back) : lib.Get(BandSprite), RobotBand(plate));
 
             string key = RobotKey(a.robotHead);
             S("Head", ViewSprite(lib, "robot_head_" + key, v), plate);
@@ -721,6 +722,22 @@ namespace ClosingCrew
                 er.localPosition = lib.Eye("robot_" + key + (v == HeadView.Side ? ".Side" : ".R"));
                 er.localScale = Vector3.one;
             }
+        }
+
+        /// <summary>The robot plating band art (drawn for the lean frame, the only one that wears it), shown in the free
+        /// Armor slot so it scales with the torso in profile.</summary>
+        public const string BandSprite = "robot_band_lean";
+
+        /// <summary>How much darker a robot's plating band is than the rest of its plating (tint multiplier).</summary>
+        public const float RobotBandShade = 0.42f;
+
+        /// <summary>The tint of a robot's plating band: its plating colour darkened by <see cref="RobotBandShade"/> (eval D5:
+        /// a dark waist band breaks up the Stalker's pale chrome body so it no longer reads as an alien Grey).</summary>
+        public static Color RobotBand(Color plate)
+        {
+            Color c = plate * RobotBandShade;
+            c.a = 1f;
+            return c;
         }
 
         /// <summary>The forearm that carries the robot arm blade for direction d: the right forearm facing or backing the

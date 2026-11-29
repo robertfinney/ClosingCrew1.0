@@ -1346,14 +1346,36 @@ def _():
     return o + rivets([(-14, 14), (0, 14), (14, 14), (-10, -10), (10, -12)]) + line("M-18,-6 L20,-8", 2.5, 0.7)
 
 
-@part("robot_armblade", (-18, -8, 26, 136))
+@part("robot_armblade", (-20, -10, 36, 188))
 def _():
-    # The stalker's forearm blade: a bracket on the forearm and a long steel blade past the claw (fixed colours).
-    o = P([(4, 12), (14, 18), (20, 96), (16, 128), (8, 100), (4, 40)], "#cfd5dd", 4.5)
-    o += f'<polygon points="{pts([(12, 18), (14, 18), (20, 96), (16, 128), (16, 98)])}" fill="#7a828e" opacity="0.8"/>'
-    o += line("M7,30 L10,98", 2, 0.9, "#ffffff")
-    o += P([(-10, 18), (10, 16), (11, 34), (-10, 36)], "#3a3e46", 3.5) + rivets([(-4, 26), (5, 25)], 1.8)
+    # The stalker's forearm blade: a bracket on the forearm and a long, broad steel blade well past the claw (fixed
+    # colours). Mid-steel body with a bright bevelled cutting edge so it reads against the pale chrome plating at
+    # gameplay zoom (eval D5: the old thin, pale blade vanished into the body).
+    o = P([(2, 14), (16, 20), (28, 110), (26, 150), (14, 180), (10, 140), (4, 60)], "#8c95a1", 5)
+    o += f'<polygon points="{pts([(2, 14), (9, 17), (14, 110), (14, 176), (10, 140), (4, 60)])}" fill="#4e5662" opacity="0.75"/>'  # spine-side shade
+    o += P([(16, 20), (28, 110), (26, 150), (14, 180), (21, 148), (22, 110), (12, 26)], "#f4f8ff", 2.5)                      # light edge bevel
+    o += line("M7,36 L13,150", 3, 0.85, "#2e333a")                                                                          # fuller groove
+    o += P([(-12, 18), (12, 16), (13, 40), (-12, 42)], "#3a3e46", 4) + line("M-9,21 L10,19", 2, 0.7, ROD)
+    o += rivets([(-5, 30), (6, 29)], 2)
     return o
+
+
+def robot_band(shw, wst, back=False):
+    """A dark armoured waist band over the abdomen plates (Unity tints it a darker plating shade, eval D5)."""
+    top, mid = shw - 7, wst + 5
+    o = P([(-top, -62), (top, -62), (mid, -36), (mid - 1, -6), (-mid + 1, -6), (-mid, -36)], WHITE, 6)
+    o += line(f"M{-top + 3},-44 L{top - 3},-44 M{-mid + 1},-26 L{mid - 1},-26", 2.5, 0.8)                                  # segment seams
+    o += line(f"M{-top + 4},-58 L{top - 4},-58", 2, 0.7, ROD)                                                                # cold top rim
+    if back:
+        o += line("M0,-60 L0,-8", 2.5, 0.7)
+    else:
+        o += P([(-8, -56), (8, -56), (7, -14), (-7, -14)], JOINT_D, 3)                                                       # centre plate
+    o += slab([(10, -62), (top, -62), (mid, -36), (mid - 1, -6), (12, -6)], 0.4, False)
+    return o + rivets([(-top + 8, -52), (top - 8, -52), (-mid + 5, -14), (mid - 5, -14)])
+
+
+add("robot_band_lean", (-44, -72, 44, 4), robot_band(40, 24))
+add("robot_band_lean_back", (-44, -72, 44, 4), robot_band(40, 24, back=True))
 
 
 ROBOT_HEADS = {
