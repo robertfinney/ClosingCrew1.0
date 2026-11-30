@@ -259,6 +259,7 @@ namespace ClosingCrew
                 go.name = "Main Menu Character Editor";
                 menuEditor = go.GetComponent<CharacterEditor>();
                 UiSkin.ApplyTo(go); // style-guide frames and fonts
+                FitWholeLayout.AddTo(go); // the whole 1920 x 1080 layout stays on screen on wide phones
                 if (menuEditor != null)
                 {
                     menuEditor.exportTo = ExportToRoster; // EXPORT adds the character to the roster

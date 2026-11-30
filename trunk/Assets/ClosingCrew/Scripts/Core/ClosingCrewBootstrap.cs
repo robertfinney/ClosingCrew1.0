@@ -18,6 +18,10 @@ namespace ClosingCrew
         static void StartFullScreen()
         {
             if (Application.isEditor || Application.isBatchMode) return;
+            // Desktop players only. On Android this ran before the activity turned landscape, so the display read as
+            // portrait (1080 x 2340) and forced that resolution into the landscape window: the roster canvas drew only
+            // the left 1080 px. Phones, tablets and the browser size themselves.
+            if (!IsDesktopPlayer(Application.platform)) return;
             foreach (string a in System.Environment.GetCommandLineArgs())
             {
                 string arg = a.ToLowerInvariant();
@@ -26,6 +30,12 @@ namespace ClosingCrew
             int w = Display.main.systemWidth, h = Display.main.systemHeight;
             if (w <= 0 || h <= 0) { Screen.fullScreenMode = FullScreenMode.FullScreenWindow; return; }
             Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow);
+        }
+
+        /// <summary>Windows, macOS and Linux players: the platforms that start in a window the game must size.</summary>
+        public static bool IsDesktopPlayer(RuntimePlatform p)
+        {
+            return p == RuntimePlatform.WindowsPlayer || p == RuntimePlatform.OSXPlayer || p == RuntimePlatform.LinuxPlayer;
         }
 
         /// <summary>

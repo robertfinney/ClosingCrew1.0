@@ -97,6 +97,27 @@ namespace ClosingCrew.Tests
             Press(kb);
         }
 
+        /// <summary>The start-up full-screen resize is for desktop windows only: on Android it forced the portrait
+        /// display size into the landscape window, so uGUI screens drew in the left 1080 px.</summary>
+        [Test]
+        public void StartupResize_IsDesktopOnly()
+        {
+            Assert.IsTrue(ClosingCrewBootstrap.IsDesktopPlayer(RuntimePlatform.WindowsPlayer));
+            Assert.IsFalse(ClosingCrewBootstrap.IsDesktopPlayer(RuntimePlatform.Android));
+            Assert.IsFalse(ClosingCrewBootstrap.IsDesktopPlayer(RuntimePlatform.IPhonePlayer));
+            Assert.IsFalse(ClosingCrewBootstrap.IsDesktopPlayer(RuntimePlatform.WebGLPlayer));
+        }
+
+        /// <summary>uGUI screens keep their whole 1920 x 1080 layout on screen: height on wide phones, width on narrow screens.</summary>
+        [Test]
+        public void WideScreens_MatchHeight_NarrowScreens_MatchWidth()
+        {
+            Vector2 reference = new Vector2(1920, 1080);
+            Assert.AreEqual(1f, FitWholeLayout.MatchFor(2340, 1080, reference), "19.5:9 phone");
+            Assert.AreEqual(1f, FitWholeLayout.MatchFor(1920, 1080, reference), "16:9");
+            Assert.AreEqual(0f, FitWholeLayout.MatchFor(1024, 768, reference), "4:3 tablet");
+        }
+
         [Test]
         public void Bind_TakesAKeyOffAnyOtherAction()
         {

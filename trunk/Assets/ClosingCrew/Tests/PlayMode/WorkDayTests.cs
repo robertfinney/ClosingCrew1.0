@@ -248,6 +248,7 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(2, Gm.WorkDay);
             Assert.Greater(Gm.DayCurtain, 0.9f, "the huddle is built while the screen is black");
             Assert.Less(Gm.LightingBlend, 0.5f, "the lighting blends from closing back to day rather than snapping");
+            yield return null; // Destroy lands at the end of a frame: the old world can outlive the frame the huddle appears
             Assert.IsTrue(oldWorld == null, "the won day's world is gone");
             Assert.IsNotNull(Gm.WorldRoot, "a fresh world for the new day");
 

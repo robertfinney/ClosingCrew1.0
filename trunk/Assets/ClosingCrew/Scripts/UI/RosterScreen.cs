@@ -54,6 +54,7 @@ namespace ClosingCrew
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
+            root.AddComponent<FitWholeLayout>(); // wide phones: match height so BACK / PROCEED stay on screen
             root.AddComponent<GraphicRaycaster>();
             RosterScreen s = root.AddComponent<RosterScreen>();
             s.library = editor.library;

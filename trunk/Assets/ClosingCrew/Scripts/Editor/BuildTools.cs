@@ -119,6 +119,9 @@ namespace ClosingCrew.EditorTools
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
             EditorUserBuildSettings.buildAppBundle = false; // an APK that installs straight onto a phone
+            // Vulkan pre-rotation drew UI-only screens (the roster) into the panel's portrait 1080 px on a Galaxy S23+,
+            // leaving the rest of the landscape screen stale. Render landscape and let Android rotate.
+            PlayerSettings.vulkanEnablePreTransform = false;
             AssetDatabase.SaveAssets();
         }
 
