@@ -254,7 +254,7 @@ namespace ClosingCrew
             PurchaseCounter counter = PurchaseCounter.Instance;
             bool atCounter = counter != null && counter.InRange(transform.position);
             int scroll = input.WeaponScroll;
-            if (scroll == 0 && input.IsKeyboardMouse && !atCounter && input.ShopCyclePressed) scroll = 1;
+            if (scroll == 0 && input.CyclesWithOneButton && !atCounter && input.ShopCyclePressed) scroll = 1;
             if (scroll != 0 && weapons.Count > 1)
             {
                 weaponIndex = (weaponIndex + scroll + weapons.Count) % weapons.Count;

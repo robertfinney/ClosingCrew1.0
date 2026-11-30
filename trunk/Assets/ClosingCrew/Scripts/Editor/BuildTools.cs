@@ -83,6 +83,45 @@ namespace ClosingCrew.EditorTools
             return ok;
         }
 
+        /// <summary>The Android package name (replaces the URP template's placeholder id).</summary>
+        public const string AndroidPackage = "com.closingcrew.game";
+
+        /// <summary>
+        /// An Android phone / tablet build (APK, ARM64, IL2CPP, landscape). Touch controls are the first player's input on
+        /// mobile (TouchControls). Batch mode:
+        /// -executeMethod ClosingCrew.EditorTools.BuildTools.BuildAndroid -ccBuildPath "path/to/Closing Crew rN Android/ClosingCrew.apk"
+        /// Install on a connected phone with: adb install -r &lt;apk&gt;, then adb shell monkey -p com.closingcrew.game 1
+        /// </summary>
+        [MenuItem("Closing Crew/Build Android APK", false, 41)]
+        public static void BuildAndroid()
+        {
+            string path = null;
+            string[] args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-ccBuildPath") path = args[i + 1];
+            if (string.IsNullOrEmpty(path)) path = "../Builds/Closing Crew Android/ClosingCrew.apk";
+            ConfigureAndroid();
+            bool ok = BuildPlayer(path, BuildOptions.None, BuildTarget.Android);
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        /// <summary>The Android player settings the mobile build needs (saved with the project).</summary>
+        public static void ConfigureAndroid()
+        {
+            UnityEditor.Build.NamedBuildTarget android = UnityEditor.Build.NamedBuildTarget.Android;
+            PlayerSettings.SetApplicationIdentifier(android, AndroidPackage);
+            PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; // every current phone; 32-bit is gone from Play
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            // Landscape only: the HUD and the isometric view are laid out for a wide screen.
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            EditorUserBuildSettings.buildAppBundle = false; // an APK that installs straight onto a phone
+            AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("Closing Crew/Build LAN Test Player", false, 40)]
         public static void BuildLanTestPlayer() { Build(LanTestPath, BuildOptions.None); }
     }

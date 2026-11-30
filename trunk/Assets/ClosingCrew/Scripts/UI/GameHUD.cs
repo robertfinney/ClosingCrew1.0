@@ -571,6 +571,7 @@ namespace ClosingCrew
                 sliderThumb.hover.background = thumbTex;
                 sliderThumb.active.background = thumbTex;
             }
+            if (ControlsOpen) { DrawControls(gm); return; }
             Backdrop();
             float cx = vw * 0.5f;
             Shadowed(new Rect(cx - 600, 90, 1200, 70), "OPTIONS", h1, UiSkin.Bone);
@@ -594,7 +595,134 @@ namespace ClosingCrew
             if (ToggleButton(new Rect(cx - 420, y, 400, 54), "POST-PROCESSING: " + (PostFx.Enabled ? "ON" : "OFF"), PostFx.Enabled)) PostFx.Enabled = !PostFx.Enabled;
             if (ToggleButton(new Rect(cx + 20, y, 400, 54), "SCREEN SHAKE: " + (ScreenShake.Enabled ? "ON" : "OFF"), ScreenShake.Enabled)) ScreenShake.Enabled = !ScreenShake.Enabled;
 
-            if (Btn(new Rect(cx - 200, vh - 200, 400, 70), "BACK")) gm.CloseOptions();
+            if (Btn(new Rect(cx - 420, vh - 200, 400, 70), "CONTROLS")) ControlsOpen = true;
+            if (Btn(new Rect(cx + 20, vh - 200, 400, 70), "BACK")) gm.CloseOptions();
+        }
+
+        // ------------------------------------------------------------------ CONTROLS (Options)
+
+        /// <summary>True while Options shows its CONTROLS screen (Esc goes back to Options instead of the main menu).</summary>
+        public static bool ControlsOpen;
+        ControlScheme controlsTab = ControlScheme.KeyboardMouse;
+        int listenAction = -1, listenSlot;
+        float listenStarted;
+        const float ListenTimeout = 8f;
+
+        void StopListening()
+        {
+            listenAction = -1;
+            ControlBindings.Listening = false;
+        }
+
+        /// <summary>
+        /// CONTROLS: rebind keyboard + mouse and controller actions (two bindings each; click one, then press the new key or
+        /// button), and choose what each on-screen touch button does, which side the stick sits on and the button size.
+        /// Changes save at once. RESET puts the tab back to the game's original controls.
+        /// </summary>
+        void DrawControls(GameManager gm)
+        {
+            Backdrop();
+            float cx = vw * 0.5f;
+            Shadowed(new Rect(cx - 600, 50, 1200, 70), "CONTROLS", h1, UiSkin.Bone);
+            string[] tabs = { "KEYBOARD + MOUSE", "CONTROLLER", "MOBILE" };
+            for (int t = 0; t < tabs.Length; t++)
+            {
+                if (ToggleButton(new Rect(cx - 540 + t * 370, 140, 340, 54), tabs[t], (int)controlsTab == t) && (int)controlsTab != t)
+                {
+                    StopListening();
+                    controlsTab = (ControlScheme)t;
+                }
+            }
+            Rect panel = new Rect(cx - 640, 214, 1280, 690);
+            UiSkin.Panel(panel);
+            Rect cancel = new Rect(cx - 200, vh - 160, 400, 64);
+
+            if (controlsTab == ControlScheme.Touch) DrawTouchControls(cx, panel);
+            else DrawBindingRows(cx, panel, cancel);
+
+            if (listenAction >= 0)
+            {
+                ControlAction a = (ControlAction)listenAction;
+                Label(new Rect(cx - 600, panel.yMax + 6, 1200, 36),
+                    (controlsTab == ControlScheme.Gamepad ? "Press a controller button for " : "Press a key or mouse button for ") +
+                    ControlBindings.ActionName(a, controlsTab).ToUpperInvariant() + " (" + Mathf.CeilToInt(ListenTimeout - (Time.unscaledTime - listenStarted)) + ")",
+                    center, UiSkin.GoldBright);
+                if (Btn(cancel, "CANCEL")) { StopListening(); return; }
+                if (Time.unscaledTime - listenStarted > ListenTimeout) { StopListening(); return; }
+                if (Time.unscaledTime - listenStarted > 0.2f) // the click that started listening doesn't count
+                {
+                    string path = ControlBindings.ListenFor(controlsTab);
+                    // A mouse click on CANCEL is a cancel, not a binding.
+                    if (path != null && path.StartsWith("<Mouse>") && cancel.Contains(Event.current.mousePosition)) path = null;
+                    if (path != null)
+                    {
+                        ControlBindings.Bind(controlsTab, a, listenSlot, path);
+                        StopListening();
+                    }
+                }
+                return;
+            }
+
+            if (Btn(new Rect(cx - 420, vh - 160, 400, 64), "RESET TO DEFAULTS", UiTone.Red))
+                ControlBindings.ResetToDefaults(controlsTab);
+            if (Btn(new Rect(cx + 20, vh - 160, 400, 64), "BACK")) { StopListening(); ControlsOpen = false; }
+        }
+
+        void DrawBindingRows(float cx, Rect panel, Rect cancel)
+        {
+            ControlAction[] actions = controlsTab == ControlScheme.Gamepad ? ControlBindings.GamepadActions : ControlBindings.KeyboardActions;
+            float rowH = Mathf.Min(50f, (panel.height - 70f) / actions.Length);
+            float y = panel.y + 20f;
+            Label(new Rect(panel.x + 40, y, 520, 34), "ACTION", caps, UiSkin.BoneDim);
+            Label(new Rect(cx + 20, y, 290, 34), "PRIMARY", caps, UiSkin.BoneDim);
+            Label(new Rect(cx + 330, y, 290, 34), "SECONDARY", caps, UiSkin.BoneDim);
+            y += 42f;
+            for (int i = 0; i < actions.Length; i++)
+            {
+                ControlAction a = actions[i];
+                Label(new Rect(panel.x + 40, y, 620, rowH), ControlBindings.ActionName(a, controlsTab), body, UiSkin.Bone);
+                for (int s = 0; s < ControlBindings.Slots; s++)
+                {
+                    bool waiting = listenAction == (int)a && listenSlot == s;
+                    string shown = waiting ? "PRESS..." : ControlBindings.DisplayName(ControlBindings.Path(controlsTab, a, s)).ToUpperInvariant();
+                    if (ToggleButton(new Rect(cx + 20 + s * 310, y + 2, 290, rowH - 6), shown, waiting) && listenAction < 0)
+                    {
+                        listenAction = (int)a;
+                        listenSlot = s;
+                        listenStarted = Time.unscaledTime;
+                        ControlBindings.Listening = true;
+                    }
+                }
+                y += rowH;
+            }
+            if (controlsTab == ControlScheme.Gamepad)
+                Label(new Rect(panel.x + 40, panel.yMax - 40, panel.width - 80, 30), "The left stick moves and the right stick aims.", small, UiSkin.BoneDim);
+        }
+
+        void DrawTouchControls(float cx, Rect panel)
+        {
+            string[] places = { "Big button (thumb)", "Button 2", "Button 3", "Button 4", "Small button 1", "Small button 2", "Small button 3", "Small button 4" };
+            float y = panel.y + 24f;
+            Label(new Rect(panel.x + 40, y, 1200, 34), "ON-SCREEN BUTTON  >  ACTION   (the stick moves and aims; II pauses)", caps, UiSkin.BoneDim);
+            y += 46f;
+            for (int i = 0; i < ControlBindings.TouchButtons; i++)
+            {
+                ControlAction a = ControlBindings.TouchButton(i);
+                Label(new Rect(panel.x + 40, y, 520, 52), places[i], body, UiSkin.Bone);
+                int k = System.Array.IndexOf(ControlBindings.TouchActions, a);
+                if (UiSkin.Button(new Rect(cx - 40, y + 4, 64, 46), "<", UiButtonSet.Hud, UiTone.Gold))
+                    ControlBindings.SetTouchButton(i, ControlBindings.TouchActions[(k - 1 + ControlBindings.TouchActions.Length) % ControlBindings.TouchActions.Length]);
+                Label(new Rect(cx + 34, y, 420, 52), ControlBindings.ActionName(a, ControlScheme.Touch).ToUpperInvariant(), center, UiSkin.GoldBright);
+                if (UiSkin.Button(new Rect(cx + 464, y + 4, 64, 46), ">", UiButtonSet.Hud, UiTone.Gold))
+                    ControlBindings.SetTouchButton(i, ControlBindings.TouchActions[(k + 1) % ControlBindings.TouchActions.Length]);
+                y += 56f;
+            }
+            y += 14f;
+            if (ToggleButton(new Rect(cx - 560, y, 520, 54), "STICK ON THE " + (ControlBindings.TouchStickOnRight ? "RIGHT" : "LEFT"), ControlBindings.TouchStickOnRight))
+                ControlBindings.TouchStickOnRight = !ControlBindings.TouchStickOnRight;
+            string[] sizes = { "SMALL", "MEDIUM", "LARGE" };
+            if (ToggleButton(new Rect(cx + 40, y, 520, 54), "BUTTON SIZE: " + sizes[ControlBindings.TouchButtonSize], false))
+                ControlBindings.TouchButtonSize = (ControlBindings.TouchButtonSize + 1) % 3;
         }
 
         float VolumeRow(float cx, float y, string name, float value)

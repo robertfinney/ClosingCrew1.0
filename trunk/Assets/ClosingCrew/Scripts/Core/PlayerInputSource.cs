@@ -7,11 +7,17 @@ namespace ClosingCrew
     /// Reads one local player's controls straight from Input System devices.
     /// Player 1 = keyboard + mouse. Players 2-4 = gamepads (press A/South or Start in the huddle to join).
     /// GDD controls: 8-axis movement (WASD), attack (left click), dodge (space), pickup/equip (E), use item (1-3).
+    /// Every key and button goes through <see cref="ControlBindings"/> (Options > CONTROLS), so players can rebind them.
+    /// On phones and tablets player 1 plays with the on-screen <see cref="TouchControls"/> instead (<see cref="Touch"/>).
     /// </summary>
     public class PlayerInputSource
     {
         public readonly bool keyboardMouse;
         public readonly Gamepad gamepad;
+        /// <summary>Played with the on-screen touch controls (phones and tablets).</summary>
+        public readonly bool touch;
+        readonly BindingCache kmBindings = new BindingCache(ControlScheme.KeyboardMouse);
+        readonly BindingCache padBindings = new BindingCache(ControlScheme.Gamepad);
         /// <summary>A LAN player on another PC (host only). It has no local device, so it reads as idle here.</summary>
         public readonly bool remote;
         public readonly string remoteName;
@@ -29,9 +35,10 @@ namespace ClosingCrew
         bool hasRemoteFrame;
         int evalFrame = -1;
 
-        PlayerInputSource(bool km, Gamepad pad, bool isRemote = false, string name = null)
+        PlayerInputSource(bool km, Gamepad pad, bool isRemote = false, string name = null, bool isTouch = false)
         {
             keyboardMouse = km;
+            touch = isTouch;
             gamepad = pad;
             remote = isRemote;
             remoteName = name;
@@ -39,6 +46,11 @@ namespace ClosingCrew
 
         public static PlayerInputSource KeyboardMouse() { return new PlayerInputSource(true, null); }
         public static PlayerInputSource ForGamepad(Gamepad pad) { return new PlayerInputSource(false, pad); }
+        public static PlayerInputSource Touch() { return new PlayerInputSource(false, null, false, null, true); }
+        /// <summary>This PC's or phone's first player: touch on mobile, keyboard + mouse elsewhere.</summary>
+        public static PlayerInputSource LocalPrimary() { return TouchControls.Active ? Touch() : KeyboardMouse(); }
+
+        static TouchControls Tc { get { return TouchControls.Instance != null ? TouchControls.Instance : TouchControls.Ensure(); } }
         public static PlayerInputSource Remote(string name, int money) { return new PlayerInputSource(false, null, true, name) { remoteMoney = money }; }
 
         /// <summary>Host: the newest controls a LAN player sent.</summary>
@@ -78,7 +90,7 @@ namespace ClosingCrew
         /// </summary>
         public InputFrame Sample(Vector3 origin, byte[] counters, bool idle)
         {
-            InputFrame f = new InputFrame { counters = counters, keyboardMouse = keyboardMouse };
+            InputFrame f = new InputFrame { counters = counters, keyboardMouse = keyboardMouse || touch };
             if (idle) return f;
             f.move = Move;
             f.attackHeld = AttackHeld;
@@ -96,7 +108,7 @@ namespace ClosingCrew
             return f;
         }
 
-        public string Description { get { return remote ? RemoteKind + " - " + remoteName : keyboardMouse ? "Keyboard + Mouse" : "Gamepad"; } }
+        public string Description { get { return remote ? RemoteKind + " - " + remoteName : touch ? "Touch" : keyboardMouse ? "Keyboard + Mouse" : "Gamepad"; } }
 
         /// <summary>How a remote player is connected, for the huddle list.</summary>
         static string RemoteKind { get { NetSession ns = NetSession.Instance; return ns != null && ns.IsOnline ? "Online" : "LAN"; } }
@@ -108,15 +120,14 @@ namespace ClosingCrew
             get
             {
                 if (remote) return remoteFrame.move;
+                if (touch) return Tc.Move;
                 if (keyboardMouse)
                 {
-                    Keyboard k = Keyboard.current;
-                    if (k == null) return Vector2.zero;
                     float x = 0f, y = 0f;
-                    if (k.dKey.isPressed || k.rightArrowKey.isPressed) x += 1f;
-                    if (k.aKey.isPressed || k.leftArrowKey.isPressed) x -= 1f;
-                    if (k.wKey.isPressed || k.upArrowKey.isPressed) y += 1f;
-                    if (k.sKey.isPressed || k.downArrowKey.isPressed) y -= 1f;
+                    if (kmBindings.Held(ControlAction.MoveRight)) x += 1f;
+                    if (kmBindings.Held(ControlAction.MoveLeft)) x -= 1f;
+                    if (kmBindings.Held(ControlAction.MoveUp)) y += 1f;
+                    if (kmBindings.Held(ControlAction.MoveDown)) y -= 1f;
                     return Vector2.ClampMagnitude(new Vector2(x, y), 1f);
                 }
                 Gamepad p = Pad;
@@ -131,14 +142,7 @@ namespace ClosingCrew
             get
             {
                 if (remote) return remoteFrame.attackHeld;
-                if (keyboardMouse)
-                {
-                    Mouse m = Mouse.current;
-                    Keyboard k = Keyboard.current;
-                    return (m != null && m.leftButton.isPressed) || (k != null && k.jKey.isPressed);
-                }
-                Gamepad p = Pad;
-                return p != null && (p.buttonWest.isPressed || p.rightTrigger.ReadValue() > 0.5f);
+                return Held(ControlAction.Attack);
             }
         }
 
@@ -148,9 +152,7 @@ namespace ClosingCrew
             get
             {
                 if (remote) return remoteFrame.sprintHeld;
-                if (keyboardMouse) { Keyboard k = Keyboard.current; return k != null && k.leftShiftKey.isPressed; }
-                Gamepad p = Pad;
-                return p != null && p.leftStickButton.isPressed;
+                return Held(ControlAction.Sprint);
             }
         }
 
@@ -159,9 +161,7 @@ namespace ClosingCrew
             get
             {
                 if (remote) return RemotePressed(InputFrame.Dodge);
-                if (keyboardMouse) { Keyboard k = Keyboard.current; return k != null && k.spaceKey.wasPressedThisFrame; }
-                Gamepad p = Pad;
-                return p != null && p.buttonSouth.wasPressedThisFrame;
+                return Pressed(ControlAction.Dodge);
             }
         }
 
@@ -170,9 +170,7 @@ namespace ClosingCrew
             get
             {
                 if (remote) return RemotePressed(InputFrame.Interact);
-                if (keyboardMouse) { Keyboard k = Keyboard.current; return k != null && k.eKey.wasPressedThisFrame; }
-                Gamepad p = Pad;
-                return p != null && p.buttonNorth.wasPressedThisFrame;
+                return Pressed(ControlAction.Interact);
             }
         }
 
@@ -181,51 +179,21 @@ namespace ClosingCrew
             get
             {
                 if (remote) return RemotePressed(InputFrame.ShopCycle);
-                if (keyboardMouse) { Keyboard k = Keyboard.current; return k != null && k.qKey.wasPressedThisFrame; }
-                Gamepad p = Pad;
-                return p != null && p.dpad.down.wasPressedThisFrame;
+                return Pressed(ControlAction.SwitchWeapon);
             }
         }
 
         public bool ItemPressed(int index)
         {
             if (remote) return index >= 0 && index < 3 && RemotePressed(InputFrame.Item0 + index);
-            if (keyboardMouse)
-            {
-                Keyboard k = Keyboard.current;
-                if (k == null) return false;
-                if (index == 0) return k.digit1Key.wasPressedThisFrame;
-                if (index == 1) return k.digit2Key.wasPressedThisFrame;
-                if (index == 2) return k.digit3Key.wasPressedThisFrame;
-                return false;
-            }
-            Gamepad p = Pad;
-            if (p == null) return false;
-            if (index == 0) return p.dpad.left.wasPressedThisFrame;
-            if (index == 1) return p.dpad.up.wasPressedThisFrame;
-            if (index == 2) return p.dpad.right.wasPressedThisFrame;
-            return false;
+            return index >= 0 && index < 3 && Pressed(ControlAction.Item1 + index);
         }
 
         /// <summary>True while item key 1-3 (or its d-pad direction) is held down.</summary>
         public bool ItemHeld(int index)
         {
             if (remote) return remoteFrame.ItemHeld(index);
-            if (keyboardMouse)
-            {
-                Keyboard k = Keyboard.current;
-                if (k == null) return false;
-                if (index == 0) return k.digit1Key.isPressed;
-                if (index == 1) return k.digit2Key.isPressed;
-                if (index == 2) return k.digit3Key.isPressed;
-                return false;
-            }
-            Gamepad p = Pad;
-            if (p == null) return false;
-            if (index == 0) return p.dpad.left.isPressed;
-            if (index == 1) return p.dpad.up.isPressed;
-            if (index == 2) return p.dpad.right.isPressed;
-            return false;
+            return index >= 0 && index < 3 && Held(ControlAction.Item1 + index);
         }
 
         /// <summary>The mouse cursor's point on the ground. Gamepads have no aim point (false).</summary>
@@ -245,20 +213,25 @@ namespace ClosingCrew
             return true;
         }
 
-        /// <summary>-1, 0 or +1: scroll through the weapon list.</summary>
         public bool IsKeyboardMouse { get { return remote ? remoteFrame.keyboardMouse : keyboardMouse; } }
+
+        /// <summary>One button both switches weapons and browses the shop (keyboard Q, the touch SWAP button); a
+        /// gamepad uses its shoulder buttons for weapons instead.</summary>
+        public bool CyclesWithOneButton { get { return remote ? remoteFrame.keyboardMouse : keyboardMouse || touch; } }
+
+        /// <summary>-1, 0 or +1: scroll through the weapon list.</summary>
 
         public int WeaponScroll
         {
             get
             {
                 if (remote) return RemotePressed(InputFrame.ScrollUp) ? 1 : RemotePressed(InputFrame.ScrollDown) ? -1 : 0;
-                // Keyboard + mouse: the wheel zooms the camera (CameraRig) and Q cycles weapons (CrewMember).
-                if (keyboardMouse) return 0;
+                // Keyboard + mouse and touch: one button (Q / SWAP) cycles weapons (CrewMember); the wheel zooms the camera.
+                if (keyboardMouse || touch) return 0;
                 Gamepad p = Pad;
                 if (p == null) return 0;
-                if (p.rightShoulder.wasPressedThisFrame) return 1;
-                if (p.leftShoulder.wasPressedThisFrame) return -1;
+                if (padBindings.Pressed(ControlAction.WeaponNext, p)) return 1;
+                if (padBindings.Pressed(ControlAction.WeaponPrev, p)) return -1;
                 return 0;
             }
         }
@@ -268,9 +241,8 @@ namespace ClosingCrew
             get
             {
                 if (remote) return false; // a LAN player's menu is on their own PC
-                if (keyboardMouse) { Keyboard k = Keyboard.current; return k != null && k.escapeKey.wasPressedThisFrame; }
-                Gamepad p = Pad;
-                return p != null && p.startButton.wasPressedThisFrame;
+                if (touch) return Tc.PausePressed;
+                return Pressed(ControlAction.Pause);
             }
         }
 
@@ -279,6 +251,14 @@ namespace ClosingCrew
         {
             dir = Vector3.zero;
             if (remote) { dir = remoteFrame.aimDir; return remoteFrame.hasAim && dir.sqrMagnitude > 0.0001f; }
+            if (touch)
+            {
+                // Touch aims where the stick points; with the stick at rest the crew member keeps facing as it was.
+                Vector2 mv = Tc.Move;
+                if (mv.sqrMagnitude < 0.01f) return false;
+                dir = CameraRig.ToWorld(mv).normalized;
+                return true;
+            }
             if (keyboardMouse)
             {
                 Mouse m = Mouse.current;
@@ -302,6 +282,24 @@ namespace ClosingCrew
             return true;
         }
 
-        public bool IsConnected { get { return keyboardMouse ? Keyboard.current != null : Pad != null; } }
+        public bool IsConnected { get { return touch || (keyboardMouse ? Keyboard.current != null : Pad != null); } }
+
+        /// <summary>A bound action held on this player's scheme (keyboard + mouse, its gamepad, or touch).</summary>
+        bool Held(ControlAction a)
+        {
+            if (touch) return Tc.Held(a);
+            if (keyboardMouse) return kmBindings.Held(a);
+            Gamepad p = Pad;
+            return p != null && padBindings.Held(a, p);
+        }
+
+        /// <summary>A bound action pressed this frame on this player's scheme.</summary>
+        bool Pressed(ControlAction a)
+        {
+            if (touch) return Tc.Pressed(a);
+            if (keyboardMouse) return kmBindings.Pressed(a);
+            Gamepad p = Pad;
+            return p != null && padBindings.Pressed(a, p);
+        }
     }
 }

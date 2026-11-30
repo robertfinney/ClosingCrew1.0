@@ -1,0 +1,193 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace ClosingCrew.Tests
+{
+    /// <summary>
+    /// Options > CONTROLS: the default bindings are the game's original controls, rebinding a key or button changes what
+    /// the player's input reads, and the touch scheme drives the same PlayerInputSource API on mobile. Uses virtual
+    /// devices, so no real keyboard, gamepad or touchscreen is needed.
+    /// </summary>
+    public class ControlBindingsTests
+    {
+        Keyboard kb;
+        Mouse mouse;
+        Gamepad pad;
+        Touchscreen touch;
+        InputSettings.BackgroundBehavior savedBackground;
+        InputSettings.EditorInputBehaviorInPlayMode savedEditor;
+
+        [SetUp]
+        public void SetUp()
+        {
+            // Batch-mode test runs are never focused; by default the Input System then resets and ignores devices.
+            savedBackground = InputSystem.settings.backgroundBehavior;
+            savedEditor = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            ControlBindings.SaveDisabled = true;
+            ControlBindings.ResetForTests();
+            kb = InputSystem.AddDevice<Keyboard>();
+            mouse = InputSystem.AddDevice<Mouse>();
+            pad = InputSystem.AddDevice<Gamepad>();
+            kb.MakeCurrent(); mouse.MakeCurrent(); pad.MakeCurrent();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (kb != null) InputSystem.RemoveDevice(kb);
+            if (mouse != null) InputSystem.RemoveDevice(mouse);
+            if (pad != null) InputSystem.RemoveDevice(pad);
+            if (touch != null) InputSystem.RemoveDevice(touch);
+            touch = null;
+            TouchControls.Forced = false;
+            ControlBindings.ResetForTests();
+            ControlBindings.SaveDisabled = false;
+            InputSystem.settings.backgroundBehavior = savedBackground;
+            InputSystem.settings.editorInputBehaviorInPlayMode = savedEditor;
+        }
+
+        static void Press(Keyboard k, params Key[] keys) { InputSystem.QueueStateEvent(k, new KeyboardState(keys)); InputSystem.Update(); }
+
+        [Test]
+        public void Defaults_AreTheOriginalControls_AndAllResolve()
+        {
+            Assert.AreEqual("<Keyboard>/w", ControlBindings.Path(ControlScheme.KeyboardMouse, ControlAction.MoveUp, 0));
+            Assert.AreEqual("<Keyboard>/upArrow", ControlBindings.Path(ControlScheme.KeyboardMouse, ControlAction.MoveUp, 1));
+            Assert.AreEqual("<Mouse>/leftButton", ControlBindings.Path(ControlScheme.KeyboardMouse, ControlAction.Attack, 0));
+            Assert.AreEqual("<Keyboard>/space", ControlBindings.Path(ControlScheme.KeyboardMouse, ControlAction.Dodge, 0));
+            Assert.AreEqual("<Gamepad>/buttonSouth", ControlBindings.Path(ControlScheme.Gamepad, ControlAction.Dodge, 0));
+            Assert.AreEqual("<Gamepad>/rightTrigger", ControlBindings.Path(ControlScheme.Gamepad, ControlAction.Attack, 1));
+            foreach (ControlScheme scheme in new[] { ControlScheme.KeyboardMouse, ControlScheme.Gamepad })
+                foreach (ControlAction a in scheme == ControlScheme.Gamepad ? ControlBindings.GamepadActions : ControlBindings.KeyboardActions)
+                    for (int s = 0; s < ControlBindings.Slots; s++)
+                    {
+                        string path = ControlBindings.Path(scheme, a, s);
+                        if (path.Length == 0) continue;
+                        Assert.IsNotNull(ControlBindings.Resolve(path, pad), scheme + " " + a + ": " + path + " doesn't resolve to a button");
+                        Assert.AreNotEqual("—", ControlBindings.DisplayName(path));
+                    }
+            Assert.AreEqual(ControlAction.Attack, ControlBindings.TouchButton(0), "the big touch button attacks");
+        }
+
+        [UnityTest]
+        public IEnumerator Keyboard_DefaultsDriveThePlayer_AndARebindTakesOver()
+        {
+            PlayerInputSource p = PlayerInputSource.KeyboardMouse();
+            Press(kb, Key.W);
+            yield return null;
+            Assert.AreEqual(1f, p.Move.y, 0.001f, "W moves up by default");
+            Press(kb);
+            ControlBindings.Bind(ControlScheme.KeyboardMouse, ControlAction.MoveUp, 0, "<Keyboard>/i");
+            Press(kb, Key.W);
+            yield return null;
+            Assert.AreEqual(0f, p.Move.y, 0.001f, "W no longer moves up after rebinding to I");
+            Press(kb, Key.I);
+            yield return null;
+            Assert.AreEqual(1f, p.Move.y, 0.001f, "I moves up");
+            Press(kb, Key.UpArrow);
+            yield return null;
+            Assert.AreEqual(1f, p.Move.y, 0.001f, "the secondary binding still works");
+            Press(kb);
+        }
+
+        [Test]
+        public void Bind_TakesAKeyOffAnyOtherAction()
+        {
+            ControlBindings.Bind(ControlScheme.KeyboardMouse, ControlAction.Dodge, 0, "<Keyboard>/e");
+            Assert.AreEqual("<Keyboard>/e", ControlBindings.Path(ControlScheme.KeyboardMouse, ControlAction.Dodge, 0));
+            Assert.AreEqual("", ControlBindings.Path(ControlScheme.KeyboardMouse, ControlAction.Interact, 0), "E was Interact's: it moves, it isn't doubled");
+            ControlBindings.ResetToDefaults(ControlScheme.KeyboardMouse);
+            Assert.AreEqual("<Keyboard>/e", ControlBindings.Path(ControlScheme.KeyboardMouse, ControlAction.Interact, 0));
+            Assert.AreEqual("<Keyboard>/space", ControlBindings.Path(ControlScheme.KeyboardMouse, ControlAction.Dodge, 0));
+        }
+
+        [UnityTest]
+        public IEnumerator Gamepad_RebindChangesTheButton()
+        {
+            PlayerInputSource p = PlayerInputSource.ForGamepad(pad);
+            ControlBindings.Bind(ControlScheme.Gamepad, ControlAction.Dodge, 0, "<Gamepad>/buttonEast");
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
+            InputSystem.Update();
+            Assert.IsTrue(p.DodgePressed, "B (east) dodges after the rebind");
+            yield return null;
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            InputSystem.Update();
+            yield return null;
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.South));
+            InputSystem.Update();
+            Assert.IsFalse(p.DodgePressed, "A (south) no longer dodges");
+            yield return null;
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Touch_StickAndButtons_DriveThePlayerInput()
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/ClosingCrew/Scenes/ClosingCrew.unity", new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return null;
+            TouchControls.Forced = true;
+            TouchControls tc = TouchControls.Ensure();
+            touch = InputSystem.AddDevice<Touchscreen>();
+            touch.MakeCurrent();
+            GameManager.Instance.GoToHuddle();
+            yield return null;
+            GameManager.Instance.Director.suppressRandomEvents = true;
+            GameManager.Instance.StartWorkDay();
+            yield return null;
+            Assert.IsTrue(PlayerInputSource.LocalPrimary().touch, "on a touch device player 1 plays with touch");
+            PlayerInputSource p = PlayerInputSource.Touch();
+
+            // Thumb on the attack button.
+            Vector2 c; float r;
+            tc.ButtonCircle(0, out c, out r);
+            Vector2 screen = new Vector2(c.x, Screen.height - c.y);
+            InputSystem.QueueStateEvent(touch, new TouchState { touchId = 1, phase = UnityEngine.InputSystem.TouchPhase.Began, position = screen });
+            InputSystem.Update();
+            yield return null;
+            Assert.IsTrue(p.AttackHeld, "the big button attacks");
+            InputSystem.QueueStateEvent(touch, new TouchState { touchId = 1, phase = UnityEngine.InputSystem.TouchPhase.Ended, position = screen });
+            InputSystem.Update();
+            yield return null;
+            Assert.IsFalse(p.AttackHeld);
+
+            // Reassign the big button to Dodge.
+            ControlBindings.SetTouchButton(0, ControlAction.Dodge);
+            InputSystem.QueueStateEvent(touch, new TouchState { touchId = 2, phase = UnityEngine.InputSystem.TouchPhase.Began, position = screen });
+            InputSystem.Update();
+            yield return null; // touches are sampled once per frame, before gameplay reads them
+            Assert.IsTrue(p.DodgePressed, "after reassigning, the big button dodges");
+            InputSystem.QueueStateEvent(touch, new TouchState { touchId = 2, phase = UnityEngine.InputSystem.TouchPhase.Ended, position = screen });
+            InputSystem.Update();
+            yield return null;
+
+            // The stick: a thumb lands on the left half and drags right.
+            Vector2 home = tc.StickHome;
+            Vector2 start = new Vector2(home.x, Screen.height - home.y);
+            InputSystem.QueueStateEvent(touch, new TouchState { touchId = 3, phase = UnityEngine.InputSystem.TouchPhase.Began, position = start });
+            InputSystem.Update();
+            yield return null;
+            float drag = TouchControls.StickRadius * Screen.height / 1080f;
+            InputSystem.QueueStateEvent(touch, new TouchState { touchId = 3, phase = UnityEngine.InputSystem.TouchPhase.Moved, position = start + new Vector2(drag, 0f) });
+            InputSystem.Update();
+            yield return null;
+            Assert.Greater(p.Move.x, 0.9f, "dragging the stick right moves right");
+            Vector3 aim;
+            Assert.IsTrue(p.TryGetAim(Vector3.zero, out aim), "touch aims where the stick points");
+            InputSystem.QueueStateEvent(touch, new TouchState { touchId = 3, phase = UnityEngine.InputSystem.TouchPhase.Ended, position = start });
+            InputSystem.Update();
+            yield return null;
+            Assert.AreEqual(Vector2.zero, p.Move);
+            Object.Destroy(GameManager.Instance.gameObject);
+            yield return null;
+        }
+    }
+}

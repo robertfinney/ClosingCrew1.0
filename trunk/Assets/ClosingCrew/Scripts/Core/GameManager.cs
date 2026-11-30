@@ -120,7 +120,7 @@ namespace ClosingCrew
 
             StoreFunds = SaveData.LoadStoreFunds();
             WorkDay = 1;
-            JoinedInputs.Add(PlayerInputSource.KeyboardMouse());
+            JoinedInputs.Add(PlayerInputSource.LocalPrimary());
             State = GameState.MainMenu;
             ApplyLighting();
         }
@@ -280,6 +280,8 @@ namespace ClosingCrew
         /// <summary>Leaves OPTIONS for the main menu, saving the volumes.</summary>
         public void CloseOptions()
         {
+            GameHUD.ControlsOpen = false;
+            ControlBindings.Listening = false;
             GameSettings.Save();
             OpenMainMenu();
         }
@@ -772,7 +774,11 @@ namespace ClosingCrew
                     break;
                 case GameState.Options:
                     Keyboard ok = Keyboard.current;
-                    if (ok != null && ok.escapeKey.wasPressedThisFrame) CloseOptions();
+                    if (ok != null && ok.escapeKey.wasPressedThisFrame && !ControlBindings.Listening) // Esc may be the key being bound
+                    {
+                        if (GameHUD.ControlsOpen) GameHUD.ControlsOpen = false; // back to OPTIONS
+                        else CloseOptions();
+                    }
                     break;
                 case GameState.CharacterCreator:
                     Keyboard ek = Keyboard.current;
@@ -846,7 +852,7 @@ namespace ClosingCrew
                 // Pressing A / Start on a gamepad plays with it instead of keyboard + mouse; Enter switches back.
                 Keyboard ck = Keyboard.current;
                 if (ck != null && ck.escapeKey.wasPressedThisFrame) { OpenMainMenu(); return; }
-                if (JoinedInputs.Count == 0) JoinedInputs.Add(PlayerInputSource.KeyboardMouse());
+                if (JoinedInputs.Count == 0) JoinedInputs.Add(PlayerInputSource.LocalPrimary());
                 for (int i = 0; i < Gamepad.all.Count; i++)
                 {
                     Gamepad pad = Gamepad.all[i];
@@ -856,8 +862,8 @@ namespace ClosingCrew
                 }
                 if (ck != null && (ck.enterKey.wasPressedThisFrame || ck.numpadEnterKey.wasPressedThisFrame) && !JoinedInputs[0].keyboardMouse)
                 {
-                    JoinedInputs[0] = PlayerInputSource.KeyboardMouse();
-                    Post("You are playing with keyboard + mouse.");
+                    JoinedInputs[0] = PlayerInputSource.LocalPrimary();
+                    Post(JoinedInputs[0].touch ? "You are playing with touch controls." : "You are playing with keyboard + mouse.");
                 }
                 CrewMember mine = Net.LocalSlots.Count > 0 ? CrewInSlot(Net.LocalSlots[0]) : null;
                 if (mine != null) mine.input = JoinedInputs[0];
