@@ -319,8 +319,6 @@ namespace ClosingCrew
         /// <summary>The body-curve damping applied on the last frame (giant worms; 1 for other types).</summary>
         public float ChainSwing { get { return chainSwing < 0f ? 1f : chainSwing; } }
 
-        float deathLift; // robots: the Bob lift that rests the corpse on the ground line, held for the whole death
-
         /// <summary>After the Animator has posed the rig: a robot thrusts with the arm that carries its blade (the near arm
         /// on diagonals and in profile, LEV-54), and a dead robot rests on the ground line in every view instead of
         /// sinking a shoulder into it (LEV-56; the standing foot line is measured once while it idles); a worm's body
@@ -331,8 +329,9 @@ namespace ClosingCrew
             if (rig == null || animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
             if (enemyType == EnemyType.Robot)
             {
-                if (State == EnemyState.Dead) { deathLift = rig.RestOnGround(deathLift); return; }
-                deathLift = 0f;
+                // Each frame lifts only what that frame's pose needs (LEV-56 merge): holding the largest lift of the
+                // fall kept a mid-topple lift under the lying corpse, so it hovered (Trooper facing: 0.24 above the line).
+                if (State == EnemyState.Dead) { rig.RestOnGround(0f); return; }
                 if (State == EnemyState.Attack) rig.MirrorThrust();
                 else if (State == EnemyState.Idle && !rig.HasFootLine) rig.MeasureFootLine();
                 return;

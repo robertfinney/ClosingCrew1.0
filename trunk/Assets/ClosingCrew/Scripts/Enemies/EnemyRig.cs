@@ -104,8 +104,8 @@ namespace ClosingCrew
         /// side, where the front-view shoulders and the Enforcer's pauldron reach further than the profile body (up to
         /// 0.16 below the ground). This lifts Bob just enough that no drawn part ends below <see cref="FootLine"/>, at
         /// least by atLeast, so the corpse rests on its shoulder instead of sinking into the floor (call after the pose
-        /// is evaluated). Returns the lift applied: pass it back as atLeast on the next frame so the lift never drops
-        /// during the death, and the clank's bounce still lifts the body off the ground. Robots only; 0 otherwise.</summary>
+        /// is evaluated). Returns the lift applied. The game passes 0 every frame: a lift held from the fall would float the
+        /// lying corpse. Robots only; 0 otherwise.</summary>
         public float RestOnGround(float atLeast)
         {
             if (look == null || look.type != EnemyType.Robot) return 0f;
