@@ -25,9 +25,23 @@ namespace ClosingCrew
         /// <summary>The orthographic size the camera is easing toward (always within min..max).</summary>
         public float TargetOrthoSize { get { return targetSize; } }
 
-        /// <summary>One mouse-wheel event (positive = wheel up = zoom in).</summary>
         /// <summary>Scales the zoom target (pinch to zoom), within <see cref="MinOrthoSize"/> .. <see cref="MaxOrthoSize"/>.</summary>
         public void ZoomBy(float factor) { targetSize = Mathf.Clamp(targetSize * factor, MinOrthoSize, MaxOrthoSize); }
+
+        /// <summary>Height above the ground the camera follows at full zoom: mid-body of a 1.8 m crew member.</summary>
+        public const float ZoomedFollowHeight = 0.9f;
+
+        /// <summary>
+        /// How far above the crew's feet the camera centres for a zoom: 0 at the default zoom and wider (the view as it
+        /// always was), rising to <see cref="ZoomedFollowHeight"/> fully zoomed in. Following the feet while zoomed in
+        /// put a crew member's head up under the day clock.
+        /// </summary>
+        public static float FollowLift(float orthoSize)
+        {
+            return ZoomedFollowHeight * Mathf.InverseLerp(DefaultOrthoSize, MinOrthoSize, orthoSize);
+        }
+
+        /// <summary>One mouse-wheel event (positive = wheel up = zoom in).</summary>
 
 
         public void Zoom(float scrollY) { targetSize = CharacterReviewDirector.ZoomStep(targetSize, scrollY, ZoomPerNotch, MinOrthoSize, MaxOrthoSize); }
@@ -127,7 +141,7 @@ namespace ClosingCrew
                 }
                 if (any) target = b.center;
             }
-            target.y = 0f;
+            target.y = FollowLift(Cam.orthographicSize); // zoomed in: centre on the body, not the feet
             float t = 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime);
             focus = Vector3.Lerp(focus, target, t);
             transform.position = focus - transform.forward * Distance;

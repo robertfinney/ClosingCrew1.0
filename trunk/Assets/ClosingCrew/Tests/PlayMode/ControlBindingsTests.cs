@@ -176,6 +176,36 @@ namespace ClosingCrew.Tests
             yield return null;
         }
 
+        /// <summary>Zoomed in, the camera centres on the crew member's body instead of the feet, so the head stays clear
+        /// of the top of the screen; at the default zoom the view is unchanged.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator ZoomedIn_TheCameraFollowsTheBody_NotTheFeet()
+        {
+            Assert.AreEqual(0f, CameraRig.FollowLift(CameraRig.DefaultOrthoSize), 0.0001f, "default zoom: unchanged");
+            Assert.AreEqual(0f, CameraRig.FollowLift(CameraRig.MaxOrthoSize), 0.0001f, "zoomed out: unchanged");
+            Assert.AreEqual(CameraRig.ZoomedFollowHeight, CameraRig.FollowLift(CameraRig.MinOrthoSize), 0.0001f, "fully zoomed in: mid-body");
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/ClosingCrew/Scenes/ClosingCrew.unity", new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return null;
+            GameManager.Instance.GoToHuddle();
+            yield return null;
+            GameManager.Instance.Director.suppressRandomEvents = true;
+            GameManager.Instance.StartWorkDay(0f);
+            CameraRig.Instance.ZoomBy(0.01f); // all the way in
+            for (float t = 0f; t < 3f; t += Time.unscaledDeltaTime) yield return null;
+            Camera cam = CameraRig.Instance.Cam;
+            Assert.AreEqual(CameraRig.MinOrthoSize, cam.orthographicSize, 0.05f);
+            Vector3 feet = GameManager.Instance.Crew[0].transform.position;
+            float head = cam.WorldToViewportPoint(feet + Vector3.up * 1.8f).y, foot = cam.WorldToViewportPoint(feet).y;
+            Assert.Less(head, 0.8f, "the head clears the top of the screen (the day clock sits there)");
+            Assert.Greater(foot, 0.2f, "the feet stay well above the bottom");
+            Assert.That((head + foot) * 0.5f, Is.InRange(0.4f, 0.6f), "the body is centred");
+            Object.Destroy(GameManager.Instance.gameObject);
+            yield return null;
+        }
+
         /// <summary>The touch scheme ships in the Android and iOS players only: never in Windows or WebGL builds.</summary>
         [Test]
         public void TouchScheme_IsOnlyInMobilePlayers()
