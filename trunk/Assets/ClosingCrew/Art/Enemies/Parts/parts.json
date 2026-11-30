@@ -2477,6 +2477,14 @@
    "width": 384
   },
   {
+   "file": "worm_spines_a2.png",
+   "height": 148,
+   "name": "worm_spines_a2",
+   "pivotX": 0.5,
+   "pivotY": 0.05405,
+   "width": 384
+  },
+  {
    "file": "worm_spines_b.png",
    "height": 148,
    "name": "worm_spines_b",

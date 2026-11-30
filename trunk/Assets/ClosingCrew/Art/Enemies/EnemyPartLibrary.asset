@@ -422,6 +422,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: edb7023e4f5fedc48af726f54bf8a156, type: 3}
   - name: worm_spines_a
     sprite: {fileID: 21300000, guid: b2e2e01e21345614c924ebe07360cbc9, type: 3}
+  - name: worm_spines_a2
+    sprite: {fileID: 21300000, guid: feac1dbff90a8f5409984bc4a0a252d2, type: 3}
   - name: worm_spines_b
     sprite: {fileID: 21300000, guid: b5b20b96762e34648b6e3f6bb55a1971, type: 3}
   - name: worm_spines_c
