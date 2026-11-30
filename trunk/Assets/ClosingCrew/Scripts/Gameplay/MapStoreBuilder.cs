@@ -290,6 +290,19 @@ namespace ClosingCrew
             return p;
         }
 
+        /// <summary>The isometric camera's view direction on the ground (it looks north-east).</summary>
+        public static readonly Vector3 CameraGroundForward = new Vector3(1f, 0f, 1f).normalized;
+
+        /// <summary>
+        /// The side of a shelf the camera sees: <paramref name="side"/> itself when it faces the camera, else the opposite
+        /// aisle. Boxes staged on the far side sat behind the 1.75 m shelf, out of sight.
+        /// </summary>
+        public static Vector3 CameraSide(Vector3 side)
+        {
+            side.y = 0f;
+            return Vector3.Dot(side, CameraGroundForward) > 0f ? -side : side;
+        }
+
         static void AddContainer(StoreLayout L, ShelfDef shelf, Vector3 centre, float yaw, Vector3 access)
         {
             string name = shelf.name;
@@ -306,7 +319,8 @@ namespace ClosingCrew
             c.repeatable = true;
             c.aisleAxis = go.transform.forward;                  // the shelf runs along its local z
             c.anchorOffset = access * 1.6f;                      // crew and customers stand in the aisle beside it
-            c.stageSlots = new[] { access * 1.1f - c.aisleAxis * 1.2f, access * 1.1f + c.aisleAxis * 1.2f };
+            Vector3 stageSide = CameraSide(access);              // boxes go in the aisle the isometric camera can see
+            c.stageSlots = new[] { stageSide * 1.1f - c.aisleAxis * 1.2f, stageSide * 1.1f + c.aisleAxis * 1.2f };
             c.BuildStockVisuals(new Vector3(1f, 1.75f, 6f));    // stock sits on top of the map's 1.75 m shelves
             L.containers.Add(c);
         }

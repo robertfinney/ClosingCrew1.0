@@ -300,6 +300,19 @@ namespace ClosingCrew
             }
         }
 
+        /// <summary>
+        /// Where a shelf's "Face products" task stands: in the shelf's own aisle (where crew unload it), 1.5 m along the
+        /// shelf so it doesn't share the unload spot. A fixed world offset used to put the liquor room's task on the far
+        /// side of the room's back wall, so it was done through the wall from outside the room.
+        /// </summary>
+        public static Vector3 FaceProductsSpot(ProductContainer c)
+        {
+            Vector3 axis = c.aisleAxis.sqrMagnitude > 0.0001f ? c.aisleAxis.normalized : Vector3.forward;
+            Vector3 p = c.Anchor + axis * 1.5f;
+            p.y = 0f;
+            return p;
+        }
+
         /// <summary>Closing period: mopping and restroom tasks appear, plus facing products on every shelf.</summary>
         public static void SpawnClosingTasks(StoreLayout L)
         {
@@ -316,7 +329,7 @@ namespace ClosingCrew
             for (int i = 0; i < L.containers.Count; i++)
             {
                 ProductContainer c = L.containers[i];
-                TaskZone t = TaskZone.Create("FaceProducts", L.root, c.transform.position + new Vector3(-1.5f, 0f, 1.5f), "Face products: " + c.displayName, "face", GameConfig.FaceProductsTime, GameConfig.FaceProductsRadius);
+                TaskZone t = TaskZone.Create("FaceProducts", L.root, FaceProductsSpot(c), "Face products: " + c.displayName, "face", GameConfig.FaceProductsTime, GameConfig.FaceProductsRadius);
                 t.dirtVisual = FloorDressing.FacingRow(t.transform, c, c.transform.Find("ShelfTop") != null ? c.transform.Find("ShelfTop").position.y + 0.01f : FloorDressing.ShelfTopY); // see-through row of the shelf's products
             }
         }

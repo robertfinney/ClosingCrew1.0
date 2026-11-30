@@ -398,6 +398,11 @@ namespace ClosingCrew
             SpawnCrew(true);
             RefreshLocalSlots();
             State = GameState.Huddle;
+            // BuildWorld lit the store while the state was still the menu's, so work day 1's huddle kept the darker menu
+            // look while every later day (built from the won day) got the huddle's day look. Light it as the huddle now,
+            // so each work day starts the same.
+            snapNextLighting = true;
+            ApplyLighting();
             Post("Team huddle! Gamepad players press A / Start to join.");
         }
 
