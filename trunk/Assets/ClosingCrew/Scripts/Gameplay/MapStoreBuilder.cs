@@ -318,9 +318,11 @@ namespace ClosingCrew
             c.radius = GameConfig.ShelfTaskRadius;
             c.repeatable = true;
             c.aisleAxis = go.transform.forward;                  // the shelf runs along its local z
-            c.anchorOffset = access * 1.6f;                      // crew and customers stand in the aisle beside it
-            Vector3 stageSide = CameraSide(access);              // boxes go in the aisle the isometric camera can see
-            c.stageSlots = new[] { stageSide * 1.1f - c.aisleAxis * 1.2f, stageSide * 1.1f + c.aisleAxis * 1.2f };
+            // Everything at a shelf happens in the aisle the isometric camera sees: boxes are staged there, and the crew
+            // unloads them (and customers browse) from that same side rather than from behind the shelf.
+            Vector3 side = CameraSide(access);
+            c.anchorOffset = side * 1.6f;                        // where crew unload and customers browse
+            c.stageSlots = new[] { side * 1.1f - c.aisleAxis * 1.2f, side * 1.1f + c.aisleAxis * 1.2f };
             c.BuildStockVisuals(new Vector3(1f, 1.75f, 6f));    // stock sits on top of the map's 1.75 m shelves
             L.containers.Add(c);
         }

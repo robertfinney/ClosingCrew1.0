@@ -186,6 +186,48 @@ namespace ClosingCrew.Tests
                 }
         }
 
+        /// <summary>Unloading happens on the side of the shelf where its boxes are staged (the camera's side), and that
+        /// spot is on the walkable floor with no wall between it and the boxes.</summary>
+        [UnityTest]
+        public IEnumerator ShelfBoxes_AreUnloadedFromTheSideTheyArePlacedOn()
+        {
+            int saved = StoreBuilder.MapIndex;
+            int maps = Mathf.Max(1, StoreBuilder.MapCount());
+            try
+            {
+                for (int m = 0; m < maps; m++) // every generated map: shelf layouts differ (east-west or north-south aisles)
+                {
+                    StoreBuilder.MapIndex = m;
+                    Gm.GoToHuddle();
+                    yield return null;
+                    Physics.SyncTransforms();
+                    CheckUnloadSides("Map" + (m + 1));
+                }
+            }
+            finally { StoreBuilder.MapIndex = saved; }
+        }
+
+        static void CheckUnloadSides(string map)
+        {
+            foreach (ProductContainer c in Gm.Layout.containers)
+            {
+                Vector3 anchorSide = c.anchorOffset - Vector3.Project(c.anchorOffset, c.aisleAxis);
+                foreach (Vector3 slot in c.stageSlots)
+                {
+                    Vector3 slotSide = slot - Vector3.Project(slot, c.aisleAxis);
+                    Assert.Greater(Vector3.Dot(anchorSide, slotSide), 0f, map + " " + c.displayName + ": the unload spot is on the other side of the shelf from its boxes");
+                    Vector3 box = c.transform.position + slot;
+                    Assert.LessOrEqual(Vector3.Distance(new Vector3(c.Anchor.x, 0f, c.Anchor.z), new Vector3(box.x, 0f, box.z)), GameConfig.ShelfTaskRadius,
+                        map + " " + c.displayName + ": a staged box is out of reach of the unload spot");
+                    RaycastHit hit;
+                    bool blocked = Physics.Linecast(c.Anchor + Vector3.up, box + Vector3.up, out hit, ~0, QueryTriggerInteraction.Ignore);
+                    Assert.IsFalse(blocked, map + " " + c.displayName + ": " + (blocked ? hit.collider.name : "") + " stands between the unload spot and a box");
+                }
+                UnityEngine.AI.NavMeshHit nav;
+                Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(c.Anchor, out nav, 0.75f, UnityEngine.AI.NavMesh.AllAreas), map + " " + c.displayName + ": the unload spot is off the walkable floor");
+            }
+        }
+
         /// <summary>Both shelf layouts: aisles running east-west open south (camera side); north-south ones open east,
         /// away from the camera, so their boxes go to the west aisle.</summary>
         [Test]
