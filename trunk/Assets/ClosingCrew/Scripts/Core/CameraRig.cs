@@ -26,6 +26,10 @@ namespace ClosingCrew
         public float TargetOrthoSize { get { return targetSize; } }
 
         /// <summary>One mouse-wheel event (positive = wheel up = zoom in).</summary>
+        /// <summary>Scales the zoom target (pinch to zoom), within <see cref="MinOrthoSize"/> .. <see cref="MaxOrthoSize"/>.</summary>
+        public void ZoomBy(float factor) { targetSize = Mathf.Clamp(targetSize * factor, MinOrthoSize, MaxOrthoSize); }
+
+
         public void Zoom(float scrollY) { targetSize = CharacterReviewDirector.ZoomStep(targetSize, scrollY, ZoomPerNotch, MinOrthoSize, MaxOrthoSize); }
 
         public void ResetZoom() { targetSize = DefaultOrthoSize; }
@@ -92,6 +96,9 @@ namespace ClosingCrew
             }
             UnityEngine.InputSystem.Keyboard k = UnityEngine.InputSystem.Keyboard.current;
             if (k != null && k.zKey.wasPressedThisFrame) ResetZoom();
+            // Phones and tablets: pinch to zoom (TouchControls; Android / iOS players only).
+            if (TouchControls.Active && TouchControls.Instance != null && !Mathf.Approximately(TouchControls.Instance.PinchScale, 1f))
+                ZoomBy(TouchControls.Instance.PinchScale);
             float size = targetSize;
             if (gm != null && gm.Crew.Count > 0)
             {

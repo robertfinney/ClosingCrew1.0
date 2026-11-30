@@ -118,6 +118,64 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(0f, FitWholeLayout.MatchFor(1024, 768, reference), "4:3 tablet");
         }
 
+        static void Finger(Touchscreen ts, int id, UnityEngine.InputSystem.TouchPhase phase, Vector2 pos)
+        {
+            InputSystem.QueueStateEvent(ts, new TouchState { touchId = id, phase = phase, position = pos });
+            InputSystem.Update();
+        }
+
+        /// <summary>Pinch to zoom on mobile: two fingers off the controls spread apart to zoom in, close to zoom out.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Touch_PinchZoomsTheCamera()
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/ClosingCrew/Scenes/ClosingCrew.unity", new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return null;
+            TouchControls.Forced = true;
+            TouchControls.Ensure();
+            touch = InputSystem.AddDevice<Touchscreen>();
+            touch.MakeCurrent();
+            GameManager.Instance.GoToHuddle();
+            yield return null;
+            GameManager.Instance.Director.suppressRandomEvents = true;
+            GameManager.Instance.StartWorkDay();
+            yield return null;
+            CameraRig rig = CameraRig.Instance;
+            float before = rig.TargetOrthoSize;
+
+            // Two fingers in the open upper middle of the screen (no stick, no buttons there), spreading apart.
+            Vector2 c = new Vector2(Screen.width * 0.5f, Screen.height * 0.6f);
+            Finger(touch, 11, UnityEngine.InputSystem.TouchPhase.Began, c + new Vector2(-40f, 0f));
+            Finger(touch, 12, UnityEngine.InputSystem.TouchPhase.Began, c + new Vector2(40f, 0f));
+            yield return null;
+            for (int i = 1; i <= 8; i++)
+            {
+                Finger(touch, 11, UnityEngine.InputSystem.TouchPhase.Moved, c + new Vector2(-40f - i * 20f, 0f));
+                Finger(touch, 12, UnityEngine.InputSystem.TouchPhase.Moved, c + new Vector2(40f + i * 20f, 0f));
+                yield return null;
+            }
+            float zoomedIn = rig.TargetOrthoSize;
+            Assert.Less(zoomedIn, before - 0.2f, "spreading two fingers zooms in");
+            Assert.AreEqual(Vector2.zero, PlayerInputSource.Touch().Move, "a pinch doesn't move the crew member");
+
+            for (int i = 7; i >= 0; i--)
+            {
+                Finger(touch, 11, UnityEngine.InputSystem.TouchPhase.Moved, c + new Vector2(-40f - i * 20f, 0f));
+                Finger(touch, 12, UnityEngine.InputSystem.TouchPhase.Moved, c + new Vector2(40f + i * 20f, 0f));
+                yield return null;
+            }
+            Assert.Greater(rig.TargetOrthoSize, zoomedIn + 0.2f, "closing them zooms back out");
+            Assert.That(rig.TargetOrthoSize, Is.InRange(CameraRig.MinOrthoSize, CameraRig.MaxOrthoSize));
+            Finger(touch, 11, UnityEngine.InputSystem.TouchPhase.Ended, c);
+            Finger(touch, 12, UnityEngine.InputSystem.TouchPhase.Ended, c);
+            yield return null;
+            Assert.AreEqual(1f, TouchControls.Instance.PinchScale, "no fingers, no pinch");
+            Object.Destroy(GameManager.Instance.gameObject);
+            yield return null;
+        }
+
         /// <summary>The touch scheme ships in the Android and iOS players only: never in Windows or WebGL builds.</summary>
         [Test]
         public void TouchScheme_IsOnlyInMobilePlayers()

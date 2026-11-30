@@ -37,12 +37,26 @@ namespace ClosingCrew
 
         public Vector2 Move { get; private set; }
         public bool PausePressed { get; private set; }
+        /// <summary>
+        /// Pinch to zoom: this frame's camera zoom factor from two fingers that are on neither the stick nor a button
+        /// (1 = no pinch; below 1 the fingers spread apart, zoom in; above 1 they close, zoom out). The camera rig
+        /// multiplies its orthographic size by it. Works in the team huddle and while playing.
+        /// </summary>
+        public float PinchScale { get; private set; } = 1f;
         /// <summary>True while a finger is on the stick.</summary>
         public bool StickHeld { get { return stickTouch >= 0; } }
 
         readonly bool[] held = new bool[ControlBindings.TouchButtons];
         readonly bool[] prevHeld = new bool[ControlBindings.TouchButtons];
         int stickTouch = -1;
+        int pinchA = -1, pinchB = -1;
+        float stickClaimedAt;
+        /// <summary>A second free finger this soon after the stick took the first makes it a pinch instead.</summary>
+        public const float PinchGrace = 0.3f;
+        float pinchPrevDist;
+        readonly int[] freeIds = new int[2];
+        readonly Vector2[] freePos = new Vector2[2];
+        int freeCount;
         Vector2 stickOrigin, stickNow; // screen pixels, origin bottom-left (Input System)
         bool pauseHeldPrev;
         int updatedFrame = -1;
@@ -154,8 +168,19 @@ namespace ClosingCrew
             for (int i = 0; i < held.Length; i++) { prevHeld[i] = held[i]; held[i] = false; }
             Move = Vector2.zero;
             PausePressed = false;
+            PinchScale = 1f;
+            freeCount = 0;
             Touchscreen ts = Touchscreen.current;
-            if (!Active || ts == null || !Playing) { stickTouch = -1; pauseHeldPrev = false; return; }
+            if (!Active || ts == null || !(Playing || InHuddle)) { stickTouch = -1; pauseHeldPrev = false; EndPinch(); return; }
+            if (!Playing)
+            {
+                // The team huddle has no on-screen buttons: any two fingers pinch the camera.
+                stickTouch = -1;
+                foreach (TouchControl t in ts.touches)
+                    if (t.press.isPressed) AddFree(t.touchId.ReadValue(), t.position.ReadValue());
+                UpdatePinch();
+                return;
+            }
 
             bool stickStillDown = false, pauseHeld = false;
             float scale = Scale;
@@ -181,14 +206,26 @@ namespace ClosingCrew
                 // The stick takes a finger whose touch started in its zone (not only on the exact frame it began, so a
                 // thumb already down when play resumes still steers), centred where that touch started.
                 Vector2 start = t.startPosition.ReadValue();
-                if (!onButton && stickTouch < 0 && InStickZone(ToGui(start)))
+                if (!onButton && stickTouch < 0 && pinchA != id && pinchB != id && InStickZone(ToGui(start)))
                 {
                     stickTouch = id;
                     stickOrigin = start;
                     stickNow = pos;
                     stickStillDown = true;
+                    stickClaimedAt = Time.unscaledTime;
                 }
+                else if (!onButton) AddFree(id, pos); // on no control: a pinch finger
             }
+            // Two fingers that land together are a pinch even if the first one landed in the stick's zone: within
+            // PinchGrace of the stick taking it, it lets go and both fingers zoom the camera.
+            if (stickTouch >= 0 && stickStillDown && freeCount == 1 && Time.unscaledTime - stickClaimedAt < PinchGrace)
+            {
+                AddFree(stickTouch, stickNow);
+                pinchA = stickTouch; // never reclaimed by the stick while this pinch lasts
+                stickTouch = -1;
+                stickStillDown = false;
+            }
+            UpdatePinch();
             if (!stickStillDown) stickTouch = -1;
             if (stickTouch >= 0)
             {
@@ -197,6 +234,35 @@ namespace ClosingCrew
             }
             PausePressed = pauseHeld && !pauseHeldPrev;
             pauseHeldPrev = pauseHeld;
+        }
+
+        void AddFree(int id, Vector2 pos)
+        {
+            if (freeCount < freeIds.Length) { freeIds[freeCount] = id; freePos[freeCount] = pos; }
+            freeCount++;
+        }
+
+        /// <summary>Two free fingers pinch; their distance change since last frame becomes <see cref="PinchScale"/>.</summary>
+        void UpdatePinch()
+        {
+            if (freeCount != 2) { EndPinch(); return; }
+            float d = Vector2.Distance(freePos[0], freePos[1]);
+            bool same = (freeIds[0] == pinchA && freeIds[1] == pinchB) || (freeIds[0] == pinchB && freeIds[1] == pinchA);
+            if (same && pinchPrevDist > 1f && d > 1f) PinchScale = Mathf.Clamp(pinchPrevDist / d, 0.8f, 1.25f);
+            pinchA = freeIds[0];
+            pinchB = freeIds[1];
+            pinchPrevDist = d;
+        }
+
+        void EndPinch() { pinchA = pinchB = -1; pinchPrevDist = 0f; }
+
+        static bool InHuddle
+        {
+            get
+            {
+                GameManager gm = GameManager.Instance;
+                return gm != null && gm.State == GameState.Huddle;
+            }
         }
 
         static bool Playing
