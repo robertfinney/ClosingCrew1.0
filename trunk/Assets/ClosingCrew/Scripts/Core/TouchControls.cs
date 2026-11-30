@@ -10,7 +10,8 @@ namespace ClosingCrew
     /// <see cref="ControlBindings"/> (Options > CONTROLS > MOBILE). The touch player's <see cref="PlayerInputSource"/>
     /// reads its state here, so the crew is driven exactly as by a keyboard or a gamepad.
     ///
-    /// On by default on mobile platforms; <see cref="Forced"/> turns it on elsewhere (tests, editor preview).
+    /// On in the Android and iOS players only: never in a Windows or WebGL build, even when the WebGL build is opened
+    /// in a phone's browser. <see cref="Forced"/> turns it on elsewhere (tests, editor preview).
     /// Updates before gameplay scripts each frame, and draws only while a work day is being played.
     /// </summary>
     [DefaultExecutionOrder(-500)]
@@ -21,8 +22,15 @@ namespace ClosingCrew
         /// <summary>Tests and editor preview: use touch controls even on a desktop.</summary>
         public static bool Forced;
 
-        /// <summary>True when the local player plays with touch: on phones and tablets, or when forced.</summary>
-        public static bool Active { get { return Forced || Application.isMobilePlatform; } }
+        /// <summary>True when the local player plays with touch: in the Android / iOS player, or when forced.</summary>
+        public static bool Active { get { return Forced || IsTouchPlatform(Application.platform); } }
+
+        /// <summary>The players that ship the touch scheme. Not WebGL: Application.isMobilePlatform is also true for a
+        /// WebGL build in a phone's browser, and the browser build keeps keyboard, mouse and gamepad only.</summary>
+        public static bool IsTouchPlatform(RuntimePlatform p)
+        {
+            return p == RuntimePlatform.Android || p == RuntimePlatform.IPhonePlayer;
+        }
 
         public const float StickRadius = 150f;      // at 1080 px screen height, medium size
         public const float StickDeadZone = 0.15f;

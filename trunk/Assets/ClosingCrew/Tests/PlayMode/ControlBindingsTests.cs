@@ -118,6 +118,20 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(0f, FitWholeLayout.MatchFor(1024, 768, reference), "4:3 tablet");
         }
 
+        /// <summary>The touch scheme ships in the Android and iOS players only: never in Windows or WebGL builds.</summary>
+        [Test]
+        public void TouchScheme_IsOnlyInMobilePlayers()
+        {
+            Assert.IsTrue(TouchControls.IsTouchPlatform(RuntimePlatform.Android));
+            Assert.IsTrue(TouchControls.IsTouchPlatform(RuntimePlatform.IPhonePlayer));
+            Assert.IsFalse(TouchControls.IsTouchPlatform(RuntimePlatform.WindowsPlayer));
+            Assert.IsFalse(TouchControls.IsTouchPlatform(RuntimePlatform.WebGLPlayer));
+            Assert.IsFalse(TouchControls.IsTouchPlatform(RuntimePlatform.WindowsEditor));
+            TouchControls.Forced = false;
+            Assert.IsFalse(TouchControls.Active, "the editor and desktop players don't use touch");
+            Assert.IsFalse(PlayerInputSource.LocalPrimary().touch, "player 1 on Windows plays with keyboard + mouse");
+        }
+
         [Test]
         public void Bind_TakesAKeyOffAnyOtherAction()
         {

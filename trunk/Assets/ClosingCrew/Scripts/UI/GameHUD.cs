@@ -624,10 +624,13 @@ namespace ClosingCrew
             Backdrop();
             float cx = vw * 0.5f;
             Shadowed(new Rect(cx - 600, 50, 1200, 70), "CONTROLS", h1, UiSkin.Bone);
-            string[] tabs = { "KEYBOARD + MOUSE", "CONTROLLER", "MOBILE" };
+            // The MOBILE tab only where the touch scheme exists (Android / iOS): not in Windows or WebGL builds.
+            string[] tabs = TouchControls.Active ? new[] { "KEYBOARD + MOUSE", "CONTROLLER", "MOBILE" } : new[] { "KEYBOARD + MOUSE", "CONTROLLER" };
+            if ((int)controlsTab >= tabs.Length) controlsTab = ControlScheme.KeyboardMouse;
+            float tabX = cx - tabs.Length * 185f + 15f;
             for (int t = 0; t < tabs.Length; t++)
             {
-                if (ToggleButton(new Rect(cx - 540 + t * 370, 140, 340, 54), tabs[t], (int)controlsTab == t) && (int)controlsTab != t)
+                if (ToggleButton(new Rect(tabX + t * 370, 140, 340, 54), tabs[t], (int)controlsTab == t) && (int)controlsTab != t)
                 {
                     StopListening();
                     controlsTab = (ControlScheme)t;
