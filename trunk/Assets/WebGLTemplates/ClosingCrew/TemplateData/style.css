@@ -1,0 +1,14 @@
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #231F20 }
+/* Fill the browser window; 100dvh keeps mobile browser toolbars from cropping the bottom. */
+#unity-container { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; background: #231F20 }
+#unity-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; background: #231F20; outline: none; touch-action: none }
+#unity-loading-container { position: absolute; width: 100%; height: 100%; display: none }
+#unity-loading-bar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) }
+#unity-logo { width: 154px; height: 130px; background: url('unity-logo-dark.png') no-repeat center }
+#unity-progress-bar-empty { width: 141px; height: 18px; margin-top: 10px; margin-left: 6.5px; background: url('progress-bar-empty-dark.png') no-repeat center }
+#unity-progress-bar-full { width: 0%; height: 18px; margin-top: 10px; background: url('progress-bar-full-dark.png') no-repeat center }
+/* Shown only while not in full screen: switches back after the player leaves it with Esc. */
+#unity-fullscreen-button { position: absolute; right: 8px; bottom: 8px; width: 38px; height: 38px; cursor: pointer; display: none;
+  background: rgba(0, 0, 0, 0.45) url('fullscreen-button.png') no-repeat center; border-radius: 6px; opacity: 0.6 }
+#unity-fullscreen-button:hover { opacity: 1 }
+#unity-warning { position: absolute; left: 50%; top: 5%; transform: translate(-50%); background: white; padding: 10px; display: none }

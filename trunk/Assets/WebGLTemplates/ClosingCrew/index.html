@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+  </head>
+  <body>
+    <!--
+      Closing Crew page: the canvas fills the whole browser window (and follows it when resized), and the
+      first click, tap or key press switches the page to real full screen. Browsers only allow full screen
+      from a user gesture, so the page can't open straight into it. After leaving full screen (Esc), the
+      corner button switches back.
+    -->
+    <div id="unity-container">
+      <canvas id="unity-canvas" width="{{{ WIDTH }}}" height="{{{ HEIGHT }}}" tabindex="-1"></canvas>
+      <div id="unity-loading-container">
+        <div id="unity-loading-bar">
+          <div id="unity-logo"></div>
+          <div id="unity-progress-bar-empty">
+            <div id="unity-progress-bar-full"></div>
+          </div>
+        </div>
+      </div>
+      <div id="unity-fullscreen-button" title="Full screen"></div>
+      <div id="unity-warning"> </div>
+    </div>
+    <script>
+      var container = document.querySelector("#unity-container");
+      var canvas = document.querySelector("#unity-canvas");
+      var fullscreenButton = document.querySelector("#unity-fullscreen-button");
+
+      // ---- Full screen -------------------------------------------------------------------------------------
+      function fullscreenElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+      function fullscreenSupported() {
+        return !!(container.requestFullscreen || container.webkitRequestFullscreen);
+      }
+      function enterFullscreen() {
+        if (fullscreenElement() || !fullscreenSupported()) return;
+        try {
+          var p = container.requestFullscreen
+            ? container.requestFullscreen({ navigationUI: "hide" })
+            : container.webkitRequestFullscreen();
+          if (p && p.then) {
+            p.then(function () {
+              // Phones: the game is landscape only. Lock may be refused (desktop, iOS); that's fine.
+              if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+            }).catch(function () {});
+          }
+        } catch (e) { }
+        canvas.focus();
+      }
+      function updateFullscreenButton() {
+        fullscreenButton.style.display = (fullscreenSupported() && !fullscreenElement()) ? "block" : "none";
+      }
+      document.addEventListener("fullscreenchange", updateFullscreenButton);
+      document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+      fullscreenButton.addEventListener("click", function (e) { e.stopPropagation(); enterFullscreen(); });
+      updateFullscreenButton();
+
+      // First user input of any kind goes full screen once. These are the events browsers accept as a
+      // gesture for requestFullscreen (pointerdown only counts for a mouse; touch needs pointerup/touchend).
+      var firstInputEvents = ["keydown", "mousedown", "pointerup", "touchend"];
+      function onFirstInput(e) {
+        if (e.type === "keydown" && e.key === "Escape") return; // Esc never counts as a gesture
+        firstInputEvents.forEach(function (t) { window.removeEventListener(t, onFirstInput, true); });
+        enterFullscreen();
+      }
+      firstInputEvents.forEach(function (t) { window.addEventListener(t, onFirstInput, true); });
+
+      // ---- Messages ----------------------------------------------------------------------------------------
+      function unityShowBanner(msg, type) {
+        var warningBanner = document.querySelector("#unity-warning");
+        function updateBannerVisibility() {
+          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
+        }
+        var div = document.createElement('div');
+        div.innerHTML = msg;
+        warningBanner.appendChild(div);
+        if (type == 'error') div.style = 'background: red; padding: 10px;';
+        else {
+          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
+          setTimeout(function() {
+            warningBanner.removeChild(div);
+            updateBannerVisibility();
+          }, 5000);
+        }
+        updateBannerVisibility();
+      }
+
+      // ---- Unity -------------------------------------------------------------------------------------------
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      var config = {
+        arguments: [],
+#if PROGRESSIVE_ASSET_LOADING
+        primaryDataUrls: {{{ JSON.stringify(PRIMARY_DATA_FILES) }}},
+        secondaryDataUrls: {{{ JSON.stringify(SECONDARY_DATA_FILES) }}},
+#else
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+#endif
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        fullscreenElementID: "unity-container",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        showBanner: unityShowBanner,
+      };
+      // Unity keeps the WebGL render size matched to the canvas's DOM size (times devicePixelRatio), so the
+      // canvas filling the window is all that's needed for resizes and full screen.
+
+#if BACKGROUND_FILENAME
+      canvas.style.background = "url('" + buildUrl + "/{{{ BACKGROUND_FILENAME.replace(/'/g, '%27') }}}') center / cover";
+#endif
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = function () {
+        var loadingContainer = document.querySelector("#unity-loading-container");
+        var progressBarFull = document.querySelector("#unity-progress-bar-full");
+        createUnityInstance(canvas, config, function (progress) {
+          if (progress < 1) {
+            loadingContainer.style.display = "block";
+            progressBarFull.style.width = 100 * progress + "%";
+          } else {
+            loadingContainer.style.display = "none";
+          }
+        }).then(function (unityInstance) {
+          canvas.focus();
+        }).catch(function (message) {
+          alert(message);
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
