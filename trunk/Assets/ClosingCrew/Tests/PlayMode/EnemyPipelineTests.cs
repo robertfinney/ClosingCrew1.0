@@ -1065,22 +1065,53 @@ namespace ClosingCrew.Tests
         [UnityTest]
         public IEnumerator WR_D2_RobotDeath_RestsOnTheGroundLine_NoArmBelowIt()
         {
+            // LEV-56: every robot variant in all 8 directions, checked on every frame of the fall and in the held end
+            // pose (facing the camera the topple lays it on its side, which sank the shoulder and pauldron 0.16 into
+            // the ground before EnemyRig.RestOnGround).
+            CharacterDirection[] dirs = (CharacterDirection[])Enum.GetValues(typeof(CharacterDirection));
             List<EnemyController> robots = new List<EnemyController>();
-            for (int i = 19; i <= 21; i++) robots.Add(Held(i, new Vector3((i - 20) * 3.5f, 0f, 0f), ScreenRight));
+            List<string> labels = new List<string>();
+            for (int i = 19; i <= 21; i++)
+            {
+                for (int k = 0; k < dirs.Length; k++)
+                {
+                    float a = k * 45f * Mathf.Deg2Rad; // CharacterLook.DirectionFromScreen: 0 = down, 90 = right
+                    Vector3 facing = Flat(CrewMemberInput.ToWorld(new Vector2(Mathf.Sin(a), -Mathf.Cos(a)))).normalized;
+                    EnemyController e = Held(i, new Vector3((i - 20) * 3.5f, 0f, (k - 3.5f) * 3f), facing);
+                    Assert.AreEqual(dirs[k], e.rig.Direction, "Enemy" + i + " faces " + dirs[k]);
+                    robots.Add(e);
+                    labels.Add("Enemy" + i + " " + dirs[k]);
+                }
+            }
             yield return Seconds(0.3f);
-            float[] footLine = new float[robots.Count];
-            for (int r = 0; r < robots.Count; r++) footLine[r] = BodyCardRect(robots[r].rig).yMin;
-            foreach (EnemyController e in robots) e.health.TakeDamage(999f, null);
-            yield return WaitForState(robots[0].animator, "Death");
-            yield return Seconds(1.2f);
+            float[] footLine = new float[robots.Count], standingTop = new float[robots.Count];
             for (int r = 0; r < robots.Count; r++)
             {
-                EnemyRig rig = robots[r].rig;
-                foreach (CharacterRig.NamedPart p in rig.parts)
+                Rect standing = BodyCardRect(robots[r].rig);
+                footLine[r] = standing.yMin;
+                standingTop[r] = standing.yMax;
+            }
+            foreach (EnemyController e in robots) e.health.TakeDamage(999f, null);
+            yield return WaitForState(robots[0].animator, "Death");
+            float end = Time.time + 1.2f; // Death is 0.9 s, then it holds the last pose
+            while (Time.time < end)
+            {
+                for (int r = 0; r < robots.Count; r++)
                 {
-                    if (!Drawn(p.renderer) || Array.IndexOf(GroundSlots, p.slot) >= 0) continue;
-                    Assert.GreaterOrEqual(CardRect(rig, p.renderer).yMin, footLine[r] - 0.03f, robots[r].name + " " + p.slot + " sinks below the ground line in profile");
+                    EnemyRig rig = robots[r].rig;
+                    foreach (CharacterRig.NamedPart p in rig.parts)
+                    {
+                        if (!Drawn(p.renderer) || Array.IndexOf(GroundSlots, p.slot) >= 0) continue;
+                        Assert.GreaterOrEqual(CardRect(rig, p.renderer).yMin, footLine[r] - 0.03f, labels[r] + ": " + p.slot + " sinks below the ground line");
+                    }
                 }
+                yield return null;
+            }
+            for (int r = 0; r < robots.Count; r++)
+            {
+                Rect body = BodyCardRect(robots[r].rig);
+                Assert.Less(body.yMax, standingTop[r] * 0.75f, labels[r] + ": the robot did not fall " + body);
+                Assert.Less(body.yMin, footLine[r] + 0.12f, labels[r] + ": the corpse hovers above the ground line " + body);
             }
         }
 

@@ -160,12 +160,18 @@ namespace ClosingCrew.EditorTools
                     go.transform.Find("Shadow").gameObject.SetActive(false);
                     EnemyRig rig = go.GetComponentInChildren<EnemyRig>();
                     SetDirection(rig, states[r] == "Idle" || states[r] == "Death" ? CharacterDirection.Down : CharacterDirection.Right);
+                    if (states[r] == "Death" && type == EnemyType.Robot)
+                    {
+                        ClipFor(type, "Idle").SampleAnimation(rig.gameObject, 0f); // the standing foot line, as measured in game
+                        rig.MeasureFootLine();
+                    }
                     clip.SampleAnimation(rig.gameObject, clip.length * c / (cols - 1f) * (clip.isLooping ? 0.999f : 1f));
                     EnemyController.EnemyState st = (EnemyController.EnemyState)System.Enum.Parse(typeof(EnemyController.EnemyState), states[r] == "Death" ? "Dead" : states[r]);
                     rig.DampLimbSwing(EnemyController.LimbSwingFor(type, st, rig.Direction)); // as EnemyController does in game
                     rig.DampChain(EnemyController.ChainSwingFor(type, st, rig.Direction));
                     if (st == EnemyController.EnemyState.Attack) rig.MirrorThrust(); // robots thrust with the blade arm (LEV-54)
                     if (states[r] == "Death") rig.Part("Backlight").gameObject.SetActive(false); // as EnemyController does on death
+                    if (st == EnemyController.EnemyState.Dead) rig.RestOnGround(0f); // a dead robot rests on the ground line (LEV-56)
                     made.Add(go);
                 }
             }

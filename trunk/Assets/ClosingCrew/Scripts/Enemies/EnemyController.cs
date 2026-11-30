@@ -319,13 +319,24 @@ namespace ClosingCrew
         /// <summary>The body-curve damping applied on the last frame (giant worms; 1 for other types).</summary>
         public float ChainSwing { get { return chainSwing < 0f ? 1f : chainSwing; } }
 
+        float deathLift; // robots: the Bob lift that rests the corpse on the ground line, held for the whole death
+
         /// <summary>After the Animator has posed the rig: a robot thrusts with the arm that carries its blade (the near arm
-        /// on diagonals and in profile, LEV-54); a worm's body curve is foreshortened for the view, easing toward the
-        /// target so a death or a turn does not snap the curve in one frame.</summary>
+        /// on diagonals and in profile, LEV-54), and a dead robot rests on the ground line in every view instead of
+        /// sinking a shoulder into it (LEV-56; the standing foot line is measured once while it idles); a worm's body
+        /// curve is foreshortened for the view, easing toward the target so a death or a turn does not snap the curve in
+        /// one frame.</summary>
         void LateUpdate()
         {
             if (rig == null || animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
-            if (enemyType == EnemyType.Robot && State == EnemyState.Attack) rig.MirrorThrust();
+            if (enemyType == EnemyType.Robot)
+            {
+                if (State == EnemyState.Dead) { deathLift = rig.RestOnGround(deathLift); return; }
+                deathLift = 0f;
+                if (State == EnemyState.Attack) rig.MirrorThrust();
+                else if (State == EnemyState.Idle && !rig.HasFootLine) rig.MeasureFootLine();
+                return;
+            }
             if (enemyType != EnemyType.GiantWorm) return;
             float target = ChainSwingFor(enemyType, State, rig.Direction);
             chainSwing = chainSwing < 0f ? target : Mathf.MoveTowards(chainSwing, target, Time.deltaTime / ChainBlendTime);
