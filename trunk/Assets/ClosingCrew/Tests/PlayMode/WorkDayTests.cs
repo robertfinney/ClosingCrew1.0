@@ -298,6 +298,51 @@ namespace ClosingCrew.Tests
         }
 
         [UnityTest]
+        public IEnumerator ChecklistTask_RepairsTheStore_OnceAndNeverPastMax_AndTheWallsFollow()
+        {
+            Gm.GoToHuddle();
+            yield return null;
+            Gm.StartWorkDay();
+            for (int i = 0; i < Gm.Crew.Count; i++) Gm.Crew[i].health.invulnerable = true;
+            yield return null;
+            StoreStructure store = Gm.Store;
+            Assert.IsNotNull(store);
+            store.Damage(3500f); // 6500 HP: damage state 3
+            Assert.AreEqual(3, store.DamageState);
+            yield return null;
+            int solidDamaged = store.voxelBuilding != null ? store.voxelBuilding.Volume.SolidCount(store.voxelBuilding.floorLayers) : 0;
+
+            // Collect carts: park the needed carts.
+            int needed = Mathf.Min(GameConfig.CartsToCollect, ShoppingCart.All.Count);
+            Assume.That(needed, Is.GreaterThan(0), "the map has carts");
+            for (int i = 0; i < needed; i++) ShoppingCart.All[i].parked = true;
+            yield return null;
+            yield return null;
+            Assert.AreEqual(7500f, store.health, 0.01f, "a completed task restores 1000 store health");
+            Assert.AreEqual(2, store.DamageState, "the damage state follows the health");
+            if (store.voxelBuilding != null)
+                Assert.Greater(store.voxelBuilding.Volume.SolidCount(store.voxelBuilding.floorLayers), solidDamaged, "the blasted walls are rebuilt");
+
+            // Undone and done again: no second repair.
+            ShoppingCart.All[0].parked = false;
+            yield return null;
+            ShoppingCart.All[0].parked = true;
+            yield return null;
+            yield return null;
+            Assert.AreEqual(7500f, store.health, 0.01f, "each task repairs the store once per work day");
+
+            // Never past the maximum.
+            Assert.AreEqual(500f, store.Repair(500f), 0.01f);
+            store.health = GameConfig.StoreMaxHealth - 200f;
+            Assert.AreEqual(200f, store.Repair(GameConfig.ChecklistTaskStoreRepair), 0.01f, "only up to the maximum");
+            Assert.AreEqual(GameConfig.StoreMaxHealth, store.health);
+            Assert.AreEqual(0f, store.Repair(GameConfig.ChecklistTaskStoreRepair), "a store at full health gains nothing");
+            Assert.AreEqual(GameConfig.StoreMaxHealth, store.health);
+            yield return null;
+            Assert.AreEqual(0, store.DamageState);
+        }
+
+        [UnityTest]
         public IEnumerator FinalWorkDay_Proceed_ReturnsToTheMainMenu()
         {
             Gm.GoToHuddle();

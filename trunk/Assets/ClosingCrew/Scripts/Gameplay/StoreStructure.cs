@@ -6,6 +6,8 @@ namespace ClosingCrew
     /// <summary>
     /// The grocery store building: 10000 health and 10 damage states (every 1000 HP).
     /// Each state darkens/scorches the walls, tilts wall segments and adds rubble; at 0 it collapses.
+    /// The look always follows the health: a repair (a completed checklist task, the day's surplus) takes the store back
+    /// down the damage states, rebuilding the blasted voxel walls and clearing rubble.
     /// </summary>
     public class StoreStructure : MonoBehaviour
     {
@@ -22,6 +24,8 @@ namespace ClosingCrew
         /// instead of tilting primitive wall boxes, and state 10 brings it down.</summary>
         public DestructibleBuilding voxelBuilding;
         int blastedStates;
+        // The voxels before each damage state's blast: beforeBlast[k] is the building at damage state k.
+        readonly List<byte[]> beforeBlast = new List<byte[]>();
 
         Material wallMaterial;
         Color pristine = new Color(0.55f, 0.52f, 0.48f);
@@ -74,11 +78,15 @@ namespace ClosingCrew
             ApplyState(s);
         }
 
-        public void Repair(float amount)
+        /// <summary>Restores health, never past <see cref="GameConfig.StoreMaxHealth"/>. A collapsed store stays down.
+        /// Returns the health actually restored.</summary>
+        public float Repair(float amount)
         {
-            if (health <= 0f) return;
+            if (health <= 0f || amount <= 0f || health >= GameConfig.StoreMaxHealth) return 0f;
+            float before = health;
             health = Mathf.Min(GameConfig.StoreMaxHealth, health + amount);
             CheckState();
+            return health - before;
         }
 
         void CheckState()
@@ -90,6 +98,7 @@ namespace ClosingCrew
                 GameManager.Post(s >= 10 ? "THE GROCERY STORE HAS COLLAPSED!" : "The store is taking damage! (damage state " + s + "/10)");
                 Sfx.Play(SfxId.Alarm, 0.5f);
             }
+            else GameManager.Post(s == 0 ? "The store is fully repaired!" : "The store is being repaired. (damage state " + s + "/10)");
             lastState = s;
             ApplyState(s);
         }
@@ -98,8 +107,16 @@ namespace ClosingCrew
         {
             if (voxelBuilding != null)
             {
+                if (s < blastedStates && s < beforeBlast.Count)
+                {
+                    // Repaired: the walls go back to how they stood at this damage state.
+                    voxelBuilding.RestoreVoxels(beforeBlast[s]);
+                    beforeBlast.RemoveRange(s, beforeBlast.Count - s);
+                    blastedStates = s;
+                }
                 while (blastedStates < s && blastedStates < 10)
                 {
+                    if (beforeBlast.Count == blastedStates) beforeBlast.Add(voxelBuilding.CopyVoxels());
                     blastedStates++;
                     for (int k = 0; k < 3; k++) voxelBuilding.DamageAt(RandomWallPoint(), 1.6f);
                 }
@@ -119,6 +136,12 @@ namespace ClosingCrew
             }
             if (rubbleRoot == null) return;
             int want = s * 5;
+            for (int i = rubbleRoot.childCount - 1; i >= want; i--) // repaired: the rubble is cleared away
+            {
+                Transform r = rubbleRoot.GetChild(i);
+                r.SetParent(null);
+                Destroy(r.gameObject);
+            }
             while (rubbleRoot.childCount < want)
             {
                 Vector3 p = new Vector3(Random.Range(bounds.min.x, bounds.max.x), 0f, Random.Range(bounds.min.z, bounds.max.z));

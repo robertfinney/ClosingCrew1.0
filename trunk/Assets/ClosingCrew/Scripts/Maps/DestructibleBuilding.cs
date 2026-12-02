@@ -112,6 +112,19 @@ namespace ClosingCrew
             return n;
         }
 
+        /// <summary>A copy of the voxels as they are now (for <see cref="RestoreVoxels"/>).</summary>
+        public byte[] CopyVoxels() { return Volume.voxels != null ? (byte[])Volume.voxels.Clone() : null; }
+
+        /// <summary>Puts back voxels saved by <see cref="CopyVoxels"/> (a repair): the walls are rebuilt as they were.</summary>
+        public void RestoreVoxels(byte[] saved)
+        {
+            VoxelVolume v = Volume;
+            if (saved == null || v.voxels == null || saved.Length != v.voxels.Length) return;
+            System.Array.Copy(saved, v.voxels, saved.Length);
+            Collapsed = false;
+            v.Rebuild();
+        }
+
         /// <summary>Brings the whole building down (every non-floor voxel), and its dependents.</summary>
         public void Collapse()
         {

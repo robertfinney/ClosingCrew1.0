@@ -111,6 +111,8 @@ namespace ClosingCrew
         public const int SalaryPerDay = 40;
         public const int MaxMoney = 99999;
         public const float StoreMaxHealth = 10000f;
+        /// <summary>Store health each closing checklist task restores the first time it is completed in a work day.</summary>
+        public const float ChecklistTaskStoreRepair = 1000f;
 
         // Store loop
         public const int PalletCount = 3;

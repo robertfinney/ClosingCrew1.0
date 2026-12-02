@@ -574,6 +574,7 @@ namespace ClosingCrew
             }
 
             CurrentSales = 0;
+            repairedTasks.Clear();
             TruckDelivered = false;
             truckSpawned = false;
             closingSpawned = false;
@@ -974,6 +975,8 @@ namespace ClosingCrew
             if (!anyAlive) { Defeat("All crew members died before closing the store."); return; }
             if (Store != null && Store.health <= 0f) { Defeat("The grocery store was destroyed."); return; }
 
+            RepairForCompletedTasks();
+
             // Win condition: close the store during the closing period
             if (closingSpawned && ChecklistComplete()) { Victory(); return; }
 
@@ -1049,6 +1052,23 @@ namespace ClosingCrew
         }
 
         readonly List<ChecklistItem> scratch = new List<ChecklistItem>();
+        readonly List<ChecklistItem> repairScratch = new List<ChecklistItem>();
+        // Checklist tasks that already repaired the store this work day (each repairs it once, even if later undone).
+        readonly HashSet<string> repairedTasks = new HashSet<string>();
+
+        /// <summary>Host / offline: each checklist task restores <see cref="GameConfig.ChecklistTaskStoreRepair"/> store
+        /// health the first time it is completed in a work day (never past the store's maximum health).</summary>
+        void RepairForCompletedTasks()
+        {
+            GetChecklist(repairScratch);
+            for (int i = 0; i < repairScratch.Count; i++)
+            {
+                ChecklistItem item = repairScratch[i];
+                if (!item.done || !repairedTasks.Add(item.label)) continue;
+                float restored = Store != null ? Store.Repair(GameConfig.ChecklistTaskStoreRepair) : 0f;
+                if (restored > 0f) Post(item.label + " done: the store is repaired +" + Mathf.RoundToInt(restored) + " HP.");
+            }
+        }
 
         bool ChecklistComplete()
         {
