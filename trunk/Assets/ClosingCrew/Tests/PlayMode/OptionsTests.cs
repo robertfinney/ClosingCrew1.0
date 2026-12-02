@@ -16,13 +16,15 @@ namespace ClosingCrew.Tests
         const string SceneName = "ClosingCrew";
         const string MasterKey = "ClosingCrew.Options.MasterVolume";
         const string SfxKey = "ClosingCrew.Options.SfxVolume";
-        float? savedMaster, savedSfx;
+        const string MusicKey = "ClosingCrew.Options.MusicVolume";
+        float? savedMaster, savedSfx, savedMusic;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
             savedMaster = PlayerPrefs.HasKey(MasterKey) ? PlayerPrefs.GetFloat(MasterKey) : (float?)null;
             savedSfx = PlayerPrefs.HasKey(SfxKey) ? PlayerPrefs.GetFloat(SfxKey) : (float?)null;
+            savedMusic = PlayerPrefs.HasKey(MusicKey) ? PlayerPrefs.GetFloat(MusicKey) : (float?)null;
             Time.timeScale = 1f;
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
@@ -38,6 +40,7 @@ namespace ClosingCrew.Tests
         {
             if (savedMaster.HasValue) PlayerPrefs.SetFloat(MasterKey, savedMaster.Value); else PlayerPrefs.DeleteKey(MasterKey);
             if (savedSfx.HasValue) PlayerPrefs.SetFloat(SfxKey, savedSfx.Value); else PlayerPrefs.DeleteKey(SfxKey);
+            if (savedMusic.HasValue) PlayerPrefs.SetFloat(MusicKey, savedMusic.Value); else PlayerPrefs.DeleteKey(MusicKey);
             PlayerPrefs.Save();
             GameSettings.ResetStatics();
             AudioListener.volume = 1f;
@@ -69,12 +72,19 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(0f, GameSettings.SfxVolume);
             GameSettings.MasterVolume = 0.6f;
             GameSettings.SfxVolume = 0.3f;
+            GameSettings.MusicVolume = 0.7f;
+            Assert.AreEqual(0.6f, AudioListener.volume, 0.0001f, "the music slider leaves the master alone");
+            Assert.AreEqual(0.3f, GameSettings.SfxVolume, 0.0001f, "and the sound effects");
+            GameSettings.MusicVolume = 2f;
+            Assert.AreEqual(1f, GameSettings.MusicVolume);
+            GameSettings.MusicVolume = 0.7f;
 
             Gm.CloseOptions();
             yield return null;
             Assert.AreEqual(GameState.MainMenu, Gm.State, "BACK returns to the main menu");
             Assert.AreEqual(0.6f, PlayerPrefs.GetFloat(MasterKey), 0.0001f, "saved");
             Assert.AreEqual(0.3f, PlayerPrefs.GetFloat(SfxKey), 0.0001f, "saved");
+            Assert.AreEqual(0.7f, PlayerPrefs.GetFloat(MusicKey), 0.0001f, "saved");
 
             // Next launch: the saved volumes are applied at startup.
             GameSettings.ResetStatics();
@@ -82,6 +92,7 @@ namespace ClosingCrew.Tests
             GameSettings.Apply();
             Assert.AreEqual(0.6f, AudioListener.volume, 0.0001f);
             Assert.AreEqual(0.3f, GameSettings.SfxVolume, 0.0001f);
+            Assert.AreEqual(0.7f, GameSettings.MusicVolume, 0.0001f);
         }
 
         [Test]
@@ -89,9 +100,11 @@ namespace ClosingCrew.Tests
         {
             PlayerPrefs.DeleteKey(MasterKey);
             PlayerPrefs.DeleteKey(SfxKey);
+            PlayerPrefs.DeleteKey(MusicKey);
             GameSettings.ResetStatics();
             Assert.AreEqual(1f, GameSettings.MasterVolume);
             Assert.AreEqual(1f, GameSettings.SfxVolume);
+            Assert.AreEqual(1f, GameSettings.MusicVolume);
         }
     }
 }

@@ -105,6 +105,7 @@ namespace ClosingCrew
 
             CameraRig.Create();
             Sfx.Init(gameObject);
+            if (GetComponent<Music>() == null) gameObject.AddComponent<Music>(); // the score: synthwave by day, dark ambient by night
             GameSettings.Apply(); // the saved master volume
             if (GetComponent<GameHUD>() == null) gameObject.AddComponent<GameHUD>();
 
@@ -146,6 +147,7 @@ namespace ClosingCrew
         {
             EndDayTransition();
             LeaveLanSession();
+            ClosePauseOptions();
             Paused = false;
             Time.timeScale = 1f;
             DestroyWorld();
@@ -275,7 +277,7 @@ namespace ClosingCrew
         }
         public void OpenHowToPlay() { State = GameState.HowToPlay; }
 
-        /// <summary>The main menu's OPTIONS: master volume and sound effects volume.</summary>
+        /// <summary>The main menu's OPTIONS: master, sound effects and music volume.</summary>
         public void OpenOptions() { State = GameState.Options; ApplyLighting(); }
 
         /// <summary>Leaves OPTIONS for the main menu, saving the volumes.</summary>
@@ -285,6 +287,24 @@ namespace ClosingCrew
             ControlBindings.Listening = false;
             GameSettings.Save();
             OpenMainMenu();
+        }
+
+        /// <summary>PAUSED menu: OPTIONS over the paused work day (the state stays Playing; a LAN day keeps running).</summary>
+        public void OpenPauseOptions()
+        {
+            if (State != GameState.Playing || !Paused) return;
+            GameHUD.ControlsOpen = false;
+            GameHUD.PauseOptionsOpen = true;
+        }
+
+        /// <summary>Leaves the PAUSED menu's OPTIONS (back to PAUSED), saving the volumes.</summary>
+        public void ClosePauseOptions()
+        {
+            if (!GameHUD.PauseOptionsOpen) return;
+            GameHUD.ControlsOpen = false;
+            GameHUD.PauseOptionsOpen = false;
+            ControlBindings.Listening = false;
+            GameSettings.Save();
         }
 
         /// <summary>GDD Procedures: the multiplayer button. Shows this PC's IP and host / browse / join by IP.</summary>
@@ -499,6 +519,7 @@ namespace ClosingCrew
         public void SetPaused(bool p)
         {
             if (State != GameState.Playing) p = false;
+            if (!p) ClosePauseOptions();
             Paused = p;
             // In a LAN game the menu opens but the work day keeps running for everyone.
             Time.timeScale = p && !Net.IsNetworked ? 0f : 1f;
@@ -761,6 +782,7 @@ namespace ClosingCrew
         {
             UpdateLightingBlend();
             UpdateDayTransition();
+            if (GameHUD.PauseOptionsOpen && (State != GameState.Playing || !Paused)) ClosePauseOptions(); // the day ended under it
             // The Character Editor is a uGUI canvas: it shows only on its own screen.
             if (menuEditor != null && menuEditor.gameObject.activeSelf && State != GameState.CharacterCreator)
                 menuEditor.gameObject.SetActive(false);
@@ -900,7 +922,16 @@ namespace ClosingCrew
         {
             for (int i = 0; i < JoinedInputs.Count; i++)
             {
-                if (JoinedInputs[i].PausePressed) { SetPaused(!Paused); break; }
+                if (!JoinedInputs[i].PausePressed) continue;
+                if (GameHUD.PauseOptionsOpen) // Esc / Start steps back: CONTROLS -> OPTIONS -> PAUSED
+                {
+                    if (ControlBindings.Listening) break; // the key may be the one being bound
+                    if (GameHUD.ControlsOpen) GameHUD.ControlsOpen = false;
+                    else ClosePauseOptions();
+                    break;
+                }
+                SetPaused(!Paused);
+                break;
             }
             if (Paused && !Net.IsNetworked) return;
             if (!Net.Simulates) return; // LAN client: the day clock, spawns and outcomes come from the host

@@ -556,7 +556,8 @@ namespace ClosingCrew
         GUIStyle slider, sliderThumb;
         float nextTestSound;
 
-        /// <summary>OPTIONS: master volume (everything the game plays) and sound effects volume. Saved on BACK / Esc.</summary>
+        /// <summary>OPTIONS: master volume (everything the game plays), sound effects volume and music volume. Saved on
+        /// BACK / Esc. Opened from the main menu, or from the PAUSED menu during a work day (BACK returns there).</summary>
         void DrawOptions(GameManager gm)
         {
             if (slider == null)
@@ -575,12 +576,12 @@ namespace ClosingCrew
             Backdrop();
             float cx = vw * 0.5f;
             Shadowed(new Rect(cx - 600, 90, 1200, 70), "OPTIONS", h1, UiSkin.Bone);
-            UiSkin.Panel(new Rect(cx - 480, 240, 960, 460));
+            UiSkin.Panel(new Rect(cx - 480, 240, 960, 590));
             float y = 280f;
             float master = VolumeRow(cx, y, "MASTER VOLUME", GameSettings.MasterVolume);
             if (master != GameSettings.MasterVolume) GameSettings.MasterVolume = master;
             Label(new Rect(cx - 420, y + 56, 840, 28), "Everything the game plays.", centerSmall, UiSkin.BoneDim);
-            y += 160f;
+            y += 130f;
             float before = GameSettings.SfxVolume;
             float effects = VolumeRow(cx, y, "SOUND EFFECTS", before);
             if (effects != before) GameSettings.SfxVolume = effects;
@@ -590,19 +591,30 @@ namespace ClosingCrew
                 nextTestSound = Time.unscaledTime + 0.25f;
                 Sfx.Play(SfxId.Pickup); // hear the new level
             }
+            y += 130f;
+            float music = VolumeRow(cx, y, "MUSIC", GameSettings.MusicVolume);
+            if (music != GameSettings.MusicVolume) GameSettings.MusicVolume = music;
+            Label(new Rect(cx - 420, y + 56, 840, 28), "The synthwave and dark ambient score only.", centerSmall, UiSkin.BoneDim);
 
             y += 130f;
             if (ToggleButton(new Rect(cx - 420, y, 400, 54), "POST-PROCESSING: " + (PostFx.Enabled ? "ON" : "OFF"), PostFx.Enabled)) PostFx.Enabled = !PostFx.Enabled;
             if (ToggleButton(new Rect(cx + 20, y, 400, 54), "SCREEN SHAKE: " + (ScreenShake.Enabled ? "ON" : "OFF"), ScreenShake.Enabled)) ScreenShake.Enabled = !ScreenShake.Enabled;
 
             if (Btn(new Rect(cx - 420, vh - 200, 400, 70), "CONTROLS")) ControlsOpen = true;
-            if (Btn(new Rect(cx + 20, vh - 200, 400, 70), "BACK")) gm.CloseOptions();
+            if (Btn(new Rect(cx + 20, vh - 200, 400, 70), "BACK"))
+            {
+                if (PauseOptionsOpen) gm.ClosePauseOptions(); // back to PAUSED
+                else gm.CloseOptions();
+            }
         }
 
         // ------------------------------------------------------------------ CONTROLS (Options)
 
         /// <summary>True while Options shows its CONTROLS screen (Esc goes back to Options instead of the main menu).</summary>
         public static bool ControlsOpen;
+
+        /// <summary>True while the PAUSED menu shows OPTIONS (the work day stays in its Playing state behind it).</summary>
+        public static bool PauseOptionsOpen;
         ControlScheme controlsTab = ControlScheme.KeyboardMouse;
         int listenAction = -1, listenSlot;
         float listenStarted;
@@ -819,13 +831,15 @@ namespace ClosingCrew
 
         void DrawPause(GameManager gm)
         {
+            if (PauseOptionsOpen) { DrawOptions(gm); return; }
             Fill(new Rect(0, 0, vw, vh), new Color(0f, 0f, 0f, 0.6f));
             float cx = vw * 0.5f;
-            UiSkin.Panel(new Rect(cx - 300, 220, 600, 440));
+            UiSkin.Panel(new Rect(cx - 300, 220, 600, 530));
             Shadowed(new Rect(cx - 280, 240, 560, 90), "PAUSED", bigCenter, UiSkin.Bone);
             if (Btn(new Rect(cx - 220, 360, 440, 70), "RESUME", UiTone.Red)) gm.SetPaused(false);
-            if (Btn(new Rect(cx - 220, 450, 440, 70), "QUIT TO MAIN MENU")) gm.OpenMainMenu();
-            if (Btn(new Rect(cx - 220, 540, 440, 70), "QUIT GAME", UiTone.Blood)) gm.Quit();
+            if (Btn(new Rect(cx - 220, 450, 440, 70), "OPTIONS")) gm.OpenPauseOptions();
+            if (Btn(new Rect(cx - 220, 540, 440, 70), "QUIT TO MAIN MENU")) gm.OpenMainMenu();
+            if (Btn(new Rect(cx - 220, 630, 440, 70), "QUIT GAME", UiTone.Blood)) gm.Quit();
         }
 
         static readonly GUIContent endContent = new GUIContent();

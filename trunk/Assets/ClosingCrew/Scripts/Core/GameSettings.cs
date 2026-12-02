@@ -5,15 +5,16 @@ namespace ClosingCrew
     /// <summary>
     /// Player options from the main menu's OPTIONS screen, saved in PlayerPrefs.
     /// Master volume scales everything the game plays (AudioListener.volume); sound effects volume scales only
-    /// <see cref="Sfx"/>. Both run 0-1 and start at 1.
+    /// <see cref="Sfx"/>; music volume scales only the score (<see cref="Music"/>). All run 0-1 and start at 1.
     /// </summary>
     public static class GameSettings
     {
         const string MasterKey = "ClosingCrew.Options.MasterVolume";
         const string SfxKey = "ClosingCrew.Options.SfxVolume";
+        const string MusicKey = "ClosingCrew.Options.MusicVolume";
 
         static bool loaded;
-        static float master = 1f, sfx = 1f;
+        static float master = 1f, sfx = 1f, music = 1f;
 
         public static float MasterVolume
         {
@@ -38,6 +39,17 @@ namespace ClosingCrew
             }
         }
 
+        public static float MusicVolume
+        {
+            get { Load(); return music; }
+            set
+            {
+                Load();
+                music = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(MusicKey, music);
+            }
+        }
+
         /// <summary>Applies the saved volumes (the game calls this at startup).</summary>
         public static void Apply()
         {
@@ -54,9 +66,10 @@ namespace ClosingCrew
             loaded = true;
             master = Mathf.Clamp01(PlayerPrefs.GetFloat(MasterKey, 1f));
             sfx = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxKey, 1f));
+            music = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicKey, 1f));
         }
 
         /// <summary>Forgets the cached values so they're read from PlayerPrefs again (domain reload off, tests).</summary>
-        public static void ResetStatics() { loaded = false; master = 1f; sfx = 1f; }
+        public static void ResetStatics() { loaded = false; master = 1f; sfx = 1f; music = 1f; }
     }
 }

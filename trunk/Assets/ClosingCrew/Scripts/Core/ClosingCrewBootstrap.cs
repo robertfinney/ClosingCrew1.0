@@ -49,6 +49,7 @@ namespace ClosingCrew
             CameraRig.ResetStatics();
             Art.ResetStatics();
             Sfx.ResetStatics();
+            Music.ResetStatics();
             ShoppingCart.ResetStatics();
             Hittable.All.Clear();
             TaskZone.All.Clear();
