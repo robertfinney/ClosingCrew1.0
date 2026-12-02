@@ -1228,6 +1228,7 @@ namespace ClosingCrew
                 c.weaponIndex = Mathf.Clamp(k.weaponIndex, 0, Mathf.Max(0, c.weapons.Count - 1));
                 c.armor = k.armor;
                 for (int s = 0; s < c.items.Length && s < k.items.Length; s++) { c.items[s] = k.items[s]; c.itemVariants[s] = k.itemVariants[s]; }
+                c.RefreshEquipment(); // the weapon in hand and the armor stay visibly equipped (and the armor protects)
             }
             RefreshLocalSlots();
             State = GameState.Huddle;

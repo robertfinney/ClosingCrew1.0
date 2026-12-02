@@ -233,9 +233,11 @@ namespace ClosingCrew.Tests
             CrewMember p1 = Gm.Crew[0];
             p1.level = 3;
             p1.health.max = 14f;
-            p1.weapons.Add(GameConfig.FireAxe);
-            p1.armor = GameConfig.RiotArmor;
+            p1.EquipForReview(GameConfig.FireAxe, GameConfig.RiotArmor); // the fire axe in hand, riot armor on
             p1.items[0] = GameConfig.Lasagna;
+            Sprite axeSprite = p1.Body != null ? p1.Body.WeaponSprite : null;
+            Sprite armorSprite = p1.Body != null ? p1.Body.ArmorSprite : null;
+            float armorReduction = p1.health.damageReduction;
 
             ForceVictory();
             StringAssert.Contains("WORK DAY 1", Gm.EndReason);
@@ -273,6 +275,16 @@ namespace ClosingCrew.Tests
             Assert.Contains(GameConfig.FireAxe, again.weapons);
             Assert.AreEqual(GameConfig.RiotArmor, again.armor);
             Assert.AreEqual(GameConfig.Lasagna, again.items[0]);
+            Assert.AreEqual(GameConfig.FireAxe, again.CurrentWeapon, "the weapon in hand stays in hand");
+            Assert.AreEqual(armorReduction, again.health.damageReduction, 0.0001f, "the armor still protects");
+            Assert.Greater(armorReduction, 0f);
+            if (again.Body != null)
+            {
+                Assert.IsNotNull(axeSprite, "the fire axe showed on day 1");
+                Assert.AreEqual(axeSprite, again.Body.WeaponSprite, "the fire axe stays visibly equipped");
+                Assert.IsNotNull(armorSprite, "the riot armor showed on day 1");
+                Assert.AreEqual(armorSprite, again.Body.ArmorSprite, "the riot armor stays visibly equipped");
+            }
 
             yield return WaitUntil(() => !Gm.InDayTransition, "the curtain to lift");
             Assert.AreEqual(0f, Gm.DayCurtain);

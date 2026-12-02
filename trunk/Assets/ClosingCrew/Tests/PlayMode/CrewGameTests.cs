@@ -105,6 +105,20 @@ namespace ClosingCrew.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator LevelUp_RestoresFullHealth()
+        {
+            yield return null;
+            CrewMember c = Gm.Crew[0];
+            c.health.current = 1f; // badly hurt
+            float maxBefore = c.health.max;
+            int levelBefore = c.level;
+            c.GainXp(c.XpToNext);
+            Assert.AreEqual(levelBefore + 1, c.level);
+            Assert.AreEqual(maxBefore + GameConfig.LevelUpHealth, c.health.max);
+            Assert.AreEqual(c.health.max, c.health.current, "a new level restores full health");
+        }
+
         [Test]
         public void CreatorDetails_MapOntoTheGeneratedLook()
         {

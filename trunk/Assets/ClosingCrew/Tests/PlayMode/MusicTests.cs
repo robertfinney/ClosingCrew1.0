@@ -52,11 +52,13 @@ namespace ClosingCrew.Tests
         public void ScoreClipsLoad_AndLoop()
         {
             Assert.IsNotNull(M, "GameManager did not add the Music component");
-            foreach (MusicTrack t in new[] { MusicTrack.SynthwaveFunk, MusicTrack.DarkAmbient })
+            foreach (MusicTrack t in new[] { MusicTrack.SynthwaveFunk, MusicTrack.DarkAmbient, MusicTrack.MenuAmbient })
             {
                 Assert.IsNotNull(M.SourceFor(t).clip, t + " clip missing");
                 Assert.IsTrue(M.SourceFor(t).loop, t + " should loop");
             }
+            AudioClip synth = M.SourceFor(MusicTrack.SynthwaveFunk).clip;
+            Assert.AreEqual(68.10f, synth.length, 0.05f, "the synthwave loop is trimmed to 96 beats, no dead air at the end");
         }
 
         [UnityTest]
@@ -122,10 +124,24 @@ namespace ClosingCrew.Tests
         [UnityTest]
         public IEnumerator Day_Night_Defeat_Restart_FollowTheScore()
         {
-            Assert.AreEqual(MusicTrack.None, Music.TrackFor(Gm), "no score on the main menu");
+            Assert.AreEqual(GameState.MainMenu, Gm.State);
+            yield return WaitFor(MusicTrack.MenuAmbient); // the main menu's ambient soundscape
+            Gm.OpenOptions();
+            yield return null;
+            Assert.AreEqual(MusicTrack.MenuAmbient, M.Wanted, "the menu track carries on through OPTIONS");
+            Gm.CloseOptions();
+            yield return null;
             Gm.GoToHuddle();
             yield return null;
-            Assert.AreEqual(MusicTrack.None, M.Wanted, "no score in the huddle");
+            Assert.AreEqual(MusicTrack.None, M.Wanted, "the menu track fades out when the team huddle begins");
+            yield return null;
+            Assert.IsTrue(M.Level(MusicTrack.MenuAmbient) < Music.Volume, "fading out");
+            float start = Time.realtimeSinceStartup;
+            while (M.SourceFor(MusicTrack.MenuAmbient).isPlaying)
+            {
+                if (Time.realtimeSinceStartup - start > Timeout) Assert.Fail("the menu track never faded out");
+                yield return null;
+            }
 
             Gm.StartWorkDay();
             for (int i = 0; i < Gm.Crew.Count; i++) Gm.Crew[i].health.invulnerable = true;

@@ -383,7 +383,7 @@ namespace ClosingCrew
                 float oldSpeed = baseSpeed;
                 level++;
                 health.max += GameConfig.LevelUpHealth;
-                health.Heal(GameConfig.LevelUpHealth);
+                health.Heal(health.max); // a new level restores full health
                 baseSpeed += GameConfig.LevelUpSpeed;
                 levelUpText = DisplayName + " reached LEVEL " + level + "\nHealth " + oldHp + " -> " + health.max + "\nMove Speed " + oldSpeed.ToString("0.00") + " -> " + baseSpeed.ToString("0.00");
                 levelUpUntil = Time.time + 3f;
@@ -788,6 +788,10 @@ namespace ClosingCrew
         }
 
         // ---------------------------------------------------------------- Visuals
+
+        /// <summary>Shows the carried weapon and armor on the body again (and the armor's damage reduction) after the
+        /// gear was set directly, e.g. carried into the next work day.</summary>
+        public void RefreshEquipment() { RefreshEquipmentVisuals(); }
 
         void RefreshEquipmentVisuals()
         {

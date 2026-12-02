@@ -104,7 +104,7 @@ namespace ClosingCrew.Tests
             GameSettings.ResetStatics();
             Assert.AreEqual(1f, GameSettings.MasterVolume);
             Assert.AreEqual(1f, GameSettings.SfxVolume);
-            Assert.AreEqual(1f, GameSettings.MusicVolume);
+            Assert.AreEqual(0.5f, GameSettings.MusicVolume, "the music starts at 50%");
         }
     }
 }
