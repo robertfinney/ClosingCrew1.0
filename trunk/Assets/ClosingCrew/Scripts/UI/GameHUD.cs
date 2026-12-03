@@ -925,6 +925,38 @@ namespace ClosingCrew
             DrawHotbar(gm, me);
             DrawCrewPanel(gm, me);
             DrawPopups(gm);
+            DrawStaffMenu(gm, me);
+        }
+
+        static readonly Color StaffTagColor = new Color(0.62f, 0.86f, 0.62f);
+
+        /// <summary>A hired crew member's order menu (click / tap them): WORK, ATTACK, FOLLOW, HOLD; the current order lit.</summary>
+        void DrawStaffMenu(GameManager gm, CrewMember me)
+        {
+            if (gm.Paused) { StaffMenu.Close(); return; } // clicks belong to the pause menu
+            CrewMember who;
+            StaffCommand? order = StaffMenu.Poll(scale, out who);
+            if (order.HasValue && who != null) GiveStaffOrder(gm, who, order.Value, me);
+            CrewMember s = StaffMenu.Open;
+            if (s == null) return;
+            Rect m = Block(StaffMenu.MenuRect);
+            UiSkin.Panel(m);
+            Label(new Rect(m.x + 10, m.y + 6, m.width - 20, 28), s.CharacterName.ToUpperInvariant(), capsCenter, StaffTagColor);
+            for (int i = 0; i < StaffMenu.Options.Length; i++)
+            {
+                Rect r = StaffMenu.OptionRect(i);
+                bool current = s.StaffOrder == StaffMenu.Options[i];
+                UiSkin.HudPanel(r, current ? UiSkin.GoldBright : UiSkin.Gold);
+                Label(new Rect(r.x + 6, r.y + 6, r.width - 12, r.height - 12), StaffMenu.Label(StaffMenu.Options[i]), capsCenter, current ? UiSkin.GoldBright : UiSkin.Bone);
+            }
+        }
+
+        /// <summary>Orders a staff member: directly where this PC runs the game, through the host on a LAN client.</summary>
+        static void GiveStaffOrder(GameManager gm, CrewMember staff, StaffCommand order, CrewMember me)
+        {
+            Sfx.Play(SfxId.Pickup, 0.4f);
+            if (Net.Simulates) { gm.CommandStaff(staff.slot, order, me); return; }
+            if (gm.JoinedInputs.Count > 0) gm.JoinedInputs[0].RequestStaffCommand(staff.slot, order);
         }
 
         /// <summary>Top left: SALES GOAL and STORE HP as segmented bars, and the damage state.</summary>
@@ -1446,7 +1478,19 @@ namespace ClosingCrew
                 if (c == null || !c.IsAlive || !Net.IsLocalSlot(c.slot)) continue;
                 string who = locals > 1 ? c.TagName + ": " : "";
                 PurchaseCounter counter = PurchaseCounter.Instance;
-                if (counter != null && counter.InRange(c.transform.position))
+                if (counter != null && counter.InRange(c.transform.position) && PurchaseCounter.IsHireEntry(c.shopIndex))
+                {
+                    // The desk's last entry: hire an NPC crew member with this crew member's own money.
+                    Rect hr = new Rect(cx - 320, y - 62, 640, 60);
+                    UiSkin.HudPanel(hr, UiSkin.Rule(UiTone.Teal));
+                    string hireKeys = c.input != null && c.input.keyboardMouse ? "[Q] next  [E] hire" : "[D-pad down] next  [Y] hire";
+                    int cost = gm.HireCost;
+                    Label(new Rect(hr.x + 14, hr.y + 4, hr.width - 28, 26), who + "SERVICE DESK  " + hireKeys, small, new Color(0.7f, 0.88f, 0.9f));
+                    Label(new Rect(hr.x + 14, hr.y + 30, hr.width - 28, 26), "HIRE CREW MEMBER  $" + cost + "  - works the checklist and fights; click them for orders (" + gm.StaffCount + " on staff)",
+                          small, c.money >= cost ? UiSkin.Bone : new Color(1f, 0.55f, 0.45f));
+                    y -= 68f;
+                }
+                else if (counter != null && counter.InRange(c.transform.position))
                 {
                     ProductDef pd = GameConfig.AllProducts[Mathf.Clamp(c.shopIndex, 0, GameConfig.AllProducts.Length - 1)];
                     Rect sr = new Rect(cx - 320, y - 62, 640, 60);
@@ -1600,6 +1644,23 @@ namespace ClosingCrew
                     Fill(new Rect(bar.x - 1, bar.y - 1, bar.width + 2, bar.height + 2), new Color(0f, 0f, 0f, 0.8f));
                     Fill(bar, new Color(0.12f, 0.1f, 0.08f, 0.9f));
                     Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(c.health.current / c.health.max), bar.height), sc);
+                }
+            }
+
+            // Staff name tags: the first name and the current order, with a health bar.
+            for (int i = 0; i < gm.Staff.Count; i++)
+            {
+                CrewMember c = gm.Staff[i];
+                if (c == null || !WorldToGui(c.transform.position + Vector3.up * 2.9f, out g)) continue;
+                float top;
+                if (HeadTopOnScreen(c, out top)) g.y = top - TagGap - TagBarHeight;
+                string tagText = c.IsAlive ? c.TagName + " \u00b7 " + StaffMenu.Label(c.StaffOrder) : c.TagName;
+                Shadowed(new Rect(g.x - 140, g.y - 22, 280, 22), tagText, centerSmall, c.IsAlive ? StaffTagColor : Color.gray);
+                if (c.IsAlive)
+                {
+                    Rect bar = new Rect(g.x - 26, g.y, 52, 6);
+                    Fill(new Rect(bar.x - 1, bar.y - 1, bar.width + 2, bar.height + 2), new Color(0f, 0f, 0f, 0.8f));
+                    Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(c.health.current / c.health.max), bar.height), StaffTagColor);
                 }
             }
 

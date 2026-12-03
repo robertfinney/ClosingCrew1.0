@@ -571,9 +571,9 @@ namespace ClosingCrew
         byte[] RosterMessage(GameManager gm)
         {
             List<CrewIdentity> roster = new List<CrewIdentity>();
-            for (int i = 0; i < gm.Crew.Count; i++)
+            for (int i = 0; i < gm.Crew.Count + gm.Staff.Count; i++)
             {
-                CrewMember c = gm.Crew[i];
+                CrewMember c = i < gm.Crew.Count ? gm.Crew[i] : gm.Staff[i - gm.Crew.Count]; // players, then hired staff
                 if (c == null || c.Identity == null) continue;
                 c.Identity.slot = c.slot;
                 roster.Add(c.Identity);

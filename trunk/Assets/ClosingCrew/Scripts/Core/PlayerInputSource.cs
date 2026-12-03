@@ -18,6 +18,8 @@ namespace ClosingCrew
         public readonly bool touch;
         readonly BindingCache kmBindings = new BindingCache(ControlScheme.KeyboardMouse);
         readonly BindingCache padBindings = new BindingCache(ControlScheme.Gamepad);
+        /// <summary>A hired NPC crew member: its controls come from its <see cref="StaffBrain"/>.</summary>
+        public readonly StaffBrain bot;
         /// <summary>A LAN player on another PC (host only). It has no local device, so it reads as idle here.</summary>
         public readonly bool remote;
         public readonly string remoteName;
@@ -34,11 +36,14 @@ namespace ClosingCrew
         readonly bool[] pressedNow = new bool[InputFrame.Presses];
         bool hasRemoteFrame;
         int evalFrame = -1;
+        byte consumedStaff;           // host: the last staff order applied for this LAN player
+        byte sentStaffSeq, sentStaffSlot, sentStaffCommand; // client: the latest staff order
         byte consumedSwap;            // host: the last hotbar swap applied for this LAN player
         byte sentSwapSeq, sentSwapPair; // client: the latest hotbar swap, repeated in every frame until the next one
 
-        PlayerInputSource(bool km, Gamepad pad, bool isRemote = false, string name = null, bool isTouch = false)
+        PlayerInputSource(bool km, Gamepad pad, bool isRemote = false, string name = null, bool isTouch = false, StaffBrain brain = null)
         {
+            bot = brain;
             keyboardMouse = km;
             touch = isTouch;
             gamepad = pad;
@@ -53,6 +58,8 @@ namespace ClosingCrew
         public static PlayerInputSource LocalPrimary() { return TouchControls.Active ? Touch() : KeyboardMouse(); }
 
         static TouchControls Tc { get { return TouchControls.Instance != null ? TouchControls.Instance : TouchControls.Ensure(); } }
+        /// <summary>The controls of a hired NPC crew member, driven by its brain.</summary>
+        public static PlayerInputSource Bot(StaffBrain brain) { return new PlayerInputSource(false, null, false, null, false, brain); }
         public static PlayerInputSource Remote(string name, int money) { return new PlayerInputSource(false, null, true, name) { remoteMoney = money }; }
 
         /// <summary>Host: the newest controls a LAN player sent.</summary>
@@ -63,6 +70,7 @@ namespace ClosingCrew
             {
                 System.Array.Copy(f.counters, consumed, InputFrame.Presses); // presses made before joining don't count
                 consumedSwap = f.swapSeq;
+                consumedStaff = f.staffSeq;
             }
             hasRemoteFrame = true;
             remoteFrame = f;
@@ -95,6 +103,26 @@ namespace ClosingCrew
             return true;
         }
 
+        /// <summary>Client: an order for a staff member from the HUD menu; the host applies it from the next frame sent.</summary>
+        public void RequestStaffCommand(int staffSlot, StaffCommand cmd)
+        {
+            sentStaffSeq++;
+            sentStaffSlot = (byte)Mathf.Clamp(staffSlot, 0, 255);
+            sentStaffCommand = (byte)cmd;
+        }
+
+        /// <summary>Host: true once for each staff order a LAN player gave.</summary>
+        public bool TakeStaffCommand(out int staffSlot, out StaffCommand cmd)
+        {
+            staffSlot = -1;
+            cmd = StaffCommand.Work;
+            if (!remote || !hasRemoteFrame || remoteFrame.staffSeq == consumedStaff) return false;
+            consumedStaff = remoteFrame.staffSeq;
+            staffSlot = remoteFrame.staffSlot;
+            cmd = (StaffCommand)Mathf.Clamp(remoteFrame.staffCommand, 0, 3);
+            return true;
+        }
+
         bool RemotePressed(int button)
         {
             if (evalFrame != Time.frameCount)
@@ -115,7 +143,8 @@ namespace ClosingCrew
         /// </summary>
         public InputFrame Sample(Vector3 origin, byte[] counters, bool idle)
         {
-            InputFrame f = new InputFrame { counters = counters, keyboardMouse = keyboardMouse || touch, swapSeq = sentSwapSeq, swapPair = sentSwapPair };
+            InputFrame f = new InputFrame { counters = counters, keyboardMouse = keyboardMouse || touch, swapSeq = sentSwapSeq, swapPair = sentSwapPair,
+                                            staffSeq = sentStaffSeq, staffSlot = sentStaffSlot, staffCommand = sentStaffCommand };
             if (idle) return f;
             f.move = Move;
             f.attackHeld = AttackHeld;
@@ -133,7 +162,7 @@ namespace ClosingCrew
             return f;
         }
 
-        public string Description { get { return remote ? RemoteKind + " - " + remoteName : touch ? "Touch" : keyboardMouse ? "Keyboard + Mouse" : "Gamepad"; } }
+        public string Description { get { return bot != null ? "Staff" : remote ? RemoteKind + " - " + remoteName : touch ? "Touch" : keyboardMouse ? "Keyboard + Mouse" : "Gamepad"; } }
 
         /// <summary>How a remote player is connected, for the huddle list.</summary>
         static string RemoteKind { get { NetSession ns = NetSession.Instance; return ns != null && ns.IsOnline ? "Online" : "LAN"; } }
@@ -145,6 +174,7 @@ namespace ClosingCrew
             get
             {
                 if (remote) return remoteFrame.move;
+                if (bot != null) return bot.Move;
                 if (touch) return Tc.Move;
                 if (keyboardMouse)
                 {
@@ -167,7 +197,8 @@ namespace ClosingCrew
             get
             {
                 if (remote) return remoteFrame.attackHeld;
-                if (keyboardMouse && HotbarZone.MouseCaptured) return false; // a click on the hotbar drags, never swings
+                if (bot != null) return bot.AttackHeld;
+                if (keyboardMouse && (HotbarZone.MouseCaptured || StaffMenu.MouseCaptured)) return false; // a click on the hotbar drags, on staff opens their menu
                 return Held(ControlAction.Attack);
             }
         }
@@ -178,6 +209,7 @@ namespace ClosingCrew
             get
             {
                 if (remote) return remoteFrame.sprintHeld;
+                if (bot != null) return bot.SprintHeld;
                 return Held(ControlAction.Sprint);
             }
         }
@@ -196,6 +228,7 @@ namespace ClosingCrew
             get
             {
                 if (remote) return RemotePressed(InputFrame.Interact);
+                if (bot != null) return bot.InteractPressed;
                 return Pressed(ControlAction.Interact);
             }
         }
@@ -212,6 +245,7 @@ namespace ClosingCrew
         public bool ItemPressed(int index)
         {
             if (remote) return index >= 0 && index < 3 && RemotePressed(InputFrame.Item0 + index);
+            if (bot != null) return bot.ItemPressed(index);
             return index >= 0 && index < 3 && Pressed(ControlAction.Item1 + index);
         }
 
@@ -277,6 +311,7 @@ namespace ClosingCrew
         {
             dir = Vector3.zero;
             if (remote) { dir = remoteFrame.aimDir; return remoteFrame.hasAim && dir.sqrMagnitude > 0.0001f; }
+            if (bot != null) return bot.TryGetAim(out dir);
             if (touch)
             {
                 // Touch aims where the stick points; with the stick at rest the crew member keeps facing as it was.

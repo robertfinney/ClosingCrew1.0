@@ -65,6 +65,8 @@ namespace ClosingCrew
         public bool CountingDown { get { return State == GameState.Playing && CountdownLeft > 0f; } }
 
         public readonly List<CrewMember> Crew = new List<CrewMember>();
+        /// <summary>Hired NPC crew members in this world (not players: no camera, salary, saves or loss condition).</summary>
+        public readonly List<CrewMember> Staff = new List<CrewMember>();
         public readonly List<PlayerInputSource> JoinedInputs = new List<PlayerInputSource>();
         public readonly List<FeedMessage> Feed = new List<FeedMessage>();
 
@@ -417,8 +419,11 @@ namespace ClosingCrew
             Paused = false;
             Time.timeScale = 1f;
             DropDepartedPlayers();
+            staffRoster.Clear(); // a new run: nobody is on staff yet
+            nextStaffId = 0;
             BuildWorld();
             SpawnCrew(true);
+            SpawnStaff(true);
             RefreshLocalSlots();
             State = GameState.Huddle;
             // BuildWorld lit the store while the state was still the menu's, so work day 1's huddle kept the darker menu
@@ -438,6 +443,7 @@ namespace ClosingCrew
         {
             bool hold = countdown > 0f;
             for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null) Crew[i].frozen = hold;
+            for (int i = 0; i < Staff.Count; i++) if (Staff[i] != null) Staff[i].frozen = hold;
             DayElapsed = 0f;
             Phase = DayPhase.Daytime;
             lastPhase = DayPhase.Daytime;
@@ -467,6 +473,7 @@ namespace ClosingCrew
                 return true;
             }
             for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null) Crew[i].frozen = false;
+            for (int i = 0; i < Staff.Count; i++) if (Staff[i] != null) Staff[i].frozen = false;
             Sfx.Play(SfxId.CountdownGo); // "Go!"
             PostDayStarted();
             return false;
@@ -502,8 +509,10 @@ namespace ClosingCrew
         {
             WorkDay = 1; // "The first work day begins anew"
             DropDepartedPlayers();
+            RecordStaff();
             BuildWorld();
             SpawnCrew(false);
+            SpawnStaff(false);
             BeginWorkDay();
         }
 
@@ -596,6 +605,7 @@ namespace ClosingCrew
         void DestroyWorld()
         {
             Crew.Clear();
+            Staff.Clear();
             RenderSettings.fog = false;
             if (WorldRoot != null)
             {
@@ -651,10 +661,26 @@ namespace ClosingCrew
                 if (c != null) Destroy(c.gameObject);
                 Crew.RemoveAt(i);
             }
+            for (int i = Staff.Count - 1; i >= 0; i--)
+            {
+                CrewMember c = Staff[i];
+                if (c != null && roster.Exists(id => id.slot == c.slot)) continue;
+                if (c != null) Destroy(c.gameObject);
+                Staff.RemoveAt(i);
+            }
             for (int i = 0; i < roster.Count; i++)
             {
                 CrewIdentity id = roster[i];
                 if (Crew.Exists(c => c != null && c.slot == id.slot)) continue;
+                if (id.slot >= GameConfig.StaffSlotBase)
+                {
+                    // A hired NPC: shown here, driven by the host's brain.
+                    if (Staff.Exists(c => c != null && c.slot == id.slot)) continue;
+                    CrewMember st = CrewMember.Spawn(WorldRoot, Layout.huddlePoint, id.slot, null, id);
+                    st.MakeReplica();
+                    Staff.Add(st);
+                    continue;
+                }
                 // Our own crew member keeps our input source so the HUD shows the right key hints.
                 PlayerInputSource input = Net.IsLocalSlot(id.slot) && JoinedInputs.Count > 0 ? JoinedInputs[0] : null;
                 CrewMember c = CrewMember.Spawn(WorldRoot, HuddleSpot(id.slot), id.slot, input, id);
@@ -665,11 +691,163 @@ namespace ClosingCrew
             Crew.Sort((a, b) => a.slot.CompareTo(b.slot));
         }
 
-        /// <summary>The crew member a slot plays, or null.</summary>
+        /// <summary>The crew member (player or staff) in a slot, or null.</summary>
         public CrewMember CrewInSlot(int slot)
         {
             for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null && Crew[i].slot == slot) return Crew[i];
+            for (int i = 0; i < Staff.Count; i++) if (Staff[i] != null && Staff[i].slot == slot) return Staff[i];
             return null;
+        }
+
+        // ------------------------------------------------------------------ Staff (hired NPC crew)
+
+        /// <summary>A hired crew member, kept from work day to work day: their look and name, order, level and gear.</summary>
+        class StaffRecord
+        {
+            public int slot;
+            public CrewIdentity identity;
+            public StaffCommand command;
+            public int leaderSlot = -1;
+            public bool carried;
+            public int level = 1, xp, weaponIndex;
+            public float baseSpeed = GameConfig.CrewBaseSpeed, maxHealth = GameConfig.CrewBaseHealth;
+            public readonly List<WeaponDef> weapons = new List<WeaponDef>();
+            public ArmorDef armor;
+            public ProductDef[] items;
+            public byte[] itemVariants;
+        }
+
+        readonly List<StaffRecord> staffRoster = new List<StaffRecord>();
+        int nextStaffId;
+        System.Random staffRng;
+
+        /// <summary>How many crew members are on staff (alive or not).</summary>
+        public int StaffCount { get { return staffRoster.Count; } }
+        /// <summary>What the next hire costs.</summary>
+        public int HireCost { get { return GameConfig.HireCost(staffRoster.Count); } }
+
+        /// <summary>
+        /// The service desk's last entry: a crew member pays the hire cost from their own money (their salary) and a new
+        /// NPC crew member with a random look and first name walks out from behind the desk, ready to work.
+        /// </summary>
+        public bool TryHire(CrewMember buyer)
+        {
+            if (!Net.Simulates || buyer == null || WorldRoot == null || Layout == null) return false;
+            int cost = HireCost;
+            if (buyer.money < cost)
+            {
+                Sfx.Play(SfxId.Error);
+                buyer.FlashError("Hiring costs $" + cost + " (you have $" + buyer.money + ")");
+                return false;
+            }
+            buyer.money -= cost;
+            if (staffRng == null) staffRng = new System.Random(UnityEngine.Random.Range(int.MinValue, int.MaxValue));
+            StaffRecord r = new StaffRecord { slot = GameConfig.StaffSlotBase + (nextStaffId++ % (255 - GameConfig.StaffSlotBase)), command = StaffCommand.Work };
+            r.identity = NewStaffIdentity(r.slot, staffRng);
+            staffRoster.Add(r);
+            // In front of the desk, each new hire a little apart from the last (golden-angle scatter).
+            float angle = staffRoster.Count * 2.39996f;
+            Vector3 near = PurchaseCounter.Instance != null ? PurchaseCounter.Instance.transform.position : Layout.huddlePoint;
+            Vector3 at = near + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.6f;
+            UnityEngine.AI.NavMeshHit onMesh;
+            if (UnityEngine.AI.NavMesh.SamplePosition(at, out onMesh, 2f, UnityEngine.AI.NavMesh.AllAreas)) at = onMesh.position;
+            CrewMember c = SpawnStaffMember(r, at, false);
+            Sfx.Play(SfxId.Cash);
+            Post(buyer.DisplayName + " hired " + c.CharacterName + " for $" + cost + ". Click them to give orders.");
+            NotifyCrewChanged();
+            return true;
+        }
+
+        /// <summary>A random crew look with a first name only.</summary>
+        static CrewIdentity NewStaffIdentity(int slot, System.Random rng)
+        {
+            CharacterAppearance look = CharacterAppearance.Random(rng);
+            look.characterName = GameConfig.StaffFirstNames[rng.Next(GameConfig.StaffFirstNames.Length)];
+            CrewDetails d = new CrewDetails
+            {
+                eye = rng.Next(CrewDetails.EyeNames.Length), skin = rng.Next(CrewDetails.SkinNames.Length), hairStyle = rng.Next(CrewDetails.HairStyleNames.Length),
+                hairColor = rng.Next(CrewDetails.HairColorNames.Length), facialHair = rng.Next(CrewDetails.FacialHairNames.Length),
+            };
+            return new CrewIdentity { slot = slot, details = d, appearanceJson = JsonUtility.ToJson(look), money = 0 };
+        }
+
+        CrewMember SpawnStaffMember(StaffRecord r, Vector3 at, bool frozen)
+        {
+            CrewMember c = CrewMember.Spawn(WorldRoot, at, r.slot, null, r.identity);
+            c.Brain = StaffBrain.Attach(c, r.command);
+            c.input = PlayerInputSource.Bot(c.Brain);
+            c.frozen = frozen;
+            if (r.carried)
+            {
+                c.level = r.level;
+                c.xp = r.xp;
+                c.baseSpeed = r.baseSpeed;
+                if (c.health != null) c.health.Init(r.maxHealth);
+                if (r.weapons.Count > 0) { c.weapons.Clear(); c.weapons.AddRange(r.weapons); }
+                c.weaponIndex = Mathf.Clamp(r.weaponIndex, 0, Mathf.Max(0, c.weapons.Count - 1));
+                c.armor = r.armor;
+                if (r.items != null) for (int s = 0; s < c.items.Length && s < r.items.Length; s++) { c.items[s] = r.items[s]; c.itemVariants[s] = r.itemVariants[s]; }
+                c.RefreshEquipment();
+            }
+            Staff.Add(c);
+            return c;
+        }
+
+        /// <summary>Spawns everyone on staff around the huddle (after the players), then restores who follows whom.</summary>
+        void SpawnStaff(bool frozen)
+        {
+            Staff.Clear();
+            if (Layout == null || !Net.Simulates) return;
+            for (int i = 0; i < staffRoster.Count; i++)
+            {
+                float angle = i * 2.39996f; // golden angle: an even scatter however many there are
+                Vector3 at = Layout.huddlePoint + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (2.8f + 0.35f * Mathf.Sqrt(i));
+                SpawnStaffMember(staffRoster[i], at, frozen);
+            }
+            for (int i = 0; i < staffRoster.Count; i++)
+            {
+                StaffRecord r = staffRoster[i];
+                if (r.command != StaffCommand.Follow) continue;
+                CrewMember s = CrewInSlot(r.slot), lead = r.leaderSlot >= 0 ? CrewInSlot(r.leaderSlot) : null;
+                if (s != null && s.Brain != null) s.Brain.Command(lead != null ? StaffCommand.Follow : StaffCommand.Work, lead);
+            }
+            NotifyCrewChanged();
+        }
+
+        /// <summary>Copies each staff member's order, level and gear into their record before the world is rebuilt.</summary>
+        void RecordStaff()
+        {
+            for (int i = 0; i < Staff.Count; i++)
+            {
+                CrewMember c = Staff[i];
+                if (c == null) continue;
+                StaffRecord r = staffRoster.Find(x => x.slot == c.slot);
+                if (r == null) continue;
+                r.carried = true;
+                r.command = c.Brain != null ? c.Brain.command : r.command;
+                r.leaderSlot = c.Brain != null && c.Brain.leader != null ? c.Brain.leader.slot : -1;
+                r.level = c.level;
+                r.xp = c.xp;
+                r.baseSpeed = c.baseSpeed;
+                r.maxHealth = c.health != null ? c.health.max : GameConfig.CrewBaseHealth;
+                r.weapons.Clear();
+                r.weapons.AddRange(c.weapons);
+                r.weaponIndex = c.weaponIndex;
+                r.armor = c.armor;
+                r.items = (ProductDef[])c.items.Clone();
+                r.itemVariants = (byte[])c.itemVariants.Clone();
+            }
+        }
+
+        /// <summary>Gives a staff member an order (the HUD menu, or a LAN player's through their input).</summary>
+        public void CommandStaff(int staffSlot, StaffCommand cmd, CrewMember by)
+        {
+            CrewMember s = CrewInSlot(staffSlot);
+            if (s == null || s.Brain == null || !s.IsAlive) return;
+            s.Brain.Command(cmd, by);
+            string what = cmd == StaffCommand.Follow ? "following " + (by != null ? by.TagName : "you") : cmd == StaffCommand.Attack ? "attacking"
+                        : cmd == StaffCommand.Hold ? "holding this spot" : "back to work";
+            Post(s.CharacterName + ": " + what + ".");
         }
 
         // ------------------------------------------------------------------ LAN snapshot (globals)
@@ -1015,6 +1193,7 @@ namespace ClosingCrew
 
             int carried = 0;
             for (int i = 0; i < Crew.Count; i++) if (Crew[i] != null) carried += Crew[i].carriedCardboard;
+            for (int i = 0; i < Staff.Count; i++) if (Staff[i] != null) carried += Staff[i].carriedCardboard;
             int boxes = ProductBox.Boxes.Count;
             int cardboard = Cardboard.All.Count + carried + (Baler.Instance != null ? Baler.Instance.pending : 0);
             list.Add(new ChecklistItem { label = "Flatten & bale cardboard", done = TruckDelivered && pallets == 0 && boxes == 0 && cardboard == 0, detail = boxes + " boxes, " + cardboard + " cardboard" });
@@ -1228,6 +1407,7 @@ namespace ClosingCrew
                 carry.Add(k);
             }
 
+            RecordStaff(); // staff keep their order, level and gear into the next work day
             WorkDay = Mathf.Min(GameConfig.WorkDayCount, WorkDay + 1);
             Paused = false;
             Time.timeScale = 1f;
@@ -1250,6 +1430,7 @@ namespace ClosingCrew
                 for (int s = 0; s < c.items.Length && s < k.items.Length; s++) { c.items[s] = k.items[s]; c.itemVariants[s] = k.itemVariants[s]; }
                 c.RefreshEquipment(); // the weapon in hand and the armor stay visibly equipped (and the armor protects)
             }
+            SpawnStaff(true);
             RefreshLocalSlots();
             State = GameState.Huddle;
             Post("Work day " + WorkDay + " of " + GameConfig.WorkDayCount + ". Team huddle! Every task starts over.");

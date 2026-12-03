@@ -102,7 +102,14 @@ namespace ClosingCrew
         /// <summary>Counts attacks (wraps at 256). The sprite body plays Attack each time it changes, so every swing
         /// animates even when frames are long or swings come back to back; LAN snapshots carry it.</summary>
         public byte Swings { get { return swings; } }
-        public string DisplayName { get { return "P" + (slot + 1); } }
+        public string DisplayName { get { return IsStaff && !string.IsNullOrEmpty(CharacterName) ? CharacterName : "P" + (slot + 1); } }
+        /// <summary>A hired NPC crew member (slot <see cref="GameConfig.StaffSlotBase"/> and up).</summary>
+        public bool IsStaff { get { return slot >= GameConfig.StaffSlotBase; } }
+        /// <summary>The NPC's brain (host / offline; null for players and on LAN clients).</summary>
+        public StaffBrain Brain { get; set; }
+        /// <summary>The staff member's current order: the brain's on the host, the replicated one on a LAN client.</summary>
+        public StaffCommand StaffOrder { get { return Brain != null ? Brain.command : replicaOrder; } }
+        StaffCommand replicaOrder;
         /// <summary>The name typed in the CharacterEditor ("" if none). In a LAN game it comes from the player's own PC.</summary>
         public string CharacterName { get; set; }
         /// <summary>What's shown above the head: the character's name, or P1-P4 when it has none.</summary>
@@ -275,11 +282,14 @@ namespace ClosingCrew
                 UpdateItemKey(i, input.ItemPressed(i), input.ItemHeld(i), dt);
             int swapA, swapB;
             if (input.TakeSwap(out swapA, out swapB)) SwapItems(swapA, swapB); // a LAN player dragged on their hotbar
+            int staffSlot;
+            StaffCommand order;
+            if (input.TakeStaffCommand(out staffSlot, out order) && gm != null) gm.CommandStaff(staffSlot, order, this); // a LAN player's staff menu
 
-            if (atCounter && input.ShopCyclePressed) shopIndex = (shopIndex + 1) % GameConfig.AllProducts.Length;
+            if (atCounter && input.ShopCyclePressed) shopIndex = (shopIndex + 1) % PurchaseCounter.Entries; // products, then hiring
             if (input.InteractPressed)
             {
-                if (atCounter && pushedCart == null) counter.TryBuy(this);
+                if (atCounter && pushedCart == null && !IsStaff) counter.TryBuy(this);
                 else Interact();
             }
 
@@ -905,6 +915,7 @@ namespace ClosingCrew
             w.Write(useActs);
             w.Write(swings);
             w.Write(stamina.current);
+            w.Write((byte)StaffOrder);
         }
 
         /// <summary>LAN client: applies a crew member's state from the host's snapshot taken at serverTime.</summary>
@@ -965,6 +976,7 @@ namespace ClosingCrew
             useActs = use;
             swings = r.ReadByte();
             stamina.SetReplicated(r.ReadSingle(), Time.time);
+            replicaOrder = (StaffCommand)Mathf.Clamp(r.ReadByte(), 0, 3);
 
             if (gearChanged)
             {

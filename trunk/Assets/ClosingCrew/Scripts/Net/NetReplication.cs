@@ -28,15 +28,18 @@ namespace ClosingCrew
                 NetFx.Write(w);
 
                 int n = 0;
-                for (int i = 0; i < gm.Crew.Count; i++) if (gm.Crew[i] != null) n++;
-                w.Write((byte)n);
+                int total = gm.Crew.Count + gm.Staff.Count; // players, then hired staff
+                for (int i = 0; i < total; i++) if ((i < gm.Crew.Count ? gm.Crew[i] : gm.Staff[i - gm.Crew.Count]) != null) n++;
+                w.Write((byte)Mathf.Min(255, n));
                 using (MemoryStream block = new MemoryStream(128))
                 using (BinaryWriter bw = new BinaryWriter(block, Encoding.UTF8))
                 {
-                    for (int i = 0; i < gm.Crew.Count; i++)
+                    int written = 0;
+                    for (int i = 0; i < total && written < 255; i++)
                     {
-                        CrewMember c = gm.Crew[i];
+                        CrewMember c = i < gm.Crew.Count ? gm.Crew[i] : gm.Staff[i - gm.Crew.Count];
                         if (c == null) continue;
+                        written++;
                         block.SetLength(0);
                         c.WriteNet(bw);
                         bw.Flush();

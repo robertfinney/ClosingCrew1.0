@@ -17,8 +17,18 @@ namespace ClosingCrew
 
         public bool InRange(Vector3 p) { return Art.FlatDistance(p, transform.position) <= radius; }
 
+        /// <summary>Products, then HIRE CREW MEMBER as the last entry (Q / next cycles through them).</summary>
+        public static int Entries { get { return GameConfig.AllProducts.Length + 1; } }
+        public static bool IsHireEntry(int shopIndex) { return shopIndex == GameConfig.AllProducts.Length; }
+
         public void TryBuy(CrewMember crew)
         {
+            if (IsHireEntry(crew.shopIndex))
+            {
+                GameManager g = GameManager.Instance;
+                if (g != null) g.TryHire(crew);
+                return;
+            }
             ProductDef p = GameConfig.AllProducts[Mathf.Clamp(crew.shopIndex, 0, GameConfig.AllProducts.Length - 1)];
             if (crew.money < p.price)
             {

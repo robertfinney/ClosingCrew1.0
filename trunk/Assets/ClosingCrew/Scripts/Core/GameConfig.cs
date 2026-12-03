@@ -10,6 +10,9 @@ namespace ClosingCrew
 
     public enum NightEvent { PanickedMob, AlienInvasion, Mist, ZombieOutbreak, Tornado, RivalStore, HellOnEarth, GiantWorms, RobotUprising, BossFight }
 
+    /// <summary>What a hired NPC crew member is told to do (click them for the menu).</summary>
+    public enum StaffCommand : byte { Work, Attack, Follow, Hold }
+
     /// <summary>The five work-day-3 bosses (one is rolled each run).</summary>
     public enum BossKind { TentacleBeast, Worm, Werewolf, Bigfoot, Lizard }
 
@@ -236,7 +239,7 @@ namespace ClosingCrew
         public const int NetDiscoveryPort = 47777;
         public const float NetOnlineBrowseInterval = 5f;   // BROWSE ONLINE GAMES asks the Lobby service this often
         public const float NetOnlinePropertyInterval = 5f; // an online host updates its lobby's player count / open flag at most this often
-        public const int NetProtocolVersion = 8; // 8: work-day-3 bosses (boss phase, heavy-attack telegraph) and the hotbar item swap; 7: work day number, day-transition curtain, Giant Worms (worm holes) and Robot Uprising; 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count; 5: product variant bytes (crew items, customer baskets, loot, shelf units); 6: shelf units only when changed (D8/I11)
+        public const int NetProtocolVersion = 9; // 9: hired NPC crew (staff in the roster and snapshot, staff commands in the input frame); 8: work-day-3 bosses (boss phase, heavy-attack telegraph) and the hotbar item swap; 7: work day number, day-transition curtain, Giant Worms (worm holes) and Robot Uprising; 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count; 5: product variant bytes (crew items, customer baskets, loot, shelf units); 6: shelf units only when changed (D8/I11)
         public const float NetBeaconInterval = 1f;   // the host announces its lobby once a second
         public const float NetBeaconTimeout = 3.5f;  // a lobby leaves the browse list after this long without a beacon
         public const int NetConnectTimeoutMs = 1000;
@@ -300,6 +303,30 @@ namespace ClosingCrew
         /// <summary>Robot Uprising (work days 4-5): a tough, hard-hitting regiment that marches on the store.</summary>
         public static readonly EnemyDef SyntheticRobot = new EnemyDef { name = "Synthetic Robot", health = 10, speed = 3.4f, damage = 3, attackInterval = 1.5f, storeDamage = 8, xp = 5, aggroRange = 16, lootChance = 0.6f, scale = 1.15f, color = new Color(0.55f, 0.6f, 0.65f) };
         public static readonly EnemyDef RivalCrew = new EnemyDef { name = "Rival Store Crew", health = 4, speed = 3.8f, damage = 1, attackInterval = 1.0f, storeDamage = 4, xp = 2, aggroRange = 12, lootChance = 0.4f, scale = 1f, color = new Color(0.1f, 0.25f, 0.55f) };
+
+        // Hired NPC crew ("staff"): bought at the service desk with the player's own salary money.
+        /// <summary>Staff use crew slots from here up, so they never collide with the players' slots (0-3) or save data.</summary>
+        public const int StaffSlotBase = 8;
+        /// <summary>The first hire costs a full day's salary, so it can be afforded at the start of work day 2.</summary>
+        public const int HireCostFirst = SalaryPerDay;
+        /// <summary>Each crew member already on staff makes the next hire this much dearer.</summary>
+        public const int HireCostStep = 20;
+        public static int HireCost(int staffCount) { return HireCostFirst + HireCostStep * Mathf.Max(0, staffCount); }
+        /// <summary>A working or following staff member goes for enemies this close to them.</summary>
+        public const float StaffEngageRange = 7f;
+        /// <summary>A follower stops chasing an enemy that is this far from the leader.</summary>
+        public const float StaffLeashRange = 12f;
+        /// <summary>Gap between followers in the retinue behind the leader.</summary>
+        public const float StaffFollowSpacing = 1.5f;
+        /// <summary>A staff member drinks a healing item below this share of their health.</summary>
+        public const float StaffHealBelow = 0.35f;
+        public static readonly string[] StaffFirstNames =
+        {
+            "Maria", "Dev", "Tasha", "Marcus", "Priya", "Jamal", "Rosa", "Tyler", "Keiko", "Omar", "Brenda", "Luis", "Ayesha", "Cody",
+            "Imani", "Gus", "Nadia", "Rick", "Mei", "Darnell", "Ines", "Walt", "Fatima", "Hector", "Lena", "Ezra", "Tamsin", "Raj",
+            "Bea", "Sven", "Yolanda", "Kofi", "Gwen", "Paolo", "Hana", "Dmitri", "June", "Andre", "Sofia", "Earl", "Zara", "Theo",
+            "Carmen", "Bo", "Leilani", "Victor", "Nell", "Kwame", "Ruth", "Javier", "Ana", "Floyd", "Suki", "Mateo", "Olga", "Reggie",
+        };
 
         // Bosses (work day 3's night). Crew have 10 health: a regular hit takes a quarter, a heavy attack most of it.
         public const int BossWorkDay = 3;
