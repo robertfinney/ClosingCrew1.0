@@ -96,7 +96,7 @@ namespace ClosingCrew
 
         public static FirePatch Ignite(Transform parent, Vector3 at, CrewMember owner, bool announce = true, float scale = 1f, string what = "Vodka")
         {
-            at.y = 0f;
+            at.y = GroundHeight(at); // on the walkable surface (the parking lot sits above y = 0), so no flame starts under the ground
             GameObject go = Art.Empty("Fire", parent, at);
             FirePatch f = go.AddComponent<FirePatch>();
             f.owner = owner;
@@ -145,6 +145,9 @@ namespace ClosingCrew
                     m.SetTexture("_MainTex", sheet != null ? sheet : (Texture)UiSkin.Soft);
                     if (sheet != null) { m.mainTextureScale = new Vector2(0.5f, 0.5f); m.mainTextureOffset = new Vector2((i % 2) * 0.5f, (i / 2) * 0.5f); }
                     m.SetFloat("_Boost", 1.4f);
+                    // A ground decal: drawn before every other transparent (the flames, embers, sprites), so the fire
+                    // never sinks under its own scorch mark however the camera distances sort them.
+                    m.renderQueue = ScorchRenderQueue;
                     scorch[i] = m;
                 }
             }
@@ -158,7 +161,37 @@ namespace ClosingCrew
             r.sharedMaterial = scorch[Random.Range(0, 4)];
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
+            r.sortingOrder = ScorchSortingOrder;
         }
+
+        /// <summary>
+        /// The top of the visible ground under a point: the highest static surface a ray down from above hits (the
+        /// voxel lot, the sidewalk, the store floor), skipping characters, loot and anything thrown or moving. The
+        /// NavMesh is baked a little below the voxel surface, so it would sink the fire's flames into the ground.
+        /// </summary>
+        public static float GroundHeight(Vector3 p)
+        {
+            float best = float.NegativeInfinity;
+            RaycastHit[] hits = Physics.RaycastAll(new Vector3(p.x, p.y + 3f, p.z), Vector3.down, 8f, ~0, QueryTriggerInteraction.Ignore);
+            foreach (RaycastHit h in hits)
+            {
+                Collider c = h.collider;
+                if (c == null || c.attachedRigidbody != null || c is CharacterController) continue;
+                if (c.GetComponentInParent<Hittable>() != null || c.GetComponentInParent<CrewMember>() != null || c.GetComponentInParent<LootDrop>() != null) continue;
+                if (c.GetComponentInParent<ShoppingCart>() != null || c.GetComponentInParent<UBoatCart>() != null) continue;
+                if (h.point.y > best) best = h.point.y;
+            }
+            if (!float.IsNegativeInfinity(best)) return best;
+            UnityEngine.AI.NavMeshHit nav;
+            if (UnityEngine.AI.NavMesh.SamplePosition(new Vector3(p.x, p.y + 1f, p.z), out nav, 3f, UnityEngine.AI.NavMesh.AllAreas)) return nav.position.y;
+            return 0f;
+        }
+
+        /// <summary>The scorch decal draws first among transparents (Transparent - 50) and below them in sorting order.</summary>
+        public const int ScorchRenderQueue = 2950;
+        public const int ScorchSortingOrder = -10;
+        /// <summary>The flames and embers always draw over the scorch.</summary>
+        public const int FlameSortingOrder = 10;
 
         public bool Contains(Vector3 p) { return Art.FlatDistance(p, transform.position) <= radius; }
 

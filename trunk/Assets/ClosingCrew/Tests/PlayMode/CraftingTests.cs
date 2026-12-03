@@ -222,6 +222,26 @@ namespace ClosingCrew.Tests
             Assert.IsFalse(z.Slipping, "gets back up");
         }
 
+        /// <summary>The fire's scorch mark is ground decoration: it always draws under the flames and embers.</summary>
+        [UnityTest]
+        public IEnumerator Fire_DrawsOverItsScorchMark()
+        {
+            FirePatch f = FirePatch.Ignite(Gm.WorldRoot, Crew.transform.position + new Vector3(3f, 0f, 0f), Crew, false, GameConfig.Molotov.fireScale, "Molotov");
+            yield return null;
+            Renderer scorch = f.transform.Find("Scorch").GetComponent<Renderer>();
+            ParticleSystemRenderer[] fx = f.GetComponentsInChildren<ParticleSystemRenderer>();
+            Assert.Greater(fx.Length, 0);
+            foreach (ParticleSystemRenderer r in fx)
+            {
+                Assert.Less(scorch.sharedMaterial.renderQueue, r.sharedMaterial.renderQueue, r.name + " must draw after the scorch");
+                Assert.Less(scorch.sortingOrder, r.sortingOrder, r.name + " sorts above the scorch");
+            }
+            RaycastHit ground;
+            if (Physics.Raycast(f.transform.position + Vector3.up * 3f, Vector3.down, out ground, 8f, ~0, QueryTriggerInteraction.Ignore))
+                Assert.GreaterOrEqual(f.transform.position.y, ground.point.y - 0.01f, "the fire sits on top of the ground, not under it");
+            Object.Destroy(f.gameObject);
+        }
+
         [UnityTest]
         public IEnumerator Molotov_IsThrownEvenOnATap_IngredientsAreNotUsedUp()
         {

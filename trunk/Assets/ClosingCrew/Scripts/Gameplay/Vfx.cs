@@ -397,6 +397,7 @@ namespace ClosingCrew
             ParticleSystemRenderer r = flames.GetComponent<ParticleSystemRenderer>();
             r.renderMode = ParticleSystemRenderMode.VerticalBillboard; // stays upright from the isometric camera
             r.pivot = new Vector3(0f, 0.45f, 0f); // flame base on the ground (sheet pivot: bottom centre)
+            r.sortingOrder = FirePatch.FlameSortingOrder; // always over the scorch decal on the ground
             flames.Play();
 
             ParticleSystem embers = System(fire, "Embers", "fire_embers", 4, 1, false, true);
@@ -417,6 +418,7 @@ namespace ClosingCrew
             col.enabled = true;
             col.color = FadeWhite;
             Frames(embers, true);
+            embers.GetComponent<ParticleSystemRenderer>().sortingOrder = FirePatch.FlameSortingOrder;
             embers.Play();
             return new[] { flames, embers };
         }
