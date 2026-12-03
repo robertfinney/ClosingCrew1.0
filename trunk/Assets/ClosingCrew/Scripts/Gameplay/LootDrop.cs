@@ -96,11 +96,12 @@ namespace ClosingCrew
             return of[Random.Range(0, of.Count)];
         }
 
-        /// <summary>A box of one kind of ammo on the ground.</summary>
+        /// <summary>A box of one kind of ammo on the ground: its ammo box sprite (LEV-65), else today's olive box.</summary>
         public static LootDrop SpawnAmmo(Transform parent, Vector3 position, AmmoKind kind)
         {
-            LootDrop l = Spawn(parent, position, LootKind.Ammo, null, null, null);
-            l.ammoKind = kind == AmmoKind.None ? AmmoKind.Pistol : kind;
+            kind = kind == AmmoKind.None ? AmmoKind.Pistol : kind;
+            LootDrop l = Spawn(parent, position, LootKind.Ammo, null, null, null, 0, kind);
+            l.ammoKind = kind;
             return l;
         }
 
@@ -176,6 +177,11 @@ namespace ClosingCrew
         /// <param name="variant">A product's variant (1-3); 0 rolls one. Ignored for weapons and armor.</param>
         public static LootDrop Spawn(Transform parent, Vector3 position, LootKind kind, WeaponDef w, ArmorDef a, ProductDef p, int variant = 0)
         {
+            return Spawn(parent, position, kind, w, a, p, variant, AmmoKind.None);
+        }
+
+        static LootDrop Spawn(Transform parent, Vector3 position, LootKind kind, WeaponDef w, ArmorDef a, ProductDef p, int variant, AmmoKind ammo)
+        {
             position.y = 0f;
             GameObject go = Art.Empty("Loot", parent, position);
             LootDrop l = go.AddComponent<LootDrop>();
@@ -201,7 +207,7 @@ namespace ClosingCrew
 
             // Fallback (prefabs not built yet): a bare sprite card, or today's coloured box, over a gold disc.
             l.visual = Art.Empty("Visual", go.transform, position).transform;
-            Sprite sprite = def != null ? def.worldSprite : null;
+            Sprite sprite = def != null ? def.worldSprite : kind == LootKind.Ammo ? ItemSprites.Ammo(ammo) : null;
             Color c = kind == LootKind.Weapon ? (w != null ? w.color : Color.white) : kind == LootKind.Armor ? (a != null ? a.color : Color.gray) : kind == LootKind.Ammo ? Color.gray : (p != null ? p.color : Color.white);
             if (sprite != null) l.Sprite = ItemSprites.Card("Item", l.visual, new Vector3(0f, SpriteLift, 0f), sprite, 0.1f);
             else if (kind == LootKind.Weapon) Art.Box("Item", l.visual, new Vector3(0f, 0.6f, 0f), new Vector3(0.15f, 0.15f, 0.9f), c, false);

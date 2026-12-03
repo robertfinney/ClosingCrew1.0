@@ -23,6 +23,8 @@ namespace ClosingCrew
             public string[] flavours;     // variant 1..3
             public string[] variantNotes; // variant 1..3: what the art changes (stats never change)
             public string notes;
+            /// <summary>A crafting or merchant item with one look (ID = its ProductDef.id, no variant number).</summary>
+            public bool single;
         }
 
         public class WeaponEntry
@@ -41,6 +43,8 @@ namespace ClosingCrew
             public ArmorDef def;
             public string howObtained;
             public string notes;
+            /// <summary>The helmet covers the whole face (visor, gas mask, closed helm): the rig hides the eyes and facial hair.</summary>
+            public bool hidesFace;
         }
 
         const string MeleeDrop = "Enemy loot drop (any enemy except Alien Shock Trooper)";
@@ -85,7 +89,57 @@ namespace ClosingCrew
                 howObtained = "Vodka product (e.g. from an enemy loot drop); hold item key " + N(GameConfig.ThrowHoldTime) + " s to throw",
                 notes = "Leaves a fire patch of radius " + N(GameConfig.FireRadius) + " for " + N(GameConfig.FireDuration) + " s; damage ticks every " + N(GameConfig.FireTick) + " s; tap to drink instead",
                 gearAngle = -40f },   // LEV-43: tilted outward so the bottle stands clear of the forearm and fist
+
+            // LEV-65: the weapons added with limited ammo, crafting and the merchant caravan (GameConfig.AllWeapons order).
+            W(GameConfig.Axe, "Wood-handled felling axe", -30f),
+            W(GameConfig.Gladius, "Short Roman sword", -30f),
+            W(GameConfig.Katana, "Curved blade, round guard, wrapped hilt", -30f),
+            W(GameConfig.Morningstar, "Spiked iron ball on a wooden handle", -35f),
+            W(GameConfig.Warhammer, "Heavy hammer head with a back spike", -30f),
+            W(GameConfig.GreatAxe, "Huge two-handed axe", -30f),
+            W(GameConfig.Glaive, "Polearm: curved blade on a long pole (longest reach)", -25f),
+            W(GameConfig.Pistol9mm, "Semi-auto pistol (9mm rounds)", -80f),
+            W(GameConfig.SubmachineGun, "Stick magazine, stubby stock (9mm rounds)", -78f),
+            W(GameConfig.ScopedRifle, "Bolt-action rifle with a big scope (zooms the camera out)", -75f),
+            W(GameConfig.DoubleBarrelShotgun, "Side-by-side barrels, wooden stock (shells)", -75f),
+            W(GameConfig.CombatShotgun, "Black pump shotgun (shells)", -75f),
+            W(GameConfig.RocketLauncher, "Olive shoulder tube, warhead in the muzzle (rockets)", -75f),
+            W(GameConfig.Flamethrower, "Fuel tank and nozzle with a pilot flame (fuel)", -75f),
+            W(GameConfig.Crossbow, "Wooden stock, bow across, bolt loaded (bolts)", -80f),
+            W(GameConfig.CompositeBow, "Recurve bow with horn tips (arrows)", -10f),
+            W(GameConfig.ThrowingKnives, "A fanned bundle of throwing knives", -30f),
+            W(GameConfig.RottenAvocados, "A bruised, oozing avocado (bursts on impact)", -40f),
+            W(GameConfig.SharpenedFireAxe, "The fire axe with a bright honed edge", -30f),
+            W(GameConfig.SharpenedCrowbar, "The crowbar with a ground, sharpened claw", -35f),
+            W(GameConfig.RazorBat, "The baseball bat with razor blades taped into the barrel", -35f),
+            W(GameConfig.BarbedWireBat, "The baseball bat wrapped in barbed wire", -35f),
+            W(GameConfig.Chainsaw, "Orange chainsaw, bar and chain pointing forward", -60f),
+            W(GameConfig.Machete, "Long wide blade, black handle", -30f),
+            W(GameConfig.NailGun, "Yellow pneumatic nail gun with a nail strip (9mm rounds)", -80f),
+            W(GameConfig.HarpoonGun, "Speargun with a barbed harpoon loaded (bolts)", -75f),
         };
+
+        /// <summary>A GameConfig weapon's catalog entry: its type from ranged, how it is obtained from its tier and price.</summary>
+        static WeaponEntry W(WeaponDef w, string notes, float gearAngle)
+        {
+            return new WeaponEntry { id = w.id, def = w, type = w.ranged ? "Ranged" : "Melee", howObtained = Obtained(w.tier, w.price, IsCrafted(w)), notes = notes, gearAngle = gearAngle };
+        }
+
+        static bool IsCrafted(WeaponDef w)
+        {
+            return w == GameConfig.SharpenedFireAxe || w == GameConfig.SharpenedCrowbar || w == GameConfig.RazorBat || w == GameConfig.BarbedWireBat;
+        }
+
+        static readonly string[] TierNames = { "common", "uncommon", "rare" };
+
+        /// <summary>How a tiered weapon or armor is obtained (loot tier, service desk, merchant caravan, crafting).</summary>
+        static string Obtained(int tier, int price, bool crafted)
+        {
+            if (tier >= GameConfig.MerchantTier) return "Merchant caravan only ($" + price + ")";
+            string loot = "Enemy loot drop (" + TierNames[Mathf.Clamp(tier, 0, 2)] + ")";
+            if (crafted) return "Crafted at a u-boat cart; " + loot;
+            return price > 0 ? loot + "; service desk ($" + price + ")" : loot;
+        }
 
         public static readonly ArmorEntry[] Armor =
         {
@@ -95,25 +149,75 @@ namespace ClosingCrew
                 howObtained = "Enemy loot drop (any enemy except Alien Shock Trooper; " + Mathf.RoundToInt((1f - LootDrop.VestShare) * 100f) + "% of armor drops)" },
             new ArmorEntry { id = "AlienPlating", def = GameConfig.AlienPlating, notes = "Teal segmented alien chest plate (its own gear sprite)",
                 howObtained = "Alien Shock Trooper loot drop (every armor drop)" },
+
+            // LEV-65: the armors added with tiered loot and the merchant caravan; their art covers ArmorDef.covers.
+            A(GameConfig.MotorcycleHelmet, "Full-face motorcycle helmet with a dark visor", true),
+            A(GameConfig.BulletproofVest, "Olive soft-armour vest with a plate panel", false),
+            A(GameConfig.MotorcycleLeatherSuit, "Black biker leathers with shoulder and knee armour, gloves", false),
+            A(GameConfig.FootballGear, "Shoulder pads (no jersey) and a helmet with a facemask", false),
+            A(GameConfig.Breastplate, "Polished steel cuirass", false),
+            A(GameConfig.RoadWarrior, "Asymmetric leather: one spiked pauldron, straps and scrap plates", false),
+            A(GameConfig.TacticalBodyArmor, "Plate carrier, arm and leg guards, gas mask and combat helmet", true),
+            A(GameConfig.FullPlate, "Full plate armour and a closed helm (slows its wearer)", true),
+            A(GameConfig.KevlarTrenchCoat, "Long kevlar-lined trench coat", false),
+            A(GameConfig.HazmatSuit, "Yellow hazmat suit, hood and visor, black gloves and boots", true),
         };
+
+        static ArmorEntry A(ArmorDef a, string notes, bool hidesFace)
+        {
+            return new ArmorEntry { id = a.id, def = a, notes = notes, hidesFace = hidesFace, howObtained = Obtained(a.tier, a.price, false) };
+        }
+
+        /// <summary>
+        /// LEV-65: the crafting and merchant items (GameConfig.CraftItems, MerchantItems). Each has one look, so its item
+        /// ID is its ProductDef.id with no variant number, and every variant number of it shows that one look. The shelf
+        /// products (<see cref="Products"/>) keep their three variants.
+        /// </summary>
+        public static readonly ProductEntry[] Items =
+        {
+            I(GameConfig.ToteBag, "Crafting", "Canvas tote bag with a store logo"),
+            I(GameConfig.ClothStrips, "Crafting", "Bundle of torn cloth strips"),
+            I(GameConfig.Whetstone, "Crafting", "Two-tone sharpening stone on a wooden base"),
+            I(GameConfig.RazorBlades, "Crafting", "Pack of razor blades"),
+            I(GameConfig.BarbedWire, "Crafting", "Coil of barbed wire"),
+            I(GameConfig.DuctTape, "Crafting", "Roll of silver duct tape"),
+            I(GameConfig.Molotov, "Thrown", "Vodka bottle with a burning cloth wick"),
+            I(GameConfig.Banana, "Food", "Ripe banana (leaves its peel)"),
+            I(GameConfig.BananaPeel, "Trap", "Splayed banana peel"),
+            I(GameConfig.AdrenalineShot, "Medical", "Red auto-injector"),
+            I(GameConfig.MedKit, "Medical", "White first-aid box with a red cross"),
+            I(GameConfig.NapalmJar, "Thrown", "Mason jar of orange gel"),
+        };
+
+        static ProductEntry I(ProductDef p, string category, string art)
+        {
+            return new ProductEntry { baseId = p.id, def = p, category = category, single = true, notes = "", flavours = new[] { "" }, variantNotes = new[] { art } };
+        }
 
         /// <summary>The flammable, throwable product the Vodka Firebomb is thrown from.</summary>
         public static ProductDef FirebombProduct { get { return GameConfig.Vodka; } }
 
         // ---------------------------------------------------------------- lookups
 
+        /// <summary>A shelf product or a single-variant item by its base ID.</summary>
         public static ProductEntry Product(string baseId)
         {
             for (int i = 0; i < Products.Length; i++) if (Products[i].baseId == baseId) return Products[i];
+            for (int i = 0; i < Items.Length; i++) if (Items[i].baseId == baseId) return Items[i];
             return null;
         }
 
+        /// <summary>A shelf product's or a single-variant item's entry.</summary>
         public static ProductEntry Product(ProductDef def)
         {
             if (def == null) return null;
             for (int i = 0; i < Products.Length; i++) if (Products[i].def == def) return Products[i];
+            for (int i = 0; i < Items.Length; i++) if (Items[i].def == def) return Items[i];
             return null;
         }
+
+        /// <summary>How many looks a product has: 3 for a shelf product, 1 for a crafting or merchant item.</summary>
+        public static int VariantsOf(ProductEntry e) { return e != null && e.single ? 1 : VariantsPerProduct; }
 
         public static WeaponEntry Weapon(string id)
         {
@@ -146,24 +250,30 @@ namespace ClosingCrew
         public static string IdOf(WeaponDef def) { WeaponEntry e = Weapon(def); return e != null ? e.id : null; }
         public static string IdOf(ArmorDef def) { ArmorEntry e = ArmorEntryFor(def); return e != null ? e.id : null; }
 
-        /// <summary>Item ID of a product variant ("CandyBar2"); variant is 1..3.</summary>
+        /// <summary>Item ID of a product variant ("CandyBar2"); variant is 1..3. A single-variant item's ID is its base
+        /// ID ("ToteBag") for every variant number.</summary>
         public static string ProductId(ProductDef def, int variant)
         {
-            string b = IdOf(def);
-            return b != null && variant >= 1 && variant <= VariantsPerProduct ? b + variant : null;
+            ProductEntry e = Product(def);
+            if (e == null) return null;
+            if (e.single) return e.baseId;
+            return variant >= 1 && variant <= VariantsPerProduct ? e.baseId + variant : null;
         }
 
-        /// <summary>Splits "CandyBar2" into ("CandyBar", 2). Weapons and armour give variant 0.</summary>
+        /// <summary>Splits "CandyBar2" into ("CandyBar", 2). Weapons and armour give variant 0, single-variant items 1.</summary>
         public static bool TryParse(string id, out string baseId, out int variant, out ItemKind kind)
         {
             baseId = null; variant = 0; kind = ItemKind.Product;
             if (string.IsNullOrEmpty(id)) return false;
             if (Weapon(id) != null) { baseId = id; kind = ItemKind.Weapon; return true; }
             if (ArmorEntryFor(id) != null) { baseId = id; kind = ItemKind.Armor; return true; }
+            for (int i = 0; i < Items.Length; i++)
+                if (Items[i].baseId == id) { baseId = id; variant = 1; kind = ItemKind.Product; return true; }
             char last = id[id.Length - 1];
             if (last < '1' || last > '0' + VariantsPerProduct) return false;
             string b = id.Substring(0, id.Length - 1);
-            if (Product(b) == null) return false;
+            ProductEntry pe = Product(b);
+            if (pe == null || pe.single) return false;
             baseId = b; variant = last - '0'; kind = ItemKind.Product;
             return true;
         }
@@ -180,6 +290,21 @@ namespace ClosingCrew
         /// (basketHandleHeight); ItemPipelineTests.BasketHandleHeight_MatchesTheBasketArt fails if the two drift.</summary>
         public const float BasketHandleHeight = 0.468f;
         public const string BasketEmptySprite = "basket_empty";
+
+        /// <summary>An armor's art for one body part (gear_&lt;ID&gt;_&lt;piece&gt;, see <see cref="ArmorDress"/>).</summary>
+        public static string PieceSprite(string id, string piece) { return "gear_" + id + "_" + piece; }
+
+        /// <summary>The ammo box of an ammo kind: its sprite ID ("AmmoShells": world_AmmoShells, icon_AmmoShells), or null.</summary>
+        public static string AmmoId(AmmoKind k) { return k == AmmoKind.None ? null : "Ammo" + k; }
+
+        /// <summary>A projectile's sprite (proj_&lt;Style&gt;, pointing along +x); null for the Shock Rifle's bolt (Vfx draws it).</summary>
+        public static string ProjectileSprite(ProjectileStyle s) { return s == ProjectileStyle.Shock ? null : "proj_" + s; }
+
+        /// <summary>The rocket's smoke puff, and the flamethrower burst and explosion flipbook frames (fx_flame_0, ...).</summary>
+        public const string SmokeSprite = "fx_smoke", FlameFramePrefix = "fx_flame_", BlastFramePrefix = "fx_blast_";
+
+        /// <summary>The props: the u-boat cart from its long side and end-on, and the merchant caravan.</summary>
+        public const string UBoatCartSprite = "prop_UBoatCart", UBoatCartEndSprite = "prop_UBoatCart_end", CaravanSprite = "prop_Caravan";
 
         /// <summary>A number as the stats CSVs write it (invariant culture, no trailing zeros).</summary>
         public static string N(float v) { return v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); }

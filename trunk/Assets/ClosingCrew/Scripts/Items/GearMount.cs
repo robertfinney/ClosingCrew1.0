@@ -24,17 +24,22 @@ namespace ClosingCrew
         /// <summary>The crew rig's part slot ("Weapon" or "Armor").</summary>
         public string RigSlot { get { return slot == GearSlot.Weapon ? "Weapon" : "Armor"; } }
 
-        /// <summary>Shows this gear on a crew rig.</summary>
+        /// <summary>Shows this gear on a crew rig (armor also over the head, arms and legs it covers, LEV-65).</summary>
         public void ApplyTo(CharacterRig rig)
         {
             if (rig == null) return;
             rig.SetGear(RigSlot, gearSprite, slot == GearSlot.Weapon ? holdAngle : 0f);
+            if (slot != GearSlot.Armor) return;
+            ItemPickup p = GetComponent<ItemPickup>();
+            rig.DressArmor(p != null ? p.definition : null, gearSprite);
         }
 
         /// <summary>Removes whatever gear a rig shows in a slot.</summary>
         public static void Clear(CharacterRig rig, GearSlot slot)
         {
-            if (rig != null) rig.SetGear(slot == GearSlot.Weapon ? "Weapon" : "Armor", null);
+            if (rig == null) return;
+            rig.SetGear(slot == GearSlot.Weapon ? "Weapon" : "Armor", null);
+            if (slot == GearSlot.Armor) rig.DressArmor(null, null);
         }
 
         /// <summary>Fills the mount from an item definition (gear sprite, its pivot, the catalog hold angle).</summary>

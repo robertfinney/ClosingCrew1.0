@@ -193,6 +193,15 @@ namespace ClosingCrew
             return arm; // upper arm, forearm
         }
 
+        /// <summary>Colour multiplier of a limb slot facing d: <see cref="BackShade"/> for the far arm (and the far leg
+        /// on a 3/4-turned body), 1 for everything else. Armor pieces on the limbs (ArmorDress) are shaded the same.</summary>
+        public static float ShadeFor(string slot, CharacterDirection d)
+        {
+            string side = SideOf(slot);
+            if (side == null || slot == "Weapon" || slot == "Item") return 1f;
+            return side != NearSide(d) && (!IsLeg(slot) || HasFarLeg(d)) ? BackShade : 1f;
+        }
+
         /// <summary>Head/hair/facial sprite names for a view ("&lt;front name&gt;_side" / "_back").</summary>
         static Sprite ViewSprite(CharacterPartLibrary lib, string front, HeadView v)
         {
@@ -234,7 +243,6 @@ namespace ClosingCrew
             rig.SetPart("Torso", torsoSprite != null ? torsoSprite : lib.Get(torso), Color.white);
 
             // Layering + far-limb shading.
-            string nearSide = NearSide(d);
             bool farSide = HasFarLeg(d); // diagonal / side: 3/4-turned body
             for (int i = 0; i < Slots.Length; i++)
             {
@@ -244,7 +252,7 @@ namespace ClosingCrew
                 r.sortingOrder = OrderFor(s.slot, d);
                 string side = SideOf(s.slot);
                 if (side == null || s.slot == "Weapon" || s.slot == "Item") continue;
-                float shade = side != nearSide && (!IsLeg(s.slot) || farSide) ? BackShade : 1f;
+                float shade = ShadeFor(s.slot, d);
                 Color c = TintColor(s.tint, a, lib) * shade;
                 c.a = 1f;
                 rig.SetPart(s.slot, r.sprite, c);
@@ -270,6 +278,9 @@ namespace ClosingCrew
                     b.localPosition = new Vector3(o.x * k, o.y, b.localPosition.z);
                 }
             }
+
+            // LEV-65: the worn armor over every body part it covers (head, arms, legs), for this direction.
+            ArmorDress.Apply(rig, d);
         }
 
         public static void Apply(ICharacterPartView view, CharacterAppearance a, CharacterPartLibrary lib)

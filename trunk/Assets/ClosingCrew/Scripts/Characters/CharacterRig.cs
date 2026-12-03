@@ -288,6 +288,28 @@ namespace ClosingCrew
             CharacterLook.ApplyDirection(this, appearance, library, direction);
         }
 
+        [NonSerialized] ItemDefinition armorDefinition;
+        [NonSerialized] Sprite armorTorso;
+
+        /// <summary>The armor drawn over the body parts it covers (LEV-65, <see cref="ArmorDress"/>); null for none.</summary>
+        public ItemDefinition ArmorDefinition { get { return armorDefinition; } }
+        /// <summary>The torso sprite the armor was put on with (front and profile views).</summary>
+        public Sprite ArmorTorsoSprite { get { return armorTorso; } }
+
+        /// <summary>
+        /// Dresses the rig in an armor's head, arm and leg pieces (and hides the torso slot of armor that leaves the
+        /// torso bare), after <see cref="SetGear"/> put its torso sprite on the Armor slot. Null takes it off: the crew's
+        /// own hair, face, sleeves, arms and trousers come back. Safe to call every time the gear is refreshed.
+        /// </summary>
+        public void DressArmor(ItemDefinition armor, Sprite torso)
+        {
+            ItemDefinition was = armorDefinition;
+            armorDefinition = armor;
+            armorTorso = torso;
+            if (was != null && was != armor && library != null) ApplyAppearance(appearance); // the crew's parts back, then the new armor
+            else ArmorDress.Apply(this, direction);
+        }
+
         /// <summary>Shows a gear sprite (Weapon, Armor, Item) or hides it when sprite is null.</summary>
         public void SetGear(string slot, Sprite sprite, float angle = 0f)
         {

@@ -46,14 +46,33 @@ namespace ClosingCrew
             return m;
         }
 
+        /// <summary>Local z of the counter's front edge, where the caravan sprite's pivot stands (the stall is at -1.4).</summary>
+        public const float CounterFront = -0.6f;
+
         static MerchantCaravan Build(Transform parent, Vector3 at)
         {
             at.y = 0f;
             GameObject go = Art.Empty("Merchant Caravan", parent, at);
             MerchantCaravan m = go.AddComponent<MerchantCaravan>();
-            // Placeholder look until the pipelines draw it: a painted wagon, an awning over a counter of crates, lanterns.
+            m.stall = Art.Empty("Stall", go.transform, at + new Vector3(0f, 0f, -1.4f)).transform;
             Color red = new Color(0.6f, 0.12f, 0.1f), gold = new Color(0.85f, 0.65f, 0.2f), wood = new Color(0.45f, 0.3f, 0.18f);
-            Art.Box("Wagon", go.transform, new Vector3(0f, 1.2f, 1.2f), new Vector3(3.2f, 2f, 1.8f), red, true);
+            GameObject wagon = Art.Box("Wagon", go.transform, new Vector3(0f, 1.2f, 1.2f), new Vector3(3.2f, 2f, 1.8f), red, true);
+            // LEV-65: the Item Generator Pipeline's caravan (prop_Caravan: the painted wagon, the awning over a counter of
+            // crates, lanterns). Its pivot is the counter's front edge, so the card stands there and the stall point
+            // stays in front of the counter. The wagon and counter keep their colliders, unseen.
+            Sprite look = ItemSprites.Caravan;
+            if (look != null)
+            {
+                GameObject counter = Art.Box("Counter", go.transform, new Vector3(0f, 0.5f, -0.3f), new Vector3(2.4f, 1f, 0.6f), wood, true);
+                foreach (GameObject b in new[] { wagon, counter })
+                {
+                    Renderer r = b.GetComponent<Renderer>();
+                    if (r != null) r.enabled = false;
+                }
+                ItemSprites.Card("Look", go.transform, new Vector3(0f, 0f, CounterFront), look, 0.3f);
+                return m;
+            }
+            // Fallback without the ItemLibrary: a painted wagon, an awning over a counter of crates, lanterns.
             Art.Box("Trim", go.transform, new Vector3(0f, 2.25f, 1.2f), new Vector3(3.3f, 0.15f, 1.9f), gold, false);
             for (int i = 0; i < 4; i++)
                 Art.Prim(PrimitiveType.Cylinder, "Wheel", go.transform, new Vector3(i < 2 ? -1.2f : 1.2f, 0.45f, i % 2 == 0 ? 0.3f : 2.1f), new Vector3(0.9f, 0.06f, 0.9f), wood, false)
@@ -62,7 +81,6 @@ namespace ClosingCrew
             Art.Box("Awning", go.transform, new Vector3(0f, 2.1f, -0.4f), new Vector3(2.8f, 0.08f, 1.2f), gold, false);
             Art.Box("CrateA", go.transform, new Vector3(-0.7f, 1.15f, -0.3f), new Vector3(0.5f, 0.3f, 0.4f), Art.Cardboard, false);
             Art.Box("CrateB", go.transform, new Vector3(0.6f, 1.15f, -0.3f), new Vector3(0.6f, 0.3f, 0.4f), Art.Cardboard * 0.85f, false);
-            m.stall = Art.Empty("Stall", go.transform, at + new Vector3(0f, 0f, -1.4f)).transform;
             return m;
         }
 
