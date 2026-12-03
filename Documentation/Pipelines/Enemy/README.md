@@ -59,3 +59,97 @@ Two types were appended (`EnemyType.GiantWorm`, `EnemyType.Robot`; prefabs Enemy
 - **Synthetic robot** (`robot`, `robot_heavy`, `robot_lean` layouts by `RobotFrame`): crew skeleton, robot parts, plating tinted by the new skins `RobotSteel`, `RobotGunmetal`, `RobotChrome`, eyes and the chest `Core` slot tinted by eye colour (robot glows: red, orange, yellow, or `EnemyEyeColor.Cyan`). Heads are `RobotHead.Visor`, `MonoEye` and `SkullFaceplate`; `EnemyWeapon.ArmBlade` is drawn on `ForearmOver_R` facing or backing the camera and on the near forearm on diagonals and in profile (`EnemyLook.BladeSlot`). The robot attack thrust is made by that same arm in every direction (`EnemyLook.ThrustSide`; LEV-54): `Robot_Attack` is authored on the right arm, and where the thrust side is the left arm `EnemyRig.MirrorThrust` swaps the arm and leg pairs after the Animator runs. Trooper and Enforcer have no blade, so they thrust with the near arm. `AttackDirections_Robots.png` shows all three robots at the hit frame in all 8 directions. The blade is a broad mid-steel sprite with a bright bevelled edge (`robot_armblade`, 112 x 396 px). `EnemyAppearance.plateBand` (robots only; the Stalker) draws a dark armoured waist band (`robot_band_lean`, `_back`) in the `Armor` slot, tinted `EnemyLook.RobotBand(plate)` = the plating colour x `RobotBandShade` (0.42).
 - Attack / Dodge lengths: worm 0.6 / 0.45 s, robot 0.55 / 0.3 s.
 - **To finish on Windows:** render only the new parts with `python trunk/Tools/EnemyArt/generate_enemy_parts.py trunk/Assets/ClosingCrew/Art/Enemies/Parts worm_ robot_` (existing parts are kept in `parts.json`), run **Build All**, then **Capture Review Images** and the `EnemyPipelineTests`.
+
+## Bosses (LEV-61): the boss size class
+
+The pipeline now has a size class (`EnemySize { Regular, Boss }` on `EnemyAppearance`). A boss is a first-class enemy with its own art, layout, clips and Animator Controller, never a regular enemy scaled up. It is used for the five work-day-3 bosses (`EnemyAppearance.BossPresets`, in `BossKind` order). The game side (`GameConfig` boss defs, `Enemy.Boss.cs`, HUD, LAN) is the Studio Director's contract commit `c402a135`. Build All now fills `EnemyPrefabSet.bosses`, so the stand-in bodies are no longer used.
+
+![Bosses](Captures/BossLineup.png)
+
+| BossKind | Prefab | Type / size | Height | Design |
+|---|---|---|---|---|
+| TentacleBeast | `Boss_TentacleBeast` | TentacleBeast / Boss | 5.0 | The beast rig on the `boss_beast` layout. 8 massive tentacles: 4 legs carry it, and the 4 arms rear up and curl over the body at rest. 8 orange eyes, 3 mouths, scars and barnacles, dark-gray hide |
+| Worm | `Boss_Worm` | GiantWorm / Boss | 6.0 | 9 ring segments (`WormSeg_1..9`). A maw with four rings of teeth, two hooked ivory tusks as jaws, a big breaching hump, and a wide broken-earth crater (`boss_worm_crater`, `_back`) |
+| Werewolf | `Boss_Werewolf` | Werewolf / Boss | 5.0 | Hunched, with its head sunk into the shoulder mane. Digitigrade legs in profile and on the diagonals (`boss_werewolf_thigh_side`, `_shin_side`, `_foot_side` with profile joints). Long clawed arms, a long-snouted wolf head with fangs (Face slot), jagged ink fur, glowing yellow eyes, torn denim shorts and a shredded flannel shirt |
+| Bigfoot | `Boss_Bigfoot` | Bigfoot / Boss | 5.5 | Ape-like, with shaggy brown fur and arms that hang below the knees. Short thick legs on huge flat feet, a conical crown, and a heavy brow ridge over small, deep-set orange eyes |
+| Lizard | `Boss_Lizard` | Lizard / Boss | 6.5 | Titan Lizard, an original design. It has a long, flat monitor-lizard head with a bony cheek frill and two short nose horns, heavy-lidded slit eyes, thick column legs, a long heavy 4-segment tail (`TailRoot`, `Tail_1..4`) and moss-green scaled hide with pale belly scutes. A row of angular **basalt prisms** runs down its back and glows molten amber while it charges (`Plates` / `PlatesGlow`). Its breath is a fire cone (`Breath`, `boss_lizard_breath`) |
+
+The bosses do not copy any film monster. The lizard's plates are slanted basalt columns, not leaf-shaped fins. Its colours are moss green with amber glow, its head is a long, flat monitor head with a frill, and its name is the brief's.
+
+**Data and rules.** `EnemyType` gains `Werewolf`, `Bigfoot` and `Lizard`, which are boss-only. `EnemySkinColor` gains `WerewolfFur`, `BigfootFur` and `LizardHide`. `EnemyAppearance.Validate` enforces these rules:
+- Only the five boss kinds come in the boss size class, and the three new types come only in it.
+- A boss's body scale stays 1.
+- The colossal beast has 8 eyes and 3-4 mouths.
+- The colossal worm has the rings-of-teeth maw.
+- The werewolf, Bigfoot and lizard each have their own fur or hide and eye colours, no crew hair, gear or uniform.
+- The werewolf's clothes are torn scraps.
+
+`EnemyAppearance.BossHeights` and `BossRadii` hold each boss's world height and footprint.
+
+**Stats.** `EnemyStats.ForBoss(kind)` takes health, speed, damage, attack interval and aggro from the GameConfig boss def (`FromDef`), and reach from `BossDef.reach`. Dodge chance is 0. Attack lock and hit frame per boss:
+
+| Boss | Attack lock / hit frame |
+|---|---|
+| Colossal Tentacle Beast | 1.0 / 0.5 s |
+| Colossal Worm | 0.9 / 0.45 s |
+| Giant Werewolf | 0.7 / 0.32 s |
+| Bigfoot | 1.0 / 0.5 s |
+| Titan Lizard | 1.1 / 0.55 s |
+
+The prefabs set `neverDodges`.
+
+**Art: resolution and ink.** Boss parts are drawn in `Tools/EnemyArt/boss_parts.py`, which `generate_enemy_parts.py` merges into its run. They are drawn at full world size in the shared art space (400 PPU), so a boss limb has 2.5–3.5× the source pixels of a regular part. The outlines stay at the crew's `SW = 7` art units (14 source px, 0.035 units), which gives the same on-screen ink weight as every other enemy.
+
+The two soft effects are stored at half scale (`FX_SCALE` / `EnemyLook.BossFxScale`) with strokes thinned for the size Unity draws them at: the shockwave `boss_impact` and the breath. Every boss part is at most 2048 px and a multiple of 4 px.
+
+**Rig.** `EnemyLook.Boss.cs` has the boss bones, slots, dressing, layering and auras. `EnemyPipelineBuilder.Boss.cs` has the clips, controller, prefabs and review row.
+- **Layouts.** The `boss_*` layouts set the joints, and the `boss_*_side` layouts move them in profile: the hunched head, the lizard's forward neck and breath point, and the werewolf's digitigrade knee and hock.
+- **Lean damping.** The humanoid bosses lean in their clips the way a pose reads in profile. Facing or backing the camera, `EnemyRig.DampLean` damps that lean (`EnemyController.LeanFor`) so they don't tip sideways.
+- **Lizard tail.** It is full length in profile, foreshortened on the diagonals, and tucked behind the body facing the camera (in front of it seen from behind).
+- **Effect bones.** Every boss has a ground `Impact` bone for the shockwave. The effect bones (`Impact`, `Breath`, `PlatesGlow`) rest at scale 0, and the clips scale them in.
+
+**Animation.** `Boss.controller` has the regular parameters plus `HeavyCharge` (bool), `HeavyAttack` (trigger) and `Stunned` (bool), the names the brain sets. Each boss has an override controller (`Boss_<Kind>.overrideController`) and plays Idle, Walk, Attack, HeavyCharge (loop), HeavyAttack, Stunned (loop) and Death.
+- **Transitions.** HeavyCharge is entered over a 0.3 s crossfade (the rear-up or the dive). The HeavyAttack trigger plays the landing in full, and then the boss is Stunned while the bool holds.
+- **Wind-up and landing.**
+  - Tentacle storm: all arms rise and tremble, then slam down and out with a 5.5-unit shockwave.
+  - Eruption: the worm straightens and dives under its crater lip while the earth churns, then bursts up out of a new crater at the target with a 3.5-unit shockwave.
+  - Pounce: a deep quivering crouch, then a crash landing out of the air with a 3-unit shockwave.
+  - Ground pound: both fists overhead, then a slam with a 5-unit shockwave.
+  - Searing breath: it rears back with the plates pulsing, then thrusts forward and breathes a 10-unit cone laid along its facing, foreshortened toward or away from the camera (`EnemyLook.PlaceBreath`).
+- **Stunned.** Every boss slumps with its head down and sways, dazed.
+
+**Prefabs.** `Prefabs/Enemy/Boss_<Kind>.prefab` is built at full size.
+- `CharacterController` height is the boss height, and its radius is 1.0–1.4.
+- `EnemyController.navRadius` and `navHeight` hold the same footprint. A puppet body applies it to the brain's `NavMeshAgent` when it is spawned (`EnemyController.SizeAgent`), because `NavMover` adds the agent at its default 0.35 radius.
+- The aura, shadow and billboard probe are sized with the body.
+- Boss textures import with `BossTextureCompression` (CompressedHQ). There are about 39 Mpx of boss parts, against 7.8 Mpx for all regular enemies, and `EnemyPrefabSet` loads all five bosses with the game.
+
+**Review scene.** The bosses stand in a row behind the grid, each with a crew member beside it for scale, and come after the 21 enemies in the Tab order. A selected boss is framed whole, from its feet to the top of its 6.5-unit body. **C** winds up its heavy attack and **V** lands it, after which it is stunned for its `stunTime`. **O** shows the grid and the boss row.
+
+**Captures.** `Captures/BossLineup.png` shows the five bosses beside a crew member. `Captures/Boss_<Kind>_States.png` shows each boss facing the camera and in profile at four moments: the Attack hit frame, HeavyCharge, HeavyAttack and Stunned.
+
+**Tests.** 12 new `EnemyPipelineTests` cover:
+- The 5 prefabs in `EnemyPrefabSet.bosses` in `BossKind` order.
+- The 7 clips and 3 parameters, no `CrewMemberInput`, dodge chance 0.
+- Stats from GameConfig.
+- Clip lengths against the locks.
+- The validator rules.
+- Each height within 10% of its target in two views, with the collider and footprint radius in range.
+- The footprint applied to the brain's agent.
+- The charge → land → stun → idle flow.
+- The shockwave and breath.
+- The lizard's plate glow and breath cone.
+- Face, profile and back views.
+- A boss spawned by the game uses its generated body unscaled.
+
+The review-scene test also checks the boss row.
+
+**Known limits.**
+- `Health.HitRadius` is still the base 0.5 for every enemy. A boss's body is about 1–1.4 units in radius, so crew swings reach it a little later than they reach the drawn body. A per-Health hit radius is in `Gameplay/` (Studio Director).
+- The werewolf's pounce and the worm's eruption land where the brain warps them. The clip shows the landing, not a flight across the gap.
+
+**To finish on Windows:**
+1. Render the boss parts: `python trunk/Tools/EnemyArt/generate_enemy_parts.py trunk/Assets/ClosingCrew/Art/Enemies/Parts boss_` (existing parts are kept in `parts.json`).
+2. Run **Build All**.
+3. Run **Capture Review Images**.
+4. Run the `EnemyPipelineTests` and `BossTests`.

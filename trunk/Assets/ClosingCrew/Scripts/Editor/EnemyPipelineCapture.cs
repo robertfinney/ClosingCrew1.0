@@ -9,10 +9,12 @@ namespace ClosingCrew.EditorTools
     /// <summary>
     /// Renders review captures of the Enemy Generator Pipeline output with Unity's own renderer: the 21-enemy lineup
     /// (types in rows, variants side by side), an animation contact sheet per enemy type (5 clips x 5 frames), every
-    /// enemy in all 8 directions, and the lineup at gameplay zoom. Output: Documentation/Pipelines/Enemy/Captures.
+    /// enemy in all 8 directions, the lineup at gameplay zoom, and the boss size class (LEV-61): the five bosses beside a
+    /// crew member (BossLineup.png) and each boss's attack, heavy charge, heavy attack and stun (Boss_&lt;Kind&gt;_States.png).
+    /// Output: Documentation/Pipelines/Enemy/Captures.
     /// Batch: Unity.exe -batchmode -projectPath trunk -executeMethod ClosingCrew.EditorTools.EnemyPipelineCapture.CaptureAllBatch
     /// </summary>
-    public static class EnemyPipelineCapture
+    public static partial class EnemyPipelineCapture
     {
         static string OutDir { get { return Path.GetFullPath(Path.Combine(Application.dataPath, "../../Documentation/Pipelines/Enemy/Captures")); } }
 
@@ -23,10 +25,12 @@ namespace ClosingCrew.EditorTools
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             WarmUp();
             Lineup("EnemyLineup.png", 200f, 1800, 700 * Rows, new Color(0.11f, 0.09f, 0.07f));
-            foreach (EnemyType t in (EnemyType[])System.Enum.GetValues(typeof(EnemyType))) Sheet(t);
+            for (int t = 0; t < Rows; t++) Sheet((EnemyType)t);
             Directions();
             RobotThrustDirections();
             GameplayZoom();
+            BossLineup();
+            foreach (BossKind k in (BossKind[])System.Enum.GetValues(typeof(BossKind))) BossStates(k);
             Debug.Log("[EnemyPipeline] Captures written to " + OutDir);
         }
 
@@ -66,8 +70,8 @@ namespace ClosingCrew.EditorTools
             Object.DestroyImmediate(tex);
         }
 
-        /// <summary>Enemy types (lineup rows) and generated prefabs (3 variants per type).</summary>
-        static int Rows { get { return System.Enum.GetValues(typeof(EnemyType)).Length; } }
+        /// <summary>Regular enemy types (lineup rows) and generated prefabs (3 variants per type).</summary>
+        static int Rows { get { return EnemyAppearance.RegularTypeCount; } }
         static int Count { get { return Rows * 3; } }
 
         public static GameObject LoadPrefab(int i) { return AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPipelineBuilder.PrefabDir + "/Enemy" + i + ".prefab"); }
@@ -94,6 +98,7 @@ namespace ClosingCrew.EditorTools
             Camera cam = MakeCamera(4f, Color.black);
             List<GameObject> made = new List<GameObject>();
             for (int i = 1; i <= Count; i++) made.Add(Place(LoadPrefab(i), cam, ((i - 1) % 7 - 3) * 1.5f, -2f));
+            foreach (BossKind k in (BossKind[])System.Enum.GetValues(typeof(BossKind))) made.Add(Place(LoadBoss(k), cam, ((int)k - 2) * 3f, -3f));
             RenderTexture rt = new RenderTexture(256, 256, 24);
             cam.targetTexture = rt;
             for (int k = 0; k < 3; k++) cam.Render();

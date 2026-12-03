@@ -36,10 +36,42 @@ namespace ClosingCrew
                 case EnemyType.Robot:
                     return FromDef(GameConfig.SyntheticRobot, new EnemyStats { attackRange = 1.45f, attackLockTime = 0.55f, hitDelay = 0.27f,
                         dodgeDuration = 0.3f, dodgeSpeedMultiplier = 2.8f, dodgeCooldown = 2.4f, dodgeChance = 0.25f, attackArc = 110f });
+                // The boss-only types (LEV-61) have no regular stats: they are their boss.
+                case EnemyType.Werewolf:
+                case EnemyType.Bigfoot:
+                case EnemyType.Lizard:
+                    return ForBoss(EnemyAppearance.BossKindOf(t));
                 default:
                     return new EnemyStats { maxHealth = 6f, moveSpeed = 3.8f, damage = 1.5f, attackRange = 1.4f, attackCooldown = 1f, attackLockTime = 0.45f, hitDelay = 0.15f,
                         dodgeDuration = 0.35f, dodgeSpeedMultiplier = 3f, dodgeCooldown = 2f, dodgeChance = 0.35f, aggroRange = 12f, attackArc = 120f };
             }
+        }
+
+        /// <summary>The stats of an appearance: its boss's for the boss size class, its type's otherwise.</summary>
+        public static EnemyStats For(EnemyAppearance a)
+        {
+            return a != null && a.IsBoss ? ForBoss(a.BossKind) : For(a != null ? a.type : EnemyType.Human);
+        }
+
+        /// <summary>
+        /// A work-day-3 boss body (LEV-61). Health, speed, damage, attack interval and aggro come from the GameConfig boss
+        /// def, the reach from its BossDef; bosses never dodge. attackLockTime is the boss's Attack clip length and
+        /// hitDelay its hit frame (the brain lands the regular attack after hitDelay, then keeps the boss planted for
+        /// BossDef.recoverTime).
+        /// </summary>
+        public static EnemyStats ForBoss(BossKind k)
+        {
+            EnemyDef def = GameConfig.Boss(k);
+            EnemyStats s = new EnemyStats { attackRange = def.boss.reach, attackArc = 160f, dodgeDuration = 0.3f, dodgeSpeedMultiplier = 1.5f, dodgeCooldown = 4f, dodgeChance = 0f };
+            switch (k)
+            {
+                case BossKind.TentacleBeast: s.attackLockTime = 1f; s.hitDelay = 0.5f; break;   // tentacle lash
+                case BossKind.Worm: s.attackLockTime = 0.9f; s.hitDelay = 0.45f; break;         // lunging bite
+                case BossKind.Werewolf: s.attackLockTime = 0.7f; s.hitDelay = 0.32f; break;     // claw swipe
+                case BossKind.Bigfoot: s.attackLockTime = 1f; s.hitDelay = 0.5f; break;         // haymaker
+                default: s.attackLockTime = 1.1f; s.hitDelay = 0.55f; break;                    // tail sweep
+            }
+            return FromDef(def, s);
         }
 
         /// <summary>The body's attack and dodge tuning, with the prototype's balance (health, speed, damage, attack
@@ -93,7 +125,13 @@ namespace ClosingCrew
 
         [Header("Type")]
         public EnemyType enemyType;
+        [Tooltip("Regular, or the boss size class (a work-day-3 boss body, LEV-61).")]
+        public EnemySize size = EnemySize.Regular;
         public EnemyStats stats = EnemyStats.For(EnemyType.Human);
+        [Tooltip("Puppet bodies: the footprint the brain's NavMeshAgent takes (0 = leave the agent as the brain made it). " +
+                 "The bosses' bodies are huge, so their agents are sized with them.")]
+        public float navRadius;
+        public float navHeight;
         [Tooltip("Seconds after death before the enemy is destroyed (0 = stays down, e.g. in the review scene).")]
         public float despawnDelay = 5f;
         [Tooltip("Max degrees per second the AI may turn while an attack winds up (the swing is telegraphed and dodgeable).")]
@@ -105,6 +143,7 @@ namespace ClosingCrew
         public Vector3 WorldFacing { get; private set; }
         public bool IsDodging { get { return dodgeTimer > 0f; } }
         public bool IsDead { get { return health != null && health.IsDead; } }
+        public bool IsBoss { get { return size == EnemySize.Boss; } }
         public Health Target { get; private set; }
         public int HitsLanded { get; private set; }
         public int DodgesStarted { get; private set; }
@@ -163,7 +202,16 @@ namespace ClosingCrew
                 despawnDelay = 0f;
                 lastPosition = transform.position;
                 agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
+                SizeAgent(agent);
             }
+        }
+
+        /// <summary>Gives the brain's NavMeshAgent this body's footprint (bosses: radius 1-1.4, height = the body).</summary>
+        public void SizeAgent(UnityEngine.AI.NavMeshAgent a)
+        {
+            if (a == null || navRadius <= 0f) return;
+            a.radius = navRadius;
+            a.height = navHeight > 0f ? navHeight : a.height;
         }
 
         /// <summary>Puppet: the brain swings at a point (the prototype Enemy applies the damage itself).</summary>
@@ -312,6 +360,17 @@ namespace ClosingCrew
             return CharacterLook.HasFarLeg(d) ? 0.75f : 0.45f;
         }
 
+        /// <summary>How much of a humanoid boss's animated body lean (Hips, Torso, Neck, Head) survives for a view (see
+        /// <see cref="EnemyRig.DampLean"/>). The boss clips lean the body forward and back the way it reads in profile; facing
+        /// or backing the camera that lean is toward / away from the viewer, so drawn in the picture plane it would tip the
+        /// whole body sideways. Death is never damped (the topple is the fall). Other enemies: 1.</summary>
+        public static float LeanFor(EnemyType type, EnemySize size, EnemyState state, CharacterDirection d)
+        {
+            if (size != EnemySize.Boss || !EnemyAppearance.IsBossOnlyType(type) || state == EnemyState.Dead) return 1f;
+            if (CharacterLook.ViewOf(d) == HeadView.Side) return 1f;
+            return CharacterLook.HasFarLeg(d) ? 0.7f : 0.35f;
+        }
+
         /// <summary>Seconds a worm's body-curve damping takes to swing fully between views or states (eval D10: no
         /// one-frame snap when it dies or turns).</summary>
         public const float ChainBlendTime = 0.2f;
@@ -329,6 +388,7 @@ namespace ClosingCrew
         void LateUpdate()
         {
             if (rig == null || animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            if (IsBoss) rig.DampLean(LeanFor(enemyType, size, State, rig.Direction));
             if (enemyType == EnemyType.Robot)
             {
                 // Each frame lifts only what that frame's pose needs (LEV-56 merge): holding the largest lift of the
@@ -583,7 +643,12 @@ namespace ClosingCrew
             swingsSeen.Clear();
             if (rig != null) rig.Flash(0f);
             State = EnemyState.Idle;
-            if (animator != null && animator.isActiveAndEnabled) { animator.SetBool(DeadParam, false); animator.Play("Idle", 0, 0f); }
+            if (animator != null && animator.isActiveAndEnabled)
+            {
+                animator.SetBool(DeadParam, false);
+                if (IsBoss) { animator.SetBool(Enemy.HeavyChargeParam, false); animator.SetBool(Enemy.StunnedParam, false); animator.ResetTrigger(Enemy.HeavyAttackParam); }
+                animator.Play("Idle", 0, 0f);
+            }
         }
 
         void SetAura(bool on)

@@ -6,7 +6,9 @@ namespace ClosingCrew
     /// The 2D cutout rig of a generated enemy. It is a <see cref="CharacterRig"/> (same bones, part renderers, hit flash,
     /// mirroring, 8-way direction and walk-swing damping as crew members) dressed by <see cref="EnemyLook"/> from an
     /// <see cref="EnemyAppearance"/> instead of the crew's CharacterLook. Tentacle beasts add 8 x 3 tentacle bones; giant
-    /// worms add a 6-ring segment chain with a head and two jaws, a tail hump and an earth mound.
+    /// worms add a 6-ring segment chain with a head and two jaws, a tail hump and an earth mound. Bosses (LEV-61) are the
+    /// same rig on their own layouts: the Colossal Worm's chain has 9 rings, the Titan Lizard adds a tail, its dorsal
+    /// plates' glow and its breath, and every boss has a ground Impact bone (EnemyLook.Boss.cs).
     /// </summary>
     public class EnemyRig : CharacterRig
     {
@@ -83,6 +85,31 @@ namespace ClosingCrew
             return true;
         }
 
+        /// <summary>The body bones a humanoid boss leans with (the order is the hierarchy, root first).</summary>
+        public static readonly string[] LeanBones = { "Hips", "Torso", "Neck", "Head" };
+
+        Transform[] leanBones;
+
+        /// <summary>Humanoid bosses: scales the animated z rotation of the body bones by k (call after the pose is
+        /// evaluated; see EnemyController.LeanFor). Allocation-free.</summary>
+        public void DampLean(float k)
+        {
+            if (k >= 0.999f || look == null || !look.IsBoss || !look.IsHumanoid) return;
+            if (leanBones == null)
+            {
+                leanBones = new Transform[LeanBones.Length];
+                for (int i = 0; i < LeanBones.Length; i++) leanBones[i] = Bone(LeanBones[i]);
+            }
+            for (int i = 0; i < leanBones.Length; i++)
+            {
+                Transform b = leanBones[i];
+                if (b == null) continue;
+                Vector3 e = b.localEulerAngles;
+                e.z = Mathf.DeltaAngle(0f, e.z) * k;
+                b.localEulerAngles = e;
+            }
+        }
+
         float footLine = float.NaN;
 
         /// <summary>True once <see cref="MeasureFootLine"/> has run for the current look.</summary>
@@ -157,14 +184,15 @@ namespace ClosingCrew
 
         Transform[] wormChain;
 
-        /// <summary>The worm's ring and head bones, looked up once: DampChain runs every frame for every worm, so it
-        /// must not allocate (eval D8).</summary>
+        /// <summary>The worm's ring and head bones (6 rings, or the Colossal Worm's 9), looked up once: DampChain runs every
+        /// frame for every worm, so it must not allocate (eval D8).</summary>
         public Transform[] WormChainBones()
         {
-            if (wormChain == null || wormChain.Length != EnemyLook.WormChainNames.Length)
+            string[] names = EnemyLook.WormChainFor(look);
+            if (wormChain == null || wormChain.Length != names.Length)
             {
-                wormChain = new Transform[EnemyLook.WormChainNames.Length];
-                for (int i = 0; i < wormChain.Length; i++) wormChain[i] = Bone(EnemyLook.WormChainNames[i]);
+                wormChain = new Transform[names.Length];
+                for (int i = 0; i < wormChain.Length; i++) wormChain[i] = Bone(names[i]);
             }
             return wormChain;
         }

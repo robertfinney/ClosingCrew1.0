@@ -17,6 +17,9 @@ Every part is authored in its own frame with its joint/pivot at (0,0); SVG y poi
 records pixel size and normalised Unity pivot for each sprite, the enemy body layouts (alien, demon, tentacle beast),
 eye positions per head, and the tentacle beast's eye and mouth sockets.
 
+The boss size class (LEV-61: Colossal Tentacle Beast, Colossal Worm, Giant Werewolf, Bigfoot, Titan Lizard) is drawn
+by boss_parts.py and merged in here; render only its parts with the prefix boss_.
+
 usage: python generate_enemy_parts.py <output dir> [part-name-prefix ...]   (needs Microsoft Edge)
 """
 import json, math, os, sys, concurrent.futures as cf
@@ -1550,6 +1553,11 @@ EYES.update({
 
 
 def main():
+    # LEV-61: the boss size class (boss_parts.py: the five work-day-3 bosses and their shared effects).
+    import boss_parts
+    PARTS.update(boss_parts.PARTS)
+    LAYOUTS.update(boss_parts.LAYOUTS)
+    EYES.update(boss_parts.EYES)
     outdir = os.path.abspath(sys.argv[1])
     only = sys.argv[2:]
     os.makedirs(outdir, exist_ok=True)
@@ -1571,9 +1579,10 @@ def main():
     bodies = []
     for k, b in LAYOUTS.items():
         bones = [dict(name=n, **off(v)) for n, v in b.items() if isinstance(v, tuple)]
-        if k == "beast":
+        if k in ("beast", "boss_beast"):
+            segs = TENTACLE_SEGS if k == "beast" else boss_parts.BOSS_TENTACLE_SEGS
             for t in ("TLegA_L", "TLegB_L", "TLegB_R", "TLegA_R", "TArmA_L", "TArmB_L", "TArmB_R", "TArmA_R"):
-                for s, v in TENTACLE_SEGS.items():
+                for s, v in segs.items():
                     if s != "1":
                         bones.append(dict(name=f"{t}_{s}", **off(v)))
         bodies.append({"name": k, "limbScale": b["limbScale"], "limbWidth": b["limbWidth"], "headScale": b["headScale"], "torso": b["torso"], "bones": bones})
@@ -1582,7 +1591,9 @@ def main():
                 "sprites": [dict(name=k, **v) for k, v in sorted(sprites.items())],
                 "bodies": bodies, "eyes": eyes,
                 "beastEyes": [dict(name=f"eye{i + 1}", **off(v)) for i, v in enumerate(BEAST_EYES)],
-                "beastMouths": [dict(name=f"mouth{i + 1}", **off(v)) for i, v in enumerate(BEAST_MOUTHS)]}
+                "beastMouths": [dict(name=f"mouth{i + 1}", **off(v)) for i, v in enumerate(BEAST_MOUTHS)],
+                "bossBeastEyes": [dict(name=f"eye{i + 1}", **off(v)) for i, v in enumerate(boss_parts.BOSS_BEAST_EYES)],
+                "bossBeastMouths": [dict(name=f"mouth{i + 1}", **off(v)) for i, v in enumerate(boss_parts.BOSS_BEAST_MOUTHS)]}
     with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=1, sort_keys=True)
     print("wrote", len(todo), "sprites (", len(sprites), "in manifest ) + parts.json")

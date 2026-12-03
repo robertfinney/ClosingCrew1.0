@@ -39,12 +39,15 @@ namespace ClosingCrew
         public List<CharacterPartLibrary.NamedSprite> sprites = new List<CharacterPartLibrary.NamedSprite>();
         public List<Layout> layouts = new List<Layout>();
         /// <summary>Eye positions relative to the Head bone, keyed "&lt;head&gt;.L", ".R", ".Side" (human, demon, alien,
-        /// robot_visor / robot_mono / robot_skull), plus the giant worm's jaw hinges relative to WormHead ("worm.JawFront",
-        /// "worm.JawSideUpper", "worm.JawSideLower").</summary>
+        /// robot_visor / robot_mono / robot_skull, boss_werewolf / boss_bigfoot / boss_lizard), plus the giant worm's jaw
+        /// hinges relative to WormHead ("worm.JawFront", "worm.JawSideUpper", "worm.JawSideLower"; "boss_worm.*").</summary>
         public List<NamedPoint> eyes = new List<NamedPoint>();
         /// <summary>Tentacle-beast eye and mouth sockets relative to the Torso bone; the first N are used.</summary>
         public List<Vector2> beastEyes = new List<Vector2>();
         public List<Vector2> beastMouths = new List<Vector2>();
+        /// <summary>The Colossal Tentacle Beast's sockets (boss size class), relative to its Torso bone.</summary>
+        public List<Vector2> bossBeastEyes = new List<Vector2>();
+        public List<Vector2> bossBeastMouths = new List<Vector2>();
 
         public Color[] eyeColors =
         {
@@ -61,6 +64,7 @@ namespace ClosingCrew
             Hex("#b4b2ac"), Hex("#6c6e72"), Hex("#505258"), Hex("#94502c"),                   // beast: light gray, dark gray, charcoal, rust (eval D1)
             Hex("#c8a46a"), Hex("#a8342a"), Hex("#80508a"),                                   // giant worm flesh: sand, blood red, bruise purple
             Hex("#8e9aa8"), Hex("#5e656e"), Hex("#c8d0da"),                                   // robot plating: steel, gunmetal, chrome
+            Hex("#6e665e"), Hex("#7a5230"), Hex("#58763e"),                                   // bosses: werewolf fur, Bigfoot fur, lizard hide
         };
 
         Dictionary<string, Sprite> cache;

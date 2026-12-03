@@ -13,7 +13,8 @@ namespace ClosingCrew.Tests
     /// <summary>
     /// Enemy Generator Pipeline acceptance tests: the 21 rigged enemy prefabs (Prefabs/Enemy/Enemy1..21: 7 types x 3
     /// variants, giant worms Enemy16-18 and synthetic robots Enemy19-21 since LEV-50), every element rule in the pipeline document, the 8-way views inherited from the crew rig, enemy agency
-    /// (idle, 8-axis movement, attack, dodge) through EnemyController, and the EnemyReview scene layout.
+    /// (idle, 8-axis movement, attack, dodge) through EnemyController, the EnemyReview scene layout, and the boss size
+    /// class (LEV-61: Prefabs/Enemy/Boss_&lt;Kind&gt;, EnemyPrefabSet.bosses).
     /// </summary>
     public class EnemyPipelineTests
     {
@@ -98,7 +99,7 @@ namespace ClosingCrew.Tests
         {
             EnemyAppearance[] presets = EnemyAppearance.Presets;
             Assert.AreEqual(Count, presets.Length);
-            Assert.AreEqual(Types, Enum.GetValues(typeof(EnemyType)).Length);
+            Assert.AreEqual(Types, EnemyAppearance.RegularTypeCount);
             for (int i = 1; i <= Count; i++)
             {
                 GameObject p = Prefab(i);
@@ -217,8 +218,9 @@ namespace ClosingCrew.Tests
             return r != null && r.enabled && r.sprite != null ? r.sprite.name : null;
         }
 
-        /// <summary>Ground decals (earth, the breaching hump) and the aura: not part of the body's silhouette.</summary>
-        static readonly string[] GroundSlots = { "Backlight", "WormMound", "WormMoundBack", "WormTail", "WormTailDirt" };
+        /// <summary>Ground decals (earth, the breaching hump, a boss's shockwave), the aura and a boss's effects (breath, plate
+        /// glow): not part of the body's silhouette.</summary>
+        static readonly string[] GroundSlots = { "Backlight", "WormMound", "WormMoundBack", "WormTail", "WormTailDirt", "Impact", "Breath", "PlatesGlow" };
 
         static bool Drawn(SpriteRenderer r) { return r != null && r.enabled && r.sprite != null && r.gameObject.activeInHierarchy; }
 
@@ -635,8 +637,9 @@ namespace ClosingCrew.Tests
         [Test]
         public void ClipLengths_MatchGameplayLocks()
         {
-            foreach (EnemyType t in (EnemyType[])Enum.GetValues(typeof(EnemyType)))
+            for (int i = 0; i < Types; i++)
             {
+                EnemyType t = (EnemyType)i;
                 EnemyStats s = EnemyStats.For(t);
                 string prefix = t == EnemyType.Human ? "" : t == EnemyType.TentacleBeast ? "Beast_" : t + "_";
                 AnimationClip attack = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/ClosingCrew/Art/Enemies/Animations/" + prefix + "Attack.anim");
@@ -1522,6 +1525,342 @@ namespace ClosingCrew.Tests
                 Assert.AreEqual("worm_spines_" + EnemyLook.WormSegSize(k), SpriteName(rig, EnemyLook.WormSegOver(k)), "ring " + k + " spines unchanged");
         }
 
+        // ---------------------------------------------------------------- the boss size class (LEV-61)
+
+        static readonly BossKind[] BossKinds = (BossKind[])Enum.GetValues(typeof(BossKind));
+        static readonly string[] BossStates = { "Idle", "Walk", "Attack", "HeavyCharge", "HeavyAttack", "Stunned", "Death" };
+        static GameObject BossPrefab(BossKind k) { return AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "Boss_" + k + ".prefab"); }
+        static AnimationClip BossClip(BossKind k, string state) { return AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/ClosingCrew/Art/Enemies/Animations/Boss_" + k + "_" + state + ".anim"); }
+
+        EnemyController HeldBoss(BossKind k, Vector3 at, Vector3 facing)
+        {
+            GameObject go = Track(Object.Instantiate(BossPrefab(k), at, Quaternion.identity));
+            EnemyController e = go.GetComponent<EnemyController>();
+            e.SetMode(EnemyController.ControlMode.Hold);
+            e.despawnDelay = 0f;
+            e.Face(facing);
+            return e;
+        }
+
+        [Test]
+        public void Bosses_FivePrefabs_InThePrefabSet_InBossKindOrder()
+        {
+            EnemyPrefabSet set = EnemyPrefabSet.Load();
+            Assert.IsNotNull(set, "Resources/EnemyPrefabSet missing");
+            Assert.AreEqual(BossKinds.Length, set.bosses.Length, "one boss prefab per BossKind");
+            for (int k = 0; k < BossKinds.Length; k++)
+            {
+                GameObject p = BossPrefab(BossKinds[k]);
+                Assert.IsNotNull(p, "Missing Boss_" + BossKinds[k] + ".prefab in Prefabs/Enemy");
+                Assert.AreSame(p, set.bosses[k], "EnemyPrefabSet.bosses[" + k + "] is not Boss_" + BossKinds[k]);
+                Assert.AreSame(p, set.BossPrefab(BossKinds[k]));
+                Assert.IsFalse(EnemyPrefabSet.IsStandIn(GameConfig.Boss(BossKinds[k])), BossKinds[k] + " still spawns a stand-in");
+                EnemyController ec = p.GetComponent<EnemyController>();
+                Assert.AreEqual(EnemyAppearance.TypeOf(BossKinds[k]), ec.enemyType);
+                Assert.AreEqual(EnemySize.Boss, ec.size);
+                Assert.AreEqual(EnemySize.Boss, ec.rig.look.size);
+                Assert.AreEqual(EnemyAppearance.BossPreset(BossKinds[k]).variant, ec.rig.look.variant);
+                Assert.AreEqual(Vector3.one, p.transform.localScale, "a boss prefab is built at full size, never scaled");
+            }
+        }
+
+        [Test]
+        public void Bosses_SevenClips_BossParameters_NoCrewMemberInput_NeverDodge()
+        {
+            foreach (BossKind k in BossKinds)
+            {
+                GameObject p = BossPrefab(k);
+                string n = "Boss_" + k;
+                Assert.IsEmpty(p.GetComponentsInChildren<CrewMemberInput>(true), n + " carries CrewMemberInput");
+                EnemyController ec = p.GetComponent<EnemyController>();
+                Assert.IsNotNull(ec, n + " has no EnemyController");
+                Assert.IsTrue(ec.neverDodges, n + " must never dodge");
+                Assert.AreEqual(0f, ec.stats.dodgeChance, n + " dodge chance");
+                Assert.IsNotNull(p.GetComponent<CharacterController>());
+                Health h = p.GetComponent<Health>();
+                Assert.AreEqual(Team.Enemy, h.team);
+                Animator anim = ec.rig.GetComponent<Animator>();
+                Assert.AreSame(anim, ec.animator);
+                RuntimeAnimatorController rc = anim.runtimeAnimatorController;
+                Assert.IsNotNull(rc, n + " Animator has no controller");
+                HashSet<string> clips = new HashSet<string>();
+                foreach (AnimationClip c in rc.animationClips) clips.Add(c.name);
+                foreach (string s in BossStates)
+                {
+                    Assert.IsNotNull(BossClip(k, s), n + " clip " + s + " missing");
+                    Assert.IsTrue(clips.Contains("Boss_" + k + "_" + s), n + " does not play its own " + s + " clip");
+                }
+                AnimatorOverrideController oc = rc as AnimatorOverrideController;
+                UnityEditor.Animations.AnimatorController ac = (oc != null ? oc.runtimeAnimatorController : rc) as UnityEditor.Animations.AnimatorController;
+                Assert.IsNotNull(ac, n + " controller");
+                Dictionary<string, AnimatorControllerParameterType> ps = new Dictionary<string, AnimatorControllerParameterType>();
+                foreach (AnimatorControllerParameter q in ac.parameters) ps[q.name] = q.type;
+                Assert.AreEqual(AnimatorControllerParameterType.Bool, ps[Enemy.HeavyChargeParam], n + " HeavyCharge (bool)");
+                Assert.AreEqual(AnimatorControllerParameterType.Trigger, ps[Enemy.HeavyAttackParam], n + " HeavyAttack (trigger)");
+                Assert.AreEqual(AnimatorControllerParameterType.Bool, ps[Enemy.StunnedParam], n + " Stunned (bool)");
+                foreach (string q in new[] { "Speed", "MoveSpeed", "Attack", "Dodge", "Dead" }) Assert.IsTrue(ps.ContainsKey(q), n + " parameter " + q);
+                HashSet<string> states = new HashSet<string>();
+                foreach (UnityEditor.Animations.ChildAnimatorState cs in ac.layers[0].stateMachine.states) states.Add(cs.state.name);
+                foreach (string s in BossStates) Assert.IsTrue(states.Contains(s), n + " Animator state " + s);
+            }
+        }
+
+        [Test]
+        public void Bosses_StatsComeFromTheGameConfigBossDefs()
+        {
+            foreach (BossKind k in BossKinds)
+            {
+                EnemyDef d = GameConfig.Boss(k);
+                EnemyStats s = EnemyStats.ForBoss(k);
+                Assert.AreEqual(d.health, s.maxHealth, k + " health");
+                Assert.AreEqual(d.speed, s.moveSpeed, k + " speed");
+                Assert.AreEqual(d.damage, s.damage, k + " damage");
+                Assert.AreEqual(d.attackInterval, s.attackCooldown, k + " attack interval");
+                Assert.AreEqual(d.aggroRange, s.aggroRange, k + " aggro");
+                Assert.AreEqual(d.boss.reach, s.attackRange, k + " reach");
+                Assert.AreEqual(0f, s.dodgeChance, k + " dodge chance");
+                Assert.That(s.hitDelay, Is.InRange(0.1f, s.attackLockTime), k + " hit frame inside the attack");
+                EnemyStats prefab = BossPrefab(k).GetComponent<EnemyController>().stats;
+                Assert.AreEqual(s.maxHealth, prefab.maxHealth, "Boss_" + k + " prefab stats are stale: run Build All");
+                Assert.AreEqual(s.attackLockTime, prefab.attackLockTime, "Boss_" + k + " prefab stats are stale: run Build All");
+                Assert.AreEqual(s.hitDelay, prefab.hitDelay, "Boss_" + k + " prefab stats are stale: run Build All");
+            }
+            Assert.AreEqual(EnemyStats.ForBoss(BossKind.Werewolf).maxHealth, EnemyStats.For(EnemyType.Werewolf).maxHealth, "a boss-only type's stats are its boss's");
+        }
+
+        [Test]
+        public void BossClipLengths_MatchTheBossLocks()
+        {
+            foreach (BossKind k in BossKinds)
+            {
+                EnemyStats s = EnemyStats.ForBoss(k);
+                BossDef b = GameConfig.Boss(k).boss;
+                AnimationClip attack = BossClip(k, "Attack"), heavy = BossClip(k, "HeavyAttack");
+                Assert.AreEqual(s.attackLockTime, attack.length, 0.02f, k + " attack lock vs clip");
+                Assert.IsFalse(attack.isLooping, k + " Attack loops");
+                Assert.Less(heavy.length, b.stunTime, k + " HeavyAttack outlasts the stun");
+                Assert.IsFalse(heavy.isLooping, k + " HeavyAttack loops");
+                Assert.IsFalse(BossClip(k, "Death").isLooping, k + " Death loops");
+                foreach (string loop in new[] { "Idle", "Walk", "HeavyCharge", "Stunned" }) Assert.IsTrue(BossClip(k, loop).isLooping, k + " " + loop + " must loop");
+                Assert.LessOrEqual(BossClip(k, "HeavyCharge").length, b.heavyChargeTime, k + " HeavyCharge loop is longer than the charge");
+            }
+        }
+
+        [Test]
+        public void Validate_BossSizeClassRules()
+        {
+            foreach (EnemyAppearance a in EnemyAppearance.BossPresets)
+            {
+                Assert.AreEqual(EnemySize.Boss, a.size, a.variant);
+                Assert.IsEmpty(a.Validate(), a.variant + ": " + string.Join("; ", a.Validate().ToArray()));
+            }
+            foreach (EnemyAppearance a in EnemyAppearance.Presets) Assert.AreEqual(EnemySize.Regular, a.size, a.variant + " is a regular enemy");
+            for (int k = 0; k < BossKinds.Length; k++) Assert.AreEqual(EnemyAppearance.TypeOf(BossKinds[k]), EnemyAppearance.BossPresets[k].type, "boss presets in BossKind order");
+
+            EnemyAppearance human = EnemyAppearance.Presets[0].Clone();
+            human.size = EnemySize.Boss;
+            Assert.IsNotEmpty(human.Validate(), "humans have no boss size class");
+            EnemyAppearance wolf = EnemyAppearance.BossPreset(BossKind.Werewolf).Clone();
+            wolf.size = EnemySize.Regular;
+            Assert.IsNotEmpty(wolf.Validate(), "the werewolf only comes as a boss");
+            EnemyAppearance scaled = EnemyAppearance.BossPreset(BossKind.Bigfoot).Clone();
+            scaled.bodyScale = 1.1f;
+            Assert.IsNotEmpty(scaled.Validate(), "a boss is drawn at size, not scaled");
+            EnemyAppearance beast = EnemyAppearance.BossPreset(BossKind.TentacleBeast).Clone();
+            beast.eyeCount = 6;
+            Assert.IsNotEmpty(beast.Validate(), "the colossal tentacle beast has 8 eyes");
+            beast.eyeCount = 8;
+            beast.mouthCount = 2;
+            Assert.IsNotEmpty(beast.Validate(), "the colossal tentacle beast has 3-4 mouths");
+            EnemyAppearance worm = EnemyAppearance.BossPreset(BossKind.Worm).Clone();
+            worm.wormMaw = WormMaw.PetalJaws;
+            Assert.IsNotEmpty(worm.Validate(), "the colossal worm's maw has rings of teeth");
+            EnemyAppearance hairy = EnemyAppearance.BossPreset(BossKind.Werewolf).Clone();
+            hairy.hairStyle = EnemyHairStyle.Mohawk;
+            Assert.IsNotEmpty(hairy.Validate(), "no crew hair on the werewolf");
+            EnemyAppearance dressed = EnemyAppearance.BossPreset(BossKind.Lizard).Clone();
+            dressed.top = EnemyTop.TShirt;
+            Assert.IsNotEmpty(dressed.Validate(), "the lizard wears no clothing");
+            EnemyAppearance pale = EnemyAppearance.BossPreset(BossKind.Bigfoot).Clone();
+            pale.skin = EnemySkinColor.LizardHide;
+            Assert.IsNotEmpty(pale.Validate(), "Bigfoot has Bigfoot fur");
+            EnemyAppearance clean = EnemyAppearance.BossPreset(BossKind.Werewolf).Clone();
+            clean.torn = false;
+            Assert.IsNotEmpty(clean.Validate(), "the werewolf wears torn scraps");
+        }
+
+        /// <summary>Feet-to-top height of a rig's drawn body (ground decals, aura and effects excluded).</summary>
+        static float BodyHeight(EnemyRig rig) { return BodyCardRect(rig).yMax; }
+
+        [UnityTest]
+        public IEnumerator Bosses_HeightWithin10Percent_FootprintSizedWithTheBody()
+        {
+            for (int k = 0; k < BossKinds.Length; k++)
+            {
+                BossKind kind = BossKinds[k];
+                float want = EnemyAppearance.BossHeight(kind);
+                EnemyController e = HeldBoss(kind, new Vector3((k - 2) * 9f, 0f, 0f), ScreenDown);
+                yield return null;
+                foreach (Vector3 facing in new[] { ScreenDown, ScreenRight })
+                {
+                    e.Face(facing);
+                    yield return null;
+                    float h = BodyHeight(e.rig);
+                    Assert.That(h, Is.InRange(want * 0.9f, want * 1.1f), "Boss_" + kind + " is " + h.ToString("0.00") + " units tall facing " + e.rig.Direction + " (target " + want + ")");
+                    Assert.That(BodyCardRect(e.rig).yMin, Is.InRange(-0.35f, 0.35f), "Boss_" + kind + " stands on the ground facing " + e.rig.Direction);
+                }
+                CharacterController cc = e.GetComponent<CharacterController>();
+                Assert.That(cc.height, Is.InRange(want * 0.9f, want * 1.1f), "Boss_" + kind + " collider height");
+                Assert.That(cc.radius, Is.InRange(1f, 1.4f), "Boss_" + kind + " collider radius");
+                Assert.That(e.navRadius, Is.InRange(1f, 1.4f), "Boss_" + kind + " NavMeshAgent radius");
+                Assert.AreEqual(cc.height, e.navHeight, 0.001f, "Boss_" + kind + " NavMeshAgent height");
+                Transform shadow = e.transform.Find("Shadow");
+                Assert.Greater(shadow.GetComponent<SpriteRenderer>().bounds.size.x, 2f, "Boss_" + kind + " shadow is sized with the body");
+                Assert.Greater(e.rig.Part("Backlight").bounds.size.y, want * 0.6f, "Boss_" + kind + " aura is sized with the body");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Bosses_PuppetBody_TakesItsFootprintOnTheBrainsAgent()
+        {
+            GameObject go = Track(Object.Instantiate(BossPrefab(BossKind.Lizard), new Vector3(0f, 0f, 30f), Quaternion.identity));
+            UnityEngine.AI.NavMeshAgent agent = go.AddComponent<UnityEngine.AI.NavMeshAgent>(); // as NavMover.Init adds it
+            agent.enabled = false;
+            EnemyController e = go.GetComponent<EnemyController>();
+            e.SetMode(EnemyController.ControlMode.Puppet);
+            yield return null;
+            Assert.AreEqual(e.navRadius, agent.radius, 0.001f, "the brain's agent takes the boss's radius");
+            Assert.AreEqual(e.navHeight, agent.height, 0.001f, "the brain's agent takes the boss's height");
+        }
+
+        [UnityTest]
+        public IEnumerator Bosses_Animator_ChargeLandStun_FollowTheBrainsParameters()
+        {
+            for (int k = 0; k < BossKinds.Length; k++)
+            {
+                EnemyController e = HeldBoss(BossKinds[k], new Vector3((k - 2) * 9f, 0f, 8f), ScreenRight);
+                Animator a = e.animator;
+                yield return null;
+                a.SetBool(Enemy.HeavyChargeParam, true);
+                yield return WaitForState(a, "HeavyCharge");
+                yield return Seconds(0.4f);
+                Assert.IsTrue(InState(a, "HeavyCharge"), BossKinds[k] + " holds its wind-up while charging");
+                // the brain lands the heavy attack: charge off, stunned on, the trigger, all in one frame
+                a.SetBool(Enemy.HeavyChargeParam, false);
+                a.SetBool(Enemy.StunnedParam, true);
+                a.SetTrigger(Enemy.HeavyAttackParam);
+                yield return WaitForState(a, "HeavyAttack");
+                yield return WaitForState(a, "Stunned", 2f);
+                yield return Seconds(0.5f);
+                Assert.IsTrue(InState(a, "Stunned"), BossKinds[k] + " stays stunned while Stunned holds");
+                a.SetBool(Enemy.StunnedParam, false);
+                yield return WaitForState(a, "Idle");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Bosses_HeavyAttack_ShowsItsShockwave_OrBreath()
+        {
+            for (int k = 0; k < BossKinds.Length; k++)
+            {
+                BossKind kind = BossKinds[k];
+                EnemyController e = HeldBoss(kind, new Vector3((k - 2) * 9f, 0f, -8f), ScreenRight);
+                Animator a = e.animator;
+                yield return null;
+                Transform fx = e.rig.Bone(kind == BossKind.Lizard ? "Breath" : "Impact");
+                Assert.Less(fx.localScale.x, 0.01f, kind + " effect hidden at rest");
+                a.SetBool(Enemy.StunnedParam, true);
+                a.SetTrigger(Enemy.HeavyAttackParam);
+                yield return WaitForState(a, "HeavyAttack");
+                yield return Seconds(0.2f);
+                if (kind == BossKind.Lizard) Assert.Greater(fx.localScale.x, 0.8f, "the lizard breathes its cone");
+                else Assert.Greater(fx.localScale.x, EnemyLook.ImpactScale(GameConfig.Boss(kind).boss.heavyRadius) * 0.55f, kind + " shockwave spreads toward its radius");
+                a.SetBool(Enemy.StunnedParam, false);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Lizard_PlatesGlowWhileCharging_BreathConeAlongItsFacing()
+        {
+            EnemyController e = HeldBoss(BossKind.Lizard, Vector3.zero, ScreenRight);
+            yield return null;
+            Transform glow = e.rig.Bone("PlatesGlow");
+            Assert.Less(glow.localScale.x, 0.01f, "the plates are dark at rest");
+            Assert.AreEqual("boss_lizard_plates_side", SpriteName(e.rig, "Plates"));
+            e.animator.SetBool(Enemy.HeavyChargeParam, true);
+            yield return WaitForState(e.animator, "HeavyCharge");
+            yield return Seconds(0.5f);
+            Assert.Greater(glow.localScale.x, 0.8f, "the dorsal plates glow while the breath charges");
+            Transform breath = e.rig.PartTransform("Breath");
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, breath.localEulerAngles.z), 1f, "in profile the breath points along the facing");
+            Assert.AreEqual(GameConfig.BossLizard.boss.heavyRadius, breath.localScale.x * EnemyLook.BreathSpriteLength, 0.05f, "the cone is the brain's 10 units long");
+            e.Face(ScreenDown);
+            yield return null;
+            Assert.AreEqual(-90f, Mathf.DeltaAngle(0f, breath.localEulerAngles.z), 1f, "facing the camera the breath pours toward it");
+            Assert.Less(breath.localScale.x, breath.localScale.y, "toward the camera the cone is foreshortened");
+        }
+
+        [UnityTest]
+        public IEnumerator Bosses_ShowFaceProfileAndBack()
+        {
+            foreach (BossKind kind in new[] { BossKind.Werewolf, BossKind.Bigfoot, BossKind.Lizard })
+            {
+                ScriptedCharacterInput input;
+                GameObject go = Track(Object.Instantiate(BossPrefab(kind), new Vector3((int)kind * 6f - 12f, 0f, 16f), Quaternion.identity));
+                EnemyController e = go.GetComponent<EnemyController>();
+                input = e.UseScriptedInput();
+                string p = EnemyLook.BossPrefix(e.enemyType);
+                input.move = Vector2.up;
+                yield return Seconds(0.3f);
+                Assert.AreEqual(p + "_head_back", SpriteName(e.rig, "Head"), kind + " moving up shows the back of its head");
+                Assert.IsNull(SpriteName(e.rig, "Eye_L"));
+                input.move = Vector2.right;
+                yield return Seconds(0.3f);
+                Assert.AreEqual(p + "_head_side", SpriteName(e.rig, "Head"), kind + " moving right shows a profile");
+                Assert.AreEqual(p + "_torso_side", SpriteName(e.rig, "Torso"), kind + " profile torso");
+                Assert.AreEqual(p + "_foot_side", SpriteName(e.rig, "Foot_L"), kind + " profile feet");
+                if (kind == BossKind.Werewolf) Assert.AreEqual("boss_werewolf_shin_side", SpriteName(e.rig, "Shin_L"), "digitigrade legs in profile");
+                Assert.AreEqual(1, e.rig.Facing);
+                input.move = Vector2.left;
+                yield return Seconds(0.3f);
+                Assert.AreEqual(-1, e.rig.Facing, kind + " moving left mirrors the profile");
+                input.move = Vector2.down;
+                yield return Seconds(0.3f);
+                Assert.AreEqual(p + "_head", SpriteName(e.rig, "Head"), kind + " moving down shows its face");
+                Assert.IsNotNull(SpriteName(e.rig, "Eye_L"), kind + " eyes");
+                if (kind == BossKind.Lizard)
+                {
+                    Assert.Less(e.rig.Part("Tail_1").sortingOrder, e.rig.Part("Torso").sortingOrder, "facing the camera the tail is behind the lizard");
+                    input.move = Vector2.up;
+                    yield return Seconds(0.3f);
+                    Assert.Greater(e.rig.Part("Tail_1").sortingOrder, e.rig.Part("Torso").sortingOrder, "seen from behind the tail is toward the camera");
+                }
+                input.move = Vector2.zero;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Events_BossSpawn_UsesTheGeneratedBody_Unscaled()
+        {
+            foreach (BossKind kind in BossKinds)
+            {
+                Enemy e = Enemy.Spawn(null, new Vector3(((int)kind - 2) * 10f, 0f, 40f), GameConfig.Boss(kind), false);
+                Track(e.gameObject);
+                yield return null;
+                Assert.IsNotNull(e.Body, kind + " spawned the primitive fallback");
+                Assert.IsFalse(e.BossStandIn, kind + " spawned a stand-in body");
+                StringAssert.StartsWith("Boss_" + kind, e.Body.name.Replace(GameConfig.Boss(kind).name + " (", ""), kind + " body");
+                Assert.AreEqual(Vector3.one, e.transform.localScale, kind + " body is not scaled");
+                Assert.AreEqual(EnemyController.ControlMode.Puppet, e.Body.mode);
+                Assert.IsTrue(e.Body.neverDodges);
+                Assert.IsTrue(e.Body.IsBoss);
+                Assert.IsEmpty(e.GetComponentsInChildren<CrewMemberInput>(true));
+                Assert.IsEmpty(e.Body.rig.look.Validate(), kind + " look");
+                Object.Destroy(e.gameObject);
+                yield return null;
+            }
+        }
+
         // ---------------------------------------------------------------- night events use the generated prefabs
 
         static readonly EnemyDef[] EventDefs = { GameConfig.Protester, GameConfig.RivalCrew, GameConfig.Zombie, GameConfig.AlienTrooper, GameConfig.TentacleBeast, GameConfig.GiantWorm, GameConfig.SyntheticRobot };
@@ -1654,7 +1993,7 @@ namespace ClosingCrew.Tests
                 foreach (GameObject root in scene.GetRootGameObjects())
                     if (director == null) director = root.GetComponentInChildren<EnemyReviewDirector>();
                 Assert.IsNotNull(director, "No EnemyReviewDirector in the review scene");
-                Assert.AreEqual(Count, director.enemies.Count);
+                Assert.AreEqual(Count + BossKinds.Length, director.enemies.Count, "the 21 enemies, then the 5 bosses");
                 Vector3 right = Quaternion.Euler(0f, 45f, 0f) * Vector3.right, fwd = Quaternion.Euler(0f, 45f, 0f) * Vector3.forward;
                 for (int t = 0; t < Types; t++)
                 {
@@ -1672,6 +2011,24 @@ namespace ClosingCrew.Tests
                         }
                     }
                     if (t > 0) Assert.Greater(Vector3.Dot(director.enemies[(t - 1) * 3].transform.position, fwd), rowDepth + 1.5f, "one row per type");
+                }
+                // The boss row: behind the grid (a 6.5-unit body never hides the small enemies), each boss with a crew
+                // member beside it for scale, framed whole when selected.
+                float bossDepth = Vector3.Dot(director.enemies[Count].transform.position, fwd);
+                Assert.Greater(bossDepth, Vector3.Dot(director.enemies[0].transform.position, fwd) + 4f, "the boss row stands behind the grid");
+                Assert.AreEqual(BossKinds.Length, director.scaleCrew.Count, "a crew member beside every boss");
+                for (int k = 0; k < BossKinds.Length; k++)
+                {
+                    EnemyController b = director.enemies[Count + k];
+                    Assert.AreEqual("Boss_" + BossKinds[k], b.name);
+                    Assert.IsTrue(b.IsBoss);
+                    Assert.AreEqual(bossDepth, Vector3.Dot(b.transform.position, fwd), 0.05f, "the bosses share a row");
+                    Assert.Less(Vector3.Distance(director.scaleCrew[k].transform.position, b.transform.position), 5f, "Boss_" + BossKinds[k] + " scale crew member");
+                    float focus, size;
+                    EnemyReviewDirector.Framing(b, director.reviewOrthoSize, out focus, out size);
+                    float top = focus + size, bottom = focus - size;
+                    Assert.Greater(top, EnemyAppearance.BossHeight(BossKinds[k]) + 0.2f, "Boss_" + BossKinds[k] + " head out of frame");
+                    Assert.Less(bottom, 0f, "Boss_" + BossKinds[k] + " feet out of frame");
                 }
                 director.SetHunting(true);
                 yield return Seconds(0.2f);
