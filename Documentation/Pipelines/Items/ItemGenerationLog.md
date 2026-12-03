@@ -312,3 +312,11 @@ The game now draws items with the pipeline's sprites. Every call site keeps toda
   - Each snapshot grows by up to 13 bytes per shelf, plus 3 per crew member and 1 per basket item. Snapshots are reliable-fragmented.
   - A client shows a customer's basket from spawn, while the host only shows it once the customer is inside (`entered` is not replicated).
 - **OnGUI:** the new icon calls allocate nothing per frame. The loot label's existing string concatenation is unchanged.
+
+## LEV-65: new weapons, armor, crafting and merchant items, ammo, projectiles, u-boat cart and caravan
+
+Branch `ticket/LEV-65-new-gear-art`. The [README](README.md#lev-65-the-new-weapons-armor-crafting-and-merchant-items-ammo-projectiles-u-boat-cart-and-caravan) has the full summary.
+
+- **Art modules:** the generator loads `item_parts_weapons.py` (26 weapons), `item_parts_armor.py` (10 armors with their `gear_<ID>_<piece>` body-part pieces) and `item_parts_misc.py` (12 single items, 9 ammo boxes, 7 projectiles, smoke and the flame and blast flipbooks, 3 props). They register through the new `sprite()` (pieces, projectiles, effects, props drawn as is) and `display()` (an armor set's world sprite and icon) hooks.
+- **How it was checked:** `--json-only` builds clean. Contact sheets and a crew compositor (front, side and back, with armor pieces on the bones) were rendered with resvg. resvg skips the `#jag` turbulence, so the Edge render will be slightly rougher. The colour-share and size thresholds in `ItemSpriteArtTests` were calibrated on those resvg renders. The runtime, editor and test C# type-check against the player DLLs; the only editor errors are the known Unity 2021-vs-6 API differences in files this pass did not touch.
+- **Not verified here (needs Windows):** the Edge render, Build All, the PlayMode tests and the captures.
