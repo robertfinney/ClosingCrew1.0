@@ -46,9 +46,17 @@ namespace ClosingCrew
             AlienShip s = go.AddComponent<AlienShip>();
             s.layout = layout;
             s.hull = Art.Empty("Hull", go.transform, start).transform;
-            Art.Prim(PrimitiveType.Sphere, "Saucer", s.hull, Vector3.zero, new Vector3(7f, 1.2f, 7f), new Color(0.3f, 0.32f, 0.36f), false);
-            Art.Prim(PrimitiveType.Sphere, "Dome", s.hull, new Vector3(0f, 0.6f, 0f), new Vector3(2.5f, 1.5f, 2.5f), new Color(0.3f, 0.9f, 0.6f), false);
-            GameObject b = Art.Prim(PrimitiveType.Cylinder, "TractorBeam", go.transform, new Vector3(0f, -Height * 0.5f, 0f), new Vector3(BeamRadius * 2f, Height * 0.5f, BeamRadius * 2f), new Color(0.6f, 1f, 0.7f), false);
+            // Voxel saucer (its underside 0.6 m below the hull centre, like the old sphere) with a green glass dome.
+            LotPropArt.Part("Saucer", s.hull, new Vector3(0f, -0.6f, 0f), LotPropModels.Saucer(), LotPropArt.AtlasOr(new Color(0.3f, 0.32f, 0.36f)));
+            LotPropArt.Part("Dome", s.hull, new Vector3(0f, 0.65f, 0f), LotPropModels.Dome(), LotPropArt.Tinted(new Color(0.55f, 1f, 0.7f)));
+            // The beam keeps the old cylinder's transform (the scale pulse in Update sizes it); its mesh is a translucent cone.
+            Material beamMat = LotPropArt.Fx("TractorBeam", LotPropModels.BeamTexture);
+            GameObject b = LotPropArt.Part("TractorBeam", go.transform, new Vector3(0f, -Height * 0.5f, 0f), new Vector3(BeamRadius * 2f, Height * 0.5f, BeamRadius * 2f),
+                LotPropModels.TractorBeam(), beamMat != null ? beamMat : Art.Mat(new Color(0.6f, 1f, 0.7f)));
+            MeshRenderer br = b.GetComponent<MeshRenderer>();
+            br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            br.receiveShadows = false;
+            b.AddComponent<TextureScroll>().speed = new Vector2(0.03f, 0.45f);
             s.beam = b.transform;
             s.troopersLeft = Difficulty.Horde(Random.Range(GameConfig.AlienTrooperMin, GameConfig.AlienTrooperMax + 1));
             s.dropTimer = FirstDropDelay;

@@ -82,10 +82,14 @@ namespace ClosingCrew
             GameObject go = Art.Empty("ShoppingCart", parent, position);
             go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             BuildBasket(go.transform);
-            Art.TileBox("Base", go.transform, new Vector3(0f, 0.25f, 0f), new Vector3(0.5f, 0.05f, 0.85f), VoxelTile.TreadPlate, Color.white);
+            // The lower shelf: a wire rack the flattened cardboard rides on.
+            Vector3 baseSize = new Vector3(0.5f, 0.05f, 0.85f);
+            LotPropArt.Part("Base", go.transform, new Vector3(0f, 0.25f, 0f), baseSize, LotPropModels.WireGrid(baseSize, false), WireMat);
             // The handle bar sits flush behind the back wall: same width as the basket, top level with the back rim.
-            Art.TileBox("Handle", go.transform, new Vector3(0f, BackRim - HandleBar * 0.5f, -BasketHalfLength - HandleBar * 0.5f),
-                new Vector3(BasketHalfWidth * 2f, HandleBar, HandleBar), VoxelTile.CartPlastic, Color.white);
+            Vector3 handleSize = new Vector3(BasketHalfWidth * 2f, HandleBar, HandleBar);
+            LotPropArt.Part("Handle", go.transform, new Vector3(0f, BackRim - HandleBar * 0.5f, -BasketHalfLength - HandleBar * 0.5f),
+                handleSize, LotPropModels.CartHandle(handleSize), WireMat);
+            LotPropArt.Part("Frame", go.transform, Vector3.zero, LotPropModels.CartFrame(), WireMat);
             return go.AddComponent<ShoppingCart>();
         }
 
@@ -99,17 +103,19 @@ namespace ClosingCrew
         const float HandleBar = 0.06f;
 
         /// <summary>
-        /// The open-top wire basket: a floor and four thin CartWire walls, the front lower than the back, so the boxes
-        /// loaded in it stay visible from the game camera. Its parts are named Basket*. The walls butt-join: the front and
-        /// back span the full width and the sides fit between them, so every outer face lies on the basket's outer box and
-        /// the corners meet flush (no wall end poking past another).
+        /// The open-top wire basket: a wire floor and four wire-grid walls (chrome bars, a red plastic top rail), the front
+        /// lower than the back, so the boxes loaded in it show through the wires and over the rim from the game camera.
+        /// Its parts are named Basket*. The walls butt-join: the front and back span the full width and the sides fit
+        /// between them, so every outer face lies on the basket's outer box and the corners meet flush (no wall end
+        /// poking past another). Each part draws exactly inside its own box (LotPropModels.WireGrid).
         /// </summary>
         static void BuildBasket(Transform cart)
         {
             const float floor = 0.04f;
             float width = BasketHalfWidth * 2f, inner = (BasketHalfLength - Wire) * 2f;
             float zWall = BasketHalfLength - Wire * 0.5f, xWall = BasketHalfWidth - Wire * 0.5f;
-            Art.TileBox("BasketFloor", cart, new Vector3(0f, FloorTop - floor * 0.5f, 0f), new Vector3(width, floor, BasketHalfLength * 2f), VoxelTile.CartWire, Color.white);
+            Vector3 floorSize = new Vector3(width, floor, BasketHalfLength * 2f);
+            LotPropArt.Part("BasketFloor", cart, new Vector3(0f, FloorTop - floor * 0.5f, 0f), floorSize, LotPropModels.WireGrid(floorSize, false), WireMat);
             Wall("BasketBack", cart, new Vector3(0f, 0f, -zWall), new Vector3(width, 0f, Wire), BackRim);
             Wall("BasketFront", cart, new Vector3(0f, 0f, zWall), new Vector3(width, 0f, Wire), FrontRim);
             Wall("BasketLeft", cart, new Vector3(-xWall, 0f, 0f), new Vector3(Wire, 0f, inner), SideRim);
@@ -120,8 +126,10 @@ namespace ClosingCrew
         {
             size.y = rim - FloorTop;
             at.y = FloorTop + size.y * 0.5f;
-            Art.TileBox(name, cart, at, size, VoxelTile.CartWire, Color.white);
+            LotPropArt.Part(name, cart, at, size, LotPropModels.WireGrid(size, true), WireMat);
         }
+
+        static Material WireMat { get { return LotPropArt.AtlasOr(new Color(0.7f, 0.72f, 0.75f)); } }
 
         public void Grab(CrewMember crew)
         {
