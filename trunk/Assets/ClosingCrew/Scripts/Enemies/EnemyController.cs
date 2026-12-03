@@ -98,6 +98,8 @@ namespace ClosingCrew
         public float despawnDelay = 5f;
         [Tooltip("Max degrees per second the AI may turn while an attack winds up (the swing is telegraphed and dodgeable).")]
         public float windUpTurnRate = 90f;
+        /// <summary>Puppet bodies that never hop away from crew swings (the work-day-3 bosses).</summary>
+        public bool neverDodges;
 
         public EnemyState State { get; private set; }
         public Vector3 WorldFacing { get; private set; }
@@ -198,7 +200,7 @@ namespace ClosingCrew
                 if (speedNow > 0.2f && attackLock <= 0f) WorldFacing = delta.normalized;
                 Vector3 away;
                 // The prototype crew's hit lands as the swing starts, so the body evades the follow-up swings instead.
-                if (Net.Simulates && NewSwingAimedAtMe(out away) && dodgeCooldownTimer <= 0f && attackLock <= 0f)
+                if (Net.Simulates && !neverDodges && NewSwingAimedAtMe(out away) && dodgeCooldownTimer <= 0f && attackLock <= 0f)
                 {
                     Vector3 a = away.sqrMagnitude > 0.0001f ? away.normalized : -WorldFacing;
                     Vector3 side = Vector3.Cross(Vector3.up, a) * (rng.NextDouble() < 0.5 ? 1f : -1f);

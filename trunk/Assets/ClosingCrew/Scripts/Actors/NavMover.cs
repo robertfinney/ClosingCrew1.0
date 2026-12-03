@@ -78,6 +78,16 @@ namespace ClosingCrew
             if (d.sqrMagnitude > 0.001f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d.normalized), 10f * Time.deltaTime);
         }
 
+        /// <summary>Jumps straight to a point (a boss's pounce or eruption), staying on the NavMesh.</summary>
+        public void Warp(Vector3 point)
+        {
+            point.y = 0f;
+            NavMeshHit hit;
+            if (NavMesh.SamplePosition(point, out hit, 4f, NavMesh.AllAreas)) point = hit.position;
+            if (AgentReady) { agent.Warp(point); lastDestination = new Vector3(9999f, 0f, 9999f); }
+            else transform.position = point;
+        }
+
         public void Disable()
         {
             if (agent != null) agent.enabled = false;

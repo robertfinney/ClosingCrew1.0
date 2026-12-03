@@ -24,6 +24,7 @@ namespace ClosingCrew
         StoreLayout layout;
         bool nightStarted;
         bool escalated;
+        bool bossDone;
         bool mistOn;
 
         /// <summary>
@@ -61,7 +62,14 @@ namespace ClosingCrew
         void Update()
         {
             GameManager gm = GameManager.Instance;
-            if (gm == null || gm.State != GameState.Playing || !nightStarted || escalated || !Net.Simulates) return;
+            if (gm == null || gm.State != GameState.Playing || !nightStarted || !Net.Simulates) return;
+            // Work day 3: the boss arrives a little after the opening events.
+            if (!bossDone && !suppressRandomEvents && gm.WorkDay == GameConfig.BossWorkDay && gm.DayElapsed >= GameConfig.DaytimeLength + GameConfig.BossArrivalDelay)
+            {
+                bossDone = true;
+                if (!active.Contains(NightEvent.BossFight)) Trigger(NightEvent.BossFight);
+            }
+            if (escalated) return;
             if (gm.DayElapsed >= GameConfig.DaytimeLength + EscalationDelay && !suppressRandomEvents) // one minute into the night
             {
                 escalated = true;
@@ -79,7 +87,7 @@ namespace ClosingCrew
             List<NightEvent> options = new List<NightEvent>();
             int day = WorkDay;
             foreach (NightEvent e in System.Enum.GetValues(typeof(NightEvent)))
-                if (!active.Contains(e) && GameConfig.EventOnDay(e, day)) options.Add(e);
+                if (!active.Contains(e) && !GameConfig.IsScriptedEvent(e) && GameConfig.EventOnDay(e, day)) options.Add(e);
             return options;
         }
 
@@ -92,6 +100,7 @@ namespace ClosingCrew
 
         public void Trigger(NightEvent e)
         {
+            if (e == NightEvent.BossFight) { StartBossFight(); return; }
             active.Add(e);
             GameManager.Post("EVENT: " + GameConfig.EventName(e) + "!");
             Sfx.Play(SfxId.Alarm);
@@ -107,6 +116,29 @@ namespace ClosingCrew
                 case NightEvent.GiantWorms: StartCoroutine(GiantWorms()); break;
                 case NightEvent.RobotUprising: RobotUprising(); break;
             }
+        }
+
+        /// <summary>The boss of the last boss fight (tests).</summary>
+        public Enemy LastBoss { get; private set; }
+
+        /// <summary>Tests and review: the next boss fight uses this boss instead of a random one.</summary>
+        public BossKind? forcedBoss;
+
+        /// <summary>
+        /// Work day 3's boss: one of the five, rolled at random, walks in from the edge of the map. The banner names it
+        /// ("BOSS: BIGFOOT") and its own roar plays over the event alarm.
+        /// </summary>
+        void StartBossFight()
+        {
+            BossKind kind = forcedBoss ?? (BossKind)Random.Range(0, GameConfig.Bosses.Length);
+            forcedBoss = null;
+            EnemyDef def = GameConfig.Boss(kind);
+            LastBoss = Enemy.Spawn(transform, EdgePoint(), def, false);
+            active.Add(NightEvent.BossFight);
+            GameManager.Post("BOSS: " + def.boss.title + " is coming for the store!");
+            Sfx.Play(SfxId.Alarm);
+            Sfx.Play(def.boss.roar);
+            ScreenShake.Add(0.5f);
         }
 
         Vector3 EdgePoint()

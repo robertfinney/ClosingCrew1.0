@@ -9,7 +9,7 @@ namespace ClosingCrew
     /// Its body is a generated enemy prefab (Enemy Generator Pipeline, via <see cref="EnemyPrefabSet"/>) driven as an
     /// <see cref="EnemyController"/> puppet; without the prefab set it falls back to the prototype's primitive look.
     /// </summary>
-    public class Enemy : MonoBehaviour
+    public partial class Enemy : MonoBehaviour
     {
         public static readonly List<Enemy> All = new List<Enemy>();
 
@@ -87,6 +87,7 @@ namespace ClosingCrew
             }
             e.attackTimer = Random.Range(0f, def.attackInterval);
             BlobShadow.Attach(e.transform, 0f); // Style Guide item t: soft contact shadow
+            if (def.boss != null) e.SetUpBoss(body == null || EnemyPrefabSet.IsStandIn(def));
             return e;
         }
 
@@ -255,6 +256,7 @@ namespace ClosingCrew
 
         void Update()
         {
+            if (def != null && def.boss != null) { BossTick(); return; } // work-day-3 boss (Enemy.Boss.cs)
             if (dead || !Net.Simulates) return; // LAN client: the host runs enemy AI
             GameManager gm = GameManager.Instance;
             if (gm == null || gm.State != GameState.Playing) return;
@@ -373,6 +375,7 @@ namespace ClosingCrew
             if (isDead && !dead)
             {
                 dead = true;
+                if (IsBoss) BossDied();
                 if (mover != null) mover.Disable();
                 if (health.visual != null)
                 {
@@ -390,6 +393,7 @@ namespace ClosingCrew
             mover.Disable();
             if (killer != null) killer.GainXp(def.xp);
             LootDrop.Roll(transform.parent, transform.position, def);
+            if (IsBoss) BossDied();
             if (h.visual != null)
             {
                 h.visual.localScale = Vector3.one;

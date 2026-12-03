@@ -410,7 +410,7 @@ namespace ClosingCrew.Tests
                 Assert.Greater(options.Count, 2, "enough events for a night (up to 3) on day " + day);
                 foreach (NightEvent e in options) Assert.IsTrue(GameConfig.EventOnDay(e, day), e + " picked on day " + day);
                 foreach (NightEvent e in System.Enum.GetValues(typeof(NightEvent)))
-                    if (GameConfig.EventOnDay(e, day)) Assert.Contains(e, options, e + " missing on day " + day);
+                    if (GameConfig.EventOnDay(e, day) && !GameConfig.IsScriptedEvent(e)) Assert.Contains(e, options, e + " missing on day " + day);
             }
             Gm.SetWorkDayForReview(1);
             Assert.IsFalse(Gm.Director.RandomOptions().Contains(NightEvent.RobotUprising), "robots only on days 4-5");

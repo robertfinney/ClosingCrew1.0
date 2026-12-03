@@ -202,6 +202,7 @@ namespace ClosingCrew
                     w.Write(h != null ? h.current : 0f);
                     w.Write(h != null ? h.max : 1f);
                     w.Write(en.attacks);
+                    if (en.IsBoss) en.WriteBossNet(w);
                     break;
                 case NetKind.Customer:
                     Customer c = e.GetComponent<Customer>();
@@ -374,6 +375,7 @@ namespace ClosingCrew
                     float cur = r.ReadSingle(), max = r.ReadSingle();
                     byte attacks = r.ReadByte();
                     Enemy en = e.GetComponent<Enemy>();
+                    if (en != null && en.IsBoss) en.ReadBossNet(r);
                     if (en != null) en.ApplyNet(f, cur, max, attacks);
                     break;
                 }

@@ -4,7 +4,8 @@ using UnityEngine;
 namespace ClosingCrew
 {
     // New ids go at the end: LAN sends the id as a byte.
-    public enum SfxId { Swing, Hit, Pickup, Error, Complete, LevelUp, Alarm, Cash, Death, Shot, DeathFemale, GameOver, CountdownTick, CountdownGo }
+    public enum SfxId { Swing, Hit, Pickup, Error, Complete, LevelUp, Alarm, Cash, Death, Shot, DeathFemale, GameOver, CountdownTick, CountdownGo,
+        RoarTentacleBeast, RoarWorm, RoarWerewolf, RoarBigfoot, RoarLizard, BossSlam }
 
     /// <summary>
     /// Game sound effects. Each SfxId loads Resources/Audio/Sfx/&lt;SfxId&gt;.wav plus any numbered variants
@@ -17,6 +18,9 @@ namespace ClosingCrew
     /// Cash = CASH_REGISTER_Cha-ching_02, Death = GROAN_Male_Hurt_Long, Shot = ZAP_Bright_02,
     /// DeathFemale = VOICE_Female_36yo_Scream_15, GameOver = MUSIC_EFFECT_Platform_Negative_01 (YOU LOSE screen),
     /// CountdownTick = UI_Beep_Single_Clean_Distinct (3, 2, 1), CountdownGo = UI_Beep_Double_Clean_Up ("Go!").
+    /// Boss roars (work day 3), one per boss: RoarTentacleBeast = MONSTER_Growl_Deep_01_Long, RoarWorm = MONSTER_Squeel_Deep,
+    /// RoarWerewolf = ANIMAL_Wolf_Howl_02_echo, RoarBigfoot = MONSTER_Roar_01, RoarLizard = ANIMAL_Dragon_Growl_02;
+    /// BossSlam (a boss's heavy attack landing) = THUD_Deep_Noisy_01.
     /// </summary>
     public static class Sfx
     {
@@ -55,6 +59,9 @@ namespace ClosingCrew
             clips[SfxId.Shot] = Make("shot", 0.12f, t => Sine(Mathf.Lerp(1800f, 300f, t), t) * (1f - t) * 0.3f);
             clips[SfxId.GameOver] = Make("gameover", 1.2f, t => Sine(t < 0.33f ? 392f : (t < 0.66f ? 330f : 262f), t) * (1f - t) * 0.3f);
             clips[SfxId.CountdownTick] = Make("countdown_tick", 0.12f, t => Sine(880f, t) * (1f - t) * 0.3f);
+            clips[SfxId.BossSlam] = Make("boss_slam", 0.5f, t => (Noise() * 0.5f + Sine(Mathf.Lerp(80f, 30f, t), t)) * (1f - t) * 0.5f);
+            foreach (SfxId roar in new[] { SfxId.RoarTentacleBeast, SfxId.RoarWorm, SfxId.RoarWerewolf, SfxId.RoarBigfoot, SfxId.RoarLizard })
+                clips[roar] = Make("roar", 1.2f, t => (Noise() * 0.4f + Sq(Mathf.Lerp(90f, 55f, t), t) * 0.6f) * Mathf.Sin(t * Mathf.PI) * 0.35f);
             clips[SfxId.CountdownGo] = Make("countdown_go", 0.35f, t => Sine(t < 0.4f ? 1046f : 1568f, t) * (1f - t * 0.6f) * 0.35f);
             clips[SfxId.DeathFemale] = Make("death_female", 0.5f, t => Sq(Mathf.Lerp(400f, 100f, t), t) * (1f - t) * 0.3f);
 

@@ -978,6 +978,39 @@ namespace ClosingCrew
                 for (int i = 0; i < rows.Count; i++)
                     UiSkin.Tracked(new Rect(text.x, text.y + i * rh, text.width, rh), rows[i], capsCenter, UiSkin.Ink, size, 0.16f);
             }
+            DrawBossBar(active != null && active.Count > 0 ? dial.yMax + 104 : dial.yMax + 8);
+        }
+
+        static readonly Color BossBarRed = new Color(0.78f, 0.1f, 0.08f);
+        static readonly Color BossStunGold = new Color(1f, 0.82f, 0.25f);
+
+        /// <summary>
+        /// Top centre, under the event banner: the boss's name and health, with what it is doing. A charging heavy
+        /// attack says so in red (get out of the zone); a stun says HIT IT NOW in gold (the window to punish it).
+        /// </summary>
+        void DrawBossBar(float y)
+        {
+            Enemy boss = Enemy.CurrentBoss;
+            if (boss == null || !boss.IsAlive) return;
+            Health h = boss.GetComponent<Health>();
+            if (h == null) return;
+            float cx = vw * 0.5f;
+            Rect p = Block(new Rect(cx - 320, y, 640, 76));
+            UiSkin.Panel(p);
+            BossDef b = boss.def.boss;
+            string state = boss.Phase == Enemy.BossPhase.Charging ? "CHARGING " + b.heavyName.ToUpperInvariant() + "!"
+                         : boss.Phase == Enemy.BossPhase.Stunned ? "STUNNED - HIT IT NOW!" : "";
+            Label(new Rect(p.x + 18, p.y + 6, p.width - 36, 28), b.title.ToUpperInvariant(), capsCenter, UiSkin.Bone);
+            Rect bar = new Rect(p.x + 22, p.y + 38, p.width - 44, 18);
+            bool stunned = boss.Phase == Enemy.BossPhase.Stunned;
+            UiSkin.SegmentBar(bar, Mathf.Clamp01(h.current / Mathf.Max(1f, h.max)), stunned ? BossStunGold : BossBarRed, 20);
+            if (state.Length > 0)
+            {
+                float pulse = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 10f);
+                Color c = stunned ? BossStunGold : new Color(1f, 0.3f, 0.2f);
+                c.a = pulse;
+                Shadowed(new Rect(p.x, p.yMax + 2, p.width, 30), state, capsCenter, c);
+            }
         }
 
         /// <summary>Seconds left in the current phase: day until nightfall, night until closing, closing until the end.</summary>
@@ -999,6 +1032,8 @@ namespace ClosingCrew
         {
             int hash = active.Count;
             for (int i = 0; i < active.Count; i++) hash = hash * 31 + (int)active[i] + 1;
+            EnemyDef boss = Enemy.CurrentBossDef; // "BOSS: BIGFOOT" once the boss is known (a LAN client learns it on spawn)
+            hash = hash * 31 + (boss != null ? (int)boss.boss.kind + 1 : 0);
             if (hash == bannerHash) return bannerLines;
             bannerHash = hash;
             bannerLines.Clear();
@@ -1321,6 +1356,20 @@ namespace ClosingCrew
             Sfx.Play(SfxId.Pickup, 0.4f);
         }
 
+        /// <summary>Over a charging or stunned boss's head: "!!" in red, or "STUNNED!" in gold.</summary>
+        void DrawBossCallout(Enemy e)
+        {
+            if (e.Phase != Enemy.BossPhase.Charging && e.Phase != Enemy.BossPhase.Stunned) return;
+            Vector2 g;
+            float height = 2.6f * Mathf.Max(1f, e.transform.lossyScale.y);
+            if (!WorldToGui(e.transform.position + Vector3.up * height, out g)) return;
+            bool stunned = e.Phase == Enemy.BossPhase.Stunned;
+            string text = stunned ? "STUNNED!" : "!!";
+            Color c = stunned ? BossStunGold : new Color(1f, 0.3f, 0.2f);
+            c.a = 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 12f);
+            Shadowed(new Rect(g.x - 120, g.y - 34, 240, 34), text, capsCenter, c);
+        }
+
         /// <summary>The art area of an 88 px hotbar slot: clear of the key hint (top left) and the label (bottom).</summary>
         static Rect SlotArt(Rect slot) { return new Rect(slot.x + 18, slot.y + 12, slot.width - 36, slot.height - 38); }
 
@@ -1572,6 +1621,7 @@ namespace ClosingCrew
             {
                 Enemy e = Enemy.All[i];
                 if (e == null || !e.IsAlive) continue;
+                if (e.IsBoss) { DrawBossCallout(e); continue; } // its health is the bar at the top
                 Health h = e.GetComponent<Health>();
                 if (h == null || h.current >= h.max) continue;
                 if (WorldToGui(e.transform.position + Vector3.up * 2.4f, out g))

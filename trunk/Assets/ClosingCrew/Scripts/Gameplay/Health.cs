@@ -12,6 +12,8 @@ namespace ClosingCrew
         public float current = 10f;
         public float temp;
         public float damageReduction;
+        /// <summary>Damage taken is multiplied by this (a stunned boss takes extra damage).</summary>
+        public float damageTakenMultiplier = 1f;
         public bool invulnerable;
         public Transform visual;
 
@@ -44,6 +46,7 @@ namespace ClosingCrew
         {
             if (IsDead || invulnerable || damage <= 0f) return;
             damage *= 1f - Mathf.Clamp01(damageReduction);
+            damage *= Mathf.Max(0f, damageTakenMultiplier);
             if (temp > 0f)
             {
                 float absorbed = Mathf.Min(temp, damage);

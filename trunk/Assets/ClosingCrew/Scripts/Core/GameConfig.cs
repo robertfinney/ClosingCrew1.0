@@ -8,7 +8,50 @@ namespace ClosingCrew
 
     public enum DayPhase { Daytime, Nighttime, Closing }
 
-    public enum NightEvent { PanickedMob, AlienInvasion, Mist, ZombieOutbreak, Tornado, RivalStore, HellOnEarth, GiantWorms, RobotUprising }
+    public enum NightEvent { PanickedMob, AlienInvasion, Mist, ZombieOutbreak, Tornado, RivalStore, HellOnEarth, GiantWorms, RobotUprising, BossFight }
+
+    /// <summary>The five work-day-3 bosses (one is rolled each run).</summary>
+    public enum BossKind { TentacleBeast, Worm, Werewolf, Bigfoot, Lizard }
+
+    /// <summary>Where a boss's charged heavy attack lands: a ring around itself, a circle where its target stood when
+    /// the charge began (a leap or an eruption), or a cone in front of it (a breath).</summary>
+    public enum BossHeavyShape { AroundSelf, AtTarget, Cone }
+
+    /// <summary>
+    /// A boss's fight: a regular attack, a charged heavy attack telegraphed on the ground, and the windows when it is
+    /// open to punishment (the stun after a heavy attack takes extra damage; the short recovery after each regular
+    /// attack leaves it standing still).
+    /// </summary>
+    public class BossDef
+    {
+        public BossKind kind;
+        /// <summary>Shown on the boss health bar and in the event banner ("BOSS: BIGFOOT").</summary>
+        public string title;
+        public string attackName, heavyName;
+        /// <summary>Regular attack reach from the boss's centre (its body is huge).</summary>
+        public float reach;
+        /// <summary>Seconds it stays planted after each regular attack (a short opening).</summary>
+        public float recoverTime;
+        public BossHeavyShape heavyShape;
+        public float heavyDamage;
+        /// <summary>Circle radius (AroundSelf, AtTarget) or cone length (Cone).</summary>
+        public float heavyRadius;
+        /// <summary>Cone width in degrees (Cone only).</summary>
+        public float coneAngle;
+        /// <summary>How far away a target can be for the heavy attack to start (AtTarget: leap / eruption range).</summary>
+        public float heavyRange;
+        public float heavyChargeTime, heavyCooldown;
+        /// <summary>Store damage when the heavy attack lands on the store walls.</summary>
+        public float heavyStoreDamage;
+        /// <summary>The stun after a heavy attack: seconds, and the damage multiplier while it lasts.</summary>
+        public float stunTime, vulnerableMultiplier;
+        /// <summary>Health per extra crew member, as a fraction of the base (1 player: base; 4 players: base x 2.5 at 0.5).</summary>
+        public float healthPerExtraCrew;
+        /// <summary>Scale of the stand-in body (an existing enemy prefab) until the Enemy Generator Pipeline's boss prefab
+        /// exists; a generated boss prefab is built at size and is never scaled.</summary>
+        public float standInScale;
+        public SfxId roar;
+    }
 
     public class ProductDef
     {
@@ -83,6 +126,8 @@ namespace ClosingCrew
         public float lootChance;
         public float scale;
         public Color color;
+        /// <summary>Set on the five boss definitions (null for every other enemy).</summary>
+        public BossDef boss;
         /// <summary>Goes for customers before crew (crew are otherwise preferred slightly).</summary>
         public bool preferCustomers;
     }
@@ -191,7 +236,7 @@ namespace ClosingCrew
         public const int NetDiscoveryPort = 47777;
         public const float NetOnlineBrowseInterval = 5f;   // BROWSE ONLINE GAMES asks the Lobby service this often
         public const float NetOnlinePropertyInterval = 5f; // an online host updates its lobby's player count / open flag at most this often
-        public const int NetProtocolVersion = 7; // 7: work day number, day-transition curtain, Giant Worms (worm holes) and Robot Uprising; 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count; 5: product variant bytes (crew items, customer baskets, loot, shelf units); 6: shelf units only when changed (D8/I11)
+        public const int NetProtocolVersion = 8; // 8: work-day-3 bosses (boss phase, heavy-attack telegraph) and the hotbar item swap; 7: work day number, day-transition curtain, Giant Worms (worm holes) and Robot Uprising; 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count; 5: product variant bytes (crew items, customer baskets, loot, shelf units); 6: shelf units only when changed (D8/I11)
         public const float NetBeaconInterval = 1f;   // the host announces its lobby once a second
         public const float NetBeaconTimeout = 3.5f;  // a lobby leaves the browse list after this long without a beacon
         public const int NetConnectTimeoutMs = 1000;
@@ -256,6 +301,39 @@ namespace ClosingCrew
         public static readonly EnemyDef SyntheticRobot = new EnemyDef { name = "Synthetic Robot", health = 10, speed = 3.4f, damage = 3, attackInterval = 1.5f, storeDamage = 8, xp = 5, aggroRange = 16, lootChance = 0.6f, scale = 1.15f, color = new Color(0.55f, 0.6f, 0.65f) };
         public static readonly EnemyDef RivalCrew = new EnemyDef { name = "Rival Store Crew", health = 4, speed = 3.8f, damage = 1, attackInterval = 1.0f, storeDamage = 4, xp = 2, aggroRange = 12, lootChance = 0.4f, scale = 1f, color = new Color(0.1f, 0.25f, 0.55f) };
 
+        // Bosses (work day 3's night). Crew have 10 health: a regular hit takes a quarter, a heavy attack most of it.
+        public const int BossWorkDay = 3;
+        /// <summary>Seconds into the boss night before the boss arrives (after the opening events).</summary>
+        public const float BossArrivalDelay = 15f;
+        public const int BossLootDrops = 3;
+
+        public static readonly EnemyDef BossTentacleBeast = new EnemyDef { name = "Colossal Tentacle Beast", health = 120, speed = 2.6f, damage = 2.5f, attackInterval = 1.6f, storeDamage = 12, xp = 30, aggroRange = 30, lootChance = 1f, scale = 1f, color = new Color(0.45f, 0.15f, 0.35f), preferCustomers = true,
+            boss = new BossDef { kind = BossKind.TentacleBeast, title = "Colossal Tentacle Beast", attackName = "tentacle lash", heavyName = "tentacle storm", reach = 3.6f, recoverTime = 0.8f,
+                heavyShape = BossHeavyShape.AroundSelf, heavyDamage = 6f, heavyRadius = 5.5f, heavyRange = 4.5f, heavyChargeTime = 1.8f, heavyCooldown = 9f, heavyStoreDamage = 40f,
+                stunTime = 4f, vulnerableMultiplier = 2f, healthPerExtraCrew = 0.5f, standInScale = 2.6f, roar = SfxId.RoarTentacleBeast } };
+        public static readonly EnemyDef BossWorm = new EnemyDef { name = "Colossal Worm", health = 110, speed = 3f, damage = 2.5f, attackInterval = 1.5f, storeDamage = 12, xp = 30, aggroRange = 30, lootChance = 1f, scale = 1f, color = new Color(0.55f, 0.36f, 0.3f),
+            boss = new BossDef { kind = BossKind.Worm, title = "Colossal Worm", attackName = "lunging bite", heavyName = "eruption", reach = 3.2f, recoverTime = 0.8f,
+                heavyShape = BossHeavyShape.AtTarget, heavyDamage = 7f, heavyRadius = 3.5f, heavyRange = 14f, heavyChargeTime = 2f, heavyCooldown = 9f, heavyStoreDamage = 40f,
+                stunTime = 4f, vulnerableMultiplier = 2f, healthPerExtraCrew = 0.5f, standInScale = 2.6f, roar = SfxId.RoarWorm } };
+        public static readonly EnemyDef BossWerewolf = new EnemyDef { name = "Giant Werewolf", health = 100, speed = 4.4f, damage = 2.5f, attackInterval = 1.1f, storeDamage = 10, xp = 30, aggroRange = 30, lootChance = 1f, scale = 1f, color = new Color(0.35f, 0.3f, 0.28f),
+            boss = new BossDef { kind = BossKind.Werewolf, title = "Giant Werewolf", attackName = "claw swipe", heavyName = "pounce", reach = 2.8f, recoverTime = 0.6f,
+                heavyShape = BossHeavyShape.AtTarget, heavyDamage = 6f, heavyRadius = 3f, heavyRange = 12f, heavyChargeTime = 1.4f, heavyCooldown = 7f, heavyStoreDamage = 30f,
+                stunTime = 3.5f, vulnerableMultiplier = 2f, healthPerExtraCrew = 0.5f, standInScale = 2.4f, roar = SfxId.RoarWerewolf } };
+        public static readonly EnemyDef BossBigfoot = new EnemyDef { name = "Bigfoot", health = 140, speed = 3.4f, damage = 3f, attackInterval = 1.5f, storeDamage = 14, xp = 30, aggroRange = 30, lootChance = 1f, scale = 1f, color = new Color(0.4f, 0.27f, 0.17f),
+            boss = new BossDef { kind = BossKind.Bigfoot, title = "Bigfoot", attackName = "haymaker", heavyName = "ground pound", reach = 3f, recoverTime = 0.8f,
+                heavyShape = BossHeavyShape.AroundSelf, heavyDamage = 7f, heavyRadius = 5f, heavyRange = 4f, heavyChargeTime = 1.6f, heavyCooldown = 8f, heavyStoreDamage = 45f,
+                stunTime = 4f, vulnerableMultiplier = 2f, healthPerExtraCrew = 0.5f, standInScale = 2.6f, roar = SfxId.RoarBigfoot } };
+        public static readonly EnemyDef BossLizard = new EnemyDef { name = "Titan Lizard", health = 150, speed = 2.8f, damage = 3f, attackInterval = 1.7f, storeDamage = 16, xp = 30, aggroRange = 30, lootChance = 1f, scale = 1f, color = new Color(0.25f, 0.4f, 0.3f),
+            boss = new BossDef { kind = BossKind.Lizard, title = "Titan Lizard", attackName = "tail sweep", heavyName = "searing breath", reach = 3.6f, recoverTime = 0.9f,
+                heavyShape = BossHeavyShape.Cone, heavyDamage = 8f, heavyRadius = 10f, coneAngle = 50f, heavyRange = 9f, heavyChargeTime = 2.2f, heavyCooldown = 10f, heavyStoreDamage = 50f,
+                stunTime = 4.5f, vulnerableMultiplier = 2f, healthPerExtraCrew = 0.5f, standInScale = 2.8f, roar = SfxId.RoarLizard } };
+        /// <summary>Indexed by <see cref="BossKind"/>.</summary>
+        public static readonly EnemyDef[] Bosses = { BossTentacleBeast, BossWorm, BossWerewolf, BossBigfoot, BossLizard };
+        public static EnemyDef Boss(BossKind k) { return Bosses[(int)k]; }
+
+        /// <summary>Events the director starts on a schedule, never as a random pick (the work-day-3 boss).</summary>
+        public static bool IsScriptedEvent(NightEvent e) { return e == NightEvent.BossFight; }
+
         public static string EventName(NightEvent e)
         {
             switch (e)
@@ -269,6 +347,7 @@ namespace ClosingCrew
                 case NightEvent.HellOnEarth: return "Hell on Earth";
                 case NightEvent.GiantWorms: return "Giant Worms";
                 case NightEvent.RobotUprising: return "Robot Uprising";
+                case NightEvent.BossFight: return "Boss fight";
             }
             return e.ToString();
         }
@@ -287,6 +366,9 @@ namespace ClosingCrew
                 case NightEvent.HellOnEarth: return "HELL ON EARTH";
                 case NightEvent.GiantWorms: return "GIANT WORMS";
                 case NightEvent.RobotUprising: return "ROBOT UPRISING";
+                case NightEvent.BossFight:
+                    EnemyDef boss = Enemy.CurrentBossDef;
+                    return boss != null ? Enemy.BossBannerTitle(boss) : "BOSS FIGHT";
             }
             return e.ToString().ToUpperInvariant();
         }
@@ -308,6 +390,7 @@ namespace ClosingCrew
                 case NightEvent.HellOnEarth: return "“A portal to hell opens and demons spill forth...”";
                 case NightEvent.GiantWorms: return "“Creeping out of the ground, ancient giant worms hunger for human flesh...”";
                 case NightEvent.RobotUprising: return "“A regimented robotic army appears on the horizon. The time of humanity has come to an end...”";
+                case NightEvent.BossFight: return "“Something enormous is coming for the store. The ground shakes with every step it takes...”";
             }
             return "";
         }
@@ -322,6 +405,7 @@ namespace ClosingCrew
                 case NightEvent.Mist:
                 case NightEvent.HellOnEarth: first = 2; last = 5; return;
                 case NightEvent.RobotUprising: first = 4; last = 5; return;
+                case NightEvent.BossFight: first = last = BossWorkDay; return;
                 default: first = 1; last = 3; return; // panicked mob, zombies, tornado, rival store, giant worms
             }
         }

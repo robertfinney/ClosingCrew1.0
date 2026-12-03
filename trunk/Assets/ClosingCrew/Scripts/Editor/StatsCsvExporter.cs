@@ -68,6 +68,27 @@ namespace ClosingCrew.EditorTools
                 { "Demon", new EnemyNotes { evt = "Hell on Earth", count = Range(GameConfig.DemonMin, GameConfig.DemonMax) + " (1-" + GameConfig.HellPortalsMax + " portals)", behavior = "Hunts every crew member/customer on the map; never attacks store" } },
                 { "GiantWorm", new EnemyNotes { evt = "Giant Worms", count = Range(GameConfig.WormMin, GameConfig.WormMax) + " (1-" + GameConfig.WormHolesMax + " holes)", behavior = Hunter } },
                 { "SyntheticRobot", new EnemyNotes { evt = "Robot Uprising", count = Range(GameConfig.RobotMin, GameConfig.RobotMax), behavior = Hunter } },
+                { "BossTentacleBeast", BossNotes(GameConfig.BossTentacleBeast) },
+                { "BossWorm", BossNotes(GameConfig.BossWorm) },
+                { "BossWerewolf", BossNotes(GameConfig.BossWerewolf) },
+                { "BossBigfoot", BossNotes(GameConfig.BossBigfoot) },
+                { "BossLizard", BossNotes(GameConfig.BossLizard) },
+            };
+        }
+
+        static EnemyNotes BossNotes(EnemyDef d)
+        {
+            BossDef b = d.boss;
+            string zone = b.heavyShape == BossHeavyShape.Cone ? N(b.heavyRadius) + "-long " + N(b.coneAngle) + " deg cone"
+                        : b.heavyShape == BossHeavyShape.AtTarget ? "radius " + N(b.heavyRadius) + " where its target stood (range " + N(b.heavyRange) + ")"
+                        : "radius " + N(b.heavyRadius) + " around itself";
+            return new EnemyNotes
+            {
+                evt = "Boss fight (work day " + GameConfig.BossWorkDay + ")",
+                count = "1 (1 of 5 rolled)",
+                behavior = "Boss: " + b.attackName + " (reach " + N(b.reach) + ", then planted " + N(b.recoverTime) + " s); " + b.heavyName + " charges " + N(b.heavyChargeTime)
+                    + " s, " + N(b.heavyDamage) + " damage in a " + zone + ", every " + N(b.heavyCooldown) + " s; then stunned " + N(b.stunTime) + " s taking x" + N(b.vulnerableMultiplier)
+                    + " damage; health +" + F(b.healthPerExtraCrew * 100f, "0") + "% per extra crew member",
             };
         }
 
@@ -261,7 +282,7 @@ namespace ClosingCrew.EditorTools
                         enemies = GameConfig.TentacleBeast.name;
                         count = Range(GameConfig.BeastMin, GameConfig.BeastMax);
                         pacing = "All at once at ambush points outside the store";
-                        other = "Fog fades in over " + N(MistVolume.FadeInSeconds) + " s and clears within " + N(MistVolume.RevealRadius) + " of each local player; beasts wait at their posts until prey comes close";
+                        other = "Fog fades in over " + N(MistVolume.FadeInSeconds) + " s and clears within " + N(MistVolume.RevealRadius) + " of each local player; beasts come out of it hunting";
                         break;
                     case NightEvent.AlienInvasion:
                         enemies = GameConfig.AlienTrooper.name;
@@ -297,10 +318,19 @@ namespace ClosingCrew.EditorTools
                         count = Range(GameConfig.RobotMin, GameConfig.RobotMax);
                         pacing = "All at once at ambush points outside the store";
                         break;
+                    case NightEvent.BossFight:
+                        List<string> names = new List<string>();
+                        foreach (EnemyDef b in GameConfig.Bosses) names.Add(b.name);
+                        enemies = string.Join(" / ", names);
+                        count = "1 (rolled at random)";
+                        pacing = "Walks in from a map-edge point " + N(GameConfig.BossArrivalDelay) + " s into the night";
+                        other = "Its own roar plays with the alarm; health bar under the banner; drops " + GameConfig.BossLootDrops + " loot";
+                        break;
                 }
                 int firstDay, lastDay;
                 GameConfig.EventWorkDays(e, out firstDay, out lastDay);
-                rows.Add(new[] { e.ToString(), GameConfig.EventName(e), GameConfig.EventTitle(e), enemies, count, pacing, hazard, Range(firstDay, lastDay), duration, other, scheduling, GameConfig.EventDescription(e) });
+                string when = GameConfig.IsScriptedEvent(e) ? "Every work day " + GameConfig.BossWorkDay + " night, " + N(GameConfig.BossArrivalDelay) + " s in (not a random pick)" : scheduling;
+                rows.Add(new[] { e.ToString(), GameConfig.EventName(e), GameConfig.EventTitle(e), enemies, count, pacing, hazard, Range(firstDay, lastDay), duration, other, when, GameConfig.EventDescription(e) });
             }
             return rows;
         }

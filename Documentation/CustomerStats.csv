@@ -13,7 +13,7 @@ Assist Time,1.5,s,Crew task; adds one random product to the basket
 Max Empty Shelves,3,shelves,They stop shopping after this many empty shelves
 Checkout Time,1.5,s,Crew task at a register; customers queue at the shortest lane
 Checkout Time with Liquor,3,s,ID check for liquor products (ProductStats.csv)
-Payment,Basket total,$,Sum of product prices (ProductStats.csv); counts toward the $1000 sales goal
+Payment,Basket total,$,Sum of product prices (ProductStats.csv); counts toward the day's sales goal
 Leaves Empty-Handed,No items,,A customer with an empty basket walks out without paying
 Closing Behavior,Stop shopping,,When closing starts they head straight to checkout
 Alien Abduction,Radius 3,units,The alien ship's tractor beam takes customers (and their basket) away

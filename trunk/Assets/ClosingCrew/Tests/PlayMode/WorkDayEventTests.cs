@@ -102,6 +102,7 @@ namespace ClosingCrew.Tests
         static bool Arrived(NightEvent e)
         {
             if (e == NightEvent.Tornado) return Tornado.All.Count > 0;
+            if (e == NightEvent.BossFight) return Enemy.All.Exists(en => en != null && en.IsBoss);
             if (e == NightEvent.Mist && !Gm.Director.MistOn) return false;
             EnemyDef def = EnemyOf(e);
             foreach (Enemy en in Enemy.All) if (en != null && en.def == def) return true;
@@ -119,7 +120,8 @@ namespace ClosingCrew.Tests
                 yield return StartDay(day, false);
                 Gm.SetDayElapsedForReview(GameConfig.DaytimeLength + 0.2f);
                 yield return null;
-                Assert.IsTrue(Gm.Director.RandomOptions().Contains(e), e + " is not a random option on work day " + day);
+                if (GameConfig.IsScriptedEvent(e)) Assert.IsFalse(Gm.Director.RandomOptions().Contains(e), e + " is scheduled, never a random pick");
+                else Assert.IsTrue(Gm.Director.RandomOptions().Contains(e), e + " is not a random option on work day " + day);
                 Gm.Director.Trigger(e);
                 Assert.IsNotEmpty(GameConfig.EventTitle(e), e + " has no banner");
                 Time.timeScale = 3f;

@@ -1,0 +1,406 @@
+using System.IO;
+using UnityEngine;
+
+namespace ClosingCrew
+{
+    /// <summary>
+    /// The work-day-3 boss brain (<see cref="BossDef"/>), on top of the prototype enemy (pathing, health, loot, XP):
+    ///   Hunting     chase crew and customers (customers first for the tentacle beast), else assault the store walls
+    ///   regular     a big-reach swing; the boss then stays planted for <see cref="BossDef.recoverTime"/> (Recovering)
+    ///   Charging    the heavy attack winds up for <see cref="BossDef.heavyChargeTime"/>; its zone fills on the ground
+    ///   heavy       lands on everyone in the zone (and the store walls), then the boss is Stunned
+    ///   Stunned     <see cref="BossDef.stunTime"/> seconds of taking <see cref="BossDef.vulnerableMultiplier"/>x damage
+    /// The host runs it; LAN clients get the phase, its progress and the heavy attack's zone in each snapshot.
+    /// The body plays the generated boss prefab's clips through the Animator parameters <see cref="HeavyChargeParam"/>
+    /// (bool), <see cref="HeavyAttackParam"/> (trigger) and <see cref="StunnedParam"/> (bool) when it has them; a
+    /// stand-in body (an existing enemy prefab, scaled up) pulses while charging instead.
+    /// </summary>
+    public partial class Enemy
+    {
+        public enum BossPhase : byte { Hunting, Recovering, Charging, Stunned }
+
+        public const string HeavyChargeParam = "HeavyCharge", HeavyAttackParam = "HeavyAttack", StunnedParam = "Stunned";
+        /// <summary>Extra reach before a queued boss hit counts as having missed.</summary>
+        public const float BossHitSlack = 0.8f;
+
+        /// <summary>The boss of the current night (null when none is alive).</summary>
+        public static Enemy CurrentBoss { get; private set; }
+        public static EnemyDef CurrentBossDef { get { return CurrentBoss != null ? CurrentBoss.def : null; } }
+        public static string BossBannerTitle(EnemyDef d) { return "BOSS: " + d.boss.title.ToUpperInvariant(); }
+
+        public bool IsBoss { get { return def != null && def.boss != null; } }
+        public BossPhase Phase { get; private set; }
+        /// <summary>0-1 through the current Charging or Stunned phase.</summary>
+        public float PhaseProgress { get { return phaseLength > 0f ? Mathf.Clamp01(1f - phaseTimer / phaseLength) : netProgress; } }
+        public Vector3 HeavyPoint { get; private set; }
+        public Vector3 HeavyDir { get; private set; }
+        /// <summary>True while the body is an existing enemy prefab scaled up (no generated boss prefab yet).</summary>
+        public bool BossStandIn { get; private set; }
+        public int HeavyAttacksLanded { get; private set; }
+
+        float phaseTimer, phaseLength, netProgress;
+        float heavyCooldownTimer;
+        Health bossHitTarget;
+        float bossHitTimer;
+        BossTelegraph telegraph;
+        Vector3 visualBaseScale = Vector3.one;
+
+        /// <summary>Spawn: health for the crew size (host), stand-in scale, no dodging, and the ground telegraph.</summary>
+        void SetUpBoss(bool standIn)
+        {
+            CurrentBoss = this;
+            BossStandIn = standIn;
+            BossDef b = def.boss;
+            if (Net.Simulates)
+            {
+                GameManager gm = GameManager.Instance;
+                int crew = gm != null ? Mathf.Max(1, gm.Crew.Count) : 1;
+                health.Init(def.health * (1f + b.healthPerExtraCrew * (crew - 1)));
+            }
+            if (standIn) transform.localScale = Vector3.one * b.standInScale;
+            if (Body != null) Body.neverDodges = true;
+            Transform pv = PulseVisual;
+            if (pv != null) visualBaseScale = pv.localScale;
+            heavyCooldownTimer = b.heavyCooldown * 0.5f; // the first heavy attack comes a little sooner
+            attackTimer = 0.5f;
+            telegraph = BossTelegraph.Create(transform.parent, b);
+        }
+
+        /// <summary>Replaces the regular Update for a boss: visuals everywhere, the fight on the host.</summary>
+        void BossTick()
+        {
+            UpdateBossVisuals();
+            if (dead || !Net.Simulates) return;
+            GameManager gm = GameManager.Instance;
+            if (gm == null || gm.State != GameState.Playing) return;
+            float dt = Time.deltaTime;
+            BossDef b = def.boss;
+            heavyCooldownTimer -= dt;
+            attackTimer -= dt;
+            TickBossHit(dt);
+
+            switch (Phase)
+            {
+                case BossPhase.Recovering:
+                case BossPhase.Stunned:
+                    mover.Stop();
+                    phaseTimer -= dt;
+                    if (phaseTimer <= 0f) SetPhase(BossPhase.Hunting, 0f);
+                    return;
+                case BossPhase.Charging:
+                    mover.Stop();
+                    Face(b.heavyShape == BossHeavyShape.Cone ? transform.position + HeavyDir : HeavyPoint);
+                    phaseTimer -= dt;
+                    if (phaseTimer <= 0f) LandHeavy();
+                    return;
+            }
+
+            retargetTimer -= dt;
+            if (retargetTimer <= 0f || target == null || target.IsDead)
+            {
+                retargetTimer = 0.5f;
+                target = FindTarget();
+            }
+            if (target != null)
+            {
+                float d = Art.FlatDistance(transform.position, target.transform.position);
+                if (heavyCooldownTimer <= 0f && InHeavyRange(d)) { StartHeavy(target.transform.position); return; }
+                if (d <= b.reach + target.HitRadius)
+                {
+                    mover.Stop();
+                    Face(target.transform.position);
+                    if (attackTimer <= 0f) RegularAttack(target);
+                }
+                else mover.MoveTo(target.transform.position);
+                return;
+            }
+
+            StoreStructure store = StoreStructure.Instance;
+            if (store == null) return;
+            Vector3 p = store.NearestAttackPoint(transform.position);
+            if (mover.Near(p, Mathf.Max(1.6f, b.reach - 0.5f)))
+            {
+                mover.Stop();
+                Face(store.bounds.center);
+                if (heavyCooldownTimer <= 0f) { StartHeavy(p); return; }
+                if (attackTimer <= 0f)
+                {
+                    attackTimer = def.attackInterval;
+                    attacks++;
+                    if (Body != null) Body.PuppetAttack(store.bounds.center);
+                    store.Damage(def.storeDamage);
+                    SetPhase(BossPhase.Recovering, b.recoverTime);
+                }
+            }
+            else mover.MoveTo(p);
+        }
+
+        bool InHeavyRange(float d)
+        {
+            BossDef b = def.boss;
+            switch (b.heavyShape)
+            {
+                case BossHeavyShape.AroundSelf: return d <= b.heavyRange;
+                case BossHeavyShape.Cone: return d <= b.heavyRange;
+                default: return d <= b.heavyRange && d > b.reach * 0.5f; // a leap / eruption: worth it at a distance
+            }
+        }
+
+        void RegularAttack(Health t)
+        {
+            BossDef b = def.boss;
+            attackTimer = def.attackInterval;
+            attacks++;
+            float delay = Body != null && Body.stats.hitDelay > 0f ? Body.stats.hitDelay : 0.3f;
+            if (Body != null) Body.PuppetAttack(t.transform.position);
+            bossHitTarget = t;
+            bossHitTimer = delay;
+            SetPhase(BossPhase.Recovering, delay + b.recoverTime);
+        }
+
+        void TickBossHit(float dt)
+        {
+            if (bossHitTarget == null) return;
+            bossHitTimer -= dt;
+            if (bossHitTimer > 0f) return;
+            Health t = bossHitTarget;
+            bossHitTarget = null;
+            if (t.IsDead) return;
+            if (Art.FlatDistance(transform.position, t.transform.position) <= def.boss.reach + t.HitRadius + BossHitSlack)
+                t.ReceiveHit(def.damage, Team.Enemy, null);
+        }
+
+        /// <summary>Begins the charged heavy attack aimed at a point (a target, or the store wall).</summary>
+        public void StartHeavy(Vector3 aim)
+        {
+            BossDef b = def.boss;
+            aim.y = 0f;
+            Vector3 here = new Vector3(transform.position.x, 0f, transform.position.z);
+            Vector3 dir = aim - here;
+            HeavyDir = dir.sqrMagnitude > 0.01f ? dir.normalized : (Body != null ? Body.WorldFacing : transform.forward);
+            HeavyPoint = b.heavyShape == BossHeavyShape.AtTarget ? aim : here;
+            bossHitTarget = null;
+            SetPhase(BossPhase.Charging, b.heavyChargeTime);
+            Sfx.Play(b.roar, 0.75f);
+            GameManager.Post(b.title + " is charging its " + b.heavyName + "! Get clear!");
+        }
+
+        void LandHeavy()
+        {
+            BossDef b = def.boss;
+            if (b.heavyShape == BossHeavyShape.AtTarget) mover.Warp(HeavyPoint); // the pounce / eruption lands there
+            for (int i = 0; i < Hittable.All.Count; i++)
+            {
+                Health h = Hittable.All[i] as Health;
+                if (h == null || h.IsDead || (h.team != Team.Crew && h.team != Team.Customer)) continue;
+                if (InHeavyZone(h.transform.position, h.HitRadius)) h.ReceiveHit(b.heavyDamage, Team.Enemy, null);
+            }
+            StoreStructure store = StoreStructure.Instance;
+            if (store != null && InHeavyZone(store.NearestAttackPoint(HeavyPoint), 0.5f)) store.Damage(b.heavyStoreDamage);
+            HeavyAttacksLanded++;
+            heavyCooldownTimer = b.heavyCooldown;
+            attacks++;
+            Sfx.Play(SfxId.BossSlam);
+            SetPhase(BossPhase.Stunned, b.stunTime);
+            GameManager.Post(b.title + " is stunned! Hit it now!");
+        }
+
+        /// <summary>True if a point (with a hit radius) is inside the heavy attack's zone.</summary>
+        public bool InHeavyZone(Vector3 p, float slack)
+        {
+            BossDef b = def.boss;
+            Vector3 v = new Vector3(p.x - HeavyPoint.x, 0f, p.z - HeavyPoint.z);
+            float d = v.magnitude;
+            if (b.heavyShape != BossHeavyShape.Cone) return d <= b.heavyRadius + slack;
+            if (d > b.heavyRadius + slack) return false;
+            if (d < 1f) return true;
+            return Vector3.Angle(HeavyDir, v) <= b.coneAngle * 0.5f + Mathf.Rad2Deg * Mathf.Atan2(slack, d);
+        }
+
+        void SetPhase(BossPhase p, float length)
+        {
+            BossPhase prev = Phase;
+            Phase = p;
+            phaseTimer = phaseLength = length;
+            if (health != null) health.damageTakenMultiplier = p == BossPhase.Stunned ? def.boss.vulnerableMultiplier : 1f;
+            if (prev != p) OnBossPhaseChanged(prev, p);
+            UpdateBossVisuals(); // the zone appears / clears the moment the phase changes
+        }
+
+        /// <summary>Animator parameters and screen shake for a phase change (host and LAN clients alike).</summary>
+        void OnBossPhaseChanged(BossPhase prev, BossPhase now)
+        {
+            SetBodyBool(HeavyChargeParam, now == BossPhase.Charging);
+            SetBodyBool(StunnedParam, now == BossPhase.Stunned);
+            if (prev == BossPhase.Charging && now == BossPhase.Stunned)
+            {
+                SetBodyTrigger(HeavyAttackParam);
+                ScreenShake.Add(0.8f);
+            }
+        }
+
+        void SetBodyBool(string param, bool on)
+        {
+            Animator a = Body != null ? Body.animator : null;
+            if (a != null && a.isActiveAndEnabled && a.runtimeAnimatorController != null && HasParam(a, param, AnimatorControllerParameterType.Bool)) a.SetBool(param, on);
+        }
+
+        void SetBodyTrigger(string param)
+        {
+            Animator a = Body != null ? Body.animator : null;
+            if (a != null && a.isActiveAndEnabled && a.runtimeAnimatorController != null && HasParam(a, param, AnimatorControllerParameterType.Trigger)) a.SetTrigger(param);
+        }
+
+        static bool HasParam(Animator a, string name, AnimatorControllerParameterType type)
+        {
+            foreach (AnimatorControllerParameter p in a.parameters) if (p.type == type && p.name == name) return true;
+            return false;
+        }
+
+        /// <summary>The stand-in's sprite rig (a child of the body), or the primitive look.</summary>
+        Transform PulseVisual
+        {
+            get
+            {
+                if (Body != null && Body.rig != null && Body.rig.transform != transform) return Body.rig.transform;
+                return health != null ? health.visual : null;
+            }
+        }
+
+        void UpdateBossVisuals()
+        {
+            BossDef b = def.boss;
+            if (telegraph != null) telegraph.Show(!dead && Phase == BossPhase.Charging, HeavyPoint, HeavyDir, PhaseProgress);
+            // A stand-in body has no charge clip: it swells and shudders while the heavy attack winds up.
+            Transform pv = BossStandIn ? PulseVisual : null;
+            if (pv != null)
+            {
+                float pulse = !dead && Phase == BossPhase.Charging ? 1f + 0.05f * PhaseProgress + 0.03f * Mathf.Sin(Time.time * 40f) : 1f;
+                pv.localScale = visualBaseScale * pulse;
+            }
+        }
+
+        /// <summary>Host: the boss died. Extra loot, the event ends, everyone hears about it.</summary>
+        void BossDied()
+        {
+            SetPhase(BossPhase.Hunting, 0f);
+            if (telegraph != null) telegraph.Show(false, Vector3.zero, Vector3.forward, 0f);
+            if (CurrentBoss == this) CurrentBoss = null;
+            if (!Net.Simulates) return;
+            for (int i = 1; i < GameConfig.BossLootDrops; i++)
+                LootDrop.Roll(transform.parent, transform.position + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f)), def);
+            GameManager gm = GameManager.Instance;
+            if (gm != null && gm.Director != null) gm.Director.active.Remove(NightEvent.BossFight);
+            ScreenShake.Add(0.6f);
+            Sfx.Play(def.boss.roar, 0.6f);
+            Sfx.Play(SfxId.LevelUp);
+            GameManager.Post("BOSS DEFEATED: " + def.boss.title + "!");
+        }
+
+        void OnDestroy()
+        {
+            if (CurrentBoss == this) CurrentBoss = null;
+            if (telegraph != null) Destroy(telegraph.gameObject);
+        }
+
+        // ---------------------------------------------------------------- LAN
+
+        public void WriteBossNet(BinaryWriter w)
+        {
+            w.Write((byte)Phase);
+            w.Write((byte)Mathf.RoundToInt(PhaseProgress * 255f));
+            w.Write(HeavyPoint.x); w.Write(HeavyPoint.z);
+            w.Write(HeavyDir.x); w.Write(HeavyDir.z);
+        }
+
+        public void ReadBossNet(BinaryReader r)
+        {
+            BossPhase p = (BossPhase)r.ReadByte();
+            netProgress = r.ReadByte() / 255f;
+            HeavyPoint = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());
+            HeavyDir = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());
+            phaseLength = 0f; // PhaseProgress reads netProgress
+            if (p != Phase)
+            {
+                BossPhase prev = Phase;
+                Phase = p;
+                OnBossPhaseChanged(prev, p);
+            }
+        }
+
+        // ---------------------------------------------------------------- tests
+
+        /// <summary>Tests: seconds until the next heavy attack may start (0 starts it as soon as a target is in range).</summary>
+        public float HeavyCooldownLeft { get { return heavyCooldownTimer; } set { heavyCooldownTimer = value; } }
+    }
+
+    /// <summary>
+    /// A boss heavy attack's danger zone on the ground: the whole zone in dark red, and a bright fill that grows to its
+    /// edge as the charge completes (a disc for slams and eruptions, a wedge for a breath).
+    /// </summary>
+    public class BossTelegraph : MonoBehaviour
+    {
+        Transform zone, fill;
+        BossDef boss;
+
+        public bool Visible { get { return zone != null && zone.gameObject.activeSelf; } }
+
+        public static BossTelegraph Create(Transform parent, BossDef b)
+        {
+            GameObject go = Art.Empty("BossTelegraph", parent, Vector3.zero);
+            BossTelegraph t = go.AddComponent<BossTelegraph>();
+            t.boss = b;
+            Mesh shape = b.heavyShape == BossHeavyShape.Cone ? Fan(b.heavyRadius, b.coneAngle) : Fan(b.heavyRadius, 360f);
+            t.zone = Piece("Zone", go.transform, shape, new Color(0.45f, 0.04f, 0.03f), 0.03f);
+            t.fill = Piece("Fill", go.transform, shape, new Color(1f, 0.22f, 0.08f), 0.05f);
+            t.Show(false, Vector3.zero, Vector3.forward, 0f);
+            return t;
+        }
+
+        static Transform Piece(string name, Transform parent, Mesh mesh, Color c, float y)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(0f, y, 0f);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = Art.Mat(c);
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return go.transform;
+        }
+
+        /// <summary>A flat fan on the ground, pointing along +Z: a full disc at 360 degrees.</summary>
+        static Mesh Fan(float radius, float degrees)
+        {
+            int seg = Mathf.Max(8, Mathf.CeilToInt(degrees / 6f));
+            Vector3[] v = new Vector3[seg + 2];
+            int[] tri = new int[seg * 3];
+            v[0] = Vector3.zero;
+            float start = -degrees * 0.5f;
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = (start + degrees * i / seg) * Mathf.Deg2Rad;
+                v[i + 1] = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * radius;
+            }
+            for (int i = 0; i < seg; i++) { tri[i * 3] = 0; tri[i * 3 + 1] = i + 1; tri[i * 3 + 2] = i + 2; }
+            Mesh m = new Mesh { name = "BossTelegraphFan" };
+            m.vertices = v;
+            m.triangles = tri;
+            m.RecalculateNormals();
+            return m;
+        }
+
+        public void Show(bool on, Vector3 point, Vector3 dir, float progress)
+        {
+            if (zone == null) return;
+            zone.gameObject.SetActive(on);
+            fill.gameObject.SetActive(on);
+            if (!on) return;
+            transform.position = new Vector3(point.x, 0f, point.z);
+            if (dir.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z).normalized);
+            float s = Mathf.Lerp(0.05f, 1f, Mathf.Clamp01(progress));
+            fill.localScale = new Vector3(s, 1f, s);
+        }
+    }
+}

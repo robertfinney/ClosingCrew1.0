@@ -8,7 +8,7 @@ Work Day,Nighttime,120-240,s,Night events start (see NightEventStats.csv)
 Work Day,Closing,240-360,s,Closing tasks appear; no new customers
 Work Day,Work Days per Run,5,days,"Winning a day moves to the next day's team huddle (every task reset; store damage, crew levels and gear carry over); losing restarts at day 1"
 Work Day,Day Transition,0.9 + 1.6,s,"Fade to black, then fade in while the lighting blends from closing to day over 4 s"
-Economy,Sales Goal,1000,$,Per day: customer checkouts and crew purchases count
+Economy,Sales Goal,100,$,Work day 1; +$50 each later work day. Customer checkouts and crew purchases count
 Economy,Salary per Day,40,$,To each crew member alive at the end of a won day
 Economy,Max Money,99999,$,Per crew member
 Delivery & Stocking,Truck Arrival,3,s,Into the work day; drives at speed 9
