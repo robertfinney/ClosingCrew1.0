@@ -241,6 +241,14 @@ namespace ClosingCrew.Tests
                 Assert.IsNotNull(ItemSprites.Icon(a), a.name + " has no A slot icon");
                 Assert.AreSame(Item(ItemCatalog.IdOf(a)).icon, ItemSprites.Icon(a));
             }
+            // LEV-65: the single-variant crafting and merchant items show their one icon for every variant number.
+            foreach (ItemCatalog.ProductEntry e in ItemCatalog.Items)
+                for (int v = 0; v <= ItemCatalog.VariantsPerProduct; v++)
+                {
+                    Sprite icon = GameHUD.SlotIcon(e.def, v, 0f);
+                    Assert.IsNotNull(icon, e.baseId + " variant " + v + " has no slot icon");
+                    Assert.AreSame(Item(e.baseId).icon, icon, e.baseId + " variant " + v);
+                }
             Assert.AreSame(Item(ItemCatalog.VodkaFirebombId).icon, GameHUD.SlotIcon(GameConfig.Vodka, 2, 0.5f), "a charging Vodka shows the firebomb");
             Assert.AreSame(Item("Beer2").icon, GameHUD.SlotIcon(GameConfig.Beer, 2, 0.5f), "only throwables turn into the firebomb");
         }
@@ -307,6 +315,121 @@ namespace ClosingCrew.Tests
             c.UpdateItemKey(0, false, false, 0.05f);
             late.Invoke(c.Body, null);
             Assert.AreSame(Item("BoxCutter").gearSprite, c.Body.WeaponSprite, "the weapon is not back after the drink");
+        }
+
+        /// <summary>The armor piece a rig slot shows, "" for the crew's own part, null when the slot is hidden.</summary>
+        static string PieceOn(CrewBody body, string slot, string armorId)
+        {
+            Sprite s = body.PartSprite(slot);
+            if (s == null) return null;
+            string prefix = "gear_" + armorId + "_";
+            return s.name.StartsWith(prefix) ? s.name.Substring(prefix.Length) : "";
+        }
+
+        /// <summary>LEV-65: worn armor covers every body part its ArmorDef.covers lists, in all 8 directions: the helmet
+        /// replaces the hair (a full-face one also the eyes), the arm and leg slots show its pieces, and taking it off
+        /// gives the crew's own parts back. Parts it does not cover keep the crew's art.</summary>
+        [UnityTest]
+        public IEnumerator Armor_CoversItsBodyParts_InAllEightDirections()
+        {
+            Library();
+            CrewMember c = Crew;
+            Assert.IsNotNull(c.Body, "no crew sprite body (CrewPrefabSet)");
+            CharacterRig rig = c.Body.rig;
+            string[] limbs = { "Sleeve_L", "Sleeve_R", "UpperArm_L", "UpperArm_R", "Forearm_L", "Forearm_R", "Hips", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R" };
+
+            c.armor = GameConfig.TacticalBodyArmor;
+            c.SendMessage("RefreshEquipmentVisuals");
+            yield return null;
+            foreach (CharacterDirection d in System.Enum.GetValues(typeof(CharacterDirection)))
+            {
+                rig.Direction = d;
+                string head = PieceOn(c.Body, "HairFront", "TacticalBodyArmor");
+                Assert.IsNotNull(head, d + ": no helmet");
+                StringAssert.StartsWith("head", head, d + ": the helmet does not replace the hair");
+                Assert.IsNull(c.Body.PartSprite("HairBack"), d + ": the hair shows behind the helmet");
+                Assert.IsNull(c.Body.PartSprite("Eye_L"), d + ": the gas mask hides the eyes");
+                foreach (string slot in limbs)
+                    Assert.IsNotEmpty(PieceOn(c.Body, slot, "TacticalBodyArmor") ?? "", d + ": " + slot + " shows no arm or leg guard");
+                Assert.IsNotNull(c.Body.ArmorSprite, d + ": the plate carrier is not worn");
+            }
+
+            // Head only: the helmet, no torso piece, the crew's own sleeves.
+            rig.Direction = CharacterDirection.Down;
+            c.armor = GameConfig.MotorcycleHelmet;
+            c.SendMessage("RefreshEquipmentVisuals");
+            yield return null;
+            StringAssert.StartsWith("head", PieceOn(c.Body, "HairFront", "MotorcycleHelmet") ?? "", "the motorcycle helmet");
+            Assert.IsNull(c.Body.PartSprite("Armor"), "a helmet leaves the torso slot empty");
+            Assert.AreEqual("", PieceOn(c.Body, "Sleeve_L", "MotorcycleHelmet"), "the helmet does not cover the arms");
+
+            // Road Warrior: one pauldron, so its two sleeves differ.
+            c.armor = GameConfig.RoadWarrior;
+            c.SendMessage("RefreshEquipmentVisuals");
+            yield return null;
+            Assert.AreNotSame(c.Body.PartSprite("Sleeve_L"), c.Body.PartSprite("Sleeve_R"), "Road Warrior is asymmetric (one pauldron)");
+            Assert.AreEqual("", PieceOn(c.Body, "HairFront", "RoadWarrior") ?? "", "Road Warrior leaves the head bare");
+
+            // Off: the crew's own parts come back.
+            c.armor = null;
+            c.SendMessage("RefreshEquipmentVisuals");
+            yield return null;
+            foreach (string slot in limbs) Assert.AreEqual("", PieceOn(c.Body, slot, "RoadWarrior") ?? "", slot + " keeps the armor after it came off");
+        }
+
+        /// <summary>LEV-65: ammo loot, projectiles, the flamethrower and explosion effects, the u-boat cart and the merchant
+        /// caravan draw the pipeline's sprites instead of placeholder boxes; the caravan's stall stays in front of its
+        /// counter.</summary>
+        [UnityTest]
+        public IEnumerator AmmoProjectilesEffectsAndProps_UseTheirSprites()
+        {
+            Library();
+            Transform world = Gm.WorldRoot;
+            Vector3 far = new Vector3(300f, 0f, 300f);
+            LootDrop ammo = LootDrop.SpawnAmmo(world, far, AmmoKind.Shells);
+            Assert.IsNotNull(ammo.Sprite, "ammo loot has no sprite card");
+            Assert.AreSame(ItemSprites.Ammo(AmmoKind.Shells), ammo.Sprite.sprite, "the shells box");
+            Object.Destroy(ammo.gameObject);
+
+            foreach (ProjectileStyle style in new[] { ProjectileStyle.Bullet, ProjectileStyle.Rocket, ProjectileStyle.Knife })
+            {
+                Projectile p = Projectile.Fire(world, far + Vector3.up, Vector3.forward, 1f, 5f, Team.Neutral, null, style, 4f, 0f, 0f);
+                ProjectileCard card = p.GetComponentInChildren<ProjectileCard>();
+                Assert.IsNotNull(card, style + " has no sprite card");
+                Assert.AreSame(ItemSprites.ProjectileSprite(style), card.Renderer.sprite, style + " sprite");
+                Object.Destroy(p.gameObject);
+            }
+
+            GameObject fx = new GameObject("FxRoot");
+            fx.transform.position = far;
+            FlamePuff.Burst(fx.transform, far, Vector3.forward, 3f);
+            FlamePuff.Blast(fx.transform, far, 2f, Color.red);
+            yield return null;
+            var frames = new HashSet<Sprite>(ItemSprites.FlameFrames);
+            frames.UnionWith(ItemSprites.BlastFrames);
+            int cards = 0;
+            foreach (SpriteRenderer r in fx.GetComponentsInChildren<SpriteRenderer>())
+            {
+                Assert.IsTrue(frames.Contains(r.sprite), r.name + " shows " + (r.sprite != null ? r.sprite.name : "nothing"));
+                cards++;
+            }
+            Assert.Greater(cards, 1, "the flame burst and blast draw flipbook cards");
+            Object.Destroy(fx);
+
+            UBoatCart cart = UBoatCart.Build(world, far + Vector3.right * 4f, 0f, 0);
+            Transform look = cart.transform.Find("Look");
+            Assert.IsNotNull(look, "the u-boat cart has no sprite card");
+            Sprite cs = look.GetComponent<SpriteRenderer>().sprite;
+            Assert.IsTrue(cs == ItemSprites.UBoatCart(false) || cs == ItemSprites.UBoatCart(true), "u-boat cart sprite");
+            Object.Destroy(cart.gameObject);
+
+            MerchantCaravan caravan = MerchantCaravan.Spawn(world, far + Vector3.right * 10f, new System.Random(1));
+            Transform cl = caravan.transform.Find("Look");
+            Assert.IsNotNull(cl, "the caravan has no sprite card");
+            Assert.AreSame(ItemSprites.Caravan, cl.GetComponent<SpriteRenderer>().sprite);
+            Assert.Less(caravan.transform.InverseTransformPoint(caravan.StallPoint).z, MerchantCaravan.CounterFront, "the stall is in front of the counter");
+            Object.Destroy(caravan.gameObject);
+            yield return null;
         }
 
         /// <summary>D1 (I1): the crew rig's gear comes from the item prefab's GearMount, so a prefab edit reaches the game.</summary>

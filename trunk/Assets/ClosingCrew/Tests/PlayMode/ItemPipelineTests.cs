@@ -10,9 +10,11 @@ using Object = UnityEngine.Object;
 namespace ClosingCrew.Tests
 {
     /// <summary>
-    /// Item Generator Pipeline batch 2 acceptance tests: the 33 item prefabs (Prefabs/Items: 8 products x 3 variants,
-    /// Prefabs/Weapons: 6, Prefabs/Armor: 3) and their ItemDefinitions, sprites, gear mounts, the Idle / Pickup / Use
-    /// clips and the ItemReview scene. Run Closing Crew > Item Pipeline > Build All first.
+    /// Item Generator Pipeline batch 2 acceptance tests: the item prefabs (Prefabs/Items: 8 products x 3 variants and,
+    /// since LEV-65, the single-variant crafting and merchant items; Prefabs/Weapons and Prefabs/Armor: every catalog
+    /// weapon and armor) and their ItemDefinitions, sprites, gear mounts and armor pieces, the library's ammo boxes,
+    /// projectiles, effects and props, the Idle / Pickup / Use clips and the ItemReview scene. Run Closing Crew > Item
+    /// Pipeline > Build All first.
     /// </summary>
     public class ItemPipelineTests
     {
@@ -48,7 +50,8 @@ namespace ClosingCrew.Tests
             return k == ItemKind.Product ? "Assets/Prefabs/Items" : k == ItemKind.Weapon ? "Assets/Prefabs/Weapons" : "Assets/Prefabs/Armor";
         }
 
-        /// <summary>Every item ID with its kind: CandyBar1..Beer3, the 6 weapon IDs, the 3 armor IDs.</summary>
+        /// <summary>Every item ID with its kind: CandyBar1..Beer3, the weapon IDs, the armor IDs, then the single-variant
+        /// crafting and merchant items (LEV-65).</summary>
         static List<KeyValuePair<string, ItemKind>> Expected()
         {
             List<KeyValuePair<string, ItemKind>> ids = new List<KeyValuePair<string, ItemKind>>();
@@ -56,8 +59,12 @@ namespace ClosingCrew.Tests
                 for (int v = 1; v <= 3; v++) ids.Add(new KeyValuePair<string, ItemKind>(p.baseId + v, ItemKind.Product));
             foreach (ItemCatalog.WeaponEntry w in ItemCatalog.Weapons) ids.Add(new KeyValuePair<string, ItemKind>(w.id, ItemKind.Weapon));
             foreach (ItemCatalog.ArmorEntry a in ItemCatalog.Armor) ids.Add(new KeyValuePair<string, ItemKind>(a.id, ItemKind.Armor));
+            foreach (ItemCatalog.ProductEntry p in ItemCatalog.Items) ids.Add(new KeyValuePair<string, ItemKind>(p.baseId, ItemKind.Product));
             return ids;
         }
+
+        /// <summary>The catalog sizes (LEV-65): 24 product variants + 12 single items, 32 weapons, 13 armors.</summary>
+        const int ProductPrefabs = 24 + 12, WeaponPrefabs = 32, ArmorPrefabs = 13, AllPrefabs = ProductPrefabs + WeaponPrefabs + ArmorPrefabs;
 
         static GameObject Prefab(string id, ItemKind k) { return AssetDatabase.LoadAssetAtPath<GameObject>(FolderFor(k) + "/" + id + ".prefab"); }
 
@@ -77,10 +84,10 @@ namespace ClosingCrew.Tests
         // ---------------------------------------------------------------- prefabs, definitions, library
 
         [Test]
-        public void ThirtyThreePrefabs_NamedAndFiledByKind()
+        public void EveryPrefab_NamedAndFiledByKind()
         {
             List<KeyValuePair<string, ItemKind>> ids = Expected();
-            Assert.AreEqual(33, ids.Count);
+            Assert.AreEqual(AllPrefabs, ids.Count);
             foreach (KeyValuePair<string, ItemKind> e in ids)
             {
                 GameObject p = Prefab(e.Key, e.Value);
@@ -107,9 +114,9 @@ namespace ClosingCrew.Tests
                 // I1 / D1: the definition points back at its prefab, which is what LootDrop spawns.
                 Assert.AreSame(ip, ip.definition.prefab, e.Key + ": ItemDefinition.prefab is not this prefab");
             }
-            Assert.AreEqual(24, AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Items" }).Length, "Prefabs/Items holds exactly the 24 product variants");
-            Assert.AreEqual(6, AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Weapons" }).Length, "Prefabs/Weapons holds exactly the 6 weapons");
-            Assert.AreEqual(3, AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Armor" }).Length, "Prefabs/Armor holds exactly the 3 armors");
+            Assert.AreEqual(ProductPrefabs, AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Items" }).Length, "Prefabs/Items holds exactly the 24 product variants and the 12 single items");
+            Assert.AreEqual(WeaponPrefabs, AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Weapons" }).Length, "Prefabs/Weapons holds exactly the catalog weapons");
+            Assert.AreEqual(ArmorPrefabs, AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Armor" }).Length, "Prefabs/Armor holds exactly the catalog armors");
         }
 
         [Test]
@@ -118,7 +125,7 @@ namespace ClosingCrew.Tests
             ItemLibrary.Reload();
             ItemLibrary lib = ItemLibrary.Load();
             Assert.IsNotNull(lib, "Resources/ItemLibrary.asset missing");
-            Assert.AreEqual(33, lib.items.Length);
+            Assert.AreEqual(AllPrefabs, lib.items.Length);
             foreach (KeyValuePair<string, ItemKind> e in Expected())
             {
                 ItemDefinition d = Def(e.Key, e.Value);
@@ -283,7 +290,7 @@ namespace ClosingCrew.Tests
                 Assert.AreEqual(pivot.y, g.gripPivot.y, 0.001f, e.Key + " grip pivot");
                 if (e.Value == ItemKind.Armor) armorGear.Add(d.gearSprite);
             }
-            Assert.AreEqual(3, armorGear.Count);
+            Assert.AreEqual(ArmorPrefabs, armorGear.Count);
             Assert.AreNotSame(armorGear[1], armorGear[2], "Alien Plating has its own gear sprite (no longer the riot armor's)");
             Assert.AreNotSame(armorGear[0], armorGear[1]);
         }
@@ -358,7 +365,7 @@ namespace ClosingCrew.Tests
         {
             List<ItemDefinition> defs = Expected().ConvertAll(e => Def(e.Key, e.Value));
             List<ItemReviewDirector.Row> rows = ItemReviewDirector.Layout(defs);
-            Assert.AreEqual(ItemReviewDirector.Rows, rows.Count, "8 products + 2 weapon rows + armor");
+            Assert.AreEqual(ItemReviewDirector.Rows, rows.Count, "8 products + the wrapped weapon, armor and item rows");
             int next = 0;
             foreach (ItemReviewDirector.Row r in rows)
             {
@@ -373,13 +380,130 @@ namespace ClosingCrew.Tests
             Assert.AreEqual("WEAPONS (2)", rows[9].label);
             Assert.AreEqual(3, rows[8].items.Count);
             Assert.AreEqual(3, rows[9].items.Count);
-            Assert.AreEqual("Armor", rows[10].name);
+            int armorRow = 8 + (WeaponPrefabs + ItemReviewDirector.MaxPerRow - 1) / ItemReviewDirector.MaxPerRow;
+            Assert.AreEqual("Armor", rows[armorRow].name);
+            Assert.AreEqual("Items", rows[rows.Count - 1 - (ItemCatalog.Items.Length - 1) / ItemReviewDirector.MaxPerRow].name);
 
             // The last column's label plate (2.15 wide, 0.45 left of its item) clears the crew dummy and the cart.
             Vector3 right = Quaternion.Euler(0f, 45f, 0f) * Vector3.right;
             float plateRight = Vector3.Dot(ItemReviewDirector.GridPosition(0, ItemReviewDirector.MaxPerRow - 1), right) - 0.45f + 2.15f * 0.5f;
             Assert.Less(plateRight, Vector3.Dot(ItemReviewDirector.CartPosition, right) - 1f, "the lineup runs into the cart");
             Assert.Less(plateRight, Vector3.Dot(ItemReviewDirector.DummyPosition, right) - 1f, "the lineup runs into the crew dummy");
+        }
+
+        // ---------------------------------------------------------------- LEV-65: the new weapons, armor and items
+
+        /// <summary>LEV-65: every GameConfig weapon, armor and item has a catalog entry under its own id (the art matches
+        /// the ids exactly), so each has a prefab, definition, icon and world sprite.</summary>
+        [Test]
+        public void Catalog_CoversEveryGameConfigWeaponArmorAndItem()
+        {
+            foreach (WeaponDef w in GameConfig.AllWeapons)
+            {
+                ItemCatalog.WeaponEntry e = ItemCatalog.Weapon(w);
+                Assert.IsNotNull(e, w.id + " has no ItemCatalog weapon entry");
+                Assert.AreEqual(w.id, e.id, "weapon art id");
+                Assert.IsNotNull(Def(e.id, ItemKind.Weapon), "Prefabs/Weapons/" + e.id + ".prefab");
+            }
+            foreach (ArmorDef a in GameConfig.AllArmors)
+            {
+                ItemCatalog.ArmorEntry e = ItemCatalog.ArmorEntryFor(a);
+                Assert.IsNotNull(e, a.id + " has no ItemCatalog armor entry");
+                Assert.AreEqual(a.id, e.id, "armor art id");
+                Assert.IsNotNull(Def(e.id, ItemKind.Armor), "Prefabs/Armor/" + e.id + ".prefab");
+            }
+            foreach (ProductDef p in GameConfig.AllItems)
+            {
+                ItemCatalog.ProductEntry e = ItemCatalog.Product(p);
+                Assert.IsNotNull(e, p.id + " has no ItemCatalog product entry");
+                if (!string.IsNullOrEmpty(p.id)) Assert.AreEqual(p.id, e.baseId, "item art id");   // shelf products have no id
+                for (int v = 1; v <= ItemCatalog.VariantsOf(e); v++)
+                    Assert.IsNotNull(Def(ItemCatalog.ProductId(p, v), ItemKind.Product), p.id + " variant " + v + " prefab");
+            }
+        }
+
+        /// <summary>LEV-65: the crafting and merchant items have one look: ID = ProductDef.id, every variant number resolves
+        /// to it (ItemSprites.Def / Icon), and the definition copies the GameConfig stats.</summary>
+        [Test]
+        public void SingleVariantItems_ResolveForEveryVariantNumber()
+        {
+            Assert.AreEqual(GameConfig.CraftItems.Length + GameConfig.MerchantItems.Length, ItemCatalog.Items.Length);
+            foreach (ItemCatalog.ProductEntry e in ItemCatalog.Items)
+            {
+                Assert.IsTrue(e.single, e.baseId);
+                Assert.AreEqual(1, ItemCatalog.VariantsOf(e), e.baseId);
+                ItemDefinition d = Def(e.baseId, ItemKind.Product);
+                Assert.IsNotNull(d, e.baseId);
+                Assert.AreEqual(e.def.name, d.displayName, e.baseId + " has no flavour in its name");
+                Assert.AreEqual(e.def.price, d.price, e.baseId + " price");
+                for (int v = 0; v <= 3; v++)
+                {
+                    Assert.AreSame(d, ItemSprites.Def(e.def, v), e.baseId + " variant " + v);
+                    Assert.AreSame(d.icon, ItemSprites.Icon(e.def, v), e.baseId + " icon for variant " + v);
+                }
+            }
+            foreach (ItemCatalog.ProductEntry e in ItemCatalog.Products) Assert.AreEqual(3, ItemCatalog.VariantsOf(e), e.baseId + " keeps 3 variants");
+        }
+
+        /// <summary>LEV-65: every armor carries GameConfig's covers and has art for each body part it covers (helmet in
+        /// three views, sleeves, upper arms, forearms, hips, thighs, shins: ArmorDress.RequiredPieces), and none for parts
+        /// it leaves bare.</summary>
+        [Test]
+        public void Armor_HasArtForEveryBodyPartItCovers()
+        {
+            foreach (ItemCatalog.ArmorEntry e in ItemCatalog.Armor)
+            {
+                ItemDefinition d = Def(e.id, ItemKind.Armor);
+                Assert.AreEqual(e.def.covers, d.covers, e.id + " covers");
+                foreach (string piece in ArmorDress.RequiredPieces(d.covers))
+                    Assert.IsTrue(ArmorDress.HasPiece(d, piece), e.id + " covers " + d.covers + " but has no " + ItemCatalog.PieceSprite(e.id, piece) + " (re-render, then Build All)");
+                foreach (ItemDefinition.GearPiece p in d.pieces)
+                {
+                    Assert.IsNotNull(p.sprite, e.id + " piece " + p.name);
+                    Assert.AreEqual(ItemCatalog.PieceSprite(e.id, p.name), p.sprite.name, e.id + " piece sprite name");
+                    bool head = p.name.StartsWith("head"), leg = p.name.StartsWith("hips") || p.name.StartsWith("thigh") || p.name.StartsWith("shin") || p.name.StartsWith("boot");
+                    if (head) Assert.AreNotEqual((ArmorCover)0, d.covers & ArmorCover.Head, e.id + " draws a helmet but does not cover the head");
+                    else if (leg) Assert.AreNotEqual((ArmorCover)0, d.covers & ArmorCover.Legs, e.id + " draws " + p.name + " but does not cover the legs");
+                    else if (p.name != ArmorDress.BackPiece) Assert.AreNotEqual((ArmorCover)0, d.covers & ArmorCover.Arms, e.id + " draws " + p.name + " but does not cover the arms");
+                }
+            }
+            // The ticket's coverage list.
+            Assert.AreEqual(ArmorCover.Head, GameConfig.MotorcycleHelmet.covers);
+            Assert.AreEqual(ArmorCover.Torso | ArmorCover.Head, GameConfig.FootballGear.covers);
+            Assert.AreEqual(ArmorCover.Torso | ArmorCover.Arms | ArmorCover.Legs | ArmorCover.Head, GameConfig.HazmatSuit.covers);
+        }
+
+        /// <summary>LEV-65: the library holds an ammo box per AmmoKind (world and icon), a sprite per ProjectileStyle (the
+        /// Shock Rifle's bolt stays a Vfx), the rocket's smoke, the flame and blast flipbooks and the three props.</summary>
+        [Test]
+        public void Library_HasAmmoBoxesProjectilesEffectsAndProps()
+        {
+            ItemLibrary.Reload();
+            foreach (AmmoKind k in System.Enum.GetValues(typeof(AmmoKind)))
+            {
+                if (k == AmmoKind.None) { Assert.IsNull(ItemSprites.Ammo(k)); continue; }
+                Sprite w = ItemSprites.Ammo(k), i = ItemSprites.Ammo(k, true);
+                Assert.IsNotNull(w, k + " ammo box");
+                Assert.IsNotNull(i, k + " ammo icon");
+                Assert.AreEqual("world_" + ItemCatalog.AmmoId(k), w.name);
+                Assert.AreEqual("icon_" + ItemCatalog.AmmoId(k), i.name);
+            }
+            foreach (ProjectileStyle s in System.Enum.GetValues(typeof(ProjectileStyle)))
+            {
+                Sprite p = ItemSprites.ProjectileSprite(s);
+                if (s == ProjectileStyle.Shock) { Assert.IsNull(p, "the Shock Rifle's bolt is drawn by Vfx"); continue; }
+                Assert.IsNotNull(p, s + " projectile");
+                Assert.AreEqual(ItemCatalog.ProjectileSprite(s), p.name);
+                Assert.Greater(p.bounds.size.x, p.bounds.size.y * 0.9f, s + " points along +x");
+            }
+            Assert.IsNotNull(ItemSprites.Smoke, "rocket smoke");
+            Assert.GreaterOrEqual(ItemSprites.FlameFrames.Length, 4, "flame flipbook");
+            Assert.GreaterOrEqual(ItemSprites.BlastFrames.Length, 4, "explosion flipbook");
+            Assert.IsNotNull(ItemSprites.UBoatCart(false), "u-boat cart");
+            Assert.IsNotNull(ItemSprites.UBoatCart(true), "u-boat cart end-on");
+            Assert.IsNotNull(ItemSprites.Caravan, "merchant caravan");
+            Assert.Greater(ItemSprites.UBoatCart(false).bounds.size.x, ItemSprites.UBoatCart(true).bounds.size.x, "the long side is wider than the end");
+            Assert.That(ItemSprites.Caravan.bounds.size.x, Is.InRange(2.6f, 4.4f), "the caravan is about the wagon's 3.2 world units wide");
         }
 
         [Test]
@@ -521,7 +645,7 @@ namespace ClosingCrew.Tests
                     Assert.AreEqual(ids[i].Key, director.items[i].definition.id, "review order");
                     seen.Add(director.items[i].definition.id);
                 }
-                Assert.AreEqual(33, seen.Count, "every item once");
+                Assert.AreEqual(AllPrefabs, seen.Count, "every item once");
 
                 // Rows: a product's three variants share a row, side by side; rows are stacked.
                 Vector3 right = Quaternion.Euler(0f, 45f, 0f) * Vector3.right, fwd = Quaternion.Euler(0f, 45f, 0f) * Vector3.forward;
@@ -556,7 +680,7 @@ namespace ClosingCrew.Tests
                 Assert.IsNotNull(director.CustomerRig.Part("Item").sprite, "the customer holds the basket");
                 Assert.AreSame(director.basketSprite, director.CustomerRig.Part("Item").sprite);
 
-                foreach (string gearId in new[] { "ShockRifle", "AlienPlating" })
+                foreach (string gearId in new[] { "ShockRifle", "AlienPlating", "Katana", "BulletproofVest" })
                 {
                     int index = ids.FindIndex(e => e.Key == gearId);
                     director.Select(index);

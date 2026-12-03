@@ -14,8 +14,10 @@ namespace ClosingCrew.EditorTools
     /// Turns the Item Generation Agent's sprites (Tools/ItemArt/generate_item_parts.py -> Art/Items/Parts) into: sprite
     /// imports (pivots from parts.json), one ItemDefinition per item (Art/Items/Definitions, from ItemCatalog and
     /// GameConfig), Resources/ItemLibrary, the item clips (Idle, Pickup, Use) with Item.controller and its Use overrides,
-    /// the 33 prefabs (Prefabs/Items/CandyBar1..Beer3, Prefabs/Weapons/&lt;WeaponID&gt;, Prefabs/Armor/&lt;ArmorID&gt;) and the
-    /// ItemReview scene. Fails (batch exit code 1) when any ItemDefinition.Validate() reports an error.
+    /// the prefabs (Prefabs/Items/CandyBar1..Beer3 and the single-variant crafting and merchant items, Prefabs/Weapons/
+    /// &lt;WeaponID&gt;, Prefabs/Armor/&lt;ArmorID&gt;) and the ItemReview scene. LEV-65: armor definitions also get their
+    /// body-part pieces (gear_&lt;ID&gt;_&lt;piece&gt;), and the library the ammo boxes, projectiles, effect flipbooks and props.
+    /// Fails (batch exit code 1) when any ItemDefinition.Validate() reports an error.
     /// Batch: Unity.exe -batchmode -projectPath trunk -executeMethod ClosingCrew.EditorTools.ItemPipelineBuilder.BuildAllBatch -quit
     /// </summary>
     public static class ItemPipelineBuilder
@@ -55,6 +57,8 @@ namespace ClosingCrew.EditorTools
             List<string> errors = ValidateAll(defs);
             if (errors.Count > 0) throw new Exception("[ItemPipeline] " + errors.Count + " ItemDefinition error(s):\n" + string.Join("\n", errors.ToArray()));
             BuildLibrary(defs);
+            List<string> libErrors = ValidateLibrary(AssetDatabase.LoadAssetAtPath<ItemLibrary>(LibraryPath));
+            if (libErrors.Count > 0) throw new Exception("[ItemPipeline] " + libErrors.Count + " ItemLibrary sprite error(s):\n" + string.Join("\n", libErrors.ToArray()));
             Dictionary<ItemVisual.UseStyle, RuntimeAnimatorController> controllers = BuildAnimations();
             List<GameObject> prefabs = new List<GameObject>();
             foreach (ItemDefinition d in defs) prefabs.Add(BuildItemPrefab(d, controllers[ItemVisual.StyleOf(d)]));
@@ -97,7 +101,8 @@ namespace ClosingCrew.EditorTools
 
         public static string PrefabPath(ItemDefinition d) { return PrefabDirFor(d.kind) + "/" + d.id + ".prefab"; }
 
-        /// <summary>Every item ID in review order: products (8 x 3 variants, catalog order), the weapons, the armor.</summary>
+        /// <summary>Every item ID in review order: products (8 x 3 variants, catalog order), the weapons, the armor, then
+        /// the single-variant crafting and merchant items (LEV-65).</summary>
         public static List<string> AllIds()
         {
             List<string> ids = new List<string>();
@@ -105,7 +110,19 @@ namespace ClosingCrew.EditorTools
                 for (int v = 1; v <= ItemCatalog.VariantsPerProduct; v++) ids.Add(p.baseId + v);
             foreach (ItemCatalog.WeaponEntry w in ItemCatalog.Weapons) ids.Add(w.id);
             foreach (ItemCatalog.ArmorEntry a in ItemCatalog.Armor) ids.Add(a.id);
+            foreach (ItemCatalog.ProductEntry p in ItemCatalog.Items) ids.Add(p.baseId);
             return ids;
+        }
+
+        /// <summary>Every armor piece name an armor may draw (ArmorDress): the head views, the torso back and each limb
+        /// piece, shared and per side ("sleeve", "sleeve_L", "sleeve_R").</summary>
+        public static List<string> PieceNames()
+        {
+            List<string> names = new List<string> { ArmorDress.HeadPiece, ArmorDress.HeadSidePiece, ArmorDress.HeadBackPiece, ArmorDress.BackPiece };
+            foreach (ArmorDress.SlotPiece s in ArmorDress.LimbSlots)
+                foreach (string n in new[] { s.piece, s.piece + "_L", s.piece + "_R" })
+                    if (!names.Contains(n)) names.Add(n);
+            return names;
         }
 
         // ---------------------------------------------------------------- 1. sprite import (pivot from parts.json)
@@ -214,7 +231,8 @@ namespace ClosingCrew.EditorTools
             d.flavour = ""; d.category = ""; d.price = 0; d.heal = 0f; d.tempHp = 0f; d.tempHpDuration = 0f; d.speedBonus = 0f; d.speedBonusDuration = 0f;
             d.liquor = false; d.throwable = false; d.flammable = false;
             d.weaponType = ""; d.damage = 0f; d.range = 0f; d.arc = 0f; d.cooldown = 0f; d.projectileSpeed = 0f;
-            d.damageReduction = 0f; d.howObtained = ""; d.notes = ""; d.gearAngle = 0f;
+            d.damageReduction = 0f; d.covers = 0; d.howObtained = ""; d.notes = ""; d.gearAngle = 0f;
+            d.pieces = new ItemDefinition.GearPiece[0];
 
             switch (kind)
             {
@@ -223,7 +241,7 @@ namespace ClosingCrew.EditorTools
                     ItemCatalog.ProductEntry e = ItemCatalog.Product(baseId);
                     ProductDef p = e.def;
                     d.flavour = e.flavours[variant - 1];
-                    d.displayName = p.name + " (" + d.flavour + ")";
+                    d.displayName = e.single ? p.name : p.name + " (" + d.flavour + ")";   // one look: no flavour
                     d.category = e.category;
                     CopyProduct(d, p);
                     d.notes = Join(e.notes, e.variantNotes[variant - 1]);
@@ -256,7 +274,7 @@ namespace ClosingCrew.EditorTools
                         d.range = w.range;
                         d.arc = w.arc;
                         d.cooldown = w.cooldown;
-                        d.projectileSpeed = w.ranged ? GameConfig.ProjectileSpeed : 0f;
+                        d.projectileSpeed = ItemDefinition.ProjectileSpeedOf(w);
                         d.color = ItemCatalog.Hex(w.color);
                     }
                     break;
@@ -266,9 +284,18 @@ namespace ClosingCrew.EditorTools
                     ItemCatalog.ArmorEntry e = ItemCatalog.ArmorEntryFor(baseId);
                     d.displayName = e.def.name;
                     d.damageReduction = e.def.reduction;
+                    d.covers = e.def.covers;
                     d.color = ItemCatalog.Hex(e.def.color);
                     d.howObtained = e.howObtained;
                     d.notes = e.notes;
+                    // LEV-65: the head, arm and leg art (gear_<ID>_<piece>) the generator drew for this armor.
+                    List<ItemDefinition.GearPiece> pieces = new List<ItemDefinition.GearPiece>();
+                    foreach (string n in PieceNames())
+                    {
+                        Sprite s = PartSprite(ItemCatalog.PieceSprite(id, n));
+                        if (s != null) pieces.Add(new ItemDefinition.GearPiece { name = n, sprite = s });
+                    }
+                    d.pieces = pieces.ToArray();
                     break;
                 }
             }
@@ -308,8 +335,21 @@ namespace ClosingCrew.EditorTools
                 if (d.worldSprite == null) errors.Add(d.id + ": worldSprite " + ItemCatalog.WorldSprite(d.id) + " did not import");
                 if (d.icon == null) errors.Add(d.id + ": icon " + ItemCatalog.IconSprite(d.id) + " did not import");
                 if (d.kind != ItemKind.Product && d.gearSprite == null) errors.Add(d.id + ": gearSprite " + ItemCatalog.GearSprite(d.id) + " did not import");
+                if (d.kind == ItemKind.Armor)
+                    foreach (string piece in MissingPieces(d))
+                        errors.Add(d.id + ": covers " + d.covers + " but " + ItemCatalog.PieceSprite(d.id, piece) + " did not import");
             }
             return errors;
+        }
+
+        /// <summary>The pieces an armor's covers need (ArmorDress.RequiredPieces) that it has no art for. The three
+        /// first-pass torso armors draw only their gear sprite.</summary>
+        public static List<string> MissingPieces(ItemDefinition d)
+        {
+            List<string> missing = new List<string>();
+            foreach (string piece in ArmorDress.RequiredPieces(d.covers))
+                if (!ArmorDress.HasPiece(d, piece)) missing.Add(piece);
+            return missing;
         }
 
         /// <summary>Points each definition at its prefab (what LootDrop spawns in game) and checks the link both ways.</summary>
@@ -340,9 +380,66 @@ namespace ClosingCrew.EditorTools
             // The customer's hand basket (LEV-27): the full and empty sprites from the item parts.
             lib.basket = PartSprite("basket");
             lib.basketEmpty = PartSprite("basket_empty");
+            // LEV-65: ammo boxes by AmmoKind, projectiles by ProjectileStyle, the effect flipbooks and the props.
+            int kinds = Enum.GetValues(typeof(AmmoKind)).Length;
+            lib.ammoWorld = new Sprite[kinds];
+            lib.ammoIcons = new Sprite[kinds];
+            for (int k = 0; k < kinds; k++)
+            {
+                string ammo = ItemCatalog.AmmoId((AmmoKind)k);
+                if (ammo == null) continue;
+                lib.ammoWorld[k] = PartSprite(ItemCatalog.WorldSprite(ammo));
+                lib.ammoIcons[k] = PartSprite(ItemCatalog.IconSprite(ammo));
+            }
+            int styles = Enum.GetValues(typeof(ProjectileStyle)).Length;
+            lib.projectiles = new Sprite[styles];
+            for (int s = 0; s < styles; s++)
+            {
+                string proj = ItemCatalog.ProjectileSprite((ProjectileStyle)s);
+                if (proj != null) lib.projectiles[s] = PartSprite(proj);
+            }
+            lib.smoke = PartSprite(ItemCatalog.SmokeSprite);
+            lib.flameFrames = Frames(ItemCatalog.FlameFramePrefix);
+            lib.blastFrames = Frames(ItemCatalog.BlastFramePrefix);
+            lib.uboatCart = PartSprite(ItemCatalog.UBoatCartSprite);
+            lib.uboatCartEnd = PartSprite(ItemCatalog.UBoatCartEndSprite);
+            lib.caravan = PartSprite(ItemCatalog.CaravanSprite);
             EditorUtility.SetDirty(lib);
             ItemLibrary.Reload();
         }
+
+        /// <summary>A flipbook's frames: prefix0, prefix1, ... up to the first missing one.</summary>
+        static Sprite[] Frames(string prefix)
+        {
+            List<Sprite> frames = new List<Sprite>();
+            for (Sprite s; (s = PartSprite(prefix + frames.Count)) != null;) frames.Add(s);
+            return frames.ToArray();
+        }
+
+        /// <summary>The LEV-65 library sprites that must import: every ammo box (world and icon), every projectile but the
+        /// Shock Rifle's bolt, the smoke puff, both flipbooks and the three props, as "what: problem" lines.</summary>
+        public static List<string> ValidateLibrary(ItemLibrary lib)
+        {
+            List<string> errors = new List<string>();
+            if (lib == null) { errors.Add("ItemLibrary missing"); return errors; }
+            foreach (AmmoKind k in Enum.GetValues(typeof(AmmoKind)))
+            {
+                if (k == AmmoKind.None) continue;
+                if (At(lib.ammoWorld, (int)k) == null) errors.Add("ammo " + k + ": " + ItemCatalog.WorldSprite(ItemCatalog.AmmoId(k)) + " missing");
+                if (At(lib.ammoIcons, (int)k) == null) errors.Add("ammo " + k + ": " + ItemCatalog.IconSprite(ItemCatalog.AmmoId(k)) + " missing");
+            }
+            foreach (ProjectileStyle s in Enum.GetValues(typeof(ProjectileStyle)))
+                if (ItemCatalog.ProjectileSprite(s) != null && At(lib.projectiles, (int)s) == null) errors.Add("projectile " + s + ": " + ItemCatalog.ProjectileSprite(s) + " missing");
+            if (lib.smoke == null) errors.Add(ItemCatalog.SmokeSprite + " missing");
+            if (lib.flameFrames == null || lib.flameFrames.Length < 2) errors.Add(ItemCatalog.FlameFramePrefix + "* flipbook missing");
+            if (lib.blastFrames == null || lib.blastFrames.Length < 2) errors.Add(ItemCatalog.BlastFramePrefix + "* flipbook missing");
+            if (lib.uboatCart == null) errors.Add(ItemCatalog.UBoatCartSprite + " missing");
+            if (lib.uboatCartEnd == null) errors.Add(ItemCatalog.UBoatCartEndSprite + " missing");
+            if (lib.caravan == null) errors.Add(ItemCatalog.CaravanSprite + " missing");
+            return errors;
+        }
+
+        static Sprite At(Sprite[] a, int i) { return a != null && i >= 0 && i < a.Length ? a[i] : null; }
 
         // ---------------------------------------------------------------- 5. clips + controller
         class Clip
