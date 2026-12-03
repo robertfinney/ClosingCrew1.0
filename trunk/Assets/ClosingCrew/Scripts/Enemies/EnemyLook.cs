@@ -11,8 +11,9 @@ namespace ClosingCrew
     /// tentacles). Sorting orders are the crew orders doubled, so enemy-only parts slot in between them.
     /// Giant worms add their own bone chain (6 ring segments, head, two jaws) plus a breaching tail hump and an earth
     /// mound on the ground; robots are humanoid frames on the crew skeleton with a glowing chest core slot.
+    /// The boss size class (LEV-61) is in EnemyLook.Boss.cs.
     /// </summary>
-    public static class EnemyLook
+    public static partial class EnemyLook
     {
         public struct ExtraSlot
         {
@@ -68,6 +69,12 @@ namespace ClosingCrew
         /// <summary>The worm bones that bend its body: the ring segments, then the head (no allocation).</summary>
         public static string[] WormChain() { return WormChainNames; }
 
+        /// <summary>The worm bones that bend a worm's body for its size class (6 rings, or the Colossal Worm's 9).</summary>
+        public static string[] WormChainFor(EnemyAppearance a) { return a != null && a.IsBoss ? BossWormChainNames : WormChainNames; }
+
+        /// <summary>Ring segments of a worm for its size class.</summary>
+        public static int WormSegmentsFor(EnemyAppearance a) { return a != null && a.IsBoss ? BossWormSegments : WormSegments; }
+
         public static string WormMawKey(WormMaw m)
         {
             switch (m)
@@ -88,11 +95,22 @@ namespace ClosingCrew
             }
         }
 
-        /// <summary>Bone parents for the enemy rig of a type: the crew skeleton, plus 8 x 3 tentacle bones for the beast, or the
-        /// giant worm's mound, tail, 6-ring chain, head and two jaws.</summary>
+        /// <summary>Bone parents for the enemy rig of a type in its regular size (the boss-only types: as bosses).</summary>
         public static List<string[]> BonesFor(EnemyType type)
         {
+            return BonesFor(type, EnemyAppearance.IsBossOnlyType(type) ? EnemySize.Boss : EnemySize.Regular);
+        }
+
+        public static List<string[]> BonesFor(EnemyAppearance a) { return BonesFor(a.type, a.size); }
+
+        /// <summary>Bone parents for the enemy rig of a type and size class: the crew skeleton, plus 8 x 3 tentacle bones for
+        /// the beast, or the giant worm's mound, tail, ring chain (6 rings, 9 for the Colossal Worm), head and two jaws;
+        /// bosses add their effect bones (EnemyLook.Boss.cs).</summary>
+        public static List<string[]> BonesFor(EnemyType type, EnemySize size)
+        {
             List<string[]> b = new List<string[]>(CharacterLook.Bones);
+            bool boss = size == EnemySize.Boss;
+            int rings = boss ? BossWormSegments : WormSegments;
             if (type == EnemyType.TentacleBeast)
             {
                 foreach (string t in Tentacles)
@@ -106,17 +124,27 @@ namespace ClosingCrew
             {
                 b.Add(new[] { "WormMound", "Visual" }); // on the ground, not bobbing with the body
                 b.Add(new[] { "WormTail", "Visual" });
-                for (int k = 1; k <= WormSegments; k++) b.Add(new[] { WormSeg(k), k == 1 ? "Hips" : WormSeg(k - 1) });
-                b.Add(new[] { "WormHead", WormSeg(WormSegments) });
+                for (int k = 1; k <= rings; k++) b.Add(new[] { WormSeg(k), k == 1 ? "Hips" : WormSeg(k - 1) });
+                b.Add(new[] { "WormHead", WormSeg(rings) });
                 b.Add(new[] { "WormJawA", "WormHead" });
                 b.Add(new[] { "WormJawB", "WormHead" });
             }
+            if (boss) AddBossBones(b, type);
             return b;
         }
 
-        /// <summary>Slots every enemy rig has on top of the crew slots.</summary>
+        /// <summary>Slots every enemy rig has on top of the crew slots (regular size; the boss-only types as bosses).</summary>
         public static List<ExtraSlot> ExtraSlotsFor(EnemyType type)
         {
+            return ExtraSlotsFor(type, EnemyAppearance.IsBossOnlyType(type) ? EnemySize.Boss : EnemySize.Regular);
+        }
+
+        public static List<ExtraSlot> ExtraSlotsFor(EnemyAppearance a) { return ExtraSlotsFor(a.type, a.size); }
+
+        /// <summary>Slots every enemy rig of a type and size class has on top of the crew slots.</summary>
+        public static List<ExtraSlot> ExtraSlotsFor(EnemyType type, EnemySize size)
+        {
+            int rings = size == EnemySize.Boss ? BossWormSegments : WormSegments;
             List<ExtraSlot> s = new List<ExtraSlot>
             {
                 new ExtraSlot("Backlight", "Bob"), new ExtraSlot("Face", "Head"), new ExtraSlot("HeadGear", "Head"), new ExtraSlot("Spikes", "Torso"),
@@ -135,7 +163,7 @@ namespace ClosingCrew
                 s.Add(new ExtraSlot("WormMound", "WormMound"));
                 s.Add(new ExtraSlot("WormTail", "WormTail"));
                 s.Add(new ExtraSlot("WormTailDirt", "WormTail"));
-                for (int k = 1; k <= WormSegments; k++)
+                for (int k = 1; k <= rings; k++)
                 {
                     s.Add(new ExtraSlot(WormSeg(k), WormSeg(k)));
                     s.Add(new ExtraSlot(WormSegOver(k), WormSeg(k))); // chitin spines (fixed colours)
@@ -146,6 +174,7 @@ namespace ClosingCrew
                 s.Add(new ExtraSlot("WormJawB", "WormJawB"));
             }
             if (type == EnemyType.Robot) s.Add(new ExtraSlot("Core", "Torso"));
+            if (size == EnemySize.Boss) AddBossSlots(s, type);
             return s;
         }
 
@@ -239,6 +268,7 @@ namespace ClosingCrew
 
         public static string LayoutName(EnemyAppearance a)
         {
+            if (a.IsBoss) return BossPrefix(a.type);
             switch (a.type)
             {
                 case EnemyType.Alien: return "alien";
@@ -279,6 +309,19 @@ namespace ClosingCrew
         }
 
         static bool IsLeg(string slot) { return slot.StartsWith("Thigh") || slot.StartsWith("Shin") || slot.StartsWith("Foot") || slot.StartsWith("TLeg"); }
+
+        /// <summary>Sorting order of a slot inside the enemy's SortingGroup (crew orders x2; extras in between), with the
+        /// boss size class's own layers.</summary>
+        public static int OrderFor(string slot, CharacterDirection d, EnemyAppearance a)
+        {
+            if (a != null && a.IsBoss)
+            {
+                if (slot.StartsWith("Worm")) return BossWormOrder(slot, d);
+                int boss = BossOrder(slot, d, a);
+                if (boss != int.MinValue) return boss;
+            }
+            return OrderFor(slot, d);
+        }
 
         /// <summary>Sorting order of a slot inside the enemy's SortingGroup (crew orders x2; extras in between).</summary>
         public static int OrderFor(string slot, CharacterDirection d)
@@ -389,7 +432,8 @@ namespace ClosingCrew
             if (head != null) head.localScale = Vector3.one * d.headScale;
             Transform bob = rig.Bone("Bob");
             if (bob != null) bob.localScale = Vector3.one * Mathf.Clamp(a.bodyScale, 0.8f, 1.2f); // variant height (S-A3)
-            float hand = a.type == EnemyType.Alien ? 1.05f : a.type == EnemyType.Robot ? 1.1f : CharacterLook.HandScale;
+            // Boss hands are drawn at their full size; the crew's enlarged hands are a gameplay-zoom aid for small bodies.
+            float hand = a.IsBoss ? 1f : a.type == EnemyType.Alien ? 1.05f : a.type == EnemyType.Robot ? 1.1f : CharacterLook.HandScale;
             foreach (string h in new[] { "Hand_L", "Hand_R" })
             {
                 Transform p = rig.PartTransform(h);
@@ -397,32 +441,37 @@ namespace ClosingCrew
             }
             if (a.type == EnemyType.TentacleBeast)
             {
+                Dictionary<string, float[]> rests = TentacleRestFor(a);
                 foreach (string t in Tentacles)
                 {
-                    float[] rest = TentacleRest[t];
+                    float[] rest = rests[t];
                     for (int k = 1; k <= 3; k++)
                     {
                         Transform b = rig.Bone(Segment(t, k));
                         if (b == null) continue;
-                        if (k > 1) b.localPosition = new Vector3(0f, k == 2 ? -0.29f : -0.26f, 0f); // segment lengths 58 / 52 art units
+                        // segment lengths 58 / 52 art units; the colossal beast's come from its layout
+                        if (k > 1 && !a.IsBoss) b.localPosition = new Vector3(0f, k == 2 ? -0.29f : -0.26f, 0f);
                         b.localRotation = Quaternion.Euler(0f, 0f, rest[k - 1]);
                     }
                 }
             }
             if (a.type == EnemyType.GiantWorm)
             {
-                // Segment and head offsets come from the "worm" layout; the rest pose rears in an S-curve.
-                for (int k = 1; k <= WormSegments; k++)
+                // Segment and head offsets come from the "worm" / "boss_worm" layout; the rest pose rears in an S-curve.
+                int rings = WormSegmentsFor(a);
+                float[] rests = a.IsBoss ? BossWormRest : WormRest;
+                for (int k = 1; k <= rings; k++)
                 {
                     Transform b = rig.Bone(WormSeg(k));
-                    if (b != null) b.localRotation = Quaternion.Euler(0f, 0f, WormRest[k - 1]);
+                    if (b != null) b.localRotation = Quaternion.Euler(0f, 0f, rests[k - 1]);
                 }
                 Transform h = rig.Bone("WormHead");
-                if (h != null) h.localRotation = Quaternion.Euler(0f, 0f, WormHeadRest);
+                if (h != null) h.localRotation = Quaternion.Euler(0f, 0f, a.IsBoss ? BossWormHeadRest : WormHeadRest);
                 Transform ja = rig.Bone("WormJawA"), jb = rig.Bone("WormJawB");
                 if (ja != null) ja.localRotation = Quaternion.Euler(0f, 0f, WormJawRest);
                 if (jb != null) jb.localRotation = Quaternion.Euler(0f, 0f, -WormJawRest);
             }
+            if (a.IsBoss) ApplyBossBody(rig, a);
         }
 
         // ---------------------------------------------------------------- dressing
@@ -442,7 +491,10 @@ namespace ClosingCrew
             string back = v == HeadView.Back ? "_back" : "";
             string torn = a.torn ? "_torn" : "";
 
-            if (a.type == EnemyType.TentacleBeast)
+            if (a.type == EnemyType.TentacleBeast && a.IsBoss) DressBossBeast(rig, a, lib, v, skin, eye, S);
+            else if (a.type == EnemyType.GiantWorm && a.IsBoss) DressBossWorm(rig, a, lib, v, skin, S);
+            else if (EnemyAppearance.IsBossOnlyType(a.type)) DressBossBody(rig, a, lib, d, skin, eye, S);
+            else if (a.type == EnemyType.TentacleBeast)
             {
                 S("Torso", ViewSprite(lib, "beast_body", v), skin);
                 S("HairFront", ViewSprite(lib, HairSprite(a.hairStyle), v), hair);
@@ -576,7 +628,8 @@ namespace ClosingCrew
             // ---- aura: a faint per-type backlight so every enemy separates from the dark ground (eval D1)
             S("Backlight", lib.Get("backlight"), Aura(a.type));
             Transform aura = rig.PartTransform("Backlight");
-            if (aura != null)
+            if (aura != null && a.IsBoss) PlaceBossAura(aura, a.type);
+            else if (aura != null)
             {
                 bool beast = a.type == EnemyType.TentacleBeast;
                 // Centred on the torso (not the legs): humanoid ~2 units tall, alien ~2.4, demon ~2.2; beast on its body mass;
@@ -604,21 +657,23 @@ namespace ClosingCrew
                     c.a = 1f;
                 }
                 rig.SetPart(p.slot, has ? sc.Key : null, c);
-                p.renderer.sortingOrder = OrderFor(p.slot, d);
+                p.renderer.sortingOrder = OrderFor(p.slot, d, a);
             }
             Transform w = rig.PartTransform("Weapon");
             if (w != null) w.localRotation = Quaternion.Euler(0f, 0f, -30f);
 
-            // ---- body width: a profile is narrow, a 3/4 diagonal slightly narrower (as CharacterLook).
+            // ---- body width: a profile is narrow, a 3/4 diagonal slightly narrower (as CharacterLook). Boss torsos and
+            // armour have their own profile art, so only their front-on hips are narrowed in profile.
             if (a.IsHumanoid)
             {
                 float bodyX = v == HeadView.Side ? 0.62f : farLegs ? 0.9f : 1f;
+                float artX = a.IsBoss && v == HeadView.Side ? 1f : bodyX;
                 float shoulderX = v == HeadView.Side ? 0.2f : farLegs ? 0.85f : 1f;
                 float hipX = v == HeadView.Side ? 0.35f : farLegs ? 0.9f : 1f;
                 foreach (string part in new[] { "Torso", "Armor", "Hips", "Spikes" })
                 {
                     Transform t = rig.PartTransform(part);
-                    if (t != null) t.localScale = new Vector3(part == "Hips" ? Mathf.Max(bodyX, 0.7f) : bodyX, 1f, 1f);
+                    if (t != null) t.localScale = new Vector3(part == "Hips" ? Mathf.Max(bodyX, 0.7f) : artX, 1f, 1f);
                 }
                 foreach (string bone in new[] { "UpperArm_L", "UpperArm_R", "Thigh_L", "Thigh_R" })
                 {
@@ -769,7 +824,7 @@ namespace ClosingCrew
         public static readonly float[] RobotThrustRest = { 4f, -4f, 16f, 16f, 3f, -3f };
 
         /// <summary>Aura tint per type (alpha = strength). Cool for the undead / alien, ember for demons, bile for beasts,
-        /// dusty ochre for giant worms, cold steel for robots.</summary>
+        /// dusty ochre for giant worms, cold steel for robots; the bosses' auras are sized to their bodies.</summary>
         public static Color Aura(EnemyType t)
         {
             switch (t)
@@ -780,11 +835,14 @@ namespace ClosingCrew
                 case EnemyType.TentacleBeast: return new Color(0.75f, 0.45f, 0.95f, 0.22f);
                 case EnemyType.GiantWorm: return new Color(0.95f, 0.72f, 0.42f, 0.2f);
                 case EnemyType.Robot: return new Color(0.7f, 0.82f, 1f, 0.18f);
+                case EnemyType.Werewolf: return new Color(0.78f, 0.84f, 1f, 0.2f);    // cold moonlight
+                case EnemyType.Bigfoot: return new Color(0.72f, 0.86f, 0.5f, 0.18f);  // deep-forest green
+                case EnemyType.Lizard: return new Color(1f, 0.62f, 0.22f, 0.24f);     // molten amber, like its plates
                 default: return new Color(1f, 0.85f, 0.6f, 0.12f);
             }
         }
 
-        static void PlaceBeastFeature(EnemyRig rig, string slot, Vector2? at, HeadView v, Sprite sprite, Color c, System.Action<string, Sprite, Color> S)
+        static void PlaceBeastFeature(EnemyRig rig, string slot, Vector2? at, HeadView v, Sprite sprite, Color c, System.Action<string, Sprite, Color> S, float sideShift = 0.04f)
         {
             Transform t = rig.PartTransform(slot);
             if (at == null || v == HeadView.Back) { S(slot, null, c); return; }
@@ -792,7 +850,7 @@ namespace ClosingCrew
             if (v == HeadView.Side)
             {
                 if (p.x < -0.02f) { S(slot, null, c); return; } // far half of the body is out of view
-                p.x = p.x * 0.85f + 0.04f;                       // follows the 0.85-wide profile body (eval D11)
+                p.x = p.x * 0.85f + sideShift;                   // follows the 0.85-wide profile body (eval D11)
             }
             if (t != null) t.localPosition = new Vector3(p.x, p.y, 0f);
             S(slot, sprite, c);

@@ -4,8 +4,14 @@ using UnityEngine;
 
 namespace ClosingCrew
 {
-    /// <summary>Enemy types. Append only: prefabs serialise the int.</summary>
-    public enum EnemyType { Human, Zombie, Alien, Demon, TentacleBeast, GiantWorm, Robot }
+    /// <summary>Enemy types. Append only: prefabs serialise the int. The first <see cref="EnemyAppearance.RegularTypeCount"/>
+    /// come in the regular size (3 variants each); Werewolf, Bigfoot and Lizard exist only in the boss size class
+    /// (LEV-61), where the tentacle beast and the giant worm also have a colossal form.</summary>
+    public enum EnemyType { Human, Zombie, Alien, Demon, TentacleBeast, GiantWorm, Robot, Werewolf, Bigfoot, Lizard }
+
+    /// <summary>Size class (LEV-61). A boss is a first-class enemy drawn at 2.5-3.5x a crew member's height (its own art,
+    /// layout, clips and Animator Controller), never a regular enemy scaled up.</summary>
+    public enum EnemySize { Regular, Boss }
 
     /// <summary>Enemy eye colours. The first five match the crew's <see cref="EyeColor"/> (same order). Append only:
     /// prefabs serialise the int. Cyan is a bright robot glow (the crew's iris blue is too dark to glow, eval D5).</summary>
@@ -17,6 +23,7 @@ namespace ClosingCrew
         White, Black, LightBrown, DarkBrown, Tan, LightYellow, LightPink,
         CorpseGray, AlienGray, PaleWhite, DemonRed, DemonBrown, DemonBlack, LightGray, DarkGray, Charcoal, Rust,
         WormSand, WormBlood, WormBruise, RobotSteel, RobotGunmetal, RobotChrome,
+        WerewolfFur, BigfootFur, LizardHide,
     }
 
     /// <summary>Enemy hair styles. The first eight match the crew's <see cref="HairStyle"/> (same order).</summary>
@@ -46,6 +53,8 @@ namespace ClosingCrew
     public class EnemyAppearance
     {
         public EnemyType type = EnemyType.Human;
+        [Tooltip("Regular, or the boss size class (2.5-3.5x a crew member, its own art and clips).")]
+        public EnemySize size = EnemySize.Regular;
         public string variant = "";
         public BodyType body = BodyType.Male;
         public EnemyEyeColor eyes = EnemyEyeColor.Brown;
@@ -82,10 +91,15 @@ namespace ClosingCrew
 
         public bool IsHumanoid { get { return type != EnemyType.TentacleBeast && type != EnemyType.GiantWorm; } }
 
+        public bool IsBoss { get { return size == EnemySize.Boss; } }
+
+        /// <summary>The boss this appearance is (bosses only; see <see cref="BossKindOf"/>).</summary>
+        public BossKind BossKind { get { return BossKindOf(type); } }
+
         /// <summary>Uses the crew head, hair and facial hair art (humans and zombies).</summary>
         public bool UsesCrewHead { get { return type == EnemyType.Human || type == EnemyType.Zombie; } }
 
-        public string DisplayName { get { return Label(type) + " · " + variant; } }
+        public string DisplayName { get { return IsBoss ? "Boss · " + variant : Label(type) + " · " + variant; } }
 
         public static string Label(Enum e) { return CharacterAppearance.Label(e); }
 
@@ -124,6 +138,7 @@ namespace ClosingCrew
         {
             List<string> e = new List<string>();
             if (plateBand && type != EnemyType.Robot) e.Add("only robots have a plating band");
+            ValidateSize(e);
             switch (type)
             {
                 case EnemyType.Human:
@@ -184,8 +199,93 @@ namespace ClosingCrew
                     if (headGear != EnemyHeadGear.None || horns != DemonHorns.None) e.Add("robots wear no head gear or horns");
                     if (tentacles != 0) e.Add("robots have no tentacles");
                     break;
+                case EnemyType.Werewolf:
+                    ValidateBossBody(e, "the werewolf", EnemySkinColor.WerewolfFur, WerewolfEyes, "a glowing yellow or orange");
+                    if (top != EnemyTop.None || bottom != EnemyBottom.None || shoes != EnemyShoes.None) e.Add("the werewolf wears only the scraps of the clothes it burst out of, not a uniform");
+                    if (!torn) e.Add("the werewolf's clothes are torn scraps");
+                    break;
+                case EnemyType.Bigfoot:
+                    ValidateBossBody(e, "Bigfoot", EnemySkinColor.BigfootFur, BigfootEyes, "brown, black or orange");
+                    if (top != EnemyTop.None || bottom != EnemyBottom.None || shoes != EnemyShoes.None || torn) e.Add("Bigfoot wears no clothing");
+                    break;
+                case EnemyType.Lizard:
+                    ValidateBossBody(e, "the lizard", EnemySkinColor.LizardHide, LizardEyes, "a glowing yellow or orange");
+                    if (top != EnemyTop.None || bottom != EnemyBottom.None || shoes != EnemyShoes.None || torn) e.Add("the lizard wears no clothing");
+                    break;
             }
             return e;
+        }
+
+        // ---------------------------------------------------------------- the boss size class (LEV-61)
+
+        /// <summary>Enemy types with regular-size variants (Enemy1..21 are 7 types x 3 variants, in enum order).</summary>
+        public const int RegularTypeCount = 7;
+
+        public static bool IsRegularType(EnemyType t) { return (int)t < RegularTypeCount; }
+
+        /// <summary>Types that come in the boss size class, in <see cref="BossKind"/> order.</summary>
+        public static readonly EnemyType[] BossTypes = { EnemyType.TentacleBeast, EnemyType.GiantWorm, EnemyType.Werewolf, EnemyType.Bigfoot, EnemyType.Lizard };
+
+        public static bool IsBossType(EnemyType t) { return Array.IndexOf(BossTypes, t) >= 0; }
+
+        /// <summary>Types that exist only as bosses.</summary>
+        public static bool IsBossOnlyType(EnemyType t) { return t == EnemyType.Werewolf || t == EnemyType.Bigfoot || t == EnemyType.Lizard; }
+
+        public static EnemyType TypeOf(BossKind k) { return BossTypes[(int)k]; }
+
+        public static BossKind BossKindOf(EnemyType t)
+        {
+            int i = Array.IndexOf(BossTypes, t);
+            if (i < 0) throw new ArgumentException(t + " has no boss form");
+            return (BossKind)i;
+        }
+
+        /// <summary>World height of each boss, feet to the top of the body (a crew member is about 2), in BossKind order:
+        /// Colossal Tentacle Beast 5.0, Colossal Worm 6.0 (rising out of its crater), Giant Werewolf 5.0, Bigfoot 5.5,
+        /// Titan Lizard 6.5.</summary>
+        public static readonly float[] BossHeights = { 5f, 6f, 5f, 5.5f, 6.5f };
+
+        /// <summary>NavMeshAgent / CharacterController radius of each boss (its footprint), in BossKind order.</summary>
+        public static readonly float[] BossRadii = { 1.4f, 1.2f, 1f, 1.2f, 1.3f };
+
+        public static float BossHeight(BossKind k) { return BossHeights[(int)k]; }
+        public static float BossRadius(BossKind k) { return BossRadii[(int)k]; }
+
+        public static readonly EnemyEyeColor[] WerewolfEyes = { EnemyEyeColor.Yellow, EnemyEyeColor.Orange };
+        public static readonly EnemyEyeColor[] BigfootEyes = { EnemyEyeColor.Brown, EnemyEyeColor.Black, EnemyEyeColor.Orange };
+        public static readonly EnemyEyeColor[] LizardEyes = { EnemyEyeColor.Yellow, EnemyEyeColor.Orange };
+
+        /// <summary>The boss size class's rules (part of <see cref="Validate"/>).</summary>
+        void ValidateSize(List<string> e)
+        {
+            if (size == EnemySize.Boss)
+            {
+                if (!IsBossType(type)) e.Add("only the tentacle beast, giant worm, werewolf, Bigfoot and lizard come in the boss size class");
+                if (Mathf.Abs(bodyScale - 1f) > 0.001f) e.Add("a boss is drawn at its full size: its body scale stays 1");
+            }
+            else if (IsBossOnlyType(type)) e.Add("the " + Label(type).ToLowerInvariant() + " is a boss: it only comes in the boss size class");
+            if (size != EnemySize.Boss || !IsBossType(type)) return;
+            switch (type)
+            {
+                case EnemyType.TentacleBeast:
+                    if (eyeCount != 8) e.Add("the colossal tentacle beast has 8 eyes");
+                    if (mouthCount < 3 || mouthCount > 4) e.Add("the colossal tentacle beast has 3-4 mouths");
+                    break;
+                case EnemyType.GiantWorm:
+                    if (wormMaw != WormMaw.LampreyRings) e.Add("the colossal worm's maw has rings of teeth");
+                    break;
+            }
+        }
+
+        /// <summary>Rules shared by the boss-only bodies (werewolf, Bigfoot, lizard): no crew hair, gear or weapons.</summary>
+        void ValidateBossBody(List<string> e, string what, EnemySkinColor skinOf, IList<EnemyEyeColor> eyeSet, string eyeRule)
+        {
+            if (skin != skinOf) e.Add(what + " skin must be " + Label(skinOf).ToLowerInvariant());
+            if (!In(eyes, eyeSet)) e.Add(what + " eyes must be " + eyeRule);
+            if (hairStyle != EnemyHairStyle.None) e.Add(what + " has no crew hair style: its fur / hide is its body");
+            if (headGear != EnemyHeadGear.None || horns != DemonHorns.None || weapon != EnemyWeapon.None) e.Add(what + " carries no gear, horns or weapons");
+            if (tentacles != 0) e.Add(what + " has no tentacles");
+            if (facialHair != FacialHairStyle.Shaved) e.Add(what + " has no crew facial hair");
         }
 
         // ---------------------------------------------------------------- random NPC looks (event hordes)
@@ -322,5 +422,36 @@ namespace ClosingCrew
                 };
             }
         }
+
+        static EnemyAppearance BossBody(EnemyType t, string v, EnemyEyeColor eye, EnemySkinColor s, bool torn = false)
+        {
+            return new EnemyAppearance
+            {
+                type = t, size = EnemySize.Boss, variant = v, eyes = eye, skin = s, hairStyle = EnemyHairStyle.None, facialHair = FacialHairStyle.Shaved,
+                top = EnemyTop.None, bottom = EnemyBottom.None, shoes = EnemyShoes.None, torn = torn, eyeCount = 2, mouthCount = 1,
+            };
+        }
+
+        /// <summary>The five work-day-3 bosses, one variant each, in <see cref="BossKind"/> order (Prefabs/Enemy/Boss_&lt;Kind&gt;).</summary>
+        public static EnemyAppearance[] BossPresets
+        {
+            get
+            {
+                EnemyAppearance beast = Beast("Colossal Tentacle Beast", EnemyEyeColor.Orange, EnemySkinColor.DarkGray, EnemyHairStyle.None, 8, 3);
+                beast.size = EnemySize.Boss;
+                EnemyAppearance worm = Worm("Colossal Worm", EnemySkinColor.WormBlood, WormMaw.LampreyRings, false, 1f);
+                worm.size = EnemySize.Boss;
+                return new[]
+                {
+                    beast,
+                    worm,
+                    BossBody(EnemyType.Werewolf, "Giant Werewolf", EnemyEyeColor.Yellow, EnemySkinColor.WerewolfFur, true),
+                    BossBody(EnemyType.Bigfoot, "Bigfoot", EnemyEyeColor.Orange, EnemySkinColor.BigfootFur),
+                    BossBody(EnemyType.Lizard, "Titan Lizard", EnemyEyeColor.Yellow, EnemySkinColor.LizardHide),
+                };
+            }
+        }
+
+        public static EnemyAppearance BossPreset(BossKind k) { return BossPresets[(int)k]; }
     }
 }

@@ -15,11 +15,11 @@ namespace ClosingCrew.EditorTools
     /// Turns the Enemy Generation Agent's sprite parts (Tools/EnemyArt/generate_enemy_parts.py -> Art/Enemies/Parts)
     /// plus the crew parts from the Character Generator Pipeline into: sprite imports, the EnemyPartLibrary, sprite
     /// animation clips (Idle, Walk, Attack, Dodge, Death) for every enemy rig with one Animator Controller and an
-    /// override controller per type, the rigged prefabs Enemy1..Enemy21 (Prefabs/Enemy: 7 types x 3 variants) and the
-    /// EnemyReview scene.
+    /// override controller per type, the rigged prefabs Enemy1..Enemy21 (Prefabs/Enemy: 7 types x 3 variants), the five
+    /// boss prefabs Boss_&lt;Kind&gt; (the boss size class, LEV-61: EnemyPipelineBuilder.Boss.cs) and the EnemyReview scene.
     /// Batch: Unity.exe -batchmode -projectPath trunk -executeMethod ClosingCrew.EditorTools.EnemyPipelineBuilder.BuildAllBatch -quit
     /// </summary>
-    public static class EnemyPipelineBuilder
+    public static partial class EnemyPipelineBuilder
     {
         public const string ArtDir = "Assets/ClosingCrew/Art/Enemies";
         public const string PartsDir = ArtDir + "/Parts";
@@ -30,7 +30,7 @@ namespace ClosingCrew.EditorTools
         public const string ScenePath = "Assets/ClosingCrew/Scenes/EnemyReview.unity";
         public static readonly string[] States = { "Idle", "Walk", "Attack", "Dodge", "Death" };
 
-        [Serializable] class Manifest { public float ppu; public float artUnit; public SpriteMeta[] sprites; public BodyMeta[] bodies; public Offset[] eyes; public Offset[] beastEyes; public Offset[] beastMouths; }
+        [Serializable] class Manifest { public float ppu; public float artUnit; public SpriteMeta[] sprites; public BodyMeta[] bodies; public Offset[] eyes; public Offset[] beastEyes; public Offset[] beastMouths; public Offset[] bossBeastEyes; public Offset[] bossBeastMouths; }
         [Serializable] class SpriteMeta { public string name; public string file; public int width; public int height; public float pivotX; public float pivotY; }
         [Serializable] class BodyMeta { public string name; public float limbScale; public float limbWidth; public float headScale; public string torso; public Offset[] bones; }
         [Serializable] class Offset { public string name; public float x; public float y; }
@@ -46,10 +46,14 @@ namespace ClosingCrew.EditorTools
             List<GameObject> prefabs = new List<GameObject>();
             EnemyAppearance[] presets = EnemyAppearance.Presets;
             for (int i = 0; i < presets.Length; i++) prefabs.Add(BuildEnemyPrefab(i + 1, presets[i], lib, controllers[presets[i].type]));
-            BuildPrefabSet(prefabs);
-            BuildReviewScene(prefabs);
+            Dictionary<BossKind, RuntimeAnimatorController> bossControllers = BuildBossAnimations();
+            List<GameObject> bosses = new List<GameObject>();
+            EnemyAppearance[] bossLooks = EnemyAppearance.BossPresets;
+            for (int k = 0; k < bossLooks.Length; k++) bosses.Add(BuildBossPrefab((BossKind)k, bossLooks[k], lib, bossControllers[(BossKind)k]));
+            BuildPrefabSet(prefabs, bosses);
+            BuildReviewScene(prefabs, bosses);
             AssetDatabase.SaveAssets();
-            Debug.Log("[EnemyPipeline] Built " + prefabs.Count + " enemy prefabs in " + PrefabDir + " and " + ScenePath);
+            Debug.Log("[EnemyPipeline] Built " + prefabs.Count + " enemy prefabs and " + bosses.Count + " boss prefabs in " + PrefabDir + " and " + ScenePath);
         }
 
         public static void BuildAllBatch()
@@ -93,7 +97,7 @@ namespace ClosingCrew.EditorTools
                     ti.mipmapEnabled = true;
                     ti.mipMapsPreserveCoverage = true;
                     ti.alphaIsTransparency = true;
-                    ti.textureCompression = TextureImporterCompression.Uncompressed;
+                    ti.textureCompression = IsBossPart(s.name) ? BossTextureCompression : TextureImporterCompression.Uncompressed;
                     ti.filterMode = FilterMode.Trilinear;
                     ti.wrapMode = TextureWrapMode.Clamp;
                     TextureImporterSettings st = new TextureImporterSettings();
@@ -147,6 +151,10 @@ namespace ClosingCrew.EditorTools
             foreach (Offset e in m.beastEyes) lib.beastEyes.Add(new Vector2(e.x, e.y));
             lib.beastMouths.Clear();
             foreach (Offset e in m.beastMouths) lib.beastMouths.Add(new Vector2(e.x, e.y));
+            lib.bossBeastEyes.Clear();
+            if (m.bossBeastEyes != null) foreach (Offset e in m.bossBeastEyes) lib.bossBeastEyes.Add(new Vector2(e.x, e.y));
+            lib.bossBeastMouths.Clear();
+            if (m.bossBeastMouths != null) foreach (Offset e in m.bossBeastMouths) lib.bossBeastMouths.Add(new Vector2(e.x, e.y));
             EditorUtility.SetDirty(lib);
             return lib;
         }
@@ -161,7 +169,8 @@ namespace ClosingCrew.EditorTools
                 bonePaths = new Dictionary<string, string>();
                 Dictionary<string, string> parent = new Dictionary<string, string>();
                 foreach (EnemyType t in (EnemyType[])Enum.GetValues(typeof(EnemyType)))
-                    foreach (string[] b in EnemyLook.BonesFor(t)) parent[b[0]] = b[1]; // tentacles, worm chain: unique names
+                    if (EnemyAppearance.IsRegularType(t))
+                        foreach (string[] b in EnemyLook.BonesFor(t)) parent[b[0]] = b[1]; // tentacles, worm chain: unique names
                 foreach (string name in parent.Keys)
                 {
                     string p = name, cur = name;
@@ -172,10 +181,26 @@ namespace ClosingCrew.EditorTools
             return bonePaths[bone];
         }
 
+        /// <summary>Bone paths (relative to the Visual) for one rig's bone list.</summary>
+        public static Dictionary<string, string> PathsFor(List<string[]> bones)
+        {
+            Dictionary<string, string> parent = new Dictionary<string, string>(), paths = new Dictionary<string, string>();
+            foreach (string[] b in bones) parent[b[0]] = b[1];
+            foreach (string name in parent.Keys)
+            {
+                string p = name, cur = name;
+                while (parent.ContainsKey(cur) && parent[cur] != "Visual") { cur = parent[cur]; p = cur + "/" + p; }
+                paths[name] = p;
+            }
+            return paths;
+        }
+
         public class ClipBuilder
         {
             public readonly AnimationClip clip;
-            public ClipBuilder(AnimationClip c) { clip = c; }
+            /// <summary>This rig's bone paths (null: the regular enemies' shared paths).</summary>
+            readonly Dictionary<string, string> paths;
+            public ClipBuilder(AnimationClip c, Dictionary<string, string> rigPaths = null) { clip = c; paths = rigPaths; }
 
             void Curve(string bone, string prop, float[] tv)
             {
@@ -187,7 +212,7 @@ namespace ClosingCrew.EditorTools
                     AnimationUtility.SetKeyLeftTangentMode(curve, i, AnimationUtility.TangentMode.ClampedAuto);
                     AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.ClampedAuto);
                 }
-                AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(PathOf(bone), typeof(Transform), prop), curve);
+                AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(paths != null ? paths[bone] : PathOf(bone), typeof(Transform), prop), curve);
             }
 
             public ClipBuilder Rot(string bone, params float[] tv) { Curve(bone, "localEulerAnglesRaw.z", tv); return this; }
@@ -195,6 +220,9 @@ namespace ClosingCrew.EditorTools
             /// <summary>Only for bones the layout leaves at x = 0 (Bob): clips without the curve write the default back.</summary>
             public ClipBuilder PosX(string bone, params float[] tv) { Curve(bone, "m_LocalPosition.x", tv); return this; }
             public ClipBuilder ScaleY(string bone, params float[] tv) { Curve(bone, "m_LocalScale.y", tv); return this; }
+            public ClipBuilder ScaleX(string bone, params float[] tv) { Curve(bone, "m_LocalScale.x", tv); return this; }
+            /// <summary>Uniform x / y scale (effect bones: the boss impact ring, the lizard's breath and plate glow).</summary>
+            public ClipBuilder Scale(string bone, params float[] tv) { Curve(bone, "m_LocalScale.x", tv); Curve(bone, "m_LocalScale.y", tv); return this; }
 
             /// <summary>A looping sine wave: rest + amp * sin(2 pi (t / length) * cycles + phase), sampled in n keys.</summary>
             public ClipBuilder Wave(string bone, float length, float rest, float amp, float phase, int cycles = 1, int n = 8)
@@ -210,12 +238,14 @@ namespace ClosingCrew.EditorTools
             }
         }
 
-        static AnimationClip Clip(string name, bool loop, Action<ClipBuilder> build)
+        static AnimationClip Clip(string name, bool loop, Action<ClipBuilder> build) { return Clip(name, loop, null, build); }
+
+        static AnimationClip Clip(string name, bool loop, Dictionary<string, string> paths, Action<ClipBuilder> build)
         {
             string path = AnimDir + "/" + name + ".anim";
             AssetDatabase.DeleteAsset(path);
             AnimationClip clip = new AnimationClip { frameRate = 30f, name = name };
-            build(new ClipBuilder(clip));
+            build(new ClipBuilder(clip, paths));
             AnimationClipSettings s = AnimationUtility.GetAnimationClipSettings(clip);
             s.loopTime = loop;
             AnimationUtility.SetAnimationClipSettings(clip, s);
@@ -659,7 +689,7 @@ namespace ClosingCrew.EditorTools
             Dictionary<EnemyType, RuntimeAnimatorController> result = new Dictionary<EnemyType, RuntimeAnimatorController> { { EnemyType.Human, ac } };
             foreach (EnemyType type in (EnemyType[])Enum.GetValues(typeof(EnemyType)))
             {
-                if (type == EnemyType.Human) continue;
+                if (type == EnemyType.Human || !EnemyAppearance.IsRegularType(type)) continue;
                 string path = AnimDir + "/" + type + ".overrideController";
                 AssetDatabase.DeleteAsset(path);
                 AnimatorOverrideController oc = new AnimatorOverrideController(ac) { name = type.ToString() };
@@ -704,9 +734,45 @@ namespace ClosingCrew.EditorTools
             return go;
         }
 
+        /// <summary>The Visual card under root: billboard, sorting group, Animator, and the EnemyRig with every bone and part
+        /// slot of the look's type and size class, dressed.</summary>
+        static EnemyRig BuildRig(GameObject root, EnemyAppearance look, EnemyPartLibrary lib, RuntimeAnimatorController controller, out Animator animator)
+        {
+            GameObject visual = Child("Visual", root.transform);
+            visual.AddComponent<CharacterBillboard>();
+            visual.AddComponent<SortingGroup>();
+            animator = visual.AddComponent<Animator>();
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            EnemyRig rig = visual.AddComponent<EnemyRig>();
+            rig.library = lib.crewParts;
+            rig.enemyLibrary = lib;
+
+            Dictionary<string, Transform> bones = new Dictionary<string, Transform> { { "Visual", visual.transform } };
+            foreach (string[] b in EnemyLook.BonesFor(look))
+            {
+                Transform t = Child(b[0], bones[b[1]]).transform;
+                bones[b[0]] = t;
+                rig.bones.Add(new CharacterRig.NamedBone { name = b[0], bone = t });
+            }
+            List<KeyValuePair<string, string>> slots = new List<KeyValuePair<string, string>>();
+            foreach (CharacterLook.SlotDef s in CharacterLook.Slots) slots.Add(new KeyValuePair<string, string>(s.slot, s.bone));
+            foreach (EnemyLook.ExtraSlot s in EnemyLook.ExtraSlotsFor(look)) slots.Add(new KeyValuePair<string, string>(s.slot, s.bone));
+            foreach (KeyValuePair<string, string> s in slots)
+            {
+                GameObject part = Child(s.Key == s.Value ? s.Key + "_Sprite" : s.Key, bones[s.Value]);
+                if (s.Key == "Weapon" || s.Key == "Item") part.transform.localPosition = new Vector3(0.005f, -0.065f, 0f);
+                SpriteRenderer r = part.AddComponent<SpriteRenderer>();
+                rig.parts.Add(new CharacterRig.NamedPart { slot = s.Key, renderer = r });
+            }
+            rig.ApplyLook(look);
+            return rig;
+        }
+
         public static GameObject BuildEnemyPrefab(int index, EnemyAppearance look, EnemyPartLibrary lib, RuntimeAnimatorController controller)
         {
-            EnemyStats stats = EnemyStats.For(look.type);
+            EnemyStats stats = EnemyStats.For(look);
             GameObject root = new GameObject("Enemy" + index);
             CharacterController cc = root.AddComponent<CharacterController>();
             float height = look.type == EnemyType.Alien ? 2.5f : look.type == EnemyType.Demon ? 2.3f : look.type == EnemyType.TentacleBeast ? 1.8f
@@ -730,35 +796,8 @@ namespace ClosingCrew.EditorTools
             sr.sprite = lib.Get(wide ? "enemy_shadow" : "shadow");
             sr.sortingOrder = -10;
 
-            GameObject visual = Child("Visual", root.transform);
-            visual.AddComponent<CharacterBillboard>();
-            visual.AddComponent<SortingGroup>();
-            Animator animator = visual.AddComponent<Animator>();
-            animator.runtimeAnimatorController = controller;
-            animator.applyRootMotion = false;
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            EnemyRig rig = visual.AddComponent<EnemyRig>();
-            rig.library = lib.crewParts;
-            rig.enemyLibrary = lib;
-
-            Dictionary<string, Transform> bones = new Dictionary<string, Transform> { { "Visual", visual.transform } };
-            foreach (string[] b in EnemyLook.BonesFor(look.type))
-            {
-                Transform t = Child(b[0], bones[b[1]]).transform;
-                bones[b[0]] = t;
-                rig.bones.Add(new CharacterRig.NamedBone { name = b[0], bone = t });
-            }
-            List<KeyValuePair<string, string>> slots = new List<KeyValuePair<string, string>>();
-            foreach (CharacterLook.SlotDef s in CharacterLook.Slots) slots.Add(new KeyValuePair<string, string>(s.slot, s.bone));
-            foreach (EnemyLook.ExtraSlot s in EnemyLook.ExtraSlotsFor(look.type)) slots.Add(new KeyValuePair<string, string>(s.slot, s.bone));
-            foreach (KeyValuePair<string, string> s in slots)
-            {
-                GameObject part = Child(s.Key == s.Value ? s.Key + "_Sprite" : s.Key, bones[s.Value]);
-                if (s.Key == "Weapon" || s.Key == "Item") part.transform.localPosition = new Vector3(0.005f, -0.065f, 0f);
-                SpriteRenderer r = part.AddComponent<SpriteRenderer>();
-                rig.parts.Add(new CharacterRig.NamedPart { slot = s.Key, renderer = r });
-            }
-            rig.ApplyLook(look);
+            Animator animator;
+            EnemyRig rig = BuildRig(root, look, lib, controller, out animator);
 
             EnemyController ec = root.AddComponent<EnemyController>();
             ec.rig = rig;
@@ -780,8 +819,9 @@ namespace ClosingCrew.EditorTools
         // ---------------------------------------------------------------- 5. game hookup (night events)
         public const string PrefabSetPath = "Assets/Resources/" + EnemyPrefabSet.ResourcePath + ".asset";
 
-        /// <summary>Registers the prefabs for the runtime-built game: the prototype Enemy spawns them as its body.</summary>
-        static void BuildPrefabSet(List<GameObject> p)
+        /// <summary>Registers the prefabs for the runtime-built game: the prototype Enemy spawns them as its body. The bosses
+        /// go in in BossKind order (EnemyPrefabSet.BossPrefab).</summary>
+        static void BuildPrefabSet(List<GameObject> p, List<GameObject> bosses)
         {
             EnsureFolder("Assets/Resources");
             EnemyPrefabSet set = AssetDatabase.LoadAssetAtPath<EnemyPrefabSet>(PrefabSetPath);
@@ -798,12 +838,13 @@ namespace ClosingCrew.EditorTools
             set.beasts = new[] { p[12], p[13], p[14] };
             set.worms = new[] { p[15], p[16], p[17] };   // Sandmaw, Lamprey, Gnasher
             set.robots = new[] { p[18], p[19], p[20] };  // Trooper, Enforcer, Stalker
+            set.bosses = bosses.ToArray();               // TentacleBeast, Worm, Werewolf, Bigfoot, Lizard
             EditorUtility.SetDirty(set);
         }
 
         // ---------------------------------------------------------------- 6. human-review scene
-        /// <summary>Rows in the review grid: one per enemy type.</summary>
-        public static int ReviewRows { get { return Enum.GetValues(typeof(EnemyType)).Length; } }
+        /// <summary>Rows in the review grid: one per regular enemy type (the bosses have their own row behind the grid).</summary>
+        public static int ReviewRows { get { return EnemyAppearance.RegularTypeCount; } }
 
         /// <summary>Grid position of enemy i (0-based): one row per type (top row = Human), variants side by side; the grid
         /// is centred on the origin.</summary>
@@ -829,7 +870,7 @@ namespace ClosingCrew.EditorTools
             return m;
         }
 
-        static void BuildReviewScene(List<GameObject> prefabs)
+        static void BuildReviewScene(List<GameObject> prefabs, List<GameObject> bosses)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -882,6 +923,8 @@ namespace ClosingCrew.EditorTools
                 ec.despawnDelay = 0f; // review corpses stay down until R resets them
                 director.enemies.Add(ec);
             }
+
+            AddBossRow(director, bosses, strip);
 
             // Crew bait for H (hunt): a generated crew member that stands still and soaks hits.
             GameObject crewPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterPipelineBuilder.PrefabDir + "/Character1.prefab");
