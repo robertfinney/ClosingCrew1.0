@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: BulletproofVest
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: BulletproofVest
+  baseId: BulletproofVest
+  variant: 0
+  kind: 2
+  displayName: Bulletproof Vest
+  flavour: 
+  category: 
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: 
+  damage: 0
+  range: 0
+  arc: 0
+  cooldown: 0
+  projectileSpeed: 0
+  damageReduction: 0.3
+  covers: 1
+  color: '#334033'
+  howObtained: Enemy loot drop (common); service desk ($35)
+  notes: Olive soft-armour vest with a plate panel
+  worldSprite: {fileID: 21300000, guid: 9311a832daef76440a0704cd9604f262, type: 3}
+  icon: {fileID: 21300000, guid: 9b14b7ae92fe3cc4791b75b3d2500e74, type: 3}
+  gearSprite: {fileID: 21300000, guid: 6d405161d7f482648a13eb0361a9062b, type: 3}
+  gearAngle: 0
+  pieces:
+  - name: back
+    sprite: {fileID: 21300000, guid: 4ce0b5fe45be70046895308b1a78f9d3, type: 3}
+  prefab: {fileID: 9137195557370906778, guid: a76dbedc27d3e60459bf6c88b3f9f8e7, type: 3}

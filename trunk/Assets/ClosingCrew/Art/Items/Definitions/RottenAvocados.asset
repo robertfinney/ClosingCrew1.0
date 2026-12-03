@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: RottenAvocados
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: RottenAvocados
+  baseId: RottenAvocados
+  variant: 0
+  kind: 1
+  displayName: Rotten Avocados
+  flavour: 
+  category: 
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: Ranged
+  damage: 1
+  range: 10
+  arc: 0
+  cooldown: 0.6
+  projectileSpeed: 14
+  damageReduction: 0
+  covers: 0
+  color: '#4C661F'
+  howObtained: Enemy loot drop (common); service desk ($15)
+  notes: A bruised, oozing avocado (bursts on impact)
+  worldSprite: {fileID: 21300000, guid: 591eafff09d85e74c93c40d9026d9599, type: 3}
+  icon: {fileID: 21300000, guid: 982b61b6164d8024490972aff545480e, type: 3}
+  gearSprite: {fileID: 21300000, guid: 5a16d183ef79dff4cb97ae0650d2ac6d, type: 3}
+  gearAngle: -40
+  pieces: []
+  prefab: {fileID: 6766959347972348238, guid: 13b56f80b140b5546bb9719d74e34ac1, type: 3}

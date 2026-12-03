@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: DoubleBarrelShotgun
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: DoubleBarrelShotgun
+  baseId: DoubleBarrelShotgun
+  variant: 0
+  kind: 1
+  displayName: Double-Barreled Shotgun
+  flavour: 
+  category: 
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: Ranged
+  damage: 1.2
+  range: 8
+  arc: 0
+  cooldown: 0.9
+  projectileSpeed: 30
+  damageReduction: 0
+  covers: 0
+  color: '#664026'
+  howObtained: Enemy loot drop (uncommon); service desk ($50)
+  notes: Side-by-side barrels, wooden stock (shells)
+  worldSprite: {fileID: 21300000, guid: f34e2fb647ff7a649ab2eed2ff05664e, type: 3}
+  icon: {fileID: 21300000, guid: d46866abc0b85ce4cb37e800f0c06585, type: 3}
+  gearSprite: {fileID: 21300000, guid: 1b2be58cea8da5c4cbc02d39f73d0b82, type: 3}
+  gearAngle: -75
+  pieces: []
+  prefab: {fileID: 8366874982375085710, guid: 90086e18571009649b3bce3da1dee968, type: 3}

@@ -130,7 +130,9 @@ namespace ClosingCrew
             return w == GameConfig.SharpenedFireAxe || w == GameConfig.SharpenedCrowbar || w == GameConfig.RazorBat || w == GameConfig.BarbedWireBat;
         }
 
-        static readonly string[] TierNames = { "common", "uncommon", "rare" };
+        /// <summary>Loot tier names. A property, not a static array: <see cref="Weapons"/> (declared above) calls
+        /// <see cref="Obtained"/> while the type initializes, before later static fields are set.</summary>
+        static string[] TierNames { get { return new[] { "common", "uncommon", "rare" }; } }
 
         /// <summary>How a tiered weapon or armor is obtained (loot tier, service desk, merchant caravan, crafting).</summary>
         static string Obtained(int tier, int price, bool crafted)

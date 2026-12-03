@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: Pistol9mm
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: Pistol9mm
+  baseId: Pistol9mm
+  variant: 0
+  kind: 1
+  displayName: 9mm Pistol
+  flavour: 
+  category: 
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: Ranged
+  damage: 2
+  range: 14
+  arc: 0
+  cooldown: 0.3
+  projectileSpeed: 34
+  damageReduction: 0
+  covers: 0
+  color: '#333338'
+  howObtained: Enemy loot drop (common); service desk ($30)
+  notes: Semi-auto pistol (9mm rounds)
+  worldSprite: {fileID: 21300000, guid: 346144e745c9a104982bfc5c87aff1f7, type: 3}
+  icon: {fileID: 21300000, guid: c3d8a76663296994291ec6c36f3933ed, type: 3}
+  gearSprite: {fileID: 21300000, guid: b87b99eb07004ac4089c6de028d05187, type: 3}
+  gearAngle: -80
+  pieces: []
+  prefab: {fileID: 8287193443575920149, guid: c31d484d9221b3a4f869ae6270f4f1a8, type: 3}

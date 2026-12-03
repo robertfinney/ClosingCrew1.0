@@ -35,6 +35,7 @@ MonoBehaviour:
   cooldown: 0.35
   projectileSpeed: 20
   damageReduction: 0
+  covers: 0
   color: '#33E699'
   howObtained: Alien Shock Trooper loot drop
   notes: Fires a projectile; range = max travel distance
@@ -42,4 +43,5 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 581b8548fac10894b861517af3133f2e, type: 3}
   gearSprite: {fileID: 21300000, guid: 571773730e9625a41a53d7d081b3c65e, type: 3}
   gearAngle: -75
+  pieces: []
   prefab: {fileID: 3276134605104294959, guid: 8472ead1b73e8f044b8603d34e3af459, type: 3}

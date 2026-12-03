@@ -35,6 +35,7 @@ MonoBehaviour:
   cooldown: 0
   projectileSpeed: 0
   damageReduction: 0
+  covers: 0
   color: '#730D1F'
   howObtained: 
   notes: 'Cabernet variant: Bordeaux bottle, cream label, grapes'
@@ -42,4 +43,5 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 55f945fab4253d54cb96ae8b3641d147, type: 3}
   gearSprite: {fileID: 0}
   gearAngle: 0
+  pieces: []
   prefab: {fileID: 571335066903657535, guid: 2147e1d9473021c4abd512860d5cff4b, type: 3}

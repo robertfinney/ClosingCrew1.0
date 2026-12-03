@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: HazmatSuit
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: HazmatSuit
+  baseId: HazmatSuit
+  variant: 0
+  kind: 2
+  displayName: Hazmat Suit
+  flavour: 
+  category: 
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: 
+  damage: 0
+  range: 0
+  arc: 0
+  cooldown: 0
+  projectileSpeed: 0
+  damageReduction: 0.35
+  covers: 15
+  color: '#E6CC26'
+  howObtained: Merchant caravan only ($70)
+  notes: Yellow hazmat suit, hood and visor, black gloves and boots
+  worldSprite: {fileID: 21300000, guid: e586d57cca7904d4abee56b7d0bbf9f4, type: 3}
+  icon: {fileID: 21300000, guid: adff43ffcc965b6439e462cf6e0b35ad, type: 3}
+  gearSprite: {fileID: 21300000, guid: 191b79ed393b0dc4cab6edc965040db6, type: 3}
+  gearAngle: 0
+  pieces:
+  - name: head
+    sprite: {fileID: 21300000, guid: cf192b66c2bcf044fb16f32652b3b6e4, type: 3}
+  - name: head_side
+    sprite: {fileID: 21300000, guid: 90497da7cfefe944e8e60cb5d0597e86, type: 3}
+  - name: head_back
+    sprite: {fileID: 21300000, guid: 19a7869e6d8fd4d4e89aa3d16b7df4b0, type: 3}
+  - name: back
+    sprite: {fileID: 21300000, guid: 76c723c17956eb24e8f60988afbaa78a, type: 3}
+  - name: sleeve
+    sprite: {fileID: 21300000, guid: 7e18367e988cd1142a18130b1c5a95fa, type: 3}
+  - name: upperarm
+    sprite: {fileID: 21300000, guid: 0929d92cdba43ac49b92b918cbc95441, type: 3}
+  - name: forearm
+    sprite: {fileID: 21300000, guid: f1ab844b0e919244e9b5f989cd8c8476, type: 3}
+  - name: hand
+    sprite: {fileID: 21300000, guid: b0365e8fea64751469307fe9da6cbbe6, type: 3}
+  - name: hips
+    sprite: {fileID: 21300000, guid: 5c25a12eb7315ee42a8029d267b7d33e, type: 3}
+  - name: thigh
+    sprite: {fileID: 21300000, guid: 163b1aa100a6fd34e86c47a9acf2bcbf, type: 3}
+  - name: shin
+    sprite: {fileID: 21300000, guid: 2c70bdc6ceea58540a9590f4c57d4b4c, type: 3}
+  - name: boot
+    sprite: {fileID: 21300000, guid: a5f59d4bf5237db42acb611d732eba33, type: 3}
+  prefab: {fileID: 3728604654414331541, guid: f3806d3ac9f2c58458306a1d5c527303, type: 3}

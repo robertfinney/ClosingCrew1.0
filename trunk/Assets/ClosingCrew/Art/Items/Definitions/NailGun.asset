@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: NailGun
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: NailGun
+  baseId: NailGun
+  variant: 0
+  kind: 1
+  displayName: Nail Gun
+  flavour: 
+  category: 
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: Ranged
+  damage: 1.6
+  range: 12
+  arc: 0
+  cooldown: 0.15
+  projectileSpeed: 30
+  damageReduction: 0
+  covers: 0
+  color: '#F2BF1A'
+  howObtained: Merchant caravan only ($75)
+  notes: Yellow pneumatic nail gun with a nail strip (9mm rounds)
+  worldSprite: {fileID: 21300000, guid: 1dcc4e85f3648ea4db84f9daa52b5347, type: 3}
+  icon: {fileID: 21300000, guid: f0259bd0571ef6841b01a9564da34156, type: 3}
+  gearSprite: {fileID: 21300000, guid: cc3f29a3af9fd9344acaa19f4bd08873, type: 3}
+  gearAngle: -80
+  pieces: []
+  prefab: {fileID: 2718261467730002765, guid: 200f758e030b9f448aedff64c5425d51, type: 3}

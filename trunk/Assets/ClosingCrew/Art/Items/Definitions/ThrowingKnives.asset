@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: ThrowingKnives
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: ThrowingKnives
+  baseId: ThrowingKnives
+  variant: 0
+  kind: 1
+  displayName: Throwing Knives
+  flavour: 
+  category: 
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: Ranged
+  damage: 2.5
+  range: 10
+  arc: 0
+  cooldown: 0.35
+  projectileSpeed: 20
+  damageReduction: 0
+  covers: 0
+  color: '#B2B8BF'
+  howObtained: Enemy loot drop (common); service desk ($20)
+  notes: A fanned bundle of throwing knives
+  worldSprite: {fileID: 21300000, guid: 40f3e8ef8ac19dc4a8761816876de588, type: 3}
+  icon: {fileID: 21300000, guid: 87512e2f7cb527047b3a1a546ef0062d, type: 3}
+  gearSprite: {fileID: 21300000, guid: 636359d7eadc88b4aa7dd55337cc107e, type: 3}
+  gearAngle: -30
+  pieces: []
+  prefab: {fileID: 1255738802292961356, guid: 9f06860889995444ebe8f5b345f49625, type: 3}

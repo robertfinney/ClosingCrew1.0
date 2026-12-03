@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: Flamethrower
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: Flamethrower
+  baseId: Flamethrower
+  variant: 0
+  kind: 1
+  displayName: Flamethrower
+  flavour: 
+  category: 
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: Ranged
+  damage: 0.7
+  range: 4.5
+  arc: 40
+  cooldown: 0.1
+  projectileSpeed: 20
+  damageReduction: 0
+  covers: 0
+  color: '#BF331A'
+  howObtained: Enemy loot drop (rare); service desk ($80)
+  notes: Fuel tank and nozzle with a pilot flame (fuel)
+  worldSprite: {fileID: 21300000, guid: 9de2c159f8758d545bd1e8a192dcec1d, type: 3}
+  icon: {fileID: 21300000, guid: 9af8c663c94d0f646a24b1a0ccf467cd, type: 3}
+  gearSprite: {fileID: 21300000, guid: 9e5c11eb0984db04281ff706cc1917e6, type: 3}
+  gearAngle: -75
+  pieces: []
+  prefab: {fileID: 2928329338604181167, guid: 376a6b340288c9348a6080a5ee4f7bc6, type: 3}

@@ -35,6 +35,7 @@ MonoBehaviour:
   cooldown: 0
   projectileSpeed: 14
   damageReduction: 0
+  covers: 0
   color: '#CCD9E6'
   howObtained: Vodka product (e.g. from an enemy loot drop); hold item key 0.35 s to throw
   notes: Leaves a fire patch of radius 2.2 for 6 s; damage ticks every 0.5 s; tap to drink instead
@@ -42,4 +43,5 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: f5f1b8ad5e456e449974873da9f51cf3, type: 3}
   gearSprite: {fileID: 21300000, guid: 2a770ff674ef9da429fc46bd10a14828, type: 3}
   gearAngle: -40
+  pieces: []
   prefab: {fileID: 7261279616460798654, guid: a94214c6a6e7bc745bc6696fed0ed042, type: 3}

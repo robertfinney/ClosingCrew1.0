@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: Gladius
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: Gladius
+  baseId: Gladius
+  variant: 0
+  kind: 1
+  displayName: Gladius
+  flavour: 
+  category: 
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: Melee
+  damage: 2.5
+  range: 1.8
+  arc: 100
+  cooldown: 0.35
+  projectileSpeed: 0
+  damageReduction: 0
+  covers: 0
+  color: '#BFB28C'
+  howObtained: Enemy loot drop (common); service desk ($30)
+  notes: Short Roman sword
+  worldSprite: {fileID: 21300000, guid: 3e3ea56706d3bae47b4d4c8da30997f9, type: 3}
+  icon: {fileID: 21300000, guid: 8122ef00241a1384681496e96b57bdc1, type: 3}
+  gearSprite: {fileID: 21300000, guid: 0264e8de70c15bb42b17aefbc0ef8bec, type: 3}
+  gearAngle: -30
+  pieces: []
+  prefab: {fileID: 9161421705131835153, guid: 3277ab158c35d9148867cfbfcfbefb98, type: 3}

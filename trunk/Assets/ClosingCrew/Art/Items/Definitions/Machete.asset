@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: Machete
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: Machete
+  baseId: Machete
+  variant: 0
+  kind: 1
+  displayName: Machete
+  flavour: 
+  category: 
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: Melee
+  damage: 3.8
+  range: 2
+  arc: 120
+  cooldown: 0.4
+  projectileSpeed: 0
+  damageReduction: 0
+  covers: 0
+  color: '#B2B8B2'
+  howObtained: Merchant caravan only ($60)
+  notes: Long wide blade, black handle
+  worldSprite: {fileID: 21300000, guid: b9be71aedda23d346ae4a864aa0973cd, type: 3}
+  icon: {fileID: 21300000, guid: 665b5ff72634e77449184685d03fe258, type: 3}
+  gearSprite: {fileID: 21300000, guid: e72b271d17679cd4aa01133906c75e6f, type: 3}
+  gearAngle: -30
+  pieces: []
+  prefab: {fileID: 8708991724537756943, guid: 4d853542baf094246a10f58a17de6ff1, type: 3}

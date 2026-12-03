@@ -35,6 +35,7 @@ MonoBehaviour:
   cooldown: 0
   projectileSpeed: 0
   damageReduction: 0
+  covers: 0
   color: '#BF7326'
   howObtained: 
   notes: 'Beef variant: red sleeve, dark strips, sesame'
@@ -42,4 +43,5 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 21d62edf91c924143869885eaac46261, type: 3}
   gearSprite: {fileID: 0}
   gearAngle: 0
+  pieces: []
   prefab: {fileID: 6008913605831146713, guid: 6b1f7a798c145664cad3a070b90e0d44, type: 3}

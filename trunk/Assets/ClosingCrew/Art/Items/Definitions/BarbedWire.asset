@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1e9c7c8dfea42a1b0996f5f8551c69c, type: 3}
+  m_Name: BarbedWire
+  m_EditorClassIdentifier: ClosingCrew::ClosingCrew.ItemDefinition
+  id: BarbedWire
+  baseId: BarbedWire
+  variant: 1
+  kind: 0
+  displayName: Barbed Wire
+  flavour: 
+  category: Crafting
+  price: 0
+  heal: 0
+  tempHp: 0
+  tempHpDuration: 0
+  speedBonus: 0
+  speedBonusDuration: 0
+  liquor: 0
+  throwable: 0
+  flammable: 0
+  weaponType: 
+  damage: 0
+  range: 0
+  arc: 0
+  cooldown: 0
+  projectileSpeed: 0
+  damageReduction: 0
+  covers: 0
+  color: '#807366'
+  howObtained: 
+  notes: Coil of barbed wire
+  worldSprite: {fileID: 21300000, guid: 7f8ce3411a806764cb55905240ec8bdc, type: 3}
+  icon: {fileID: 21300000, guid: 2c3de68b4ace0a5479b1c9d0f926513e, type: 3}
+  gearSprite: {fileID: 0}
+  gearAngle: 0
+  pieces: []
+  prefab: {fileID: 3632744321438144082, guid: 5a3004138a9c29a4690665409b84ad89, type: 3}
