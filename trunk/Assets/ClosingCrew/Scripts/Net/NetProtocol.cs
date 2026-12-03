@@ -18,8 +18,8 @@ namespace ClosingCrew
     /// <summary>Stable indices for weapons, armor and products on the wire (0 = none).</summary>
     public static class NetDefs
     {
-        public static readonly WeaponDef[] Weapons = { GameConfig.BoxCutter, GameConfig.BaseballBat, GameConfig.Crowbar, GameConfig.FireAxe, GameConfig.ShockRifle };
-        public static readonly ArmorDef[] Armors = { GameConfig.SafetyVest, GameConfig.RiotArmor, GameConfig.AlienPlating };
+        public static readonly WeaponDef[] Weapons = GameConfig.AllWeapons; // append only: the first five are the originals
+        public static readonly ArmorDef[] Armors = GameConfig.AllArmors;
         public static readonly EnemyDef[] Enemies = { GameConfig.Protester, GameConfig.AlienTrooper, GameConfig.TentacleBeast, GameConfig.Zombie, GameConfig.RivalCrew, GameConfig.Demon, GameConfig.GiantWorm, GameConfig.SyntheticRobot,
             GameConfig.BossTentacleBeast, GameConfig.BossWorm, GameConfig.BossWerewolf, GameConfig.BossBigfoot, GameConfig.BossLizard };
         public static byte Enemy(EnemyDef e) { return Id(Enemies, e); }

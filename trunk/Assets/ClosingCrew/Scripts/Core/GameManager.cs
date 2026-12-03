@@ -715,6 +715,7 @@ namespace ClosingCrew
             public ArmorDef armor;
             public ProductDef[] items;
             public byte[] itemVariants;
+            public int[] ammo;
         }
 
         readonly List<StaffRecord> staffRoster = new List<StaffRecord>();
@@ -787,6 +788,7 @@ namespace ClosingCrew
                 c.weaponIndex = Mathf.Clamp(r.weaponIndex, 0, Mathf.Max(0, c.weapons.Count - 1));
                 c.armor = r.armor;
                 if (r.items != null) for (int s = 0; s < c.items.Length && s < r.items.Length; s++) { c.items[s] = r.items[s]; c.itemVariants[s] = r.itemVariants[s]; }
+                if (r.ammo != null) System.Array.Copy(r.ammo, c.ammo, Mathf.Min(r.ammo.Length, c.ammo.Length));
                 c.RefreshEquipment();
             }
             Staff.Add(c);
@@ -836,6 +838,7 @@ namespace ClosingCrew
                 r.armor = c.armor;
                 r.items = (ProductDef[])c.items.Clone();
                 r.itemVariants = (byte[])c.itemVariants.Clone();
+                r.ammo = (int[])c.ammo.Clone();
             }
         }
 
@@ -1350,6 +1353,7 @@ namespace ClosingCrew
             public ArmorDef armor;
             public ProductDef[] items;
             public byte[] itemVariants;
+            public int[] ammo;
         }
 
         /// <summary>Host / offline: the success screen's PROCEED (or its timer) on work days 1-4. The screen fades to
@@ -1404,6 +1408,7 @@ namespace ClosingCrew
                 k.weapons.AddRange(c.weapons);
                 k.items = (ProductDef[])c.items.Clone();
                 k.itemVariants = (byte[])c.itemVariants.Clone();
+                k.ammo = (int[])c.ammo.Clone();
                 carry.Add(k);
             }
 
@@ -1428,6 +1433,7 @@ namespace ClosingCrew
                 c.weaponIndex = Mathf.Clamp(k.weaponIndex, 0, Mathf.Max(0, c.weapons.Count - 1));
                 c.armor = k.armor;
                 for (int s = 0; s < c.items.Length && s < k.items.Length; s++) { c.items[s] = k.items[s]; c.itemVariants[s] = k.itemVariants[s]; }
+                if (k.ammo != null) System.Array.Copy(k.ammo, c.ammo, Mathf.Min(k.ammo.Length, c.ammo.Length));
                 c.RefreshEquipment(); // the weapon in hand and the armor stay visibly equipped (and the armor protects)
             }
             SpawnStaff(true);

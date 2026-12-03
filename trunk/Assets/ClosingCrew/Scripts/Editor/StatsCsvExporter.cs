@@ -176,8 +176,8 @@ namespace ClosingCrew.EditorTools
             // LootDrop.Roll: aliens always drop Alien Plating; other enemies a vest 60% of the time, else riot armor.
             var how = new Dictionary<string, string>
             {
-                { "SafetyVest", "Enemy loot drop (any enemy except Alien Shock Trooper; " + Pct(LootDrop.VestShare) + " of armor drops)" },
-                { "RiotArmor", "Enemy loot drop (any enemy except Alien Shock Trooper; " + Pct(1f - LootDrop.VestShare) + " of armor drops)" },
+                { "SafetyVest", "Enemy loot drop (common tier); service desk armor of the day" },
+                { "RiotArmor", "Enemy loot drop (uncommon tier); service desk armor of the day" },
                 { "AlienPlating", "Alien Shock Trooper loot drop (every armor drop)" },
             };
             var rows = new List<string[]>();
@@ -446,7 +446,9 @@ namespace ClosingCrew.EditorTools
             string weaponRule = "Added to the crew member's weapons and equipped; see WeaponStats.csv";
             string armorRule = "Replaces worn armor (the old one is dropped); see ArmorStats.csv";
             string common = "; pick up within " + N(LootDrop.PickupReach) + "; despawns after " + N(LootDrop.DespawnSeconds) + " s";
-            float armorShare = 1f - LootDrop.ProductShare - LootDrop.WeaponShare;
+            float armorShare = LootDrop.ArmorShare;
+            float ammoShare = 1f - LootDrop.ProductShare - LootDrop.WeaponShare - LootDrop.ArmorShare;
+            string ammoRule = "A box's worth of one ammo kind, up to the carry limit; see WeaponStats.csv";
 
             var rows = new List<string[]>();
             rows.Add(new[] { "Enemy ID", "Enemy", "Enemy Loot Chance", "Drop Kind", "Kind Share", "Item", "Item Share within Kind", "Chance per Kill", "Notes" });
@@ -459,15 +461,17 @@ namespace ClosingCrew.EditorTools
                 ProductDef[] products = GameConfig.AllProducts;
                 foreach (ProductDef p in products) add("Product", LootDrop.ProductShare, p.name, 1f / products.Length, productRule);
 
-                WeaponDef[] weapons = LootDrop.WeaponDrops(e);
-                foreach (WeaponDef w in weapons) add("Weapon", LootDrop.WeaponShare, w.name, 1f / weapons.Length, weaponRule);
-
-                if (LootDrop.DropsAlienGear(e)) add("Armor", armorShare, GameConfig.AlienPlating.name, 1f, armorRule);
-                else
+                foreach (WeaponDef w in LootDrop.WeaponDrops(e))
                 {
-                    add("Armor", armorShare, GameConfig.SafetyVest.name, LootDrop.VestShare, armorRule);
-                    add("Armor", armorShare, GameConfig.RiotArmor.name, 1f - LootDrop.VestShare, armorRule);
+                    float share = LootDrop.WeaponChance(e, w);
+                    if (share > 0f) add("Weapon", LootDrop.WeaponShare, w.name, share, weaponRule + (w.ammo != AmmoKind.None ? "; comes with a box of " + GameConfig.AmmoNames[(int)w.ammo] : ""));
                 }
+                foreach (ArmorDef a in GameConfig.AllArmors)
+                {
+                    float share = LootDrop.ArmorChance(e, a);
+                    if (share > 0f) add("Armor", armorShare, a.name, share, armorRule);
+                }
+                for (int k = 1; k < GameConfig.AmmoKinds; k++) add("Ammo", ammoShare, GameConfig.AmmoNames[k], 1f / (GameConfig.AmmoKinds - 1), ammoRule);
             }
             return rows;
         }

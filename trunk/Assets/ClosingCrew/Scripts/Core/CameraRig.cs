@@ -26,7 +26,24 @@ namespace ClosingCrew
         public float TargetOrthoSize { get { return targetSize; } }
 
         /// <summary>Scales the zoom target (pinch to zoom), within <see cref="MinOrthoSize"/> .. <see cref="MaxOrthoSize"/>.</summary>
-        public void ZoomBy(float factor) { targetSize = Mathf.Clamp(targetSize * factor, MinOrthoSize, MaxOrthoSize); }
+        public void ZoomBy(float factor) { targetSize = Mathf.Clamp(targetSize * factor, MinOrthoSize, MaxZoomOut); }
+
+        /// <summary>The widest zoom right now: further out while this PC's player holds a scoped weapon.</summary>
+        public static float MaxZoomOut
+        {
+            get
+            {
+                GameManager gm = GameManager.Instance;
+                float bonus = 1f;
+                if (gm != null)
+                    for (int i = 0; i < gm.Crew.Count; i++)
+                    {
+                        CrewMember c = gm.Crew[i];
+                        if (c != null && c.IsAlive && Net.IsLocalSlot(c.slot)) bonus = Mathf.Max(bonus, c.CurrentWeapon.zoomBonus);
+                    }
+                return MaxOrthoSize * bonus;
+            }
+        }
 
         /// <summary>Height above the ground the camera follows at full zoom: mid-body of a 1.8 m crew member.</summary>
         public const float ZoomedFollowHeight = 0.9f;
@@ -44,7 +61,7 @@ namespace ClosingCrew
         /// <summary>One mouse-wheel event (positive = wheel up = zoom in).</summary>
 
 
-        public void Zoom(float scrollY) { targetSize = CharacterReviewDirector.ZoomStep(targetSize, scrollY, ZoomPerNotch, MinOrthoSize, MaxOrthoSize); }
+        public void Zoom(float scrollY) { targetSize = CharacterReviewDirector.ZoomStep(targetSize, scrollY, ZoomPerNotch, MinOrthoSize, MaxZoomOut); }
 
         public void ResetZoom() { targetSize = DefaultOrthoSize; }
 
@@ -113,6 +130,8 @@ namespace ClosingCrew
             // Phones and tablets: pinch to zoom (TouchControls; Android / iOS players only).
             if (TouchControls.Active && TouchControls.Instance != null && !Mathf.Approximately(TouchControls.Instance.PinchScale, 1f))
                 ZoomBy(TouchControls.Instance.PinchScale);
+            float zoomCap = MaxZoomOut;
+            if (targetSize > zoomCap) targetSize = zoomCap; // put the scope away: the view comes back in
             float size = targetSize;
             if (gm != null && gm.Crew.Count > 0)
             {
@@ -145,7 +164,7 @@ namespace ClosingCrew
             float t = 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime);
             focus = Vector3.Lerp(focus, target, t);
             transform.position = focus - transform.forward * Distance;
-            Cam.orthographicSize = Mathf.Clamp(Mathf.Lerp(Cam.orthographicSize, size, 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime)), MinOrthoSize, MaxOrthoSize); // as CharacterReviewDirector
+            Cam.orthographicSize = Mathf.Clamp(Mathf.Lerp(Cam.orthographicSize, size, 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime)), MinOrthoSize, zoomCap); // as CharacterReviewDirector
         }
 
         public static Vector3 FlatForward

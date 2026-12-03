@@ -227,13 +227,17 @@ namespace ClosingCrew.Tests
                 }
                 Assert.AreSame(GameHUD.SlotIcon(p, 1, 0f), GameHUD.SlotIcon(p, 0, 0f), "an unrolled unit shows variant 1");
             }
-            foreach (WeaponDef w in NetDefs.Weapons)
+            // Every catalogued weapon and armor (the Item Generator Pipeline's art contract; new gear joins the catalog with its art).
+            foreach (ItemCatalog.WeaponEntry e in ItemCatalog.Weapons)
             {
+                WeaponDef w = e.def;
+                if (w == null) continue; // the Vodka Firebomb is a thrown product
                 Assert.IsNotNull(ItemSprites.Icon(w), w.name + " has no W slot icon");
                 Assert.AreSame(Item(ItemCatalog.IdOf(w)).icon, ItemSprites.Icon(w));
             }
-            foreach (ArmorDef a in NetDefs.Armors)
+            foreach (ItemCatalog.ArmorEntry e in ItemCatalog.Armor)
             {
+                ArmorDef a = e.def;
                 Assert.IsNotNull(ItemSprites.Icon(a), a.name + " has no A slot icon");
                 Assert.AreSame(Item(ItemCatalog.IdOf(a)).icon, ItemSprites.Icon(a));
             }

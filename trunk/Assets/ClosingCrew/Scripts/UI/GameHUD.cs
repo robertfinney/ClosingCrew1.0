@@ -1249,7 +1249,13 @@ namespace ClosingCrew
                 Fill(new Rect(ws.x + 22, ws.y + 30, 44, 8), new Color(0.75f, 0.2f, 0.15f));
                 Fill(new Rect(ws.x + 40, ws.y + 30, 8, 40), new Color(0.45f, 0.3f, 0.18f));
             }
-            Label(new Rect(ws.x + 4, ws.y + s - 24, s - 8, 20), Abbrev(c.CurrentWeapon.name, 12), centerSmall, UiSkin.Bone);
+            int rounds = c.AmmoFor(c.CurrentWeapon);
+            if (rounds >= 0)
+            {
+                // Ammo left, red when empty.
+                Label(new Rect(ws.x + 4, ws.y + s - 24, s - 8, 20), rounds + "/" + GameConfig.AmmoMax[(int)c.CurrentWeapon.ammo], centerSmall, rounds > 0 ? UiSkin.GoldBright : new Color(1f, 0.35f, 0.3f));
+            }
+            else Label(new Rect(ws.x + 4, ws.y + s - 24, s - 8, 20), Abbrev(c.CurrentWeapon.name, 12), centerSmall, UiSkin.Bone);
             Label(new Rect(ws.x + 6, ws.y + 2, 20, 20), "W", keyStyle, UiSkin.GoldBright);
             // A: armor
             Rect asl = new Rect(sx + s + 8, sy, s, s);
@@ -1435,6 +1441,7 @@ namespace ClosingCrew
             {
                 case LootKind.Weapon: return ItemSprites.Icon(l.weapon);
                 case LootKind.Armor: return ItemSprites.Icon(l.armor);
+                case LootKind.Ammo: return null;
                 default: return ItemSprites.Icon(l.product, l.variant);
             }
         }
@@ -1478,7 +1485,33 @@ namespace ClosingCrew
                 if (c == null || !c.IsAlive || !Net.IsLocalSlot(c.slot)) continue;
                 string who = locals > 1 ? c.TagName + ": " : "";
                 PurchaseCounter counter = PurchaseCounter.Instance;
-                if (counter != null && counter.InRange(c.transform.position) && PurchaseCounter.IsHireEntry(c.shopIndex))
+                bool gearEntry = PurchaseCounter.IsAmmoEntry(c.shopIndex) || PurchaseCounter.IsWeaponEntry(c.shopIndex) || PurchaseCounter.IsArmorEntry(c.shopIndex);
+                if (counter != null && counter.InRange(c.transform.position) && gearEntry)
+                {
+                    // Gear at the desk: an ammo box, today's weapon or today's armor.
+                    Rect gr = new Rect(cx - 320, y - 62, 640, 60);
+                    UiSkin.HudPanel(gr, UiSkin.Rule(UiTone.Teal));
+                    string gearKeys = c.input != null && c.input.keyboardMouse ? "[Q] next  [E] buy" : "[D-pad down] next  [Y] buy";
+                    string line;
+                    int price;
+                    if (PurchaseCounter.IsAmmoEntry(c.shopIndex)) { price = GameConfig.AmmoBoxPrice; line = "AMMO BOX  $" + price + "  - a box for every gun, bow or throwing weapon you carry"; }
+                    else if (PurchaseCounter.IsWeaponEntry(c.shopIndex))
+                    {
+                        WeaponDef tw = PurchaseCounter.WeaponOfTheDay(gm.WorkDay);
+                        price = tw.price;
+                        line = "TODAY'S WEAPON: " + tw.name.ToUpperInvariant() + "  $" + price + "  - " + (tw.ranged ? "ranged, " : "melee, ") + tw.damage + " damage" + (tw.pellets > 1 ? " x" + tw.pellets : "");
+                    }
+                    else
+                    {
+                        ArmorDef ta = PurchaseCounter.ArmorOfTheDay(gm.WorkDay);
+                        price = ta.price;
+                        line = "TODAY'S ARMOR: " + ta.name.ToUpperInvariant() + "  $" + price + "  - blocks " + Mathf.RoundToInt(ta.reduction * 100f) + "% damage";
+                    }
+                    Label(new Rect(gr.x + 14, gr.y + 4, gr.width - 28, 26), who + "SERVICE DESK  " + gearKeys, small, new Color(0.7f, 0.88f, 0.9f));
+                    Label(new Rect(gr.x + 14, gr.y + 30, gr.width - 28, 26), line, small, c.money >= price ? UiSkin.Bone : new Color(1f, 0.55f, 0.45f));
+                    y -= 68f;
+                }
+                else if (counter != null && counter.InRange(c.transform.position) && PurchaseCounter.IsHireEntry(c.shopIndex))
                 {
                     // The desk's last entry: hire an NPC crew member with this crew member's own money.
                     Rect hr = new Rect(cx - 320, y - 62, 640, 60);

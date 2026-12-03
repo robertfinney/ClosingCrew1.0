@@ -3,7 +3,11 @@ using UnityEngine;
 
 namespace ClosingCrew
 {
-    /// <summary>Shock Rifle bolt. Distance-checked against Hittables each frame.</summary>
+    /// <summary>How a projectile looks: the Shock Rifle's bolt, a bullet or pellet, an arrow or bolt, a rocket, a
+    /// spinning knife, or a lobbed rotten avocado.</summary>
+    public enum ProjectileStyle : byte { Shock, Bullet, Pellet, Arrow, Bolt, Rocket, Knife, Avocado }
+
+    /// <summary>Shots from ranged weapons. Distance-checked against Hittables each frame; rockets and avocados burst.</summary>
     public class Projectile : MonoBehaviour
     {
         public static readonly List<Projectile> All = new List<Projectile>();
@@ -22,7 +26,8 @@ namespace ClosingCrew
             GameManager gm = GameManager.Instance;
             if (parent == null || !parent.gameObject.activeInHierarchy || gm == null || gm.WorldRoot == null) return;
             if (gm.State != GameState.Playing) return;
-            Vfx.ShockImpact(parent, transform.position);
+            if (Style == ProjectileStyle.Rocket || Style == ProjectileStyle.Avocado) FlamePuff.Blast(parent, transform.position, Style == ProjectileStyle.Rocket ? 3.5f : 2.2f, Style == ProjectileStyle.Rocket ? new Color(1f, 0.55f, 0.15f) : new Color(0.45f, 0.55f, 0.15f));
+            else if (Style == ProjectileStyle.Shock) Vfx.ShockImpact(parent, transform.position);
             if (firedHere == 1 && NearATarget()) FeelHit(); // our own bolt despawned on a target: it hit
         }
 
@@ -69,19 +74,79 @@ namespace ClosingCrew
         float life;
         Team team;
         CrewMember owner;
+        float explodeRadius, explodeDamage;
+        public ProjectileStyle Style { get; private set; }
+        Transform look;
+
+        public static ProjectileStyle StyleFor(WeaponDef w)
+        {
+            switch (w.cls)
+            {
+                case WeaponClass.Launcher: return ProjectileStyle.Rocket;
+                case WeaponClass.Bow: return w.ammo == AmmoKind.Bolts ? ProjectileStyle.Bolt : ProjectileStyle.Arrow;
+                case WeaponClass.Thrown: return w.ammo == AmmoKind.Avocados ? ProjectileStyle.Avocado : ProjectileStyle.Knife;
+                case WeaponClass.Gun: return w.ammo == AmmoKind.None ? ProjectileStyle.Shock : w.pellets > 1 ? ProjectileStyle.Pellet : ProjectileStyle.Bullet;
+            }
+            return ProjectileStyle.Shock;
+        }
 
         public static Projectile Fire(Transform parent, Vector3 origin, Vector3 dir, float damage, float range, Team team, CrewMember owner)
         {
+            return Fire(parent, origin, dir, damage, range, team, owner, ProjectileStyle.Shock, 0f, 0f, 0f);
+        }
+
+        public static Projectile Fire(Transform parent, Vector3 origin, Vector3 dir, float damage, float range, Team team, CrewMember owner,
+                                      ProjectileStyle style, float speed, float explodeRadius, float explodeDamage)
+        {
             GameObject go = Art.Empty("Projectile", parent, origin);
-            Vfx.BuildShockBolt(go.transform); // Style Guide item p: green electrical energy particles
-            if (parent != null) Vfx.MuzzleFlash(parent, origin);
             Projectile p = go.AddComponent<Projectile>();
-            p.direction = dir.normalized;
+            p.Style = style;
+            if (style == ProjectileStyle.Shock) Vfx.BuildShockBolt(go.transform); // Style Guide item p: green electrical energy particles
+            else p.look = BuildLook(go.transform, style);
+            if (parent != null && style != ProjectileStyle.Knife && style != ProjectileStyle.Avocado && style != ProjectileStyle.Arrow && style != ProjectileStyle.Bolt) Vfx.MuzzleFlash(parent, origin);
+            p.direction = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
+            if (speed > 0f) p.speed = speed;
             p.damage = damage;
             p.life = range / p.speed;
             p.team = team;
             p.owner = owner;
+            p.explodeRadius = explodeRadius;
+            p.explodeDamage = explodeDamage;
+            go.transform.rotation = Quaternion.LookRotation(p.direction);
             return p;
+        }
+
+        /// <summary>Placeholder shapes until the Item Generator Pipeline draws projectile sprites.</summary>
+        static Transform BuildLook(Transform t, ProjectileStyle style)
+        {
+            switch (style)
+            {
+                case ProjectileStyle.Bullet: return Art.Box("Bullet", t, Vector3.zero, new Vector3(0.06f, 0.06f, 0.35f), new Color(1f, 0.85f, 0.4f), false).transform;
+                case ProjectileStyle.Pellet: return Art.Box("Pellet", t, Vector3.zero, new Vector3(0.05f, 0.05f, 0.18f), new Color(1f, 0.8f, 0.35f), false).transform;
+                case ProjectileStyle.Arrow: return Art.Box("Arrow", t, Vector3.zero, new Vector3(0.04f, 0.04f, 0.8f), new Color(0.55f, 0.38f, 0.2f), false).transform;
+                case ProjectileStyle.Bolt: return Art.Box("Bolt", t, Vector3.zero, new Vector3(0.05f, 0.05f, 0.5f), new Color(0.4f, 0.3f, 0.2f), false).transform;
+                case ProjectileStyle.Rocket: return Art.Box("Rocket", t, Vector3.zero, new Vector3(0.16f, 0.16f, 0.6f), new Color(0.35f, 0.4f, 0.25f), false).transform;
+                case ProjectileStyle.Knife: return Art.Box("Knife", t, Vector3.zero, new Vector3(0.05f, 0.02f, 0.35f), new Color(0.8f, 0.82f, 0.86f), false).transform;
+                case ProjectileStyle.Avocado: return Art.Prim(PrimitiveType.Sphere, "Avocado", t, Vector3.zero, new Vector3(0.28f, 0.22f, 0.34f), new Color(0.25f, 0.33f, 0.1f), false).transform;
+            }
+            return null;
+        }
+
+        /// <summary>Rockets and rotten avocados: damage to every enemy in the radius, a flash and a bang.</summary>
+        void Explode()
+        {
+            Vector3 at = transform.position;
+            for (int i = Hittable.All.Count - 1; i >= 0; i--)
+            {
+                if (i >= Hittable.All.Count) continue;
+                Hittable h = Hittable.All[i];
+                if (h == null || !h.Targetable || h.team == Team.Neutral || !GameConfig.CanHit(team, h.team)) continue;
+                if (Art.FlatDistance(h.transform.position, at) <= explodeRadius + h.HitRadius) h.ReceiveHit(explodeDamage, team, owner);
+            }
+            bool rocket = Style == ProjectileStyle.Rocket;
+            FlamePuff.Blast(transform.parent, at, explodeRadius, rocket ? new Color(1f, 0.55f, 0.15f) : new Color(0.45f, 0.55f, 0.15f));
+            Sfx.Play(rocket ? SfxId.Explosion : SfxId.Splat, rocket ? 0.9f : 0.7f);
+            if (rocket) ScreenShake.Add(0.5f);
         }
 
         void Update()
@@ -94,6 +159,7 @@ namespace ClosingCrew
             float step = speed * Time.deltaTime;
             transform.position += direction * step;
             life -= Time.deltaTime;
+            if (look != null && (Style == ProjectileStyle.Knife || Style == ProjectileStyle.Avocado)) look.Rotate(720f * Time.deltaTime, 0f, 0f, Space.Self);
             for (int i = Hittable.All.Count - 1; i >= 0; i--)
             {
                 Hittable h = Hittable.All[i];
@@ -101,17 +167,19 @@ namespace ClosingCrew
                 if (Art.FlatDistance(h.transform.position, transform.position) <= h.HitRadius + 0.3f)
                 {
                     h.ReceiveHit(damage, team, owner);
-                    Vfx.ShockImpact(transform.parent, transform.position);
+                    if (explodeRadius > 0f) Explode();
+                    else if (Style == ProjectileStyle.Shock) Vfx.ShockImpact(transform.parent, transform.position);
                     if (owner != null && Net.IsLocalSlot(owner.slot)) FeelHit();
-                    Vfx.ReleaseShockBolt(transform); // the orb / arcs / light go back to the VFX pool
+                    if (Style == ProjectileStyle.Shock) Vfx.ReleaseShockBolt(transform); // the orb / arcs / light go back to the VFX pool
                     Destroy(gameObject);
                     return;
                 }
             }
             if (life <= 0f)
             {
-                Vfx.ShockImpact(transform.parent, transform.position); // fizzles out in a burst of sparks
-                Vfx.ReleaseShockBolt(transform);
+                if (explodeRadius > 0f) Explode(); // a rocket or avocado bursts where it lands
+                else if (Style == ProjectileStyle.Shock) Vfx.ShockImpact(transform.parent, transform.position); // fizzles out in a burst of sparks
+                if (Style == ProjectileStyle.Shock) Vfx.ReleaseShockBolt(transform);
                 Destroy(gameObject);
             }
         }

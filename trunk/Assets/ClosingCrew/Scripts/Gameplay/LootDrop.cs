@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ClosingCrew
 {
-    public enum LootKind { Weapon, Armor, Product }
+    public enum LootKind { Weapon, Armor, Product, Ammo }
 
     /// <summary>
     /// Weapons, armor and items dropped by killed enemies (the only source of new gear per GDD rule 2).
@@ -13,9 +13,13 @@ namespace ClosingCrew
     {
         public static readonly List<LootDrop> All = new List<LootDrop>();
 
-        /// <summary>Of an enemy's loot drops: products this share, weapons the next share, armor the rest.</summary>
-        public const float ProductShare = 0.5f;
-        public const float WeaponShare = 0.3f;
+        /// <summary>Of an enemy's loot drops: products this share, weapons the next, armor the next, ammo boxes the rest.</summary>
+        public const float ProductShare = 0.45f;
+        public const float WeaponShare = 0.25f;
+        public const float ArmorShare = 0.15f;
+        /// <summary>Weapon and armor drops by tier: common (0) this often, uncommon (1) the next share, rare (2) the rest.
+        /// Bosses always drop rare gear.</summary>
+        public const float CommonShare = 0.7f, UncommonShare = 0.25f;
         /// <summary>Armor drops (not from aliens): a Safety Vest this often, else Riot Armor.</summary>
         public const float VestShare = 0.6f;
         public const float DespawnSeconds = 60f;
@@ -24,9 +28,84 @@ namespace ClosingCrew
         /// <summary>Alien Shock Troopers drop alien gear (Shock Rifle, Alien Plating) instead of the usual weapons and armor.</summary>
         public static bool DropsAlienGear(EnemyDef def) { return def == GameConfig.AlienTrooper; }
 
-        /// <summary>The weapons an enemy's weapon drop picks from (evenly).</summary>
-        public static WeaponDef[] WeaponDrops(EnemyDef def) { return DropsAlienGear(def) ? AlienWeapons : GameConfig.MeleeDrops; }
+        /// <summary>Every weapon an enemy's weapon drop can be (aliens: the Shock Rifle only). Not the box cutter.</summary>
+        public static WeaponDef[] WeaponDrops(EnemyDef def)
+        {
+            if (DropsAlienGear(def)) return AlienWeapons;
+            List<WeaponDef> list = new List<WeaponDef>();
+            foreach (WeaponDef w in GameConfig.AllWeapons) if (w != GameConfig.BoxCutter && w != GameConfig.ShockRifle) list.Add(w);
+            return list.ToArray();
+        }
         static readonly WeaponDef[] AlienWeapons = { GameConfig.ShockRifle };
+
+        /// <summary>A rolled tier: rare for bosses, else common / uncommon / rare by the shares above.</summary>
+        public static int RollTier(EnemyDef def)
+        {
+            if (def != null && def.boss != null) return 2;
+            float r = Random.value;
+            return r < CommonShare ? 0 : r < CommonShare + UncommonShare ? 1 : 2;
+        }
+
+        /// <summary>The chance that a tier is rolled for an enemy (bosses: rare only).</summary>
+        public static float TierChance(EnemyDef def, int tier)
+        {
+            if (def != null && def.boss != null) return tier == 2 ? 1f : 0f;
+            return tier == 0 ? CommonShare : tier == 1 ? UncommonShare : 1f - CommonShare - UncommonShare;
+        }
+
+        /// <summary>Of an enemy's weapon drops, the share that are this weapon (mirrors <see cref="RollWeapon"/>; stats CSVs).</summary>
+        public static float WeaponChance(EnemyDef def, WeaponDef w)
+        {
+            WeaponDef[] options = WeaponDrops(def);
+            if (options.Length == 1) return options[0] == w ? 1f : 0f;
+            int n = 0;
+            foreach (WeaponDef o in options) if (o.tier == w.tier) n++;
+            return n == 0 ? 0f : TierChance(def, w.tier) / n;
+        }
+
+        /// <summary>Of an enemy's armor drops, the share that are this armor (mirrors <see cref="RollArmor"/>).</summary>
+        public static float ArmorChance(EnemyDef def, ArmorDef a)
+        {
+            if (DropsAlienGear(def)) return a == GameConfig.AlienPlating ? 1f : 0f;
+            if (a == GameConfig.AlienPlating) return 0f;
+            int n = 0;
+            foreach (ArmorDef o in GameConfig.AllArmors) if (o != GameConfig.AlienPlating && o.tier == a.tier) n++;
+            return n == 0 ? 0f : TierChance(def, a.tier) / n;
+        }
+
+        /// <summary>A random weapon of that tier from an enemy's drops.</summary>
+        public static WeaponDef RollWeapon(EnemyDef def)
+        {
+            WeaponDef[] options = WeaponDrops(def);
+            if (options.Length == 1) return options[0];
+            int tier = RollTier(def);
+            List<WeaponDef> of = new List<WeaponDef>();
+            foreach (WeaponDef w in options) if (w.tier == tier) of.Add(w);
+            if (of.Count == 0) of.AddRange(options);
+            return of[Random.Range(0, of.Count)];
+        }
+
+        /// <summary>A random armor of a rolled tier (aliens: Alien Plating).</summary>
+        public static ArmorDef RollArmor(EnemyDef def)
+        {
+            if (DropsAlienGear(def)) return GameConfig.AlienPlating;
+            int tier = RollTier(def);
+            List<ArmorDef> of = new List<ArmorDef>();
+            foreach (ArmorDef a in GameConfig.AllArmors) if (a != GameConfig.AlienPlating && a.tier == tier) of.Add(a);
+            if (of.Count == 0) return Random.value < VestShare ? GameConfig.SafetyVest : GameConfig.RiotArmor;
+            return of[Random.Range(0, of.Count)];
+        }
+
+        /// <summary>A box of one kind of ammo on the ground.</summary>
+        public static LootDrop SpawnAmmo(Transform parent, Vector3 position, AmmoKind kind)
+        {
+            LootDrop l = Spawn(parent, position, LootKind.Ammo, null, null, null);
+            l.ammoKind = kind == AmmoKind.None ? AmmoKind.Pistol : kind;
+            return l;
+        }
+
+        /// <summary>The ammo in a dropped ammo box.</summary>
+        public AmmoKind ammoKind;
 
         public LootKind kind;
         public WeaponDef weapon;
@@ -88,6 +167,7 @@ namespace ClosingCrew
                 {
                     case LootKind.Weapon: return weapon != null ? weapon.name : "Weapon";
                     case LootKind.Armor: return armor != null ? armor.name : "Armor";
+                    case LootKind.Ammo: return "Ammo: " + GameConfig.AmmoNames[(int)ammoKind];
                     default: return product != null ? product.name : "Item";
                 }
             }
@@ -107,7 +187,7 @@ namespace ClosingCrew
             l.despawnAt = Time.time + DespawnSeconds;
 
             // The item's prefab (Item Generator Pipeline): the single source of truth for how loot looks and animates.
-            ItemDefinition def = kind == LootKind.Weapon ? ItemSprites.Def(w) : kind == LootKind.Armor ? ItemSprites.Def(a) : ItemSprites.Def(p, l.variant);
+            ItemDefinition def = kind == LootKind.Weapon ? ItemSprites.Def(w) : kind == LootKind.Armor ? ItemSprites.Def(a) : kind == LootKind.Ammo ? null : ItemSprites.Def(p, l.variant);
             if (def != null && def.prefab != null)
             {
                 l.Item = Instantiate(def.prefab, go.transform);
@@ -122,10 +202,11 @@ namespace ClosingCrew
             // Fallback (prefabs not built yet): a bare sprite card, or today's coloured box, over a gold disc.
             l.visual = Art.Empty("Visual", go.transform, position).transform;
             Sprite sprite = def != null ? def.worldSprite : null;
-            Color c = kind == LootKind.Weapon ? (w != null ? w.color : Color.white) : kind == LootKind.Armor ? (a != null ? a.color : Color.gray) : (p != null ? p.color : Color.white);
+            Color c = kind == LootKind.Weapon ? (w != null ? w.color : Color.white) : kind == LootKind.Armor ? (a != null ? a.color : Color.gray) : kind == LootKind.Ammo ? Color.gray : (p != null ? p.color : Color.white);
             if (sprite != null) l.Sprite = ItemSprites.Card("Item", l.visual, new Vector3(0f, SpriteLift, 0f), sprite, 0.1f);
             else if (kind == LootKind.Weapon) Art.Box("Item", l.visual, new Vector3(0f, 0.6f, 0f), new Vector3(0.15f, 0.15f, 0.9f), c, false);
             else if (kind == LootKind.Armor) Art.Box("Item", l.visual, new Vector3(0f, 0.6f, 0f), new Vector3(0.6f, 0.5f, 0.2f), c, false);
+            else if (kind == LootKind.Ammo) Art.Box("Item", l.visual, new Vector3(0f, 0.25f, 0f), new Vector3(0.45f, 0.3f, 0.3f), new Color(0.35f, 0.4f, 0.2f), false);
             else Art.Box("Item", l.visual, new Vector3(0f, 0.5f, 0f), new Vector3(0.3f, 0.35f, 0.3f), c, false);
             Art.Prim(PrimitiveType.Cylinder, "Glow", l.visual, new Vector3(0f, 0.02f, 0f), new Vector3(0.9f, 0.01f, 0.9f), new Color(0.9f, 0.75f, 0.2f), false);
             return l;
@@ -140,17 +221,9 @@ namespace ClosingCrew
             {
                 Spawn(parent, position, LootKind.Product, null, null, GameConfig.AllProducts[Random.Range(0, GameConfig.AllProducts.Length)]);
             }
-            else if (r < ProductShare + WeaponShare)
-            {
-                WeaponDef[] options = WeaponDrops(def);
-                WeaponDef w = options.Length == 1 ? options[0] : options[Random.Range(0, options.Length)];
-                Spawn(parent, position, LootKind.Weapon, w, null, null);
-            }
-            else
-            {
-                ArmorDef a = DropsAlienGear(def) ? GameConfig.AlienPlating : (Random.value < VestShare ? GameConfig.SafetyVest : GameConfig.RiotArmor);
-                Spawn(parent, position, LootKind.Armor, null, a, null);
-            }
+            else if (r < ProductShare + WeaponShare) Spawn(parent, position, LootKind.Weapon, RollWeapon(def), null, null);
+            else if (r < ProductShare + WeaponShare + ArmorShare) Spawn(parent, position, LootKind.Armor, null, RollArmor(def), null);
+            else SpawnAmmo(parent, position, (AmmoKind)Random.Range(1, GameConfig.AmmoKinds));
         }
 
         /// <summary>

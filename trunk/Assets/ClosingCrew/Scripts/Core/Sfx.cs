@@ -5,7 +5,8 @@ namespace ClosingCrew
 {
     // New ids go at the end: LAN sends the id as a byte.
     public enum SfxId { Swing, Hit, Pickup, Error, Complete, LevelUp, Alarm, Cash, Death, Shot, DeathFemale, GameOver, CountdownTick, CountdownGo,
-        RoarTentacleBeast, RoarWorm, RoarWerewolf, RoarBigfoot, RoarLizard, BossSlam }
+        RoarTentacleBeast, RoarWorm, RoarWerewolf, RoarBigfoot, RoarLizard, BossSlam,
+        GunPistol, GunSmg, GunRifle, GunShotgun, RocketLaunch, Explosion, Flame, BowRelease, Splat }
 
     /// <summary>
     /// Game sound effects. Each SfxId loads Resources/Audio/Sfx/&lt;SfxId&gt;.wav plus any numbered variants
@@ -21,6 +22,10 @@ namespace ClosingCrew
     /// Boss roars (work day 3), one per boss: RoarTentacleBeast = MONSTER_Growl_Deep_01_Long, RoarWorm = MONSTER_Squeel_Deep,
     /// RoarWerewolf = ANIMAL_Wolf_Howl_02_echo, RoarBigfoot = MONSTER_Roar_01, RoarLizard = ANIMAL_Dragon_Growl_02;
     /// BossSlam (a boss's heavy attack landing) = THUD_Deep_Noisy_01.
+    /// Weapons: GunPistol = FIREARM_Handgun_B_FS92_9mm_Fire RR1/RR2, GunSmg = FIREARM_Assault_Rifle_Model_01_Fire_Single RR1/RR2,
+    /// GunRifle = FIREARM_Sniper_Rifle_Model_01_Fire_Single, GunShotgun = FIREARM_Shotgun_Model_01 / 03_Fire_Single,
+    /// RocketLaunch = ROCKET_Launch_Deep_Short, Explosion = EXPLOSION_Medium_Burst_with_Falling_Debris,
+    /// Flame = THRUSTER_Flickering_Flame_loop, BowRelease = BOW_Release_Arrow / _Large, Splat = GORE_Deep_Long_Squish_01.
     /// </summary>
     public static class Sfx
     {
@@ -59,6 +64,13 @@ namespace ClosingCrew
             clips[SfxId.Shot] = Make("shot", 0.12f, t => Sine(Mathf.Lerp(1800f, 300f, t), t) * (1f - t) * 0.3f);
             clips[SfxId.GameOver] = Make("gameover", 1.2f, t => Sine(t < 0.33f ? 392f : (t < 0.66f ? 330f : 262f), t) * (1f - t) * 0.3f);
             clips[SfxId.CountdownTick] = Make("countdown_tick", 0.12f, t => Sine(880f, t) * (1f - t) * 0.3f);
+            foreach (SfxId gun in new[] { SfxId.GunPistol, SfxId.GunSmg, SfxId.GunRifle, SfxId.GunShotgun })
+                clips[gun] = Make("gun", 0.15f, t => Noise() * (1f - t) * (1f - t) * 0.5f);
+            clips[SfxId.RocketLaunch] = Make("rocket", 0.4f, t => Noise() * (1f - t) * 0.3f);
+            clips[SfxId.Explosion] = Make("explosion", 0.7f, t => (Noise() * 0.7f + Sine(Mathf.Lerp(70f, 25f, t), t) * 0.3f) * (1f - t) * 0.6f);
+            clips[SfxId.Flame] = Make("flame", 0.3f, t => Noise() * 0.2f);
+            clips[SfxId.BowRelease] = Make("bow", 0.15f, t => Sine(Mathf.Lerp(300f, 120f, t), t) * (1f - t) * 0.3f);
+            clips[SfxId.Splat] = Make("splat", 0.2f, t => Noise() * (1f - t) * 0.35f);
             clips[SfxId.BossSlam] = Make("boss_slam", 0.5f, t => (Noise() * 0.5f + Sine(Mathf.Lerp(80f, 30f, t), t)) * (1f - t) * 0.5f);
             foreach (SfxId roar in new[] { SfxId.RoarTentacleBeast, SfxId.RoarWorm, SfxId.RoarWerewolf, SfxId.RoarBigfoot, SfxId.RoarLizard })
                 clips[roar] = Make("roar", 1.2f, t => (Noise() * 0.4f + Sq(Mathf.Lerp(90f, 55f, t), t) * 0.6f) * Mathf.Sin(t * Mathf.PI) * 0.35f);

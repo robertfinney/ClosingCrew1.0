@@ -91,8 +91,20 @@ namespace ClosingCrew
         }
     }
 
+    /// <summary>How a weapon attacks: a melee swing, bullets / pellets, arrows and bolts, thrown knives and avocados,
+    /// a short flame cone, or an exploding rocket.</summary>
+    public enum WeaponClass : byte { Melee, Gun, Bow, Thrown, Flame, Launcher }
+
+    /// <summary>Ammo, shared by every weapon that fires it (the 9 mm pistol and the SMG both use 9 mm rounds).</summary>
+    public enum AmmoKind : byte { None, Pistol, Rifle, Shells, Rockets, Fuel, Arrows, Bolts, Knives, Avocados }
+
+    /// <summary>The parts of the body an armor covers (its gear art covers those parts too).</summary>
+    [System.Flags] public enum ArmorCover : byte { Torso = 1, Arms = 2, Legs = 4, Head = 8 }
+
     public class WeaponDef
     {
+        /// <summary>Item Generator Pipeline id (ItemCatalog / art: icon_&lt;id&gt;, world_&lt;id&gt;, gear_&lt;id&gt;).</summary>
+        public string id;
         public string name;
         public float damage;
         public float range;
@@ -100,13 +112,36 @@ namespace ClosingCrew
         public float cooldown;
         public bool ranged;
         public Color color;
+        public WeaponClass cls;
+        /// <summary>None: needs no ammo (melee, the Shock Rifle).</summary>
+        public AmmoKind ammo;
+        /// <summary>Projectiles per shot (shotguns) and their spread in degrees.</summary>
+        public int pellets = 1;
+        public float spread;
+        /// <summary>0: <see cref="GameConfig.ProjectileSpeed"/>.</summary>
+        public float projectileSpeed;
+        /// <summary>Rockets and rotten avocados burst on impact: damage to every enemy in the radius.</summary>
+        public float explodeRadius, explodeDamage;
+        /// <summary>The scoped rifle lets the camera zoom further out (multiplies the widest zoom).</summary>
+        public float zoomBonus = 1f;
+        /// <summary>0 common, 1 uncommon, 2 rare: loot odds and the service desk's daily pick.</summary>
+        public int tier;
+        /// <summary>Service desk price (0: never sold).</summary>
+        public int price;
+        public SfxId sound = SfxId.Swing;
     }
 
     public class ArmorDef
     {
+        public string id;
         public string name;
         public float reduction;
         public Color color;
+        public ArmorCover covers = ArmorCover.Torso;
+        /// <summary>Heavy armor slows its wearer (full plate).</summary>
+        public float speedMultiplier = 1f;
+        public int tier;
+        public int price;
     }
 
     /// <summary>A store shelf: its name and the products customers take from it.</summary>
@@ -278,17 +313,65 @@ namespace ClosingCrew
         public static readonly ShelfDef DeliShelf = new ShelfDef { name = "Deli & Drinks", products = new[] { TeriyakiBowl, Lasagna, EnergyDrink } };
         public static readonly ShelfDef LiquorShelf = new ShelfDef { name = "Liquor Aisle", products = new[] { Vodka, Wine, Beer } };
 
-        public static readonly WeaponDef BoxCutter = new WeaponDef { name = "Box Cutter", damage = 1f, range = 1.7f, arc = 110f, cooldown = 0.3f, color = new Color(0.8f, 0.6f, 0.1f) };
-        public static readonly WeaponDef BaseballBat = new WeaponDef { name = "Baseball Bat", damage = 2f, range = 2.1f, arc = 140f, cooldown = 0.45f, color = new Color(0.6f, 0.4f, 0.2f) };
-        public static readonly WeaponDef Crowbar = new WeaponDef { name = "Crowbar", damage = 2.5f, range = 1.9f, arc = 110f, cooldown = 0.45f, color = new Color(0.6f, 0.1f, 0.1f) };
-        public static readonly WeaponDef FireAxe = new WeaponDef { name = "Fire Axe", damage = 4f, range = 2.2f, arc = 120f, cooldown = 0.75f, color = new Color(0.75f, 0.1f, 0.05f) };
-        public static readonly WeaponDef ShockRifle = new WeaponDef { name = "Shock Rifle", damage = 2f, range = 14f, arc = 0f, cooldown = 0.35f, ranged = true, color = new Color(0.2f, 0.9f, 0.6f) };
+        public static readonly WeaponDef BoxCutter = new WeaponDef { id = "BoxCutter", name = "Box Cutter", damage = 1f, range = 1.7f, arc = 110f, cooldown = 0.3f, color = new Color(0.8f, 0.6f, 0.1f) };
+        public static readonly WeaponDef BaseballBat = new WeaponDef { id = "BaseballBat", tier = 0, price = 15, name = "Baseball Bat", damage = 2f, range = 2.1f, arc = 140f, cooldown = 0.45f, color = new Color(0.6f, 0.4f, 0.2f) };
+        public static readonly WeaponDef Crowbar = new WeaponDef { id = "Crowbar", tier = 0, price = 18, name = "Crowbar", damage = 2.5f, range = 1.9f, arc = 110f, cooldown = 0.45f, color = new Color(0.6f, 0.1f, 0.1f) };
+        public static readonly WeaponDef FireAxe = new WeaponDef { id = "FireAxe", tier = 1, price = 30, name = "Fire Axe", damage = 4f, range = 2.2f, arc = 120f, cooldown = 0.75f, color = new Color(0.75f, 0.1f, 0.05f) };
+        public static readonly WeaponDef ShockRifle = new WeaponDef { id = "ShockRifle", cls = WeaponClass.Gun, tier = 2, sound = SfxId.Shot, name = "Shock Rifle", damage = 2f, range = 14f, arc = 0f, cooldown = 0.35f, ranged = true, color = new Color(0.2f, 0.9f, 0.6f) };
 
         public static readonly WeaponDef[] MeleeDrops = { BaseballBat, Crowbar, FireAxe };
 
-        public static readonly ArmorDef SafetyVest = new ArmorDef { name = "Safety Vest", reduction = 0.2f, color = new Color(0.9f, 0.5f, 0.1f) };
-        public static readonly ArmorDef RiotArmor = new ArmorDef { name = "Riot Armor", reduction = 0.4f, color = new Color(0.15f, 0.15f, 0.2f) };
-        public static readonly ArmorDef AlienPlating = new ArmorDef { name = "Alien Plating", reduction = 0.5f, color = new Color(0.3f, 0.8f, 0.7f) };
+        // New weapons (Item Generator Pipeline: art per id). Melee: damage per hit, reach, swing arc, seconds between swings.
+        public static readonly WeaponDef Axe = new WeaponDef { id = "Axe", name = "Axe", damage = 3f, range = 1.9f, arc = 110f, cooldown = 0.55f, tier = 0, price = 25, color = new Color(0.55f, 0.35f, 0.2f) };
+        public static readonly WeaponDef Gladius = new WeaponDef { id = "Gladius", name = "Gladius", damage = 2.5f, range = 1.8f, arc = 100f, cooldown = 0.35f, tier = 0, price = 30, color = new Color(0.75f, 0.7f, 0.55f) };
+        public static readonly WeaponDef Katana = new WeaponDef { id = "Katana", name = "Katana", damage = 3.5f, range = 2.2f, arc = 130f, cooldown = 0.4f, tier = 1, price = 45, color = new Color(0.8f, 0.82f, 0.88f) };
+        public static readonly WeaponDef Morningstar = new WeaponDef { id = "Morningstar", name = "Morningstar", damage = 4f, range = 2.1f, arc = 140f, cooldown = 0.7f, tier = 1, price = 50, color = new Color(0.45f, 0.45f, 0.5f) };
+        public static readonly WeaponDef Warhammer = new WeaponDef { id = "Warhammer", name = "Warhammer", damage = 5.5f, range = 2f, arc = 120f, cooldown = 0.95f, tier = 2, price = 65, color = new Color(0.4f, 0.4f, 0.45f) };
+        public static readonly WeaponDef GreatAxe = new WeaponDef { id = "GreatAxe", name = "Great Axe", damage = 6f, range = 2.4f, arc = 150f, cooldown = 1.1f, tier = 2, price = 70, color = new Color(0.6f, 0.15f, 0.1f) };
+        public static readonly WeaponDef Glaive = new WeaponDef { id = "Glaive", name = "Glaive", damage = 4f, range = 3f, arc = 90f, cooldown = 0.7f, tier = 2, price = 60, color = new Color(0.7f, 0.7f, 0.6f) };
+        // Ranged: damage per projectile, range = how far it flies.
+        public static readonly WeaponDef Pistol9mm = new WeaponDef { id = "Pistol9mm", name = "9mm Pistol", ranged = true, cls = WeaponClass.Gun, ammo = AmmoKind.Pistol, damage = 2f, range = 14f, cooldown = 0.3f, projectileSpeed = 34f, tier = 0, price = 30, sound = SfxId.GunPistol, color = new Color(0.2f, 0.2f, 0.22f) };
+        public static readonly WeaponDef SubmachineGun = new WeaponDef { id = "SubmachineGun", name = "Submachine Gun", ranged = true, cls = WeaponClass.Gun, ammo = AmmoKind.Pistol, damage = 1.1f, range = 12f, cooldown = 0.09f, spread = 7f, projectileSpeed = 34f, tier = 1, price = 55, sound = SfxId.GunSmg, color = new Color(0.15f, 0.15f, 0.17f) };
+        public static readonly WeaponDef ScopedRifle = new WeaponDef { id = "ScopedRifle", name = "Scoped Rifle", ranged = true, cls = WeaponClass.Gun, ammo = AmmoKind.Rifle, damage = 7f, range = 30f, cooldown = 1.1f, projectileSpeed = 50f, zoomBonus = 1.5f, tier = 2, price = 70, sound = SfxId.GunRifle, color = new Color(0.35f, 0.28f, 0.18f) };
+        public static readonly WeaponDef DoubleBarrelShotgun = new WeaponDef { id = "DoubleBarrelShotgun", name = "Double-Barreled Shotgun", ranged = true, cls = WeaponClass.Gun, ammo = AmmoKind.Shells, pellets = 8, damage = 1.2f, range = 8f, spread = 30f, cooldown = 0.9f, projectileSpeed = 30f, tier = 1, price = 50, sound = SfxId.GunShotgun, color = new Color(0.4f, 0.25f, 0.15f) };
+        public static readonly WeaponDef CombatShotgun = new WeaponDef { id = "CombatShotgun", name = "Combat Shotgun", ranged = true, cls = WeaponClass.Gun, ammo = AmmoKind.Shells, pellets = 6, damage = 1.1f, range = 9f, spread = 20f, cooldown = 0.5f, projectileSpeed = 30f, tier = 2, price = 65, sound = SfxId.GunShotgun, color = new Color(0.12f, 0.12f, 0.14f) };
+        public static readonly WeaponDef RocketLauncher = new WeaponDef { id = "RocketLauncher", name = "Rocket Launcher", ranged = true, cls = WeaponClass.Launcher, ammo = AmmoKind.Rockets, damage = 4f, explodeRadius = 3.5f, explodeDamage = 8f, range = 22f, cooldown = 1.6f, projectileSpeed = 16f, tier = 2, price = 90, sound = SfxId.RocketLaunch, color = new Color(0.3f, 0.38f, 0.22f) };
+        public static readonly WeaponDef Flamethrower = new WeaponDef { id = "Flamethrower", name = "Flamethrower", ranged = true, cls = WeaponClass.Flame, ammo = AmmoKind.Fuel, damage = 0.7f, range = 4.5f, arc = 40f, cooldown = 0.1f, tier = 2, price = 80, sound = SfxId.Flame, color = new Color(0.75f, 0.2f, 0.1f) };
+        public static readonly WeaponDef Crossbow = new WeaponDef { id = "Crossbow", name = "Crossbow", ranged = true, cls = WeaponClass.Bow, ammo = AmmoKind.Bolts, damage = 5f, range = 22f, cooldown = 1f, projectileSpeed = 32f, tier = 1, price = 45, sound = SfxId.BowRelease, color = new Color(0.45f, 0.3f, 0.15f) };
+        public static readonly WeaponDef CompositeBow = new WeaponDef { id = "CompositeBow", name = "Composite Bow", ranged = true, cls = WeaponClass.Bow, ammo = AmmoKind.Arrows, damage = 3f, range = 20f, cooldown = 0.55f, projectileSpeed = 26f, tier = 0, price = 35, sound = SfxId.BowRelease, color = new Color(0.5f, 0.32f, 0.18f) };
+        public static readonly WeaponDef ThrowingKnives = new WeaponDef { id = "ThrowingKnives", name = "Throwing Knives", ranged = true, cls = WeaponClass.Thrown, ammo = AmmoKind.Knives, damage = 2.5f, range = 10f, cooldown = 0.35f, projectileSpeed = 20f, tier = 0, price = 20, sound = SfxId.Swing, color = new Color(0.7f, 0.72f, 0.75f) };
+        public static readonly WeaponDef RottenAvocados = new WeaponDef { id = "RottenAvocados", name = "Rotten Avocados", ranged = true, cls = WeaponClass.Thrown, ammo = AmmoKind.Avocados, damage = 1f, explodeRadius = 2.2f, explodeDamage = 3f, range = 10f, cooldown = 0.6f, projectileSpeed = 14f, tier = 0, price = 15, sound = SfxId.Swing, color = new Color(0.3f, 0.4f, 0.12f) };
+
+        /// <summary>Every weapon, for the loot tables, the service desk and the network (append only).</summary>
+        public static readonly WeaponDef[] AllWeapons =
+        {
+            BoxCutter, BaseballBat, Crowbar, FireAxe, ShockRifle,
+            Axe, Gladius, Katana, Morningstar, Warhammer, GreatAxe, Glaive,
+            Pistol9mm, SubmachineGun, ScopedRifle, DoubleBarrelShotgun, CombatShotgun, RocketLauncher, Flamethrower, Crossbow, CompositeBow, ThrowingKnives, RottenAvocados,
+        };
+
+        // Ammo, by AmmoKind: names, the most a crew member carries, a box's worth (desk, loot, a new gun's load).
+        public static readonly string[] AmmoNames = { "", "9mm rounds", "rifle rounds", "shells", "rockets", "fuel", "arrows", "bolts", "throwing knives", "rotten avocados" };
+        public static readonly int[] AmmoMax = { 0, 120, 30, 36, 6, 200, 40, 24, 16, 12 };
+        public static readonly int[] AmmoPerBox = { 0, 30, 8, 12, 2, 60, 15, 8, 6, 4 };
+        public const int AmmoKinds = 10;
+        /// <summary>Service desk: a box for every ranged weapon you carry.</summary>
+        public const int AmmoBoxPrice = 8;
+
+        public static readonly ArmorDef SafetyVest = new ArmorDef { id = "SafetyVest", tier = 0, price = 15, name = "Safety Vest", reduction = 0.2f, color = new Color(0.9f, 0.5f, 0.1f) };
+        public static readonly ArmorDef RiotArmor = new ArmorDef { id = "RiotArmor", tier = 1, price = 45, name = "Riot Armor", reduction = 0.4f, color = new Color(0.15f, 0.15f, 0.2f) };
+        // New armor (Item Generator Pipeline): damage reduction and the body parts its art covers.
+        public static readonly ArmorDef MotorcycleHelmet = new ArmorDef { id = "MotorcycleHelmet", name = "Motorcycle Helmet", reduction = 0.15f, covers = ArmorCover.Head, tier = 0, price = 20, color = new Color(0.15f, 0.15f, 0.2f) };
+        public static readonly ArmorDef BulletproofVest = new ArmorDef { id = "BulletproofVest", name = "Bulletproof Vest", reduction = 0.3f, covers = ArmorCover.Torso, tier = 0, price = 35, color = new Color(0.2f, 0.25f, 0.2f) };
+        public static readonly ArmorDef MotorcycleLeatherSuit = new ArmorDef { id = "MotorcycleLeatherSuit", name = "Motorcycle Leather Suit", reduction = 0.3f, covers = ArmorCover.Torso | ArmorCover.Arms | ArmorCover.Legs, tier = 0, price = 40, color = new Color(0.1f, 0.1f, 0.1f) };
+        public static readonly ArmorDef FootballGear = new ArmorDef { id = "FootballGear", name = "Football Gear", reduction = 0.3f, covers = ArmorCover.Torso | ArmorCover.Head, tier = 1, price = 40, color = new Color(0.85f, 0.85f, 0.8f) };
+        public static readonly ArmorDef Breastplate = new ArmorDef { id = "Breastplate", name = "Breastplate", reduction = 0.35f, covers = ArmorCover.Torso, tier = 1, price = 45, color = new Color(0.65f, 0.65f, 0.7f) };
+        public static readonly ArmorDef RoadWarrior = new ArmorDef { id = "RoadWarrior", name = "Road Warrior", reduction = 0.4f, covers = ArmorCover.Torso | ArmorCover.Arms | ArmorCover.Legs, tier = 1, price = 55, color = new Color(0.4f, 0.25f, 0.15f) };
+        public static readonly ArmorDef TacticalBodyArmor = new ArmorDef { id = "TacticalBodyArmor", name = "Tactical Body Armor", reduction = 0.55f, covers = ArmorCover.Torso | ArmorCover.Arms | ArmorCover.Legs | ArmorCover.Head, tier = 2, price = 85, color = new Color(0.25f, 0.28f, 0.2f) };
+        public static readonly ArmorDef FullPlate = new ArmorDef { id = "FullPlate", name = "Full Plate", reduction = 0.65f, covers = ArmorCover.Torso | ArmorCover.Arms | ArmorCover.Legs | ArmorCover.Head, speedMultiplier = 0.85f, tier = 2, price = 95, color = new Color(0.7f, 0.72f, 0.78f) };
+        public static readonly ArmorDef AlienPlating = new ArmorDef { id = "AlienPlating", tier = 2, name = "Alien Plating", reduction = 0.5f, color = new Color(0.3f, 0.8f, 0.7f) };
+        /// <summary>Every armor, for the loot tables, the service desk and the network (append only).</summary>
+        public static readonly ArmorDef[] AllArmors = { SafetyVest, RiotArmor, AlienPlating, MotorcycleHelmet, BulletproofVest, MotorcycleLeatherSuit, FootballGear, Breastplate, RoadWarrior, TacticalBodyArmor, FullPlate };
 
         public static readonly EnemyDef Protester = new EnemyDef { name = "Angry Protester", health = 3, speed = 3.2f, damage = 1, attackInterval = 1.2f, storeDamage = 3, xp = 1, aggroRange = 9, lootChance = 0.25f, scale = 1f, color = new Color(0.55f, 0.35f, 0.25f) };
         public static readonly EnemyDef AlienTrooper = new EnemyDef { name = "Alien Shock Trooper", health = 5, speed = 3.6f, damage = 2, attackInterval = 1.4f, storeDamage = 6, xp = 3, aggroRange = 14, lootChance = 0.5f, scale = 1.1f, color = new Color(0.25f, 0.75f, 0.35f) };

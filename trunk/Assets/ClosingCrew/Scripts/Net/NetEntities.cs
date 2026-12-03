@@ -176,11 +176,16 @@ namespace ClosingCrew
                 case NetKind.Loot:
                     LootDrop l = e.GetComponent<LootDrop>();
                     w.Write((byte)l.kind);
-                    w.Write(l.kind == LootKind.Weapon ? NetDefs.Weapon(l.weapon) : l.kind == LootKind.Armor ? NetDefs.Armor(l.armor) : NetDefs.Product(l.product));
+                    w.Write(l.kind == LootKind.Weapon ? NetDefs.Weapon(l.weapon) : l.kind == LootKind.Armor ? NetDefs.Armor(l.armor) : l.kind == LootKind.Ammo ? (byte)l.ammoKind : NetDefs.Product(l.product));
                     w.Write(l.variant);
                     break;
                 case NetKind.Bottle:
                     w.Write(NetDefs.Product(GameConfig.Vodka)); // only Vodka can be thrown
+                    break;
+                case NetKind.Projectile:
+                    Projectile pr = e.GetComponent<Projectile>();
+                    w.Write((byte)(pr != null ? pr.Style : ProjectileStyle.Shock));
+                    w.Write(e.transform.forward.x); w.Write(e.transform.forward.z);
                     break;
                 case NetKind.Assist:
                     AssistTask a = e.GetComponent<AssistTask>();
@@ -328,6 +333,7 @@ namespace ClosingCrew
                     byte def = r.ReadByte();
                     byte variant = r.ReadByte();
                     if (root == null) return null;
+                    if (lk == LootKind.Ammo) return LootDrop.SpawnAmmo(root, p, (AmmoKind)def).gameObject;
                     return LootDrop.Spawn(root, p, lk, lk == LootKind.Weapon ? NetDefs.Weapon(def) : null,
                         lk == LootKind.Armor ? NetDefs.Armor(def) : null, lk == LootKind.Product ? NetDefs.Product(def) : null, variant).gameObject;
                 }
@@ -337,7 +343,12 @@ namespace ClosingCrew
                     return root != null ? ThrownBottle.Throw(root, p, p + Vector3.forward, product, null).gameObject : null;
                 }
                 case NetKind.Fire: return root != null ? FirePatch.Ignite(root, p, null, false).gameObject : null;
-                case NetKind.Projectile: return root != null ? Projectile.Fire(root, p, Vector3.forward, 0f, 1f, Team.Crew, null).gameObject : null;
+                case NetKind.Projectile:
+                {
+                    ProjectileStyle style = (ProjectileStyle)r.ReadByte();
+                    Vector3 fwd = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());
+                    return root != null ? Projectile.Fire(root, p, fwd, 0f, 1f, Team.Crew, null, style, 0f, 0f, 0f).gameObject : null;
+                }
                 case NetKind.Truck: return root != null ? Truck.Spawn(root, p, p, p, new Vector3[0]).gameObject : null;
                 case NetKind.Ship: return root != null && gm.Layout != null ? AlienShip.Spawn(root, gm.Layout).gameObject : null;
                 case NetKind.Tornado: return root != null && gm.Layout != null ? Tornado.Spawn(root, gm.Layout).gameObject : null;

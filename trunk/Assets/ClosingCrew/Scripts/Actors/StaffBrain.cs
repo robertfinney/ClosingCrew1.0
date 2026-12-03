@@ -95,6 +95,8 @@ namespace ClosingCrew
         public bool SprintHeld { get { Think(); return sprint; } }
         public bool InteractPressed { get { Think(); return interact; } }
         public bool ItemPressed(int i) { Think(); return itemPress == i; }
+        /// <summary>Next weapon when the one in hand is out of ammo and there is another to use.</summary>
+        public int WeaponScroll { get { return crew != null && crew.weapons.Count > 1 && crew.AmmoFor(crew.CurrentWeapon) == 0 ? 1 : 0; } }
         public bool TryGetAim(out Vector3 dir) { Think(); dir = aim; return hasAim; }
 
         void Think()

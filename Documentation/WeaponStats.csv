@@ -1,7 +1,25 @@
 ﻿Weapon ID,Name,Type,Damage per Hit,Range,Swing Arc (deg),Cooldown (s),Damage per Second,Projectile Speed,Color (hex),How Obtained,Notes
 BoxCutter,Box Cutter,Melee,1,1.7,110,0.3,3.33,,#CC991A,Starting weapon (every crew member),Fallback when no other weapon is held
-BaseballBat,Baseball Bat,Melee,2,2.1,140,0.45,4.44,,#996633,Enemy loot drop (any enemy except Alien Shock Trooper),Widest arc
+BaseballBat,Baseball Bat,Melee,2,2.1,140,0.45,4.44,,#996633,Enemy loot drop (any enemy except Alien Shock Trooper),
 Crowbar,Crowbar,Melee,2.5,1.9,110,0.45,5.56,,#991A1A,Enemy loot drop (any enemy except Alien Shock Trooper),
-FireAxe,Fire Axe,Melee,4,2.2,120,0.75,5.33,,#BF1A0D,Enemy loot drop (any enemy except Alien Shock Trooper),Highest damage per hit
+FireAxe,Fire Axe,Melee,4,2.2,120,0.75,5.33,,#BF1A0D,Enemy loot drop (any enemy except Alien Shock Trooper),
 ShockRifle,Shock Rifle,Ranged,2,14,0,0.35,5.71,20,#33E699,Alien Shock Trooper loot drop,Fires a projectile; range = max travel distance
+Axe,Axe,Melee,3,1.9,110,0.55,5.45,,#8C5933,,
+Gladius,Gladius,Melee,2.5,1.8,100,0.35,7.14,,#BFB28C,,
+Katana,Katana,Melee,3.5,2.2,130,0.4,8.75,,#CCD1E0,,
+Morningstar,Morningstar,Melee,4,2.1,140,0.7,5.71,,#737380,,
+Warhammer,Warhammer,Melee,5.5,2,120,0.95,5.79,,#666673,,
+GreatAxe,Great Axe,Melee,6,2.4,150,1.1,5.45,,#99261A,,Highest damage per hit
+Glaive,Glaive,Melee,4,3,90,0.7,5.71,,#B2B299,,
+Pistol9mm,9mm Pistol,Ranged,2,14,0,0.3,6.67,20,#333338,,
+SubmachineGun,Submachine Gun,Ranged,1.1,12,0,0.09,12.22,20,#26262B,,
+ScopedRifle,Scoped Rifle,Ranged,7,30,0,1.1,6.36,20,#59472E,,
+DoubleBarrelShotgun,Double-Barreled Shotgun,Ranged,1.2,8,0,0.9,1.33,20,#664026,,
+CombatShotgun,Combat Shotgun,Ranged,1.1,9,0,0.5,2.20,20,#1F1F24,,
+RocketLauncher,Rocket Launcher,Ranged,4,22,0,1.6,2.50,20,#4C6138,,
+Flamethrower,Flamethrower,Ranged,0.7,4.5,40,0.1,7.00,20,#BF331A,,
+Crossbow,Crossbow,Ranged,5,22,0,1,5.00,20,#734C26,,
+CompositeBow,Composite Bow,Ranged,3,20,0,0.55,5.45,20,#80522E,,
+ThrowingKnives,Throwing Knives,Ranged,2.5,10,0,0.35,7.14,20,#B2B8BF,,
+RottenAvocados,Rotten Avocados,Ranged,1,10,0,0.6,1.67,20,#4C661F,,
 VodkaFirebomb,Vodka (thrown),Thrown (fire area),1.2 per second (7.2 total over 6 s),2-9 (throw distance),,,1.2,14,#CCD9E6,Vodka product (e.g. from an enemy loot drop); hold item key 0.35 s to throw,Leaves a fire patch of radius 2.2 for 6 s; damage ticks every 0.5 s; tap to drink instead

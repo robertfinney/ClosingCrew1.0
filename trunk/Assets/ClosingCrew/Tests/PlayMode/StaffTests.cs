@@ -84,7 +84,7 @@ namespace ClosingCrew.Tests
 
             // The service desk's last entry is the hire.
             p.Teleport(PurchaseCounter.Instance.transform.position);
-            p.shopIndex = GameConfig.AllProducts.Length;
+            p.shopIndex = PurchaseCounter.HireEntry;
             Assert.IsTrue(PurchaseCounter.IsHireEntry(p.shopIndex));
             PurchaseCounter.Instance.TryBuy(p);
             Assert.AreEqual(1, Gm.Staff.Count, "hired at the desk");

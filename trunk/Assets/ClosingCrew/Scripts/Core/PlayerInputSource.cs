@@ -286,6 +286,7 @@ namespace ClosingCrew
             get
             {
                 if (remote) return RemotePressed(InputFrame.ScrollUp) ? 1 : RemotePressed(InputFrame.ScrollDown) ? -1 : 0;
+                if (bot != null) return bot.WeaponScroll;
                 // Keyboard + mouse and touch: one button (Q / SWAP) cycles weapons (CrewMember); the wheel zooms the camera.
                 if (keyboardMouse || touch) return 0;
                 Gamepad p = Pad;

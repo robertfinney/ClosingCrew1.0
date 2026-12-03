@@ -18,6 +18,8 @@ namespace ClosingCrew
 
         // Inventory
         public readonly List<WeaponDef> weapons = new List<WeaponDef>();
+        /// <summary>Ammo carried, by <see cref="AmmoKind"/> (shared by every weapon that fires it).</summary>
+        public readonly int[] ammo = new int[GameConfig.AmmoKinds];
         public int weaponIndex;
         public ArmorDef armor;
         public readonly ProductDef[] items = new ProductDef[GameConfig.CrewItemSlots];
@@ -126,6 +128,19 @@ namespace ClosingCrew
             catch (System.Exception) { return ""; }
         }
         public WeaponDef CurrentWeapon { get { return weapons.Count == 0 ? GameConfig.BoxCutter : weapons[Mathf.Clamp(weaponIndex, 0, weapons.Count - 1)]; } }
+
+        /// <summary>Rounds left for a weapon (-1: it needs no ammo).</summary>
+        public int AmmoFor(WeaponDef w) { return w == null || w.ammo == AmmoKind.None ? -1 : ammo[(int)w.ammo]; }
+
+        /// <summary>Adds ammo up to the carry limit; returns how much was taken.</summary>
+        public int AddAmmo(AmmoKind kind, int amount)
+        {
+            if (kind == AmmoKind.None || amount <= 0) return 0;
+            int k = (int)kind;
+            int before = ammo[k];
+            ammo[k] = Mathf.Min(GameConfig.AmmoMax[k], ammo[k] + amount);
+            return ammo[k] - before;
+        }
         public int XpToNext { get { return GameConfig.XpToNext(level); } }
         public float MoveSpeed
         {
@@ -135,6 +150,7 @@ namespace ClosingCrew
                 if (IsSprinting) s *= GameConfig.CrewSprintSpeed / GameConfig.CrewBaseSpeed;
                 if (HasBox) s *= 0.9f;
                 if (IsPushingCart) s *= 0.9f;
+                if (armor != null) s *= armor.speedMultiplier; // full plate is heavy
                 return s;
             }
         }
@@ -186,6 +202,7 @@ namespace ClosingCrew
             weapons.Add(GameConfig.BoxCutter);
             weaponIndex = 0;
             armor = null;
+            System.Array.Clear(ammo, 0, ammo.Length);
             for (int i = 0; i < items.Length; i++) { items[i] = null; itemVariants[i] = ItemSprites.NoVariant; }
             RefreshEquipmentVisuals();
         }
@@ -337,14 +354,37 @@ namespace ClosingCrew
         {
             WeaponDef w = CurrentWeapon;
             attackCooldown = w.cooldown;
+            if (w.ammo != AmmoKind.None)
+            {
+                int k = (int)w.ammo;
+                if (ammo[k] <= 0)
+                {
+                    attackCooldown = 0.4f;
+                    FlashError("Out of " + GameConfig.AmmoNames[k] + " (ammo boxes: service desk, loot)");
+                    Sfx.Play(SfxId.Error, 0.4f);
+                    return;
+                }
+                ammo[k]--;
+            }
             swingTimer = 0.15f;
             swings++;
             GameManager gm = GameManager.Instance;
             Transform world = gm != null ? gm.WorldRoot : null;
+            if (w.cls == WeaponClass.Flame) { FlameCone(w, world); return; }
             if (w.ranged)
             {
-                Projectile.Fire(world, transform.position + Vector3.up * 1f + facing * 0.6f, facing, w.damage, w.range, Team.Crew, this);
-                Sfx.Play(SfxId.Shot, 0.7f);
+                Vector3 muzzle = transform.position + Vector3.up * 1f + facing * 0.6f;
+                int n = Mathf.Max(1, w.pellets);
+                for (int i = 0; i < n; i++)
+                {
+                    // Pellets fan out evenly across the spread (with a little jitter); a single shot strays within it.
+                    float a = 0f;
+                    if (w.spread > 0f)
+                        a = n == 1 ? Random.Range(-0.5f, 0.5f) * w.spread : Mathf.Lerp(-0.5f, 0.5f, (i + 0.2f + Random.value * 0.6f) / n) * w.spread;
+                    Projectile.Fire(world, muzzle, Quaternion.Euler(0f, a, 0f) * facing, w.damage, w.range, Team.Crew, this,
+                                    Projectile.StyleFor(w), w.projectileSpeed, w.explodeRadius, w.explodeDamage);
+                }
+                Sfx.Play(w.sound, 0.7f);
                 return;
             }
             Sfx.Play(SfxId.Swing, 0.5f);
@@ -371,6 +411,27 @@ namespace ClosingCrew
                 else h.ReceiveHit(w.damage, Team.Crew, this);
             }
             if (nearestObject != null) nearestObject.ReceiveHit(w.damage, Team.Crew, this);
+        }
+
+        float nextFlameSound;
+
+        /// <summary>The flamethrower: a short cone of fire that burns every enemy in it, a little each shot.</summary>
+        void FlameCone(WeaponDef w, Transform world)
+        {
+            if (Time.time >= nextFlameSound) { Sfx.Play(SfxId.Flame, 0.45f); nextFlameSound = Time.time + 0.6f; }
+            FlamePuff.Burst(world, transform.position + Vector3.up * 1f + facing * 0.6f, facing, w.range);
+            float halfArc = w.arc * 0.5f;
+            for (int i = Hittable.All.Count - 1; i >= 0; i--)
+            {
+                if (i >= Hittable.All.Count) continue;
+                Hittable h = Hittable.All[i];
+                if (h == null || h.gameObject == gameObject || !h.Targetable || h.team == Team.Neutral || !GameConfig.CanHit(Team.Crew, h.team)) continue;
+                Vector3 to = h.transform.position - transform.position;
+                to.y = 0f;
+                if (to.magnitude > w.range + h.HitRadius) continue;
+                if (to.magnitude > 0.3f && Vector3.Angle(facing, to) > halfArc) continue;
+                h.ReceiveHit(w.damage, Team.Crew, this);
+            }
         }
 
         void AnimateSwing(float dt)
@@ -620,9 +681,15 @@ namespace ClosingCrew
             switch (l.kind)
             {
                 case LootKind.Weapon:
-                    weapons.Add(l.weapon);
-                    weaponIndex = weapons.Count - 1;
-                    GameManager.Post(DisplayName + " picked up a " + l.weapon.name + ".");
+                    int owned = weapons.IndexOf(l.weapon);
+                    if (owned < 0) { weapons.Add(l.weapon); owned = weapons.Count - 1; } // a second copy is just its ammo
+                    weaponIndex = owned;
+                    int loaded = AddAmmo(l.weapon.ammo, l.weapon.ammo != AmmoKind.None ? GameConfig.AmmoPerBox[(int)l.weapon.ammo] : 0);
+                    GameManager.Post(DisplayName + " picked up a " + l.weapon.name + (loaded > 0 ? " (+" + loaded + " " + GameConfig.AmmoNames[(int)l.weapon.ammo] + ")" : "") + ".");
+                    break;
+                case LootKind.Ammo:
+                    int got = AddAmmo(l.ammoKind, GameConfig.AmmoPerBox[(int)l.ammoKind]);
+                    GameManager.Post(DisplayName + " picked up " + got + " " + GameConfig.AmmoNames[(int)l.ammoKind] + ".");
                     break;
                 case LootKind.Armor:
                     if (armor != null)
@@ -916,6 +983,7 @@ namespace ClosingCrew
             w.Write(swings);
             w.Write(stamina.current);
             w.Write((byte)StaffOrder);
+            for (int i = 0; i < ammo.Length; i++) w.Write((byte)Mathf.Clamp(ammo[i], 0, 255));
         }
 
         /// <summary>LAN client: applies a crew member's state from the host's snapshot taken at serverTime.</summary>
@@ -974,9 +1042,16 @@ namespace ClosingCrew
             if (use != useActs && Acted != null) Acted(this, "UseItem");
             pickupActs = pick;
             useActs = use;
-            swings = r.ReadByte();
+            byte newSwings = r.ReadByte();
+            if (newSwings != swings && CurrentWeapon.cls == WeaponClass.Flame) // the host's flamethrower burst, shown here
+            {
+                GameManager g = GameManager.Instance;
+                FlamePuff.Burst(g != null ? g.WorldRoot : null, transform.position + Vector3.up * 1f + facing * 0.6f, facing, CurrentWeapon.range);
+            }
+            swings = newSwings;
             stamina.SetReplicated(r.ReadSingle(), Time.time);
             replicaOrder = (StaffCommand)Mathf.Clamp(r.ReadByte(), 0, 3);
+            for (int i = 0; i < ammo.Length; i++) ammo[i] = r.ReadByte();
 
             if (gearChanged)
             {
