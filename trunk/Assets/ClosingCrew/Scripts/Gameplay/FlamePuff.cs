@@ -3,14 +3,21 @@ using UnityEngine;
 namespace ClosingCrew
 {
     /// <summary>
-    /// Short-lived fire shapes: a flamethrower burst (puffs that fly out along the cone, swell and burn out) and an
-    /// explosion flash (a ball that swells to the blast radius and fades), for rockets and rotten avocados.
-    /// Placeholders in the flat ink style until the Item Generator Pipeline draws effect sprites.
+    /// Short-lived fire shapes: a flamethrower burst (puffs that fly out along the cone, swell and burn out), an
+    /// explosion flash (swelling to the blast radius, then fading) for rockets and rotten avocados, and a rocket's smoke
+    /// puffs. LEV-65: drawn as the Item Generator Pipeline's flipbooks (fx_flame_*, fx_blast_*, fx_smoke) on camera-facing
+    /// cards; the flat ink-style spheres stay as the fallback when the ItemLibrary has no frames.
     /// </summary>
     public class FlamePuff : MonoBehaviour
     {
         Vector3 velocity;
         float age, life, startSize, endSize;
+        // Flipbook mode: the frames, the card that shows them and the world width of the widest frame.
+        Sprite[] frames;
+        SpriteRenderer card;
+        ItemCard cardPlace;
+        float frameWidth = 1f;
+        Color tint = Color.white;
 
         static readonly Color[] FlameColors = { new Color(1f, 0.85f, 0.3f), new Color(1f, 0.55f, 0.1f), new Color(0.9f, 0.25f, 0.05f) };
 
@@ -19,10 +26,11 @@ namespace ClosingCrew
         {
             if (parent == null) return;
             Vector3 dir = facing.sqrMagnitude > 1e-4f ? facing.normalized : Vector3.forward;
+            Sprite[] flame = ItemSprites.FlameFrames;
             for (int i = 0; i < 3; i++)
             {
                 Vector3 d = Quaternion.Euler(0f, Random.Range(-15f, 15f), 0f) * dir;
-                Spawn(parent, origin + d * 0.2f, d * (range / 0.35f) * Random.Range(0.8f, 1.05f), 0.35f, 0.15f, 0.7f, FlameColors[i % FlameColors.Length]);
+                Spawn(parent, origin + d * 0.2f, d * (range / 0.35f) * Random.Range(0.8f, 1.05f), 0.35f, 0.15f, 0.7f, FlameColors[i % FlameColors.Length], flame);
             }
         }
 
@@ -30,31 +38,83 @@ namespace ClosingCrew
         public static void Blast(Transform parent, Vector3 at, float radius, Color color)
         {
             if (parent == null) return;
-            Spawn(parent, at + Vector3.up * 0.4f, Vector3.zero, 0.35f, 0.3f, radius * 2f, color);
-            Spawn(parent, at + Vector3.up * 0.5f, Vector3.zero, 0.25f, 0.2f, radius * 1.2f, Color.Lerp(color, Color.white, 0.5f));
+            Sprite[] blast = ItemSprites.BlastFrames;
+            if (blast.Length > 0)
+            {
+                // One flipbook carries the flash, fireball and smoke ring; the colour only warms or greens it a little
+                // (a rocket's orange, a rotten avocado's splat green).
+                Spawn(parent, at + Vector3.up * 0.4f, Vector3.zero, 0.5f, radius * 2f, radius * 2f, Color.Lerp(Color.white, color, 0.35f), blast);
+                return;
+            }
+            Spawn(parent, at + Vector3.up * 0.4f, Vector3.zero, 0.35f, 0.3f, radius * 2f, color, null);
+            Spawn(parent, at + Vector3.up * 0.5f, Vector3.zero, 0.25f, 0.2f, radius * 1.2f, Color.Lerp(color, Color.white, 0.5f), null);
         }
 
-        static void Spawn(Transform parent, Vector3 at, Vector3 velocity, float life, float startSize, float endSize, Color c)
+        /// <summary>A puff of smoke that drifts up and fades (a rocket's trail). Nothing without the fx_smoke sprite.</summary>
+        public static void Smoke(Transform parent, Vector3 at)
         {
-            GameObject go = Art.Prim(PrimitiveType.Sphere, "FlamePuff", parent, Vector3.zero, Vector3.one * startSize, c, false);
-            go.transform.position = at;
-            Renderer r = go.GetComponent<Renderer>();
-            if (r != null) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; }
-            FlamePuff p = go.AddComponent<FlamePuff>();
+            Sprite s = ItemSprites.Smoke;
+            if (parent == null || s == null) return;
+            Spawn(parent, at, Vector3.up * 0.6f + Random.insideUnitSphere * 0.2f, 0.6f, 0.15f, 0.45f, Color.white, new[] { s });
+        }
+
+        static void Spawn(Transform parent, Vector3 at, Vector3 velocity, float life, float startSize, float endSize, Color c, Sprite[] frames)
+        {
+            FlamePuff p;
+            if (frames != null && frames.Length > 0)
+            {
+                GameObject go = Art.Empty("FlamePuff", parent, at);
+                p = go.AddComponent<FlamePuff>();
+                GameObject cardGo = new GameObject("Card");
+                cardGo.transform.SetParent(go.transform, false);
+                p.card = cardGo.AddComponent<SpriteRenderer>();
+                p.card.sprite = frames[0];
+                p.card.color = c;
+                p.cardPlace = cardGo.AddComponent<ItemCard>();
+                p.cardPlace.depthBias = 0.3f;
+                p.frames = frames;
+                p.tint = c;
+                float w = 0f;
+                foreach (Sprite f in frames) if (f != null) w = Mathf.Max(w, f.bounds.size.x);
+                p.frameWidth = w > 0f ? w : 1f;
+            }
+            else
+            {
+                GameObject go = Art.Prim(PrimitiveType.Sphere, "FlamePuff", parent, Vector3.zero, Vector3.one * startSize, c, false);
+                go.transform.position = at;
+                Renderer r = go.GetComponent<Renderer>();
+                if (r != null) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; }
+                p = go.AddComponent<FlamePuff>();
+            }
             p.velocity = velocity;
             p.life = life;
             p.startSize = startSize;
             p.endSize = endSize;
         }
 
+        /// <summary>The flipbook frame shown at t (0..1 of the puff's life).</summary>
+        public static int FrameAt(int frameCount, float t) { return Mathf.Clamp(Mathf.FloorToInt(t * frameCount), 0, Mathf.Max(0, frameCount - 1)); }
+
         void Update()
         {
             age += Time.deltaTime;
             float t = Mathf.Clamp01(age / life);
             transform.position += velocity * Time.deltaTime;
-            // Swells quickly, then shrinks away as it burns out.
-            float size = t < 0.6f ? Mathf.Lerp(startSize, endSize, t / 0.6f) : Mathf.Lerp(endSize, 0f, (t - 0.6f) / 0.4f);
-            transform.localScale = Vector3.one * Mathf.Max(0.001f, size);
+            if (card != null)
+            {
+                // The frames draw the swell and the burn-out; the card grows from start to end size and fades at the end.
+                card.sprite = frames[FrameAt(frames.Length, t)];
+                cardPlace.size = Mathf.Lerp(startSize, endSize, Mathf.Sqrt(t)) / frameWidth;
+                Color c = tint;
+                c.a = tint.a * (1f - Mathf.SmoothStep(0.75f, 1f, t));
+                card.color = c;
+            }
+            else
+            {
+                // Swells quickly, then shrinks away as it burns out.
+                float size = t < 0.6f ? Mathf.Lerp(startSize, endSize, t / 0.6f) : Mathf.Lerp(endSize, 0f, (t - 0.6f) / 0.4f);
+                transform.localScale = Vector3.one * Mathf.Max(0.001f, size);
+            }
             if (age >= life) Destroy(gameObject);
         }
     }

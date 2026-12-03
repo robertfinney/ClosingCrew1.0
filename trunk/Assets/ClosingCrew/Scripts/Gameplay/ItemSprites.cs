@@ -137,6 +137,44 @@ namespace ClosingCrew
             return s != null || !empty ? s : ItemLibrary.Basket(false);
         }
 
+        // ---------------------------------------------------------------- LEV-65: ammo, projectiles, effects, props
+
+        static Sprite At(Sprite[] a, int i) { return a != null && i >= 0 && i < a.Length ? a[i] : null; }
+
+        /// <summary>An ammo kind's box: its world sprite (loot) or its icon. Null for None or without the library.</summary>
+        public static Sprite Ammo(AmmoKind k, bool icon = false)
+        {
+            ItemLibrary lib = Library();
+            return lib == null ? null : At(icon ? lib.ammoIcons : lib.ammoWorld, (int)k);
+        }
+
+        /// <summary>A projectile's sprite (pointing along +x); null for the Shock Rifle's bolt or without the library.</summary>
+        public static Sprite ProjectileSprite(ProjectileStyle s)
+        {
+            ItemLibrary lib = Library();
+            return lib == null ? null : At(lib.projectiles, (int)s);
+        }
+
+        public static Sprite Smoke { get { ItemLibrary lib = Library(); return lib != null ? lib.smoke : null; } }
+
+        static readonly Sprite[] NoFrames = new Sprite[0];
+
+        /// <summary>The flamethrower burst flipbook (empty without the library).</summary>
+        public static Sprite[] FlameFrames { get { ItemLibrary lib = Library(); return lib != null && lib.flameFrames != null ? lib.flameFrames : NoFrames; } }
+
+        /// <summary>The explosion flash flipbook (empty without the library).</summary>
+        public static Sprite[] BlastFrames { get { ItemLibrary lib = Library(); return lib != null && lib.blastFrames != null ? lib.blastFrames : NoFrames; } }
+
+        /// <summary>The u-boat cart seen from its long side, or end-on.</summary>
+        public static Sprite UBoatCart(bool endOn)
+        {
+            ItemLibrary lib = Library();
+            if (lib == null) return null;
+            return endOn && lib.uboatCartEnd != null ? lib.uboatCartEnd : lib.uboatCart;
+        }
+
+        public static Sprite Caravan { get { ItemLibrary lib = Library(); return lib != null ? lib.caravan : null; } }
+
         // ---------------------------------------------------------------- drawing
 
         /// <summary>A billboarded world sprite under <paramref name="parent"/>, its bottom-centre pivot at localPos.</summary>

@@ -19,6 +19,22 @@ namespace ClosingCrew
         public Sprite basket;
         public Sprite basketEmpty;
 
+        [Header("LEV-65: ammo boxes, projectiles, effects and props (Art/Items/Parts)")]
+        [Tooltip("world_Ammo<Kind>, indexed by AmmoKind (None stays empty).")]
+        public Sprite[] ammoWorld = new Sprite[0];
+        [Tooltip("icon_Ammo<Kind>, indexed by AmmoKind (None stays empty).")]
+        public Sprite[] ammoIcons = new Sprite[0];
+        [Tooltip("proj_<Style>, indexed by ProjectileStyle (the Shock Rifle's bolt is drawn by Vfx).")]
+        public Sprite[] projectiles = new Sprite[0];
+        [Tooltip("fx_smoke: the rocket's trail puff.")]
+        public Sprite smoke;
+        [Tooltip("fx_flame_0..: the flamethrower burst flipbook.")]
+        public Sprite[] flameFrames = new Sprite[0];
+        [Tooltip("fx_blast_0..: the explosion flash flipbook (rockets, rotten avocados).")]
+        public Sprite[] blastFrames = new Sprite[0];
+        [Tooltip("prop_UBoatCart (long side), prop_UBoatCart_end (end-on) and prop_Caravan.")]
+        public Sprite uboatCart, uboatCartEnd, caravan;
+
         static ItemLibrary instance;
         static bool loaded;
         Dictionary<string, ItemDefinition> byId;

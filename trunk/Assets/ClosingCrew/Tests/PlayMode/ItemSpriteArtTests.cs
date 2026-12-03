@@ -77,6 +77,142 @@ namespace ClosingCrew.Tests
             float share = (float)light / opaque;
             Assert.GreaterOrEqual(share, 0.25f, "only " + share.ToString("P0") + " of the Crowbar is lighter than its ink: re-render it");
         }
+
+        // ---------------------------------------------------------------- LEV-65
+
+        static Texture2D Load(string name)
+        {
+            string path = PartsDir + name + ".png";
+            Assert.IsTrue(System.IO.File.Exists(path), path + " missing: run generate_item_parts.py");
+            Texture2D t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            Assert.IsTrue(t.LoadImage(System.IO.File.ReadAllBytes(path)), path + " is not a PNG");
+            return t;
+        }
+
+        static Vector2Int Size(string name)
+        {
+            Texture2D t = Load(name);
+            try { return new Vector2Int(t.width, t.height); }
+            finally { Object.DestroyImmediate(t); }
+        }
+
+        /// <summary>Share of a sprite's opaque pixels that are clearly lighter than the ink (see the Crowbar test).</summary>
+        static float LightShare(string name)
+        {
+            int opaque = 0, light = 0;
+            foreach (Color32 c in Pixels(name))
+            {
+                if (c.a < 230) continue;
+                opaque++;
+                if (Luminance(c) >= 0.12f) light++;
+            }
+            Assert.Greater(opaque, 0, name + " is empty");
+            return (float)light / opaque;
+        }
+
+        /// <summary>Share of a sprite's opaque pixels in a colour block rather than the ink: more than 40 (of 255) away
+        /// from the ink #15110c in some channel. Unlike <see cref="LightShare"/> it counts dark reds and gunmetal as colour,
+        /// which read fine against the lot.</summary>
+        static float ColourShare(string name)
+        {
+            int opaque = 0, colour = 0;
+            foreach (Color32 c in Pixels(name))
+            {
+                if (c.a < 230) continue;
+                opaque++;
+                if (Mathf.Max(Mathf.Abs(c.r - 0x15), Mathf.Abs(c.g - 0x11), Mathf.Abs(c.b - 0x0c)) > 40) colour++;
+            }
+            Assert.Greater(opaque, 0, name + " is empty");
+            return (float)colour / opaque;
+        }
+
+        /// <summary>Every sprite the LEV-65 art added, by file name: world sprite and icon of each new weapon, armor and
+        /// single item, gear of each weapon and armor, the ammo boxes, projectiles, effects and props.</summary>
+        static System.Collections.Generic.List<string> Lev65Sprites()
+        {
+            var names = new System.Collections.Generic.List<string>();
+            string[] firstPass = { "BoxCutter", "BaseballBat", "Crowbar", "FireAxe", "ShockRifle" };
+            foreach (WeaponDef w in GameConfig.AllWeapons)
+            {
+                if (System.Array.IndexOf(firstPass, w.id) >= 0) continue;
+                names.Add("world_" + w.id); names.Add("icon_" + w.id); names.Add("gear_" + w.id);
+            }
+            foreach (ArmorDef a in GameConfig.AllArmors)
+            {
+                if (a == GameConfig.SafetyVest || a == GameConfig.RiotArmor || a == GameConfig.AlienPlating) continue;
+                names.Add("world_" + a.id); names.Add("icon_" + a.id); names.Add("gear_" + a.id);
+            }
+            foreach (ItemCatalog.ProductEntry e in ItemCatalog.Items) { names.Add("world_" + e.baseId); names.Add("icon_" + e.baseId); }
+            foreach (AmmoKind k in System.Enum.GetValues(typeof(AmmoKind)))
+                if (k != AmmoKind.None) { names.Add("world_" + ItemCatalog.AmmoId(k)); names.Add("icon_" + ItemCatalog.AmmoId(k)); }
+            foreach (ProjectileStyle s in System.Enum.GetValues(typeof(ProjectileStyle)))
+                if (ItemCatalog.ProjectileSprite(s) != null) names.Add(ItemCatalog.ProjectileSprite(s));
+            names.Add(ItemCatalog.UBoatCartSprite); names.Add(ItemCatalog.UBoatCartEndSprite); names.Add(ItemCatalog.CaravanSprite);
+            return names;
+        }
+
+        /// <summary>LEV-65: every new sprite is rendered and its colour blocks read through the ink: at least 15% of a
+        /// world, gear, projectile or prop sprite's opaque pixels are colour, 7% of an icon's (icons carry the heavier
+        /// ink). The first-pass art measures 21% (world_BoxCutter) and 9% (icon_RazorBat) at the lowest (resvg renders).</summary>
+        [Test]
+        public void Lev65Sprites_RenderedAndReadThroughTheirInk()
+        {
+            foreach (string name in Lev65Sprites())
+            {
+                float share = ColourShare(name), min = name.StartsWith("icon_") ? 0.07f : 0.15f;
+                Assert.GreaterOrEqual(share, min, name + ": only " + share.ToString("P0") + " of it is colour, the rest ink");
+            }
+        }
+
+        /// <summary>LEV-65: ammo boxes and single items are product-sized cards with the products' contact shadow; the
+        /// new weapons drop it (covered by the weapon test above, which loops the whole catalog).</summary>
+        [Test]
+        public void AmmoBoxesAndItems_KeepTheProductContactShadow()
+        {
+            int n = 0;
+            foreach (ItemCatalog.ProductEntry e in ItemCatalog.Items) n += ContactShadowPixels("world_" + e.baseId);
+            foreach (AmmoKind k in System.Enum.GetValues(typeof(AmmoKind)))
+                if (k != AmmoKind.None) n += ContactShadowPixels("world_" + ItemCatalog.AmmoId(k));
+            Assert.Greater(n, 150, "the item and ammo world sprites have no contact shadow (" + n + " px)");
+        }
+
+        /// <summary>LEV-65: a crafted upgrade reads as its base weapon upgraded: same grip-to-tip length (gear sprite
+        /// height within 15%), but not the same picture.</summary>
+        [Test]
+        public void CraftedUpgrades_KeepTheirBaseWeaponsShape()
+        {
+            string[,] pairs = { { "SharpenedFireAxe", "FireAxe" }, { "SharpenedCrowbar", "Crowbar" }, { "RazorBat", "BaseballBat" }, { "BarbedWireBat", "BaseballBat" } };
+            for (int i = 0; i < pairs.GetLength(0); i++)
+            {
+                Vector2Int up = Size("gear_" + pairs[i, 0]), b = Size("gear_" + pairs[i, 1]);
+                Assert.AreEqual(b.y, up.y, b.y * 0.15f, pairs[i, 0] + " is not the " + pairs[i, 1] + "'s length");
+                Assert.AreNotEqual(LightShare("world_" + pairs[i, 1]), LightShare("world_" + pairs[i, 0]), pairs[i, 0] + " looks exactly like the " + pairs[i, 1]);
+            }
+        }
+
+        /// <summary>LEV-65: the flipbooks play on one card, so every frame of a flipbook has the same canvas (pivot at its
+        /// centre) and the frames differ.</summary>
+        [Test]
+        public void Flipbooks_ShareOneCanvas()
+        {
+            foreach (string prefix in new[] { ItemCatalog.FlameFramePrefix, ItemCatalog.BlastFramePrefix })
+            {
+                Vector2Int first = Size(prefix + "0");
+                int frames = 0;
+                float last = -1f;
+                bool changes = false;
+                for (; System.IO.File.Exists(PartsDir + prefix + frames + ".png"); frames++)
+                {
+                    Assert.AreEqual(first, Size(prefix + frames), prefix + frames + " canvas");
+                    int opaque = 0;
+                    foreach (Color32 c in Pixels(prefix + frames)) if (c.a > 128) opaque++;
+                    if (last >= 0f && opaque != last) changes = true;
+                    last = opaque;
+                }
+                Assert.GreaterOrEqual(frames, 4, prefix + " flipbook");
+                Assert.IsTrue(changes, prefix + " frames are all the same");
+            }
+        }
     }
 }
 #endif

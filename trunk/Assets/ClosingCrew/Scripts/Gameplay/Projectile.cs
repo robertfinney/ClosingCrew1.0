@@ -102,7 +102,7 @@ namespace ClosingCrew
             Projectile p = go.AddComponent<Projectile>();
             p.Style = style;
             if (style == ProjectileStyle.Shock) Vfx.BuildShockBolt(go.transform); // Style Guide item p: green electrical energy particles
-            else p.look = BuildLook(go.transform, style);
+            else p.look = BuildLook(go.transform, style, dir);
             if (parent != null && style != ProjectileStyle.Knife && style != ProjectileStyle.Avocado && style != ProjectileStyle.Arrow && style != ProjectileStyle.Bolt) Vfx.MuzzleFlash(parent, origin);
             p.direction = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
             if (speed > 0f) p.speed = speed;
@@ -116,9 +116,14 @@ namespace ClosingCrew
             return p;
         }
 
-        /// <summary>Placeholder shapes until the Item Generator Pipeline draws projectile sprites.</summary>
-        static Transform BuildLook(Transform t, ProjectileStyle style)
+        /// <summary>The projectile's sprite (LEV-65: Item Generator Pipeline proj_&lt;Style&gt;, facing the camera and
+        /// pointing along the flight; knives and avocados tumble, rockets trail smoke), or a placeholder shape when the
+        /// ItemLibrary has no sprite for it.</summary>
+        static Transform BuildLook(Transform t, ProjectileStyle style, Vector3 dir)
         {
+            float spin = style == ProjectileStyle.Knife ? -900f : style == ProjectileStyle.Avocado ? -420f : 0f;
+            ProjectileCard card = ProjectileCard.Build(t, ItemSprites.ProjectileSprite(style), dir, spin, style == ProjectileStyle.Rocket ? 0.05f : 0f);
+            if (card != null) return card.transform;
             switch (style)
             {
                 case ProjectileStyle.Bullet: return Art.Box("Bullet", t, Vector3.zero, new Vector3(0.06f, 0.06f, 0.35f), new Color(1f, 0.85f, 0.4f), false).transform;

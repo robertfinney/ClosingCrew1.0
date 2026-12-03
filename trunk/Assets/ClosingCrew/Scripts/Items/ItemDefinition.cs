@@ -46,6 +46,8 @@ namespace ClosingCrew
         [Header("Armor (ArmorStats.csv)")]
         [Tooltip("Fraction: 0.4 = 40% less damage taken.")]
         public float damageReduction;
+        [Tooltip("Body parts the armor (and its art) covers: GameConfig ArmorDef.covers.")]
+        public ArmorCover covers;
 
         [Header("Shared")]
         [Tooltip("#RRGGBB from the stats CSV (a product variant only changes its art accents, not this).")]
@@ -60,6 +62,24 @@ namespace ClosingCrew
         public Sprite gearSprite;
         [Tooltip("Hold angle of the gear sprite on the Weapon bone.")]
         public float gearAngle;
+        [Tooltip("Armor art per body part (gear_<ID>_<piece>: head, sleeve, forearm, thigh, ...), drawn on the crew rig by ArmorDress.")]
+        public GearPiece[] pieces = new GearPiece[0];
+
+        /// <summary>One armor sprite for a body part: its piece name (head, head_side, sleeve_L, thigh, ...) and sprite.</summary>
+        [System.Serializable]
+        public struct GearPiece
+        {
+            public string name;
+            public Sprite sprite;
+        }
+
+        /// <summary>The armor's sprite for a piece ("thigh", "sleeve_L"), or null when it has none.</summary>
+        public Sprite Piece(string name)
+        {
+            if (pieces == null) return null;
+            for (int i = 0; i < pieces.Length; i++) if (pieces[i].name == name) return pieces[i].sprite;
+            return null;
+        }
 
         [Header("Prefab")]
         [Tooltip("The item's prefab (Prefabs/Items, Prefabs/Weapons or Prefabs/Armor): what LootDrop spawns. Set by Build All.")]
@@ -168,7 +188,7 @@ namespace ClosingCrew
                     Check(errors, "range", range, w.range);
                     Check(errors, "arc", arc, w.arc);
                     Check(errors, "cooldown", cooldown, w.cooldown);
-                    Check(errors, "projectileSpeed", projectileSpeed, w.ranged ? GameConfig.ProjectileSpeed : 0f);
+                    Check(errors, "projectileSpeed", projectileSpeed, ProjectileSpeedOf(w));
                     if ((weaponType == "Ranged") != w.ranged) errors.Add("weaponType: " + weaponType + " (GameConfig ranged = " + w.ranged + ")");
                     CheckColor(errors, w.color);
                     break;
@@ -178,11 +198,19 @@ namespace ClosingCrew
                     ArmorDef a = Armor;
                     if (a == null) { errors.Add("baseId: no GameConfig armor '" + baseId + "'"); break; }
                     Check(errors, "damageReduction", damageReduction, a.reduction);
+                    if (covers != a.covers) errors.Add("covers: " + covers + " (GameConfig " + a.covers + ")");
                     CheckColor(errors, a.color);
                     break;
                 }
             }
             return errors;
+        }
+
+        /// <summary>A weapon's ProjectileSpeed column: its own speed, GameConfig.ProjectileSpeed when it has none, 0 for melee.</summary>
+        public static float ProjectileSpeedOf(WeaponDef w)
+        {
+            if (w == null || !w.ranged) return 0f;
+            return w.projectileSpeed > 0f ? w.projectileSpeed : GameConfig.ProjectileSpeed;
         }
 
         static void Check(List<string> errors, string field, float value, float expected)

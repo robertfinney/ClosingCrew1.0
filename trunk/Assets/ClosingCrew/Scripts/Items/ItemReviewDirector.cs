@@ -21,9 +21,23 @@ namespace ClosingCrew
         public static readonly Quaternion ViewRotation = Quaternion.Euler(40f, 45f, 0f);
         public const float ColumnPitch = 2.3f;   // screen units between items in a row
         public const float RowPitch = 1.45f;     // screen units between rows
-        /// <summary>Most items in one review row: a product's three variants. Longer groups (the 6 weapons) wrap.</summary>
+        /// <summary>Most items in one review row: a product's three variants. Longer groups (the weapons) wrap.</summary>
         public const int MaxPerRow = 3;
-        public const int Rows = 11;              // 8 products, 2 weapon rows, armor
+
+        /// <summary>Review rows for the whole catalog: one per shelf product, then the weapons, the armor and the
+        /// single-variant items, each wrapped at <see cref="MaxPerRow"/> (LEV-65: no longer a fixed 11).</summary>
+        public static int Rows
+        {
+            get
+            {
+                return ItemCatalog.Products.Length + Wrapped(ItemCatalog.Weapons.Length) + Wrapped(ItemCatalog.Armor.Length) + Wrapped(ItemCatalog.Items.Length);
+            }
+        }
+
+        static int Wrapped(int n) { return (n + MaxPerRow - 1) / MaxPerRow; }
+
+        /// <summary>Overview camera size that fits every row (the 11-row lineup used 8.6).</summary>
+        public static float OverviewSizeFor(int rows) { return Mathf.Max(8.6f, rows * RowPitch * 0.5f + 1.6f); }
 
         public List<ItemVisual> items = new List<ItemVisual>();
         public Camera reviewCamera;
@@ -86,17 +100,23 @@ namespace ClosingCrew
         public static Vector3 CartPosition { get { return Ground(3.4f, -2.2f); } }
         public static Vector3 CustomerPosition { get { return Ground(5.8f, -2.0f); } }
 
-        /// <summary>Row of an item: one per product (its base ID), then "Weapons", then "Armor".</summary>
+        /// <summary>Row of an item: one per shelf product (its base ID), then "Weapons", "Armor" and "Items" (the
+        /// single-variant crafting and merchant items).</summary>
         public static string RowKey(ItemDefinition d)
         {
             if (d == null) return "";
-            return d.kind == ItemKind.Product ? d.baseId : d.kind == ItemKind.Weapon ? "Weapons" : "Armor";
+            if (d.kind == ItemKind.Product)
+            {
+                ItemCatalog.ProductEntry e = ItemCatalog.Product(d.baseId);
+                return e != null && e.single ? "Items" : d.baseId;
+            }
+            return d.kind == ItemKind.Weapon ? "Weapons" : "Armor";
         }
 
         static string RowLabel(ItemDefinition d)
         {
             if (d == null) return "";
-            if (d.kind != ItemKind.Product) return RowKey(d).ToUpperInvariant();
+            if (d.kind != ItemKind.Product || RowKey(d) == "Items") return RowKey(d).ToUpperInvariant();
             ProductDef p = d.Product;
             return (p != null ? p.name : d.baseId).ToUpperInvariant();
         }
@@ -157,6 +177,8 @@ namespace ClosingCrew
         {
             BuildDecor();
             targetOrthoSize = Mathf.Clamp(reviewOrthoSize, minOrthoSize, maxOrthoSize);
+            overviewOrthoSize = Mathf.Max(overviewOrthoSize, OverviewSizeFor(rows.Count));
+            maxOrthoSize = Mathf.Max(maxOrthoSize, overviewOrthoSize);
             if (dummy != null)
             {
                 CrewMemberInput ci = dummy.GetComponent<CrewMemberInput>();
@@ -321,6 +343,7 @@ namespace ClosingCrew
                     break;
                 case ItemKind.Armor:
                     s.Add("-" + Mathf.RoundToInt(d.damageReduction * 100f) + "% damage taken");
+                    s.Add(d.covers.ToString().Replace(", ", "+"));
                     break;
             }
             return string.Join(" · ", s.ToArray());

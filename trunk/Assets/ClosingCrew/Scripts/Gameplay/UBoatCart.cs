@@ -78,16 +78,30 @@ namespace ClosingCrew
             return best;
         }
 
+        /// <summary>How far the cart's sprite card slides toward the camera, so the cart draws over the floor it stands on.</summary>
+        public const float CardDepth = 0.4f;
+
         public static UBoatCart Build(Transform parent, Vector3 at, float yaw, int index)
         {
             GameObject go = Art.Empty("U-Boat Cart " + (index + 1), parent, at);
             go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             UBoatCart c = go.AddComponent<UBoatCart>();
             c.index = index;
-            // Placeholder look until the Item Generator Pipeline draws it: a steel deck on casters with two tall end
-            // frames and a few boxes of stock.
             Color steel = new Color(0.55f, 0.57f, 0.6f), dark = new Color(0.2f, 0.2f, 0.22f);
-            Art.Box("Deck", go.transform, new Vector3(0f, 0.35f, 0f), new Vector3(1.6f, 0.08f, 0.7f), steel, true);
+            GameObject deck = Art.Box("Deck", go.transform, new Vector3(0f, 0.35f, 0f), new Vector3(1.6f, 0.08f, 0.7f), steel, true);
+            // LEV-65: the Item Generator Pipeline's cart (prop_UBoatCart from its long side, prop_UBoatCart_end end-on,
+            // whichever the camera sees more of). The deck keeps its collider, unseen, so physics and the NavMesh bake
+            // are unchanged.
+            Vector3 along = go.transform.right, viewRight = Quaternion.Euler(0f, 45f, 0f) * Vector3.right;
+            Sprite look = ItemSprites.UBoatCart(Mathf.Abs(Vector3.Dot(along, viewRight)) < 0.5f);
+            if (look != null)
+            {
+                Renderer r = deck.GetComponent<Renderer>();
+                if (r != null) r.enabled = false;
+                ItemSprites.Card("Look", go.transform, Vector3.zero, look, CardDepth);
+                return c;
+            }
+            // Fallback without the ItemLibrary: a steel deck on casters with two tall end frames and a few boxes of stock.
             Art.Box("EndA", go.transform, new Vector3(-0.78f, 0.95f, 0f), new Vector3(0.05f, 1.2f, 0.7f), steel, false);
             Art.Box("EndB", go.transform, new Vector3(0.78f, 0.95f, 0f), new Vector3(0.05f, 1.2f, 0.7f), steel, false);
             for (int i = 0; i < 4; i++)

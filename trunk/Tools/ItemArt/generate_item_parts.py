@@ -111,14 +111,40 @@ def ground(w, op=0.45):
 # ------------------------------------------------------------------ registry
 PARTS = {}   # name -> {"body", "bbox", "halo", "under", "kind", "item"}
 ITEMS = []   # (id, kind, draw, icon angle, world angle, world scale)
+EXTRAS = []  # (name, draw, kind, item, halo, shadow width, scale): sprites drawn as is (pivot 0,0), see sprite()
 
 def add(name, body, bbox, kind, item, halo=None, under=""):
     PARTS[name] = {"body": body, "bbox": bbox, "halo": halo, "under": under, "kind": kind, "item": item}
 
 def item(iid, kind, icon_angle=-10, world_angle=0, world_scale=1.0):
-    """Registers a drawing: fn() -> (svg body, tight bbox (minx, miny, maxx, maxy)) with the pivot/grip at 0,0."""
+    """Registers a drawing: fn() -> (svg body, tight bbox (minx, miny, maxx, maxy)) with the pivot/grip at 0,0.
+    kind: Product (the shelf variants and the single-variant crafting and merchant items), Weapon, Armor, or Ammo (an
+    ammo box: world sprite and icon only, sized like a product)."""
     def deco(fn):
         ITEMS.append((iid, kind, fn, icon_angle, world_angle, world_scale))
+        return fn
+    return deco
+
+DISPLAY = {}  # id -> draw used for world_<ID> and icon_<ID> instead of the gear drawing (see display())
+
+def display(iid):
+    """Registers fn() -> (svg body, tight bbox) as the world sprite and icon of a weapon or armour whose gear drawing
+    is only part of it: an armour set shows its helmet and limb pieces beside the torso piece."""
+    def deco(fn):
+        DISPLAY[iid] = fn
+        return fn
+    return deco
+
+def sprite(name, kind, item, halo=None, shadow=0.0, scale=1.0):
+    """Registers fn() -> (svg body, tight bbox) rendered as drawn: the pivot is the drawing's 0,0, and the drawing is
+    scaled about it by scale (redrawn at K = 1 / scale so the ink stays SW). kind (parts.json):
+      piece  armour art for one body part: gear_<ID>_<piece>, drawn in the crew part's own frame (no rim)
+      proj   a projectile: proj_<Style>, pointing +x, pivot at its centre
+      fx     an effect flipbook frame: fx_<name>_<n>, pivot at its centre
+      prop   a world prop: prop_<name>, pivot at the bottom centre, with a contact shadow shadow units wide
+    halo: "halo" seals world sprites in the black ink rim; None draws no rim."""
+    def deco(fn):
+        EXTRAS.append((name, fn, kind, item, halo, shadow, scale))
         return fn
     return deco
 
@@ -173,7 +199,10 @@ def build():
                 gbody, _ = fn()
                 K = 1.0
                 add("gear_" + iid, f'<g transform="scale({gs})">{gbody}</g>', tuple(v * gs for v in gear_bbox), "gear", iid)
-        if kind == "Product":   # products fit the 0.3-0.45 world-unit target; redraw so the ink stays SW after scaling
+        if iid in DISPLAY:   # world sprite and icon from the set drawing
+            fn = DISPLAY[iid]
+            body, tight = fn()
+        if kind in ("Product", "Ammo"):   # products fit the 0.3-0.45 world-unit target; redraw so the ink stays SW after scaling
             ws = min(1.0, PRODUCT_MAX / max(tight[2] - tight[0], tight[3] - tight[1]))
             K = 1.0 / ws
             body, _ = fn()
@@ -197,6 +226,14 @@ def build():
         K = 1.0
         wbody, wbox = place_world(body, tight, 0, ws)
         add(name, wbody, grow(wbox), "world", "Basket", halo="halo")   # held in the hand: no contact shadow
+    for name, fn, kind, iid, halo, shadow, scale in EXTRAS:
+        K = 1.0 / scale
+        body, tight = fn()
+        K = 1.0
+        if scale != 1.0:
+            body = f'<g transform="scale({scale})">{body}</g>'
+            tight = tuple(v * scale for v in tight)
+        add(name, body, grow(tight), kind, iid, halo=halo, under=ground(shadow) if shadow > 0 else "")
 
 # ------------------------------------------------------------------ product variants (IDs mirror ItemCatalog.cs)
 BASE = {"CandyBar": "#8C451F", "BeefJerky": "#73331F", "TeriyakiBowl": "#BF7326", "EnergyDrink": "#33B24C",
@@ -576,6 +613,27 @@ def basket_handle_height():
     BasketHandleHeight can be checked against it (LEV-44). Both basket sprites share BASKET_WIDTH and the handle."""
     _, tight = basket(False)
     return round(BASKET_HANDLE * BASKET_WIDTH / (tight[2] - tight[0]) / (PPU / SCALE), 4)
+
+# ------------------------------------------------------------------ LEV-65 extensions
+# The art added after the first pass lives in sibling modules that register through item() / sprite() above:
+#   item_parts_weapons  the 25 new weapons (guns, bows, launchers, throwables, melee, crafted upgrades, merchant-only)
+#   item_parts_armor    the 10 new armours with their head, arm and leg pieces (gear_<ID>_<piece>)
+#   item_parts_misc     the single-variant crafting and merchant items, ammo boxes, projectiles, effect flipbooks
+#                       and the u-boat cart and merchant caravan props
+EXTENSIONS = ("item_parts_weapons", "item_parts_armor", "item_parts_misc")
+
+def load_extensions():
+    """Imports the extension modules once. They `import generate_item_parts as g`, which must be this module even
+    when it runs as __main__, so it is registered under its own name first."""
+    import importlib
+    sys.modules.setdefault("generate_item_parts", sys.modules[__name__])
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    for m in EXTENSIONS:
+        importlib.import_module(m)
+
+load_extensions()
 
 # ------------------------------------------------------------------ render
 DEFS = f"""<defs>

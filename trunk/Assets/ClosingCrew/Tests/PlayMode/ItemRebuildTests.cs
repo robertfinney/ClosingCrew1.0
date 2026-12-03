@@ -92,7 +92,7 @@ namespace ClosingCrew.Tests
         public void ItemPrefabs_NoDuplicateChildrenOrComponents()
         {
             List<GameObject> prefabs = Prefabs();
-            Assert.AreEqual(33, prefabs.Count);
+            Assert.AreEqual(81, prefabs.Count);   // LEV-65: 36 product and item, 32 weapon and 13 armor prefabs
             foreach (GameObject p in prefabs)
             {
                 foreach (Transform t in p.GetComponentsInChildren<Transform>(true))
@@ -115,7 +115,7 @@ namespace ClosingCrew.Tests
         {
             Assert.IsTrue(System.IO.File.Exists(ScenePath), "ItemReview.unity missing");
             string yaml = System.IO.File.ReadAllText(ScenePath);
-            Assert.AreEqual(33 + 2, Regex.Matches(yaml, @"^--- !u!1001 &", RegexOptions.Multiline).Count, "prefab instances: 33 items, the crew dummy, the customer");
+            Assert.AreEqual(81 + 2, Regex.Matches(yaml, @"^--- !u!1001 &", RegexOptions.Multiline).Count, "prefab instances: 81 items, the crew dummy, the customer");
             foreach (string root in new[] { "Directional Light", "Main Camera", "Ground", "Item Review Director", "Cart Spot" })
                 Assert.AreEqual(1, Regex.Matches(yaml, @"^  m_Name: " + Regex.Escape(root) + @"\r?$", RegexOptions.Multiline).Count, root);
             Assert.AreEqual(ItemReviewDirector.Rows, Regex.Matches(yaml, @"^  m_Name: Row \d+ ", RegexOptions.Multiline).Count, "one strip per review row");

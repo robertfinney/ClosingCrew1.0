@@ -154,6 +154,8 @@ namespace ClosingCrew
         /// <summary>The weapon shown on the Weapon bone now (the firebomb shows while a Vodka throw charges).</summary>
         public Sprite WeaponSprite { get { SpriteRenderer r = rig != null ? rig.Part("Weapon") : null; return r != null ? r.sprite : null; } }
         public Sprite ArmorSprite { get { SpriteRenderer r = rig != null ? rig.Part("Armor") : null; return r != null ? r.sprite : null; } }
+        /// <summary>The sprite drawn on a body-part slot now (HairFront, Sleeve_L, Thigh_R, ...), or null when hidden.</summary>
+        public Sprite PartSprite(string slot) { SpriteRenderer r = rig != null ? rig.Part(slot) : null; return r != null && r.enabled ? r.sprite : null; }
 
         /// <summary>
         /// Shows the equipped weapon and armour as the crew rig's gear sprites: each item's gear sprite and hold angle
@@ -186,6 +188,8 @@ namespace ClosingCrew
             if (a == null && gearArmor != null && rig.library != null)
                 a = rig.library.Get(ItemCatalog.IdOf(gearArmor) == "SafetyVest" ? "armor_vest" : "armor_riot");
             rig.SetGear("Armor", a);
+            // LEV-65: helmets, sleeves and leg armor on the body parts ArmorDef.covers lists.
+            rig.DressArmor(ItemSprites.Def(gearArmor), a);
         }
 
         void FallbackWeapon(WeaponDef weapon, out Sprite sprite, out float hold)

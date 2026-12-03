@@ -63,6 +63,8 @@ namespace ClosingCrew
         {
             if (d == null || d.kind != ItemKind.Weapon) return UseStyle.Consume;
             if (d.IsFirebomb) return UseStyle.Throw;
+            WeaponDef w = d.Weapon;
+            if (w != null && w.cls == WeaponClass.Thrown) return UseStyle.Throw; // throwing knives, rotten avocados (LEV-65)
             return d.weaponType == "Ranged" ? UseStyle.Fire : UseStyle.Swing;
         }
 
