@@ -39,10 +39,10 @@ namespace ClosingCrew
 
         public static byte Weapon(WeaponDef w) { return Id(Weapons, w); }
         public static byte Armor(ArmorDef a) { return Id(Armors, a); }
-        public static byte Product(ProductDef p) { return Id(GameConfig.AllProducts, p); }
+        public static byte Product(ProductDef p) { return Id(GameConfig.AllItems, p); } // shelf products first, then crafting items
         public static WeaponDef Weapon(byte id) { return Def(Weapons, id); }
         public static ArmorDef Armor(byte id) { return Def(Armors, id); }
-        public static ProductDef Product(byte id) { return Def(GameConfig.AllProducts, id); }
+        public static ProductDef Product(byte id) { return Def(GameConfig.AllItems, id); }
     }
 
     /// <summary>
@@ -63,6 +63,8 @@ namespace ClosingCrew
         public byte swapSeq, swapPair;
         /// <summary>Bumped for each order given to a staff member from the HUD menu: the staff slot and the StaffCommand.</summary>
         public byte staffSeq, staffSlot, staffCommand;
+        /// <summary>Bumped for each u-boat cart action from the HUD panel: the cart, the CartAction and its argument.</summary>
+        public byte cartSeq, cartIndex, cartAction, cartArg;
 
         public bool ItemHeld(int i) { return i == 0 ? item0Held : i == 1 ? item1Held : i == 2 && item2Held; }
 
@@ -81,6 +83,7 @@ namespace ClosingCrew
                 for (int i = 0; i < Presses; i++) w.Write(counters != null && i < counters.Length ? counters[i] : (byte)0);
                 w.Write(swapSeq); w.Write(swapPair);
                 w.Write(staffSeq); w.Write(staffSlot); w.Write(staffCommand);
+                w.Write(cartSeq); w.Write(cartIndex); w.Write(cartAction); w.Write(cartArg);
                 w.Flush();
                 return ms.ToArray();
             }
@@ -98,6 +101,7 @@ namespace ClosingCrew
             f.counters = r.ReadBytes(Presses);
             f.swapSeq = r.ReadByte(); f.swapPair = r.ReadByte();
             f.staffSeq = r.ReadByte(); f.staffSlot = r.ReadByte(); f.staffCommand = r.ReadByte();
+            f.cartSeq = r.ReadByte(); f.cartIndex = r.ReadByte(); f.cartAction = r.ReadByte(); f.cartArg = r.ReadByte();
             return f;
         }
     }

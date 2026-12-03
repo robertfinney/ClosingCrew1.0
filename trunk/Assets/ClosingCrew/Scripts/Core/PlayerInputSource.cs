@@ -36,6 +36,8 @@ namespace ClosingCrew
         readonly bool[] pressedNow = new bool[InputFrame.Presses];
         bool hasRemoteFrame;
         int evalFrame = -1;
+        byte consumedCart;            // host: the last u-boat cart action applied for this LAN player
+        byte sentCartSeq, sentCartIndex, sentCartAction, sentCartArg; // client: the latest cart action
         byte consumedStaff;           // host: the last staff order applied for this LAN player
         byte sentStaffSeq, sentStaffSlot, sentStaffCommand; // client: the latest staff order
         byte consumedSwap;            // host: the last hotbar swap applied for this LAN player
@@ -71,6 +73,7 @@ namespace ClosingCrew
                 System.Array.Copy(f.counters, consumed, InputFrame.Presses); // presses made before joining don't count
                 consumedSwap = f.swapSeq;
                 consumedStaff = f.staffSeq;
+                consumedCart = f.cartSeq;
             }
             hasRemoteFrame = true;
             remoteFrame = f;
@@ -100,6 +103,28 @@ namespace ClosingCrew
             consumedSwap = remoteFrame.swapSeq;
             a = remoteFrame.swapPair / 3;
             b = remoteFrame.swapPair % 3;
+            return true;
+        }
+
+        /// <summary>Client: a u-boat cart action from the HUD panel; the host applies it from the next frame sent.</summary>
+        public void RequestCartAction(int cartIndex, CartAction action, int arg)
+        {
+            sentCartSeq++;
+            sentCartIndex = (byte)Mathf.Clamp(cartIndex, 0, 255);
+            sentCartAction = (byte)action;
+            sentCartArg = (byte)Mathf.Clamp(arg, 0, 255);
+        }
+
+        /// <summary>Host: true once for each cart action a LAN player made.</summary>
+        public bool TakeCartAction(out int cartIndex, out CartAction action, out int arg)
+        {
+            cartIndex = arg = -1;
+            action = CartAction.None;
+            if (!remote || !hasRemoteFrame || remoteFrame.cartSeq == consumedCart) return false;
+            consumedCart = remoteFrame.cartSeq;
+            cartIndex = remoteFrame.cartIndex;
+            action = (CartAction)remoteFrame.cartAction;
+            arg = remoteFrame.cartArg;
             return true;
         }
 
@@ -144,7 +169,8 @@ namespace ClosingCrew
         public InputFrame Sample(Vector3 origin, byte[] counters, bool idle)
         {
             InputFrame f = new InputFrame { counters = counters, keyboardMouse = keyboardMouse || touch, swapSeq = sentSwapSeq, swapPair = sentSwapPair,
-                                            staffSeq = sentStaffSeq, staffSlot = sentStaffSlot, staffCommand = sentStaffCommand };
+                                            staffSeq = sentStaffSeq, staffSlot = sentStaffSlot, staffCommand = sentStaffCommand,
+                                            cartSeq = sentCartSeq, cartIndex = sentCartIndex, cartAction = sentCartAction, cartArg = sentCartArg };
             if (idle) return f;
             f.move = Move;
             f.attackHeld = AttackHeld;

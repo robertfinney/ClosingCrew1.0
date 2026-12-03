@@ -75,6 +75,41 @@ namespace ClosingCrew
             l.shadows = LightShadows.None;
         }
 
+        /// <summary>At most this many u-boat carts per store.</summary>
+        public const int MaxUBoatCarts = 3;
+
+        /// <summary>
+        /// The back room's decorative pallet boxes (the map's "Pallet" props) give way to u-boat carts of grocery stock:
+        /// storage and crafting (<see cref="UBoatCart"/>). A back room without the props gets one cart in its middle.
+        /// </summary>
+        static void PlaceUBoatCarts(Transform root, MapInfo info, Bounds store)
+        {
+            int n = 0;
+            foreach (MapRoom back in info.Rooms(MapRoomKind.BackRoom))
+            {
+                if (back == null || !store.Contains(new Vector3(back.WorldBounds.center.x, store.center.y, back.WorldBounds.center.z))) continue;
+                List<Transform> props = new List<Transform>();
+                foreach (Transform c in back.transform) if (c.name == "Pallet") props.Add(c);
+                foreach (Transform p in props)
+                {
+                    if (n >= MaxUBoatCarts) break;
+                    Vector3 at = p.position;
+                    at.y = 0f;
+                    float yaw = p.eulerAngles.y;
+                    // Hidden, not removed: the prop keeps its bounds (the back room's light is centred over the boxes).
+                    foreach (Renderer r in p.GetComponentsInChildren<Renderer>()) r.enabled = false;
+                    foreach (Collider c in p.GetComponentsInChildren<Collider>()) c.enabled = false;
+                    UBoatCart.Build(root, at, yaw, n++);
+                }
+                if (n == 0)
+                {
+                    Vector3 mid = back.WorldBounds.center;
+                    mid.y = 0f;
+                    UBoatCart.Build(root, mid, 0f, n++);
+                }
+            }
+        }
+
         /// <summary>The footprint of the back room's stacked pallet boxes (the map's "Pallet" props, not the game's pallets).</summary>
         public static bool PalletBoxBounds(MapRoom backRoom, out Bounds boxes)
         {
@@ -136,6 +171,7 @@ namespace ClosingCrew
             Transform storePivot = storeRoom.transform.parent; // "Grocery Store Building": local (0,0,0) = store centre
             Bounds sb = storeRoom.WorldBounds;
             LightEveryStoreRoom(map, info, sb);
+            PlaceUBoatCarts(root, info, sb);
             System.Func<float, float, Vector3> SL = (x, z) =>
             {
                 Vector3 p = storePivot.TransformPoint(new Vector3(x - sb.size.x * 0.5f, 0f, z - sb.size.z * 0.5f)); // store-local metres from its south-west corner

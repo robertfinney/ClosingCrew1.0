@@ -312,6 +312,10 @@ namespace ClosingCrew
 
             AutoInteractions();
             WorkTasks(dt);
+            TickCraft(dt);
+            int cartIdx, cartArg;
+            CartAction cartAct;
+            if (input.TakeCartAction(out cartIdx, out cartAct, out cartArg)) DoCartAction(cartIdx, cartAct, cartArg); // a LAN player's cart panel
             AnimateSwing(dt);
         }
 
@@ -547,11 +551,83 @@ namespace ClosingCrew
         {
             if (items[i] == null) return;
             ProductDef p = items[i];
+            if (p.ingredient) { itemHold[i] = -1f; FlashError(p.name + ": craft with it at a u-boat cart in the back room"); return; }
+            if (p.throwOnly) { itemHold[i] = -1f; ThrowItem(i, ThrowTarget()); return; } // a Molotov is thrown, never drunk
             items[i] = null;
             itemVariants[i] = ItemSprites.NoVariant;
             itemHold[i] = -1f;
+            if (p.trap)
+            {
+                GameManager g = GameManager.Instance;
+                BananaTrap.Drop(g != null ? g.WorldRoot : transform.parent, transform.position + facing * 1.2f);
+                GameManager.Post(DisplayName + " dropped a banana peel.");
+                RaiseActed("UseItem");
+                return;
+            }
             Consume(p);
+            if (p.leaves != null) { items[i] = p.leaves; itemVariants[i] = 1; lastItemSlot = i; } // the peel stays in hand
             RaiseActed("UseItem");
+        }
+
+        /// <summary>The first empty item slot, or -1.</summary>
+        public int FreeItemSlot()
+        {
+            for (int i = 0; i < items.Length; i++) if (items[i] == null) return i;
+            return -1;
+        }
+
+        // ---------------------------------------------------------------- Crafting (u-boat carts)
+
+        /// <summary>The armor that was taped up with duct tape (its bonus lasts while it is worn).</summary>
+        public ArmorDef TapedArmor { get; set; }
+        /// <summary>The recipe being made at a u-boat cart (host), or null.</summary>
+        public Recipe Crafting { get; private set; }
+        UBoatCart craftCart;
+        float craftTimer;
+        float replicaCraft;
+        /// <summary>0-1 through the current recipe (0 when not crafting).</summary>
+        public float CraftProgress { get { return IsReplica ? replicaCraft : Crafting != null ? Mathf.Clamp01(1f - craftTimer / Mathf.Max(0.01f, Crafting.seconds)) : 0f; } }
+
+        /// <summary>Host: starts making a recipe at a cart (stay in reach for its seconds).</summary>
+        public bool StartCraft(Recipe r, UBoatCart cart)
+        {
+            if (r == null || cart == null || Crafting != null || !cart.InReach(transform.position)) return false;
+            string missing = r.Missing(this, cart);
+            if (missing.Length > 0) { FlashError("Can't craft: " + missing); Sfx.Play(SfxId.Error); return false; }
+            Crafting = r;
+            craftCart = cart;
+            craftTimer = r.seconds;
+            Sfx.Play(SfxId.Pickup, 0.5f);
+            return true;
+        }
+
+        void TickCraft(float dt)
+        {
+            if (Crafting == null) return;
+            if (craftCart == null || !IsAlive || !craftCart.InReach(transform.position))
+            {
+                Crafting = null;
+                FlashError("Crafting stopped: stay at the u-boat cart");
+                return;
+            }
+            craftTimer -= dt;
+            if (craftTimer > 0f) return;
+            Recipe r = Crafting;
+            Crafting = null;
+            r.Apply(this, craftCart);
+        }
+
+        /// <summary>Host: a u-boat cart action (this PC's HUD, or a LAN player's through their input).</summary>
+        public void DoCartAction(int cartIndex, CartAction action, int arg)
+        {
+            UBoatCart cart = UBoatCart.All.Find(x => x != null && x.index == cartIndex);
+            if (cart == null) return;
+            switch (action)
+            {
+                case CartAction.Take: cart.Take(this, arg); break;
+                case CartAction.Store: cart.Store(this, (StoreFrom)Mathf.Clamp(arg, 0, 4)); break;
+                case CartAction.Craft: if (arg >= 0 && arg < Recipe.All.Length) StartCraft(Recipe.All[arg], cart); break;
+            }
         }
 
         /// <summary>The mouse cursor's ground point, or straight ahead on a gamepad, kept within throwing range.</summary>
@@ -910,7 +986,7 @@ namespace ClosingCrew
 
         void RefreshEquipmentVisuals()
         {
-            if (health != null) health.damageReduction = armor != null ? armor.reduction : 0f;
+            if (health != null) health.damageReduction = armor != null ? Mathf.Min(0.8f, armor.reduction + (TapedArmor == armor ? GameConfig.DuctTapeBonus : 0f)) : 0f;
             if (Body != null) Body.SetGear(CurrentWeapon, armor);
             if (weaponPivot != null)
             {
@@ -983,7 +1059,13 @@ namespace ClosingCrew
             w.Write(swings);
             w.Write(stamina.current);
             w.Write((byte)StaffOrder);
-            for (int i = 0; i < ammo.Length; i++) w.Write((byte)Mathf.Clamp(ammo[i], 0, 255));
+            // Ammo: only the kinds carried (count, then kind + rounds), to keep the snapshot small.
+            int kinds = 0;
+            for (int i = 1; i < ammo.Length; i++) if (ammo[i] > 0) kinds++;
+            w.Write((byte)kinds);
+            for (int i = 1; i < ammo.Length; i++) if (ammo[i] > 0) { w.Write((byte)i); w.Write((byte)Mathf.Clamp(ammo[i], 0, 255)); }
+            // Crafting progress (7 bits) and taped armor (top bit) share a byte.
+            w.Write((byte)(Mathf.RoundToInt(CraftProgress * 127f) | (armor != null && TapedArmor == armor ? 128 : 0)));
         }
 
         /// <summary>LAN client: applies a crew member's state from the host's snapshot taken at serverTime.</summary>
@@ -1051,8 +1133,14 @@ namespace ClosingCrew
             swings = newSwings;
             stamina.SetReplicated(r.ReadSingle(), Time.time);
             replicaOrder = (StaffCommand)Mathf.Clamp(r.ReadByte(), 0, 3);
-            for (int i = 0; i < ammo.Length; i++) ammo[i] = r.ReadByte();
+            System.Array.Clear(ammo, 0, ammo.Length);
+            int kinds = r.ReadByte();
+            for (int i = 0; i < kinds; i++) { int k = r.ReadByte(); int n = r.ReadByte(); if (k > 0 && k < ammo.Length) ammo[k] = n; }
+            int packed = r.ReadByte();
+            replicaCraft = (packed & 127) / 127f;
+            bool taped = (packed & 128) != 0;
 
+            TapedArmor = taped ? a : null;
             if (gearChanged)
             {
                 weapons.Clear();

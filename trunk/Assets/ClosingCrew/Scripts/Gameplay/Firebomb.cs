@@ -72,7 +72,7 @@ namespace ClosingCrew
         void Shatter(Vector3 at)
         {
             GameManager gm = GameManager.Instance;
-            FirePatch.Ignite(gm != null ? gm.WorldRoot : transform.parent, at, owner);
+            FirePatch.Ignite(gm != null ? gm.WorldRoot : transform.parent, at, owner, true, product != null ? product.fireScale : 1f, product != null ? product.name : "Vodka");
             Sfx.Play(SfxId.Hit, 0.9f);
             enabled = false;
             Destroy(gameObject);
@@ -94,12 +94,14 @@ namespace ClosingCrew
         ParticleSystem[] particles;
         Light glow;
 
-        public static FirePatch Ignite(Transform parent, Vector3 at, CrewMember owner, bool announce = true)
+        public static FirePatch Ignite(Transform parent, Vector3 at, CrewMember owner, bool announce = true, float scale = 1f, string what = "Vodka")
         {
             at.y = 0f;
             GameObject go = Art.Empty("Fire", parent, at);
             FirePatch f = go.AddComponent<FirePatch>();
             f.owner = owner;
+            f.radius *= scale;     // a Molotov burns wider and longer than a thrown Vodka bottle
+            f.remaining *= scale;
             float d = f.radius * 2f;
             // A scorched, glowing spill under animated 2D flipbook flames (Style Guide item q: no 3D flame boxes).
             ScorchDecal(go.transform, d);
@@ -110,7 +112,7 @@ namespace ClosingCrew
             f.glow.color = new Color(1f, 0.55f, 0.2f);
             f.glow.range = f.radius * 3f;
             f.glow.intensity = 3f;
-            if (announce) GameManager.Post((owner != null ? owner.DisplayName : "Someone") + "'s Vodka bursts into flames!");
+            if (announce) GameManager.Post((owner != null ? owner.DisplayName : "Someone") + "'s " + what + " bursts into flames!");
             return f;
         }
 

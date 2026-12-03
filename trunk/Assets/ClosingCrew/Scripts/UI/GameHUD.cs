@@ -926,6 +926,106 @@ namespace ClosingCrew
             DrawCrewPanel(gm, me);
             DrawPopups(gm);
             DrawStaffMenu(gm, me);
+            DrawCartPanel(gm, me);
+        }
+
+        // ------------------------------------------------------------------ u-boat cart panel (storage and crafting)
+
+        int cartPressFrame = -1;
+        Vector2 cartPress;
+        bool cartPressed;
+
+        /// <summary>A mouse click or a new touch this frame, in virtual pixels (read once per frame).</summary>
+        bool PressedIn(Rect r)
+        {
+            if (cartPressFrame != Time.frameCount)
+            {
+                cartPressFrame = Time.frameCount;
+                cartPressed = false;
+                UnityEngine.InputSystem.Mouse m = UnityEngine.InputSystem.Mouse.current;
+                if (m != null && m.leftButton.wasPressedThisFrame) { cartPressed = true; cartPress = ScreenToGui(m.position.ReadValue()); }
+                UnityEngine.InputSystem.Touchscreen ts = UnityEngine.InputSystem.Touchscreen.current;
+                if (!cartPressed && ts != null)
+                    foreach (UnityEngine.InputSystem.Controls.TouchControl t in ts.touches)
+                        if (t.press.wasPressedThisFrame) { cartPressed = true; cartPress = ScreenToGui(t.position.ReadValue()); break; }
+            }
+            // One action per click: OnGUI runs several passes a frame, so only the Repaint pass acts.
+            return cartPressed && Event.current != null && Event.current.type == EventType.Repaint && r.Contains(cartPress);
+        }
+
+        /// <summary>Sends a cart action: applied here where this PC runs the game, through the host on a LAN client.</summary>
+        static void CartDo(GameManager gm, CrewMember me, UBoatCart cart, CartAction action, int arg)
+        {
+            if (Net.Simulates) { me.DoCartAction(cart.index, action, arg); return; }
+            if (gm.JoinedInputs.Count > 0) gm.JoinedInputs[0].RequestCartAction(cart.index, action, arg);
+        }
+
+        static void DrawStoredIcon(Rect r, StoredItem s)
+        {
+            Sprite icon = s.product != null ? ItemSprites.Icon(s.product, ItemSprites.Shown(s.variant)) : s.weapon != null ? ItemSprites.Icon(s.weapon) : ItemSprites.Icon(s.armor);
+            if (icon != null && ItemSprites.DrawIcon(r, icon)) return;
+            Fill(new Rect(r.x + r.width * 0.25f, r.y + r.height * 0.15f, r.width * 0.5f, r.height * 0.7f), s.Color);
+        }
+
+        /// <summary>
+        /// Standing at a u-boat cart: its stock (click to take), your items, weapon and armor (click to store), and the
+        /// recipes you can make from what you and the cart hold (click to craft; stay at the cart while it works).
+        /// </summary>
+        void DrawCartPanel(GameManager gm, CrewMember me)
+        {
+            if (me == null || !me.IsAlive || gm.Paused) return;
+            UBoatCart cart = UBoatCart.Near(me.transform.position);
+            if (cart == null) return;
+            Rect p = Block(new Rect(20, vh * 0.5f - 300, 560, 600));
+            HotbarZone.Block(p, scale);
+            UiSkin.Panel(p);
+            Label(new Rect(p.x + 16, p.y + 8, p.width - 32, 30), "U-BOAT CART " + (cart.index + 1) + "  -  click to take, store or craft", capsCenter, UiSkin.GoldBright);
+
+            // Stock: 12 cells, 6 x 2.
+            Label(new Rect(p.x + 16, p.y + 42, 200, 22), "STOCK (" + cart.items.Count + "/" + GameConfig.UBoatCapacity + ")", small, UiSkin.BoneDim);
+            float cell = 84f;
+            for (int i = 0; i < GameConfig.UBoatCapacity; i++)
+            {
+                Rect r = new Rect(p.x + 16 + (i % 6) * (cell + 4), p.y + 66 + (i / 6) * (cell + 4), cell, cell);
+                UiSkin.HudPanel(r, UiSkin.Gold);
+                if (i >= cart.items.Count) continue;
+                StoredItem s = cart.items[i];
+                DrawStoredIcon(new Rect(r.x + 14, r.y + 6, r.width - 28, r.height - 30), s);
+                Label(new Rect(r.x + 2, r.y + r.height - 22, r.width - 4, 20), Abbrev(s.Name, 11), tiny, UiSkin.Bone);
+                if (PressedIn(r)) CartDo(gm, me, cart, CartAction.Take, i);
+            }
+
+            // Store from yourself.
+            float sy = p.y + 66 + 2 * (cell + 4) + 6;
+            Label(new Rect(p.x + 16, sy, 300, 22), "STORE FROM YOU", small, UiSkin.BoneDim);
+            string[] names =
+            {
+                me.items[0] != null ? me.items[0].name : "(item 1)", me.items[1] != null ? me.items[1].name : "(item 2)", me.items[2] != null ? me.items[2].name : "(item 3)",
+                me.CurrentWeapon != GameConfig.BoxCutter ? me.CurrentWeapon.name : "(weapon)", me.armor != null ? me.armor.name : "(armor)",
+            };
+            for (int i = 0; i < 5; i++)
+            {
+                Rect r = new Rect(p.x + 16 + i * 106, sy + 24, 102, 40);
+                UiSkin.HudPanel(r, UiSkin.Gold);
+                Label(new Rect(r.x + 4, r.y + 8, r.width - 8, 24), Abbrev(names[i], 13), tiny, names[i].StartsWith("(") ? UiSkin.BoneDim : UiSkin.Bone);
+                if (PressedIn(r)) CartDo(gm, me, cart, CartAction.Store, i);
+            }
+
+            // Recipes.
+            float ry = sy + 74;
+            Label(new Rect(p.x + 16, ry, 300, 22), me.CraftProgress > 0f ? "CRAFTING..." : "CRAFT", small, UiSkin.BoneDim);
+            if (me.CraftProgress > 0f) Fill(new Rect(p.x + 120, ry + 8, 200 * me.CraftProgress, 8), UiSkin.GoldBright);
+            for (int i = 0; i < Recipe.All.Length; i++)
+            {
+                Recipe rc = Recipe.All[i];
+                Rect r = new Rect(p.x + 16, ry + 24 + i * 34, p.width - 32, 30);
+                string missing = rc.Missing(me, cart);
+                bool ok = missing.Length == 0;
+                UiSkin.HudPanel(r, ok ? UiSkin.GoldBright : UiSkin.Gold);
+                Label(new Rect(r.x + 8, r.y + 4, r.width - 170, 22), rc.label, tiny, ok ? UiSkin.Bone : UiSkin.BoneDim);
+                Label(new Rect(r.xMax - 160, r.y + 4, 152, 22), ok ? "CRAFT (" + rc.seconds + " s)" : missing, tiny, ok ? UiSkin.GoldBright : new Color(1f, 0.55f, 0.45f));
+                if (ok && PressedIn(r)) CartDo(gm, me, cart, CartAction.Craft, i);
+            }
         }
 
         static readonly Color StaffTagColor = new Color(0.62f, 0.86f, 0.62f);

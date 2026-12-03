@@ -71,6 +71,18 @@ namespace ClosingCrew
         /// <summary>A thrown bottle bursts into a fire patch.</summary>
         public bool flammable;
         public Color color;
+        /// <summary>Item Generator Pipeline id of a crafting item (icon_&lt;id&gt;); products on the shelves use the catalog.</summary>
+        public string id;
+        /// <summary>Only for crafting at a u-boat cart: its item key does nothing.</summary>
+        public bool ingredient;
+        /// <summary>A throwable that can't be drunk: a tap throws it too (the Molotov).</summary>
+        public bool throwOnly;
+        /// <summary>Fire patch size and length when it bursts (1 = a thrown Vodka bottle).</summary>
+        public float fireScale = 1f;
+        /// <summary>Eating it leaves this in the slot (a banana leaves its peel).</summary>
+        public ProductDef leaves;
+        /// <summary>Its item key drops a slip trap in front of the crew member (a banana peel).</summary>
+        public bool trap;
 
         public string EffectText
         {
@@ -87,7 +99,12 @@ namespace ClosingCrew
         /// <summary>The service desk line: the effect, plus how a flammable product can be thrown.</summary>
         public string ShopText
         {
-            get { return EffectText + (flammable ? ". Flammable" : "") + (throwable ? " - hold its item key to throw it" : ""); }
+            get
+            {
+                if (ingredient) return "Crafting ingredient (u-boat carts in the back room)";
+                if (trap) return "Drops a slip trap: enemies fall over";
+                return EffectText + (flammable ? ". Flammable" : "") + (throwable ? (throwOnly ? " - throw it" : " - hold its item key to throw it") : "");
+            }
         }
     }
 
@@ -309,6 +326,36 @@ namespace ClosingCrew
 
         public static readonly ProductDef[] AllProducts = { CandyBar, BeefJerky, TeriyakiBowl, EnergyDrink, Lasagna, Vodka, Wine, Beer };
 
+        // Crafting items (the back room's u-boat carts; never on the shelves). Item Generator Pipeline art: icon_<id>.
+        public static readonly ProductDef ToteBag = new ProductDef { id = "ToteBag", name = "Tote Bag", ingredient = true, color = new Color(0.75f, 0.68f, 0.5f) };
+        public static readonly ProductDef ClothStrips = new ProductDef { id = "ClothStrips", name = "Cloth Strips", ingredient = true, color = new Color(0.85f, 0.8f, 0.65f) };
+        public static readonly ProductDef Whetstone = new ProductDef { id = "Whetstone", name = "Whetstone", ingredient = true, color = new Color(0.45f, 0.45f, 0.5f) };
+        public static readonly ProductDef RazorBlades = new ProductDef { id = "RazorBlades", name = "Razor Blades", ingredient = true, color = new Color(0.8f, 0.82f, 0.86f) };
+        public static readonly ProductDef BarbedWire = new ProductDef { id = "BarbedWire", name = "Barbed Wire", ingredient = true, color = new Color(0.5f, 0.45f, 0.4f) };
+        public static readonly ProductDef DuctTape = new ProductDef { id = "DuctTape", name = "Duct Tape", ingredient = true, color = new Color(0.6f, 0.62f, 0.65f) };
+        public static readonly ProductDef Molotov = new ProductDef { id = "Molotov", name = "Molotov Cocktail", throwable = true, throwOnly = true, flammable = true, fireScale = 1.6f, color = new Color(0.85f, 0.5f, 0.2f) };
+        public static readonly ProductDef BananaPeel = new ProductDef { id = "BananaPeel", name = "Banana Peel", trap = true, color = new Color(0.95f, 0.85f, 0.25f) };
+        public static readonly ProductDef Banana = new ProductDef { id = "Banana", name = "Banana", heal = 1.5f, leaves = BananaPeel, color = new Color(1f, 0.88f, 0.3f) };
+        public static readonly ProductDef[] CraftItems = { ToteBag, ClothStrips, Whetstone, RazorBlades, BarbedWire, DuctTape, Molotov, Banana, BananaPeel };
+        /// <summary>Every item a slot can hold, for the network (append only): the shelf products, then the crafting items.</summary>
+        public static readonly ProductDef[] AllItems = { CandyBar, BeefJerky, TeriyakiBowl, EnergyDrink, Lasagna, Vodka, Wine, Beer,
+                                                         ToteBag, ClothStrips, Whetstone, RazorBlades, BarbedWire, DuctTape, Molotov, Banana, BananaPeel };
+
+        // U-boat carts (the back room): storage and crafting.
+        public const int UBoatCapacity = 12;
+        public const float UBoatReach = 2f;
+        /// <summary>Taped-up armor blocks this much more damage (until the armor is changed).</summary>
+        public const float DuctTapeBonus = 0.1f;
+        public const float BananaSlipSeconds = 2f;
+        public const float BananaTrapRadius = 0.7f;
+        /// <summary>What every cart gets each morning (up to its capacity): a cart in the delivery order below.</summary>
+        public static readonly ProductDef[][] UBoatDeliveries =
+        {
+            new[] { ToteBag, ToteBag, Vodka, Banana, Banana },
+            new[] { Whetstone, RazorBlades, BarbedWire, DuctTape },
+            new[] { ToteBag, Vodka, Banana, DuctTape },
+        };
+
         public static readonly ShelfDef SnacksShelf = new ShelfDef { name = "Snacks Aisle", products = new[] { CandyBar, BeefJerky } };
         public static readonly ShelfDef DeliShelf = new ShelfDef { name = "Deli & Drinks", products = new[] { TeriyakiBowl, Lasagna, EnergyDrink } };
         public static readonly ShelfDef LiquorShelf = new ShelfDef { name = "Liquor Aisle", products = new[] { Vodka, Wine, Beer } };
@@ -342,12 +389,19 @@ namespace ClosingCrew
         public static readonly WeaponDef ThrowingKnives = new WeaponDef { id = "ThrowingKnives", name = "Throwing Knives", ranged = true, cls = WeaponClass.Thrown, ammo = AmmoKind.Knives, damage = 2.5f, range = 10f, cooldown = 0.35f, projectileSpeed = 20f, tier = 0, price = 20, sound = SfxId.Swing, color = new Color(0.7f, 0.72f, 0.75f) };
         public static readonly WeaponDef RottenAvocados = new WeaponDef { id = "RottenAvocados", name = "Rotten Avocados", ranged = true, cls = WeaponClass.Thrown, ammo = AmmoKind.Avocados, damage = 1f, explodeRadius = 2.2f, explodeDamage = 3f, range = 10f, cooldown = 0.6f, projectileSpeed = 14f, tier = 0, price = 15, sound = SfxId.Swing, color = new Color(0.3f, 0.4f, 0.12f) };
 
+        // Crafted weapons (no price: made at a u-boat cart, also found as rare loot).
+        public static readonly WeaponDef SharpenedFireAxe = new WeaponDef { id = "SharpenedFireAxe", name = "Sharpened Fire Axe", damage = 5.5f, range = 2.2f, arc = 120f, cooldown = 0.75f, tier = 2, color = new Color(0.85f, 0.15f, 0.05f) };
+        public static readonly WeaponDef SharpenedCrowbar = new WeaponDef { id = "SharpenedCrowbar", name = "Sharpened Crowbar", damage = 3.5f, range = 1.9f, arc = 110f, cooldown = 0.45f, tier = 1, color = new Color(0.7f, 0.12f, 0.12f) };
+        public static readonly WeaponDef RazorBat = new WeaponDef { id = "RazorBat", name = "Razor Bat", damage = 3f, range = 2.1f, arc = 140f, cooldown = 0.45f, tier = 1, color = new Color(0.65f, 0.45f, 0.25f) };
+        public static readonly WeaponDef BarbedWireBat = new WeaponDef { id = "BarbedWireBat", name = "Barbed Wire Bat", damage = 3.3f, range = 2.1f, arc = 150f, cooldown = 0.5f, tier = 1, color = new Color(0.55f, 0.4f, 0.25f) };
+
         /// <summary>Every weapon, for the loot tables, the service desk and the network (append only).</summary>
         public static readonly WeaponDef[] AllWeapons =
         {
             BoxCutter, BaseballBat, Crowbar, FireAxe, ShockRifle,
             Axe, Gladius, Katana, Morningstar, Warhammer, GreatAxe, Glaive,
             Pistol9mm, SubmachineGun, ScopedRifle, DoubleBarrelShotgun, CombatShotgun, RocketLauncher, Flamethrower, Crossbow, CompositeBow, ThrowingKnives, RottenAvocados,
+            SharpenedFireAxe, SharpenedCrowbar, RazorBat, BarbedWireBat,
         };
 
         // Ammo, by AmmoKind: names, the most a crew member carries, a box's worth (desk, loot, a new gun's load).

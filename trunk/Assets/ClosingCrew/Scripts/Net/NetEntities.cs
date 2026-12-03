@@ -9,7 +9,7 @@ namespace ClosingCrew
     public enum NetKind : byte
     {
         Enemy = 1, Customer = 2, Pallet = 3, Box = 4, Cardboard = 5, Cart = 6, Loot = 7, Bottle = 8,
-        Fire = 9, Projectile = 10, Truck = 11, Ship = 12, Tornado = 13, Van = 14, Assist = 15, Portal = 16, WormHole = 17,
+        Fire = 9, Projectile = 10, Truck = 11, Ship = 12, Tornado = 13, Van = 14, Assist = 15, Portal = 16, WormHole = 17, Trap = 18,
     }
 
     /// <summary>The network id of a runtime-spawned object (host: assigned when first seen; client: from the host).</summary>
@@ -87,6 +87,7 @@ namespace ClosingCrew
             Add(RivalVan.All, NetKind.Van);
             Add(HellPortal.All, NetKind.Portal);
             Add(WormHole.All, NetKind.WormHole);
+            Add(BananaTrap.All, NetKind.Trap);
             for (int i = 0; i < TaskZone.All.Count; i++)
             {
                 AssistTask a = TaskZone.All[i] as AssistTask;
@@ -207,6 +208,7 @@ namespace ClosingCrew
                     w.Write(h != null ? h.current : 0f);
                     w.Write(h != null ? h.max : 1f);
                     w.Write(en.attacks);
+                    w.Write(en.Slipping);
                     if (en.IsBoss) en.WriteBossNet(w);
                     break;
                 case NetKind.Customer:
@@ -355,6 +357,7 @@ namespace ClosingCrew
                 case NetKind.Van: return root != null ? RivalVan.Build(root, p).gameObject : null;
                 case NetKind.Portal: return root != null ? HellPortal.Spawn(root, p, 0).gameObject : null;
                 case NetKind.WormHole: return root != null ? WormHole.Spawn(root, p, 0).gameObject : null;
+                case NetKind.Trap: return root != null ? BananaTrap.Drop(root, p).gameObject : null;
                 case NetKind.Assist:
                 {
                     NetEntity owner = Shown(r.ReadUInt16());
@@ -386,6 +389,8 @@ namespace ClosingCrew
                     float cur = r.ReadSingle(), max = r.ReadSingle();
                     byte attacks = r.ReadByte();
                     Enemy en = e.GetComponent<Enemy>();
+                    bool slipping = r.ReadBoolean();
+                    if (en != null) en.ApplyNetSlip(slipping);
                     if (en != null && en.IsBoss) en.ReadBossNet(r);
                     if (en != null) en.ApplyNet(f, cur, max, attacks);
                     break;

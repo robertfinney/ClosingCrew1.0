@@ -12,6 +12,16 @@ namespace ClosingCrew
         static Rect screenRect; // screen pixels, y down (GUI space before scaling)
         static int setFrame = -10;
         static bool captured;
+        // Other clickable HUD panels this frame (the u-boat cart panel): same rules as the hotbar.
+        static Rect blockRect;
+        static int blockFrame = -10;
+
+        /// <summary>Another clickable HUD panel drawn this frame (virtual 1080p pixels).</summary>
+        public static void Block(Rect gui, float scale)
+        {
+            blockRect = new Rect(gui.x * scale, gui.y * scale, gui.width * scale, gui.height * scale);
+            blockFrame = Time.frameCount;
+        }
 
         /// <summary>The HUD drew the hotbar panel at <paramref name="gui"/> (virtual 1080p pixels, scaled by <paramref name="scale"/>).</summary>
         public static void Set(Rect gui, float scale)
@@ -25,7 +35,9 @@ namespace ClosingCrew
         /// <summary>True when an Input System screen position (origin bottom left) is on the hotbar.</summary>
         public static bool ContainsScreen(Vector2 screen)
         {
-            return Shown && screenRect.Contains(new Vector2(screen.x, Screen.height - screen.y));
+            Vector2 gui = new Vector2(screen.x, Screen.height - screen.y);
+            if (Time.frameCount - blockFrame <= 1 && blockRect.Contains(gui)) return true;
+            return Shown && screenRect.Contains(gui);
         }
 
         /// <summary>True while the left mouse button is held after being pressed on the hotbar.</summary>

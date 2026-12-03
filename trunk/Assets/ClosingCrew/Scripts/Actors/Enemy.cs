@@ -254,8 +254,45 @@ namespace ClosingCrew
             }
         }
 
+        float slipTimer;
+        bool netSlipping;
+        Vector3 slipBaseScale;
+        Transform slipVisual;
+        /// <summary>Down on the ground after stepping on a banana peel.</summary>
+        public bool Slipping { get { return Net.Simulates ? slipTimer > 0f : netSlipping; } }
+
+        /// <summary>Host: knocks the enemy off its feet for a few seconds (it stops, can't attack, and takes hits).</summary>
+        public void Slip(float seconds)
+        {
+            if (dead) return;
+            slipTimer = Mathf.Max(slipTimer, seconds);
+            pendingHitTarget = null;
+            if (mover != null) mover.Stop();
+        }
+
+        /// <summary>A fallen enemy lies squashed flat on the ground (host and LAN clients).</summary>
+        void UpdateSlipVisual()
+        {
+            if (slipVisual == null)
+            {
+                slipVisual = Body != null && Body.rig != null && Body.rig.transform != transform ? Body.rig.transform : (health != null ? health.visual : null);
+                if (slipVisual == null) return;
+                slipBaseScale = slipVisual.localScale;
+            }
+            bool down = Slipping && !dead;
+            if (IsBoss && Phase == BossPhase.Charging) return; // the charge pulse owns the scale
+            slipVisual.localScale = down ? new Vector3(slipBaseScale.x * 1.3f, slipBaseScale.y * 0.35f, slipBaseScale.z) : slipBaseScale;
+        }
+
         void Update()
         {
+            UpdateSlipVisual();
+            if (Net.Simulates && slipTimer > 0f && !dead)
+            {
+                slipTimer -= Time.deltaTime;
+                if (mover != null) mover.Stop();
+                return;
+            }
             if (def != null && def.boss != null) { BossTick(); return; } // work-day-3 boss (Enemy.Boss.cs)
             if (dead || !Net.Simulates) return; // LAN client: the host runs enemy AI
             GameManager gm = GameManager.Instance;
@@ -362,6 +399,9 @@ namespace ClosingCrew
         public Vector3 NetFacing { get { return Body != null ? Body.WorldFacing : transform.forward; } }
 
         /// <summary>LAN client: facing, health and attacks as the host sends them.</summary>
+        /// <summary>LAN client: whether the host's enemy is down on a banana peel.</summary>
+        public void ApplyNetSlip(bool slipping) { netSlipping = slipping; }
+
         public void ApplyNet(Vector3 facing, float currentHealth, float maxHealth, byte attackCount)
         {
             if (health != null) health.SetReplicated(currentHealth, maxHealth, 0f, false);

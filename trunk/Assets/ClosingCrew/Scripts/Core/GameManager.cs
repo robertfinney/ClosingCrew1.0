@@ -421,9 +421,11 @@ namespace ClosingCrew
             DropDepartedPlayers();
             staffRoster.Clear(); // a new run: nobody is on staff yet
             nextStaffId = 0;
+            savedCarts.Clear();  // and the u-boat carts start with just their delivery
             BuildWorld();
             SpawnCrew(true);
             SpawnStaff(true);
+            RestoreCarts();
             RefreshLocalSlots();
             State = GameState.Huddle;
             // BuildWorld lit the store while the state was still the menu's, so work day 1's huddle kept the darker menu
@@ -510,9 +512,11 @@ namespace ClosingCrew
             WorkDay = 1; // "The first work day begins anew"
             DropDepartedPlayers();
             RecordStaff();
+            SaveCarts();
             BuildWorld();
             SpawnCrew(false);
             SpawnStaff(false);
+            RestoreCarts();
             BeginWorkDay();
         }
 
@@ -842,6 +846,31 @@ namespace ClosingCrew
             }
         }
 
+        // ------------------------------------------------------------------ U-boat carts (storage between days)
+
+        readonly List<List<StoredItem>> savedCarts = new List<List<StoredItem>>();
+
+        /// <summary>Copies what is on each u-boat cart before the world is rebuilt.</summary>
+        void SaveCarts()
+        {
+            savedCarts.Clear();
+            foreach (UBoatCart c in UBoatCart.All) if (c != null) savedCarts.Add(new List<StoredItem>(c.items));
+        }
+
+        /// <summary>Host: puts the saved contents back on the new world's carts, then the morning delivery.</summary>
+        void RestoreCarts()
+        {
+            if (!Net.Simulates) return;
+            for (int i = 0; i < UBoatCart.All.Count; i++)
+            {
+                UBoatCart c = UBoatCart.All[i];
+                if (c == null) continue;
+                c.items.Clear();
+                if (i < savedCarts.Count) foreach (StoredItem s in savedCarts[i]) c.Add(s);
+                c.Deliver();
+            }
+        }
+
         /// <summary>Gives a staff member an order (the HUD menu, or a LAN player's through their input).</summary>
         public void CommandStaff(int staffSlot, StaffCommand cmd, CrewMember by)
         {
@@ -887,6 +916,7 @@ namespace ClosingCrew
                 w.Write(netScratch[i].done);
                 w.Write(netScratch[i].detail ?? "");
             }
+            UBoatCart.WriteAll(w); // what's on each u-boat cart (clients draw the cart panel from it)
         }
 
         bool salaryToSave;
@@ -934,6 +964,7 @@ namespace ClosingCrew
             netChecklist.Clear();
             int nItems = r.ReadByte();
             for (int i = 0; i < nItems; i++) netChecklist.Add(new ChecklistItem { label = r.ReadString(), done = r.ReadBoolean(), detail = r.ReadString() });
+            UBoatCart.ReadAll(r);
 
             if (WorldRoot != null)
             {
@@ -1413,6 +1444,7 @@ namespace ClosingCrew
             }
 
             RecordStaff(); // staff keep their order, level and gear into the next work day
+            SaveCarts();   // and the u-boat carts keep what was stored on them
             WorkDay = Mathf.Min(GameConfig.WorkDayCount, WorkDay + 1);
             Paused = false;
             Time.timeScale = 1f;
@@ -1437,6 +1469,7 @@ namespace ClosingCrew
                 c.RefreshEquipment(); // the weapon in hand and the armor stay visibly equipped (and the armor protects)
             }
             SpawnStaff(true);
+            RestoreCarts();
             RefreshLocalSlots();
             State = GameState.Huddle;
             Post("Work day " + WorkDay + " of " + GameConfig.WorkDayCount + ". Team huddle! Every task starts over.");

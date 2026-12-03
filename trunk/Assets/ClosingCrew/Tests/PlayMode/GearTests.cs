@@ -89,7 +89,9 @@ namespace ClosingCrew.Tests
             {
                 if (w.ranged && w != GameConfig.ShockRifle) Assert.AreNotEqual(AmmoKind.None, w.ammo, w.name + " shoots without ammo");
                 if (!w.ranged) Assert.AreEqual(AmmoKind.None, w.ammo, w.name + " is melee");
-                if (w != GameConfig.BoxCutter && w != GameConfig.ShockRifle) Assert.Greater(w.price, 0, w.name + " has no price");
+                bool crafted = w == GameConfig.SharpenedFireAxe || w == GameConfig.SharpenedCrowbar || w == GameConfig.RazorBat || w == GameConfig.BarbedWireBat;
+                if (w != GameConfig.BoxCutter && w != GameConfig.ShockRifle && !crafted) Assert.Greater(w.price, 0, w.name + " has no price");
+                if (crafted) Assert.AreEqual(0, w.price, w.name + " is made at a u-boat cart, never sold");
             }
             HashSet<string> armorIds = new HashSet<string>();
             foreach (ArmorDef a in GameConfig.AllArmors) Assert.IsTrue(armorIds.Add(a.id), "duplicate armor id " + a.id);
