@@ -33,7 +33,7 @@ namespace ClosingCrew
         {
             if (DropsAlienGear(def)) return AlienWeapons;
             List<WeaponDef> list = new List<WeaponDef>();
-            foreach (WeaponDef w in GameConfig.AllWeapons) if (w != GameConfig.BoxCutter && w != GameConfig.ShockRifle) list.Add(w);
+            foreach (WeaponDef w in GameConfig.AllWeapons) if (w != GameConfig.BoxCutter && w != GameConfig.ShockRifle && w.tier < GameConfig.MerchantTier) list.Add(w);
             return list.ToArray();
         }
         static readonly WeaponDef[] AlienWeapons = { GameConfig.ShockRifle };
@@ -50,7 +50,7 @@ namespace ClosingCrew
         public static float TierChance(EnemyDef def, int tier)
         {
             if (def != null && def.boss != null) return tier == 2 ? 1f : 0f;
-            return tier == 0 ? CommonShare : tier == 1 ? UncommonShare : 1f - CommonShare - UncommonShare;
+            return tier == 0 ? CommonShare : tier == 1 ? UncommonShare : tier == 2 ? 1f - CommonShare - UncommonShare : 0f; // merchant-only gear never drops
         }
 
         /// <summary>Of an enemy's weapon drops, the share that are this weapon (mirrors <see cref="RollWeapon"/>; stats CSVs).</summary>
@@ -91,7 +91,7 @@ namespace ClosingCrew
             if (DropsAlienGear(def)) return GameConfig.AlienPlating;
             int tier = RollTier(def);
             List<ArmorDef> of = new List<ArmorDef>();
-            foreach (ArmorDef a in GameConfig.AllArmors) if (a != GameConfig.AlienPlating && a.tier == tier) of.Add(a);
+            foreach (ArmorDef a in GameConfig.AllArmors) if (a != GameConfig.AlienPlating && a.tier == tier && a.tier < GameConfig.MerchantTier) of.Add(a);
             if (of.Count == 0) return Random.value < VestShare ? GameConfig.SafetyVest : GameConfig.RiotArmor;
             return of[Random.Range(0, of.Count)];
         }

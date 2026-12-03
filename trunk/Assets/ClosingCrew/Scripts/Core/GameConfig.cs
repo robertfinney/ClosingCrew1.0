@@ -8,7 +8,7 @@ namespace ClosingCrew
 
     public enum DayPhase { Daytime, Nighttime, Closing }
 
-    public enum NightEvent { PanickedMob, AlienInvasion, Mist, ZombieOutbreak, Tornado, RivalStore, HellOnEarth, GiantWorms, RobotUprising, BossFight }
+    public enum NightEvent { PanickedMob, AlienInvasion, Mist, ZombieOutbreak, Tornado, RivalStore, HellOnEarth, GiantWorms, RobotUprising, BossFight, MerchantCaravan }
 
     /// <summary>What a hired NPC crew member is told to do (click them for the menu).</summary>
     public enum StaffCommand : byte { Work, Attack, Follow, Hold }
@@ -337,9 +337,15 @@ namespace ClosingCrew
         public static readonly ProductDef BananaPeel = new ProductDef { id = "BananaPeel", name = "Banana Peel", trap = true, color = new Color(0.95f, 0.85f, 0.25f) };
         public static readonly ProductDef Banana = new ProductDef { id = "Banana", name = "Banana", heal = 1.5f, leaves = BananaPeel, color = new Color(1f, 0.88f, 0.3f) };
         public static readonly ProductDef[] CraftItems = { ToteBag, ClothStrips, Whetstone, RazorBlades, BarbedWire, DuctTape, Molotov, Banana, BananaPeel };
+        // Merchant-only items.
+        public static readonly ProductDef AdrenalineShot = new ProductDef { id = "AdrenalineShot", name = "Adrenaline Shot", price = 25, heal = 3f, speedBonus = 0.6f, speedDuration = 20f, color = new Color(0.9f, 0.2f, 0.3f) };
+        public static readonly ProductDef MedKit = new ProductDef { id = "MedKit", name = "Med Kit", price = 35, heal = 10f, color = new Color(0.95f, 0.95f, 0.95f) };
+        public static readonly ProductDef NapalmJar = new ProductDef { id = "NapalmJar", name = "Napalm Jar", price = 30, throwable = true, throwOnly = true, flammable = true, fireScale = 2.2f, color = new Color(0.95f, 0.45f, 0.1f) };
+        public static readonly ProductDef[] MerchantItems = { AdrenalineShot, MedKit, NapalmJar };
         /// <summary>Every item a slot can hold, for the network (append only): the shelf products, then the crafting items.</summary>
         public static readonly ProductDef[] AllItems = { CandyBar, BeefJerky, TeriyakiBowl, EnergyDrink, Lasagna, Vodka, Wine, Beer,
-                                                         ToteBag, ClothStrips, Whetstone, RazorBlades, BarbedWire, DuctTape, Molotov, Banana, BananaPeel };
+                                                         ToteBag, ClothStrips, Whetstone, RazorBlades, BarbedWire, DuctTape, Molotov, Banana, BananaPeel,
+                                                         AdrenalineShot, MedKit, NapalmJar };
 
         // U-boat carts (the back room): storage and crafting.
         public const int UBoatCapacity = 12;
@@ -395,6 +401,13 @@ namespace ClosingCrew
         public static readonly WeaponDef RazorBat = new WeaponDef { id = "RazorBat", name = "Razor Bat", damage = 3f, range = 2.1f, arc = 140f, cooldown = 0.45f, tier = 1, color = new Color(0.65f, 0.45f, 0.25f) };
         public static readonly WeaponDef BarbedWireBat = new WeaponDef { id = "BarbedWireBat", name = "Barbed Wire Bat", damage = 3.3f, range = 2.1f, arc = 150f, cooldown = 0.5f, tier = 1, color = new Color(0.55f, 0.4f, 0.25f) };
 
+        // Merchant-only weapons (tier 3: never dropped, never at the service desk).
+        public const int MerchantTier = 3;
+        public static readonly WeaponDef Chainsaw = new WeaponDef { id = "Chainsaw", name = "Chainsaw", damage = 1.2f, range = 2f, arc = 70f, cooldown = 0.08f, tier = MerchantTier, price = 110, sound = SfxId.Swing, color = new Color(0.9f, 0.55f, 0.1f) };
+        public static readonly WeaponDef Machete = new WeaponDef { id = "Machete", name = "Machete", damage = 3.8f, range = 2f, arc = 120f, cooldown = 0.4f, tier = MerchantTier, price = 60, color = new Color(0.7f, 0.72f, 0.7f) };
+        public static readonly WeaponDef NailGun = new WeaponDef { id = "NailGun", name = "Nail Gun", ranged = true, cls = WeaponClass.Gun, ammo = AmmoKind.Pistol, damage = 1.6f, range = 12f, cooldown = 0.15f, spread = 4f, projectileSpeed = 30f, tier = MerchantTier, price = 75, sound = SfxId.GunPistol, color = new Color(0.95f, 0.75f, 0.1f) };
+        public static readonly WeaponDef HarpoonGun = new WeaponDef { id = "HarpoonGun", name = "Harpoon Gun", ranged = true, cls = WeaponClass.Bow, ammo = AmmoKind.Bolts, damage = 9f, range = 18f, cooldown = 1.6f, projectileSpeed = 24f, tier = MerchantTier, price = 95, sound = SfxId.BowRelease, color = new Color(0.25f, 0.4f, 0.5f) };
+
         /// <summary>Every weapon, for the loot tables, the service desk and the network (append only).</summary>
         public static readonly WeaponDef[] AllWeapons =
         {
@@ -402,6 +415,7 @@ namespace ClosingCrew
             Axe, Gladius, Katana, Morningstar, Warhammer, GreatAxe, Glaive,
             Pistol9mm, SubmachineGun, ScopedRifle, DoubleBarrelShotgun, CombatShotgun, RocketLauncher, Flamethrower, Crossbow, CompositeBow, ThrowingKnives, RottenAvocados,
             SharpenedFireAxe, SharpenedCrowbar, RazorBat, BarbedWireBat,
+            Chainsaw, Machete, NailGun, HarpoonGun,
         };
 
         // Ammo, by AmmoKind: names, the most a crew member carries, a box's worth (desk, loot, a new gun's load).
@@ -425,7 +439,11 @@ namespace ClosingCrew
         public static readonly ArmorDef FullPlate = new ArmorDef { id = "FullPlate", name = "Full Plate", reduction = 0.65f, covers = ArmorCover.Torso | ArmorCover.Arms | ArmorCover.Legs | ArmorCover.Head, speedMultiplier = 0.85f, tier = 2, price = 95, color = new Color(0.7f, 0.72f, 0.78f) };
         public static readonly ArmorDef AlienPlating = new ArmorDef { id = "AlienPlating", tier = 2, name = "Alien Plating", reduction = 0.5f, color = new Color(0.3f, 0.8f, 0.7f) };
         /// <summary>Every armor, for the loot tables, the service desk and the network (append only).</summary>
-        public static readonly ArmorDef[] AllArmors = { SafetyVest, RiotArmor, AlienPlating, MotorcycleHelmet, BulletproofVest, MotorcycleLeatherSuit, FootballGear, Breastplate, RoadWarrior, TacticalBodyArmor, FullPlate };
+        // Merchant-only armor.
+        public static readonly ArmorDef KevlarTrenchCoat = new ArmorDef { id = "KevlarTrenchCoat", name = "Kevlar Trench Coat", reduction = 0.45f, covers = ArmorCover.Torso | ArmorCover.Arms | ArmorCover.Legs, tier = 3, price = 90, color = new Color(0.25f, 0.2f, 0.15f) };
+        public static readonly ArmorDef HazmatSuit = new ArmorDef { id = "HazmatSuit", name = "Hazmat Suit", reduction = 0.35f, covers = ArmorCover.Torso | ArmorCover.Arms | ArmorCover.Legs | ArmorCover.Head, tier = 3, price = 70, color = new Color(0.9f, 0.8f, 0.15f) };
+        public static readonly ArmorDef[] AllArmors = { SafetyVest, RiotArmor, AlienPlating, MotorcycleHelmet, BulletproofVest, MotorcycleLeatherSuit, FootballGear, Breastplate, RoadWarrior, TacticalBodyArmor, FullPlate,
+                                                        KevlarTrenchCoat, HazmatSuit };
 
         public static readonly EnemyDef Protester = new EnemyDef { name = "Angry Protester", health = 3, speed = 3.2f, damage = 1, attackInterval = 1.2f, storeDamage = 3, xp = 1, aggroRange = 9, lootChance = 0.25f, scale = 1f, color = new Color(0.55f, 0.35f, 0.25f) };
         public static readonly EnemyDef AlienTrooper = new EnemyDef { name = "Alien Shock Trooper", health = 5, speed = 3.6f, damage = 2, attackInterval = 1.4f, storeDamage = 6, xp = 3, aggroRange = 14, lootChance = 0.5f, scale = 1.1f, color = new Color(0.25f, 0.75f, 0.35f) };
@@ -496,7 +514,18 @@ namespace ClosingCrew
         public static EnemyDef Boss(BossKind k) { return Bosses[(int)k]; }
 
         /// <summary>Events the director starts on a schedule, never as a random pick (the work-day-3 boss).</summary>
-        public static bool IsScriptedEvent(NightEvent e) { return e == NightEvent.BossFight; }
+        public static bool IsScriptedEvent(NightEvent e) { return e == NightEvent.BossFight || e == NightEvent.MerchantCaravan; }
+
+        // The merchant caravan (a daytime event, work days 4-5): merchant-only gear, paid from each player's own money.
+        public const int MerchantFirstDay = 4;
+        /// <summary>The chance the caravan comes on an eligible work day.</summary>
+        public const float MerchantChance = 0.6f;
+        /// <summary>Seconds into the daytime it can arrive (it leaves at nightfall).</summary>
+        public const float MerchantArriveMin = 20f, MerchantArriveMax = 50f;
+        public const int MerchantOffers = 6;
+        public const float MerchantReach = 2.5f;
+        /// <summary>Rare everyday gear the merchant sometimes carries costs this much more than at the service desk.</summary>
+        public const float MerchantMarkup = 1.5f;
 
         public static string EventName(NightEvent e)
         {
@@ -512,6 +541,7 @@ namespace ClosingCrew
                 case NightEvent.GiantWorms: return "Giant Worms";
                 case NightEvent.RobotUprising: return "Robot Uprising";
                 case NightEvent.BossFight: return "Boss fight";
+                case NightEvent.MerchantCaravan: return "Merchant caravan";
             }
             return e.ToString();
         }
@@ -530,6 +560,7 @@ namespace ClosingCrew
                 case NightEvent.HellOnEarth: return "HELL ON EARTH";
                 case NightEvent.GiantWorms: return "GIANT WORMS";
                 case NightEvent.RobotUprising: return "ROBOT UPRISING";
+                case NightEvent.MerchantCaravan: return "MERCHANT CARAVAN";
                 case NightEvent.BossFight:
                     EnemyDef boss = Enemy.CurrentBossDef;
                     return boss != null ? Enemy.BossBannerTitle(boss) : "BOSS FIGHT";
@@ -555,6 +586,7 @@ namespace ClosingCrew
                 case NightEvent.GiantWorms: return "“Creeping out of the ground, ancient giant worms hunger for human flesh...”";
                 case NightEvent.RobotUprising: return "“A regimented robotic army appears on the horizon. The time of humanity has come to an end...”";
                 case NightEvent.BossFight: return "“Something enormous is coming for the store. The ground shakes with every step it takes...”";
+                case NightEvent.MerchantCaravan: return "“A painted caravan rattles into the parking lot. Its owner swears every blade is one of a kind...”";
             }
             return "";
         }
@@ -570,6 +602,7 @@ namespace ClosingCrew
                 case NightEvent.HellOnEarth: first = 2; last = 5; return;
                 case NightEvent.RobotUprising: first = 4; last = 5; return;
                 case NightEvent.BossFight: first = last = BossWorkDay; return;
+                case NightEvent.MerchantCaravan: first = MerchantFirstDay; last = WorkDayCount; return;
                 default: first = 1; last = 3; return; // panicked mob, zombies, tornado, rival store, giant worms
             }
         }

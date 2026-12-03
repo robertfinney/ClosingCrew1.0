@@ -9,7 +9,7 @@ namespace ClosingCrew
     public enum NetKind : byte
     {
         Enemy = 1, Customer = 2, Pallet = 3, Box = 4, Cardboard = 5, Cart = 6, Loot = 7, Bottle = 8,
-        Fire = 9, Projectile = 10, Truck = 11, Ship = 12, Tornado = 13, Van = 14, Assist = 15, Portal = 16, WormHole = 17, Trap = 18,
+        Fire = 9, Projectile = 10, Truck = 11, Ship = 12, Tornado = 13, Van = 14, Assist = 15, Portal = 16, WormHole = 17, Trap = 18, Merchant = 19,
     }
 
     /// <summary>The network id of a runtime-spawned object (host: assigned when first seen; client: from the host).</summary>
@@ -88,6 +88,7 @@ namespace ClosingCrew
             Add(HellPortal.All, NetKind.Portal);
             Add(WormHole.All, NetKind.WormHole);
             Add(BananaTrap.All, NetKind.Trap);
+            Add(MerchantCaravan.All, NetKind.Merchant);
             for (int i = 0; i < TaskZone.All.Count; i++)
             {
                 AssistTask a = TaskZone.All[i] as AssistTask;
@@ -183,6 +184,9 @@ namespace ClosingCrew
                 case NetKind.Bottle:
                     w.Write(NetDefs.Product(GameConfig.Vodka)); // only Vodka can be thrown
                     break;
+                case NetKind.Merchant:
+                    e.GetComponent<MerchantCaravan>().WriteSpawn(w);
+                    break;
                 case NetKind.Projectile:
                     Projectile pr = e.GetComponent<Projectile>();
                     w.Write((byte)(pr != null ? pr.Style : ProjectileStyle.Shock));
@@ -200,6 +204,9 @@ namespace ClosingCrew
         {
             switch (e.kind)
             {
+                case NetKind.Merchant:
+                    e.GetComponent<MerchantCaravan>().WriteState(w);
+                    break;
                 case NetKind.Enemy:
                     Enemy en = e.GetComponent<Enemy>();
                     Health h = en.GetComponent<Health>();
@@ -358,6 +365,11 @@ namespace ClosingCrew
                 case NetKind.Portal: return root != null ? HellPortal.Spawn(root, p, 0).gameObject : null;
                 case NetKind.WormHole: return root != null ? WormHole.Spawn(root, p, 0).gameObject : null;
                 case NetKind.Trap: return root != null ? BananaTrap.Drop(root, p).gameObject : null;
+                case NetKind.Merchant:
+                {
+                    MerchantCaravan mc = MerchantCaravan.ReadSpawn(r, root, p);
+                    return mc != null ? mc.gameObject : null;
+                }
                 case NetKind.Assist:
                 {
                     NetEntity owner = Shown(r.ReadUInt16());
@@ -383,6 +395,12 @@ namespace ClosingCrew
         {
             switch (e.kind)
             {
+                case NetKind.Merchant:
+                {
+                    MerchantCaravan mc = e.GetComponent<MerchantCaravan>();
+                    if (mc != null) mc.ReadState(r);
+                    break;
+                }
                 case NetKind.Enemy:
                 {
                     Vector3 f = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());

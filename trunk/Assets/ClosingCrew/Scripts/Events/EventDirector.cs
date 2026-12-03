@@ -25,6 +25,12 @@ namespace ClosingCrew
         bool nightStarted;
         bool escalated;
         bool bossDone;
+        bool merchantRolled;
+        float merchantAt = -1f;
+        MerchantCaravan merchant;
+
+        /// <summary>The caravan of the current day (tests), or null.</summary>
+        public MerchantCaravan Merchant { get { return merchant; } }
         bool mistOn;
 
         /// <summary>
@@ -62,7 +68,9 @@ namespace ClosingCrew
         void Update()
         {
             GameManager gm = GameManager.Instance;
-            if (gm == null || gm.State != GameState.Playing || !nightStarted || !Net.Simulates) return;
+            if (gm == null || gm.State != GameState.Playing || !Net.Simulates) return;
+            UpdateMerchant(gm);
+            if (!nightStarted) return;
             // Work day 3: the boss arrives a little after the opening events.
             if (!bossDone && !suppressRandomEvents && gm.WorkDay == GameConfig.BossWorkDay && gm.DayElapsed >= GameConfig.DaytimeLength + GameConfig.BossArrivalDelay)
             {
@@ -101,6 +109,7 @@ namespace ClosingCrew
         public void Trigger(NightEvent e)
         {
             if (e == NightEvent.BossFight) { StartBossFight(); return; }
+            if (e == NightEvent.MerchantCaravan) { StartMerchant(); return; }
             active.Add(e);
             GameManager.Post("EVENT: " + GameConfig.EventName(e) + "!");
             Sfx.Play(SfxId.Alarm);
@@ -116,6 +125,39 @@ namespace ClosingCrew
                 case NightEvent.GiantWorms: StartCoroutine(GiantWorms()); break;
                 case NightEvent.RobotUprising: RobotUprising(); break;
             }
+        }
+
+        /// <summary>
+        /// The merchant caravan, work days 4-5: once a day there's a <see cref="GameConfig.MerchantChance"/> it rolls into
+        /// the parking lot some time in the daytime; it drives off when night falls.
+        /// </summary>
+        void UpdateMerchant(GameManager gm)
+        {
+            if (gm.Phase != DayPhase.Daytime)
+            {
+                if (merchant != null) { merchant.Leave(); merchant = null; }
+                active.Remove(NightEvent.MerchantCaravan);
+                return;
+            }
+            if (!merchantRolled)
+            {
+                merchantRolled = true;
+                bool comes = !suppressRandomEvents && gm.WorkDay >= GameConfig.MerchantFirstDay && Random.value < GameConfig.MerchantChance;
+                merchantAt = comes ? Random.Range(GameConfig.MerchantArriveMin, GameConfig.MerchantArriveMax) : -1f;
+            }
+            if (merchantAt >= 0f && merchant == null && gm.DayElapsed >= merchantAt) { merchantAt = -1f; StartMerchant(); }
+        }
+
+        void StartMerchant()
+        {
+            if (merchant != null) return;
+            Vector3 at;
+            if (!GameManager.StrayCartSpot(layout, new List<Vector3>(), out at)) at = EdgePoint();
+            merchant = MerchantCaravan.Spawn(transform, at, new System.Random(Random.Range(int.MinValue, int.MaxValue)));
+            if (!active.Contains(NightEvent.MerchantCaravan)) active.Add(NightEvent.MerchantCaravan);
+            GameManager.Post("EVENT: A merchant caravan pulls into the parking lot! Spend your salary on one-of-a-kind gear before nightfall.");
+            Sfx.Play(SfxId.Alarm);
+            Sfx.Play(SfxId.Cash);
         }
 
         /// <summary>The boss of the last boss fight (tests).</summary>

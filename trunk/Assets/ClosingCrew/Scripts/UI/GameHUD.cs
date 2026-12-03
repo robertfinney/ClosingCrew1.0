@@ -1642,6 +1642,20 @@ namespace ClosingCrew
                     Label(new Rect(tx, sr.y + 30, sr.xMax - 14 - tx, 26), pd.name + "  $" + pd.price + "  - " + pd.ShopText, small, UiSkin.Bone);
                     y -= 68f;
                 }
+                MerchantCaravan mc = MerchantCaravan.Near(c.transform.position);
+                if (mc != null && mc.offers.Count > 0)
+                {
+                    MerchantCaravan.Offer o = mc.offers[Mathf.Clamp(c.merchantIndex, 0, mc.offers.Count - 1)];
+                    Rect mr = new Rect(cx - 320, y - 62, 640, 60);
+                    UiSkin.HudPanel(mr, UiSkin.GoldBright);
+                    string mKeys = c.input != null && c.input.keyboardMouse ? "[Q] next  [E] buy" : "[D-pad down] next  [Y] buy";
+                    Label(new Rect(mr.x + 14, mr.y + 4, mr.width - 28, 26), who + "MERCHANT CARAVAN (" + mc.OffersLeft + " left, you have $" + c.money + ")  " + mKeys, small, UiSkin.GoldBright);
+                    string what = o.item.weapon != null ? (o.item.weapon.ranged ? "ranged, " : "melee, ") + o.item.weapon.damage + " damage"
+                                : o.item.armor != null ? "blocks " + Mathf.RoundToInt(o.item.armor.reduction * 100f) + "% damage" : o.item.product.ShopText;
+                    Label(new Rect(mr.x + 14, mr.y + 30, mr.width - 28, 26), (o.sold ? "SOLD - " : "") + o.item.Name.ToUpperInvariant() + "  $" + o.price + "  - " + what,
+                          small, o.sold ? UiSkin.BoneDim : c.money >= o.price ? UiSkin.Bone : new Color(1f, 0.55f, 0.45f));
+                    y -= 68f;
+                }
                 if (Time.time < c.errorUntil)
                 {
                     Rect er = new Rect(cx - 320, y - 36, 640, 34);

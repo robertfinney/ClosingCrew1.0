@@ -27,6 +27,8 @@ namespace ClosingCrew
         public readonly byte[] itemVariants = new byte[GameConfig.CrewItemSlots];
         public int money;
         public int shopIndex;
+        /// <summary>The merchant caravan offer this crew member is looking at (Q / next cycles it).</summary>
+        public int merchantIndex;
 
         // Progression
         public int level = 1;
@@ -281,7 +283,8 @@ namespace ClosingCrew
             PurchaseCounter counter = PurchaseCounter.Instance;
             bool atCounter = counter != null && counter.InRange(transform.position);
             int scroll = input.WeaponScroll;
-            if (scroll == 0 && input.CyclesWithOneButton && !atCounter && input.ShopCyclePressed) scroll = 1;
+            MerchantCaravan merchant = IsStaff ? null : MerchantCaravan.Near(transform.position);
+            if (scroll == 0 && input.CyclesWithOneButton && !atCounter && merchant == null && input.ShopCyclePressed) scroll = 1;
             if (scroll != 0 && weapons.Count > 1)
             {
                 weaponIndex = (weaponIndex + scroll + weapons.Count) % weapons.Count;
@@ -304,9 +307,11 @@ namespace ClosingCrew
             if (input.TakeStaffCommand(out staffSlot, out order) && gm != null) gm.CommandStaff(staffSlot, order, this); // a LAN player's staff menu
 
             if (atCounter && input.ShopCyclePressed) shopIndex = (shopIndex + 1) % PurchaseCounter.Entries; // products, then hiring
+            if (merchant != null && !atCounter && input.ShopCyclePressed && merchant.offers.Count > 0) merchantIndex = (merchantIndex + 1) % merchant.offers.Count;
             if (input.InteractPressed)
             {
-                if (atCounter && pushedCart == null && !IsStaff) counter.TryBuy(this);
+                if (merchant != null && !atCounter && pushedCart == null) merchant.Buy(this, merchantIndex); // paid from this crew member's own money
+                else if (atCounter && pushedCart == null && !IsStaff) counter.TryBuy(this);
                 else Interact();
             }
 
@@ -1040,6 +1045,7 @@ namespace ClosingCrew
             for (int i = 0; i < items.Length; i++) { w.Write(NetDefs.Product(items[i])); w.Write(itemVariants[i]); }
             w.Write(money);
             w.Write((byte)shopIndex);
+            w.Write((byte)merchantIndex);
             w.Write((short)level);
             w.Write((short)xp);
             w.Write(baseSpeed);
@@ -1105,6 +1111,7 @@ namespace ClosingCrew
             for (int i = 0; i < items.Length; i++) { items[i] = NetDefs.Product(r.ReadByte()); itemVariants[i] = r.ReadByte(); }
             money = r.ReadInt32();
             shopIndex = r.ReadByte();
+            merchantIndex = r.ReadByte();
             level = r.ReadInt16();
             xp = r.ReadInt16();
             baseSpeed = r.ReadSingle();

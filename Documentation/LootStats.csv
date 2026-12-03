@@ -9,25 +9,29 @@ Protester,Angry Protester,25%,Product,45%,Wine,12.5%,1.41%,"Goes in a free item 
 Protester,Angry Protester,25%,Product,45%,Beer,12.5%,1.41%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 Protester,Angry Protester,25%,Weapon,25%,Baseball Bat,8.75%,0.55%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Protester,Angry Protester,25%,Weapon,25%,Crowbar,8.75%,0.55%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Fire Axe,4.17%,0.26%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Fire Axe,2.78%,0.17%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Protester,Angry Protester,25%,Weapon,25%,Axe,8.75%,0.55%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Protester,Angry Protester,25%,Weapon,25%,Gladius,8.75%,0.55%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Katana,4.17%,0.26%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Morningstar,4.17%,0.26%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Warhammer,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Great Axe,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Glaive,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Katana,2.78%,0.17%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Morningstar,2.78%,0.17%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Warhammer,0.63%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Great Axe,0.63%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Glaive,0.63%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Protester,Angry Protester,25%,Weapon,25%,9mm Pistol,8.75%,0.55%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Submachine Gun,4.17%,0.26%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Scoped Rifle,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Double-Barreled Shotgun,4.17%,0.26%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Combat Shotgun,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Rocket Launcher,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Flamethrower,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
-Protester,Angry Protester,25%,Weapon,25%,Crossbow,4.17%,0.26%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Submachine Gun,2.78%,0.17%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Scoped Rifle,0.63%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Double-Barreled Shotgun,2.78%,0.17%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Combat Shotgun,0.63%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Rocket Launcher,0.63%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Flamethrower,0.63%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Crossbow,2.78%,0.17%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
 Protester,Angry Protester,25%,Weapon,25%,Composite Bow,8.75%,0.55%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of arrows; pick up within 1.8; despawns after 60 s
 Protester,Angry Protester,25%,Weapon,25%,Throwing Knives,8.75%,0.55%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of throwing knives; pick up within 1.8; despawns after 60 s
 Protester,Angry Protester,25%,Weapon,25%,Rotten Avocados,8.75%,0.55%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rotten avocados; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Sharpened Fire Axe,0.63%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Sharpened Crowbar,2.78%,0.17%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Razor Bat,2.78%,0.17%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Protester,Angry Protester,25%,Weapon,25%,Barbed Wire Bat,2.78%,0.17%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Protester,Angry Protester,25%,Armor,15%,Safety Vest,17.5%,0.66%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 Protester,Angry Protester,25%,Armor,15%,Riot Armor,6.25%,0.23%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 Protester,Angry Protester,25%,Armor,15%,Motorcycle Helmet,17.5%,0.66%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
@@ -76,25 +80,29 @@ TentacleBeast,Tentacle Flesh Beast,60%,Product,45%,Wine,12.5%,3.38%,"Goes in a f
 TentacleBeast,Tentacle Flesh Beast,60%,Product,45%,Beer,12.5%,3.38%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Baseball Bat,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Crowbar,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Fire Axe,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Fire Axe,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Axe,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Gladius,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Katana,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Morningstar,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Warhammer,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Great Axe,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Glaive,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Katana,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Morningstar,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Warhammer,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Great Axe,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Glaive,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,9mm Pistol,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Submachine Gun,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Scoped Rifle,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Double-Barreled Shotgun,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Combat Shotgun,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Rocket Launcher,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Flamethrower,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
-TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Crossbow,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Submachine Gun,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Scoped Rifle,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Double-Barreled Shotgun,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Combat Shotgun,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Rocket Launcher,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Flamethrower,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Crossbow,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
 TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Composite Bow,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of arrows; pick up within 1.8; despawns after 60 s
 TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Throwing Knives,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of throwing knives; pick up within 1.8; despawns after 60 s
 TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Rotten Avocados,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rotten avocados; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Sharpened Fire Axe,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Sharpened Crowbar,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Razor Bat,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+TentacleBeast,Tentacle Flesh Beast,60%,Weapon,25%,Barbed Wire Bat,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 TentacleBeast,Tentacle Flesh Beast,60%,Armor,15%,Safety Vest,17.5%,1.58%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 TentacleBeast,Tentacle Flesh Beast,60%,Armor,15%,Riot Armor,6.25%,0.56%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 TentacleBeast,Tentacle Flesh Beast,60%,Armor,15%,Motorcycle Helmet,17.5%,1.58%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
@@ -124,25 +132,29 @@ Zombie,Frenzied Zombie,20%,Product,45%,Wine,12.5%,1.13%,"Goes in a free item slo
 Zombie,Frenzied Zombie,20%,Product,45%,Beer,12.5%,1.13%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 Zombie,Frenzied Zombie,20%,Weapon,25%,Baseball Bat,8.75%,0.44%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Zombie,Frenzied Zombie,20%,Weapon,25%,Crowbar,8.75%,0.44%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Fire Axe,4.17%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Fire Axe,2.78%,0.14%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Zombie,Frenzied Zombie,20%,Weapon,25%,Axe,8.75%,0.44%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Zombie,Frenzied Zombie,20%,Weapon,25%,Gladius,8.75%,0.44%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Katana,4.17%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Morningstar,4.17%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Warhammer,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Great Axe,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Glaive,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Katana,2.78%,0.14%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Morningstar,2.78%,0.14%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Warhammer,0.63%,0.03%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Great Axe,0.63%,0.03%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Glaive,0.63%,0.03%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Zombie,Frenzied Zombie,20%,Weapon,25%,9mm Pistol,8.75%,0.44%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Submachine Gun,4.17%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Scoped Rifle,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Double-Barreled Shotgun,4.17%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Combat Shotgun,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Rocket Launcher,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Flamethrower,0.71%,0.04%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
-Zombie,Frenzied Zombie,20%,Weapon,25%,Crossbow,4.17%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Submachine Gun,2.78%,0.14%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Scoped Rifle,0.63%,0.03%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Double-Barreled Shotgun,2.78%,0.14%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Combat Shotgun,0.63%,0.03%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Rocket Launcher,0.63%,0.03%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Flamethrower,0.63%,0.03%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Crossbow,2.78%,0.14%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
 Zombie,Frenzied Zombie,20%,Weapon,25%,Composite Bow,8.75%,0.44%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of arrows; pick up within 1.8; despawns after 60 s
 Zombie,Frenzied Zombie,20%,Weapon,25%,Throwing Knives,8.75%,0.44%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of throwing knives; pick up within 1.8; despawns after 60 s
 Zombie,Frenzied Zombie,20%,Weapon,25%,Rotten Avocados,8.75%,0.44%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rotten avocados; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Sharpened Fire Axe,0.63%,0.03%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Sharpened Crowbar,2.78%,0.14%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Razor Bat,2.78%,0.14%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Zombie,Frenzied Zombie,20%,Weapon,25%,Barbed Wire Bat,2.78%,0.14%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Zombie,Frenzied Zombie,20%,Armor,15%,Safety Vest,17.5%,0.53%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 Zombie,Frenzied Zombie,20%,Armor,15%,Riot Armor,6.25%,0.19%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 Zombie,Frenzied Zombie,20%,Armor,15%,Motorcycle Helmet,17.5%,0.53%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
@@ -172,25 +184,29 @@ Demon,Hellspawn Demon,50%,Product,45%,Wine,12.5%,2.81%,"Goes in a free item slot
 Demon,Hellspawn Demon,50%,Product,45%,Beer,12.5%,2.81%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 Demon,Hellspawn Demon,50%,Weapon,25%,Baseball Bat,8.75%,1.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Demon,Hellspawn Demon,50%,Weapon,25%,Crowbar,8.75%,1.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Fire Axe,4.17%,0.52%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Fire Axe,2.78%,0.35%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Demon,Hellspawn Demon,50%,Weapon,25%,Axe,8.75%,1.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Demon,Hellspawn Demon,50%,Weapon,25%,Gladius,8.75%,1.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Katana,4.17%,0.52%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Morningstar,4.17%,0.52%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Warhammer,0.71%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Great Axe,0.71%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Glaive,0.71%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Katana,2.78%,0.35%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Morningstar,2.78%,0.35%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Warhammer,0.63%,0.08%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Great Axe,0.63%,0.08%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Glaive,0.63%,0.08%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Demon,Hellspawn Demon,50%,Weapon,25%,9mm Pistol,8.75%,1.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Submachine Gun,4.17%,0.52%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Scoped Rifle,0.71%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Double-Barreled Shotgun,4.17%,0.52%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Combat Shotgun,0.71%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Rocket Launcher,0.71%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Flamethrower,0.71%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
-Demon,Hellspawn Demon,50%,Weapon,25%,Crossbow,4.17%,0.52%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Submachine Gun,2.78%,0.35%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Scoped Rifle,0.63%,0.08%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Double-Barreled Shotgun,2.78%,0.35%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Combat Shotgun,0.63%,0.08%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Rocket Launcher,0.63%,0.08%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Flamethrower,0.63%,0.08%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Crossbow,2.78%,0.35%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
 Demon,Hellspawn Demon,50%,Weapon,25%,Composite Bow,8.75%,1.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of arrows; pick up within 1.8; despawns after 60 s
 Demon,Hellspawn Demon,50%,Weapon,25%,Throwing Knives,8.75%,1.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of throwing knives; pick up within 1.8; despawns after 60 s
 Demon,Hellspawn Demon,50%,Weapon,25%,Rotten Avocados,8.75%,1.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rotten avocados; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Sharpened Fire Axe,0.63%,0.08%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Sharpened Crowbar,2.78%,0.35%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Razor Bat,2.78%,0.35%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+Demon,Hellspawn Demon,50%,Weapon,25%,Barbed Wire Bat,2.78%,0.35%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 Demon,Hellspawn Demon,50%,Armor,15%,Safety Vest,17.5%,1.31%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 Demon,Hellspawn Demon,50%,Armor,15%,Riot Armor,6.25%,0.47%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 Demon,Hellspawn Demon,50%,Armor,15%,Motorcycle Helmet,17.5%,1.31%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
@@ -220,25 +236,29 @@ GiantWorm,Giant Worm,30%,Product,45%,Wine,12.5%,1.69%,"Goes in a free item slot 
 GiantWorm,Giant Worm,30%,Product,45%,Beer,12.5%,1.69%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 GiantWorm,Giant Worm,30%,Weapon,25%,Baseball Bat,8.75%,0.66%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 GiantWorm,Giant Worm,30%,Weapon,25%,Crowbar,8.75%,0.66%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Fire Axe,4.17%,0.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Fire Axe,2.78%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 GiantWorm,Giant Worm,30%,Weapon,25%,Axe,8.75%,0.66%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 GiantWorm,Giant Worm,30%,Weapon,25%,Gladius,8.75%,0.66%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Katana,4.17%,0.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Morningstar,4.17%,0.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Warhammer,0.71%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Great Axe,0.71%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Glaive,0.71%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Katana,2.78%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Morningstar,2.78%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Warhammer,0.63%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Great Axe,0.63%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Glaive,0.63%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 GiantWorm,Giant Worm,30%,Weapon,25%,9mm Pistol,8.75%,0.66%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Submachine Gun,4.17%,0.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Scoped Rifle,0.71%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Double-Barreled Shotgun,4.17%,0.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Combat Shotgun,0.71%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Rocket Launcher,0.71%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Flamethrower,0.71%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
-GiantWorm,Giant Worm,30%,Weapon,25%,Crossbow,4.17%,0.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Submachine Gun,2.78%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Scoped Rifle,0.63%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Double-Barreled Shotgun,2.78%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Combat Shotgun,0.63%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Rocket Launcher,0.63%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Flamethrower,0.63%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Crossbow,2.78%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
 GiantWorm,Giant Worm,30%,Weapon,25%,Composite Bow,8.75%,0.66%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of arrows; pick up within 1.8; despawns after 60 s
 GiantWorm,Giant Worm,30%,Weapon,25%,Throwing Knives,8.75%,0.66%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of throwing knives; pick up within 1.8; despawns after 60 s
 GiantWorm,Giant Worm,30%,Weapon,25%,Rotten Avocados,8.75%,0.66%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rotten avocados; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Sharpened Fire Axe,0.63%,0.05%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Sharpened Crowbar,2.78%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Razor Bat,2.78%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+GiantWorm,Giant Worm,30%,Weapon,25%,Barbed Wire Bat,2.78%,0.21%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 GiantWorm,Giant Worm,30%,Armor,15%,Safety Vest,17.5%,0.79%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 GiantWorm,Giant Worm,30%,Armor,15%,Riot Armor,6.25%,0.28%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 GiantWorm,Giant Worm,30%,Armor,15%,Motorcycle Helmet,17.5%,0.79%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
@@ -268,25 +288,29 @@ SyntheticRobot,Synthetic Robot,60%,Product,45%,Wine,12.5%,3.38%,"Goes in a free 
 SyntheticRobot,Synthetic Robot,60%,Product,45%,Beer,12.5%,3.38%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Baseball Bat,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Crowbar,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Fire Axe,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Fire Axe,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Axe,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Gladius,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Katana,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Morningstar,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Warhammer,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Great Axe,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Glaive,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Katana,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Morningstar,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Warhammer,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Great Axe,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Glaive,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 SyntheticRobot,Synthetic Robot,60%,Weapon,25%,9mm Pistol,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Submachine Gun,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Scoped Rifle,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Double-Barreled Shotgun,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Combat Shotgun,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Rocket Launcher,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Flamethrower,0.71%,0.11%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
-SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Crossbow,4.17%,0.63%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Submachine Gun,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Scoped Rifle,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Double-Barreled Shotgun,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Combat Shotgun,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Rocket Launcher,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Flamethrower,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Crossbow,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
 SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Composite Bow,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of arrows; pick up within 1.8; despawns after 60 s
 SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Throwing Knives,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of throwing knives; pick up within 1.8; despawns after 60 s
 SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Rotten Avocados,8.75%,1.31%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rotten avocados; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Sharpened Fire Axe,0.63%,0.09%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Sharpened Crowbar,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Razor Bat,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+SyntheticRobot,Synthetic Robot,60%,Weapon,25%,Barbed Wire Bat,2.78%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 SyntheticRobot,Synthetic Robot,60%,Armor,15%,Safety Vest,17.5%,1.58%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 SyntheticRobot,Synthetic Robot,60%,Armor,15%,Riot Armor,6.25%,0.56%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 SyntheticRobot,Synthetic Robot,60%,Armor,15%,Motorcycle Helmet,17.5%,1.58%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
@@ -316,25 +340,29 @@ RivalCrew,Rival Store Crew,40%,Product,45%,Wine,12.5%,2.25%,"Goes in a free item
 RivalCrew,Rival Store Crew,40%,Product,45%,Beer,12.5%,2.25%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 RivalCrew,Rival Store Crew,40%,Weapon,25%,Baseball Bat,8.75%,0.88%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 RivalCrew,Rival Store Crew,40%,Weapon,25%,Crowbar,8.75%,0.88%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Fire Axe,4.17%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Fire Axe,2.78%,0.28%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 RivalCrew,Rival Store Crew,40%,Weapon,25%,Axe,8.75%,0.88%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 RivalCrew,Rival Store Crew,40%,Weapon,25%,Gladius,8.75%,0.88%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Katana,4.17%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Morningstar,4.17%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Warhammer,0.71%,0.07%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Great Axe,0.71%,0.07%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Glaive,0.71%,0.07%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Katana,2.78%,0.28%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Morningstar,2.78%,0.28%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Warhammer,0.63%,0.06%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Great Axe,0.63%,0.06%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Glaive,0.63%,0.06%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 RivalCrew,Rival Store Crew,40%,Weapon,25%,9mm Pistol,8.75%,0.88%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Submachine Gun,4.17%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Scoped Rifle,0.71%,0.07%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Double-Barreled Shotgun,4.17%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Combat Shotgun,0.71%,0.07%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Rocket Launcher,0.71%,0.07%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Flamethrower,0.71%,0.07%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
-RivalCrew,Rival Store Crew,40%,Weapon,25%,Crossbow,4.17%,0.42%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Submachine Gun,2.78%,0.28%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of 9mm rounds; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Scoped Rifle,0.63%,0.06%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Double-Barreled Shotgun,2.78%,0.28%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Combat Shotgun,0.63%,0.06%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Rocket Launcher,0.63%,0.06%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Flamethrower,0.63%,0.06%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Crossbow,2.78%,0.28%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of bolts; pick up within 1.8; despawns after 60 s
 RivalCrew,Rival Store Crew,40%,Weapon,25%,Composite Bow,8.75%,0.88%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of arrows; pick up within 1.8; despawns after 60 s
 RivalCrew,Rival Store Crew,40%,Weapon,25%,Throwing Knives,8.75%,0.88%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of throwing knives; pick up within 1.8; despawns after 60 s
 RivalCrew,Rival Store Crew,40%,Weapon,25%,Rotten Avocados,8.75%,0.88%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rotten avocados; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Sharpened Fire Axe,0.63%,0.06%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Sharpened Crowbar,2.78%,0.28%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Razor Bat,2.78%,0.28%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+RivalCrew,Rival Store Crew,40%,Weapon,25%,Barbed Wire Bat,2.78%,0.28%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 RivalCrew,Rival Store Crew,40%,Armor,15%,Safety Vest,17.5%,1.05%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 RivalCrew,Rival Store Crew,40%,Armor,15%,Riot Armor,6.25%,0.38%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 RivalCrew,Rival Store Crew,40%,Armor,15%,Motorcycle Helmet,17.5%,1.05%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
@@ -362,13 +390,14 @@ BossTentacleBeast,Colossal Tentacle Beast,100%,Product,45%,Lasagna,12.5%,5.63%,"
 BossTentacleBeast,Colossal Tentacle Beast,100%,Product,45%,Vodka,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 BossTentacleBeast,Colossal Tentacle Beast,100%,Product,45%,Wine,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 BossTentacleBeast,Colossal Tentacle Beast,100%,Product,45%,Beer,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
-BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Warhammer,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Great Axe,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Glaive,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Scoped Rifle,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Combat Shotgun,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Rocket Launcher,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Flamethrower,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Warhammer,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Great Axe,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Glaive,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Scoped Rifle,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Combat Shotgun,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Rocket Launcher,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Flamethrower,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+BossTentacleBeast,Colossal Tentacle Beast,100%,Weapon,25%,Sharpened Fire Axe,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 BossTentacleBeast,Colossal Tentacle Beast,100%,Armor,15%,Tactical Body Armor,50%,7.5%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 BossTentacleBeast,Colossal Tentacle Beast,100%,Armor,15%,Full Plate,50%,7.5%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 BossTentacleBeast,Colossal Tentacle Beast,100%,Ammo,15%,9mm rounds,11.11%,1.67%,"A box's worth of one ammo kind, up to the carry limit; see WeaponStats.csv; pick up within 1.8; despawns after 60 s"
@@ -388,13 +417,14 @@ BossWorm,Colossal Worm,100%,Product,45%,Lasagna,12.5%,5.63%,"Goes in a free item
 BossWorm,Colossal Worm,100%,Product,45%,Vodka,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 BossWorm,Colossal Worm,100%,Product,45%,Wine,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 BossWorm,Colossal Worm,100%,Product,45%,Beer,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
-BossWorm,Colossal Worm,100%,Weapon,25%,Warhammer,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossWorm,Colossal Worm,100%,Weapon,25%,Great Axe,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossWorm,Colossal Worm,100%,Weapon,25%,Glaive,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossWorm,Colossal Worm,100%,Weapon,25%,Scoped Rifle,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-BossWorm,Colossal Worm,100%,Weapon,25%,Combat Shotgun,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-BossWorm,Colossal Worm,100%,Weapon,25%,Rocket Launcher,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-BossWorm,Colossal Worm,100%,Weapon,25%,Flamethrower,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+BossWorm,Colossal Worm,100%,Weapon,25%,Warhammer,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossWorm,Colossal Worm,100%,Weapon,25%,Great Axe,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossWorm,Colossal Worm,100%,Weapon,25%,Glaive,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossWorm,Colossal Worm,100%,Weapon,25%,Scoped Rifle,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+BossWorm,Colossal Worm,100%,Weapon,25%,Combat Shotgun,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+BossWorm,Colossal Worm,100%,Weapon,25%,Rocket Launcher,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+BossWorm,Colossal Worm,100%,Weapon,25%,Flamethrower,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+BossWorm,Colossal Worm,100%,Weapon,25%,Sharpened Fire Axe,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 BossWorm,Colossal Worm,100%,Armor,15%,Tactical Body Armor,50%,7.5%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 BossWorm,Colossal Worm,100%,Armor,15%,Full Plate,50%,7.5%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 BossWorm,Colossal Worm,100%,Ammo,15%,9mm rounds,11.11%,1.67%,"A box's worth of one ammo kind, up to the carry limit; see WeaponStats.csv; pick up within 1.8; despawns after 60 s"
@@ -414,13 +444,14 @@ BossWerewolf,Giant Werewolf,100%,Product,45%,Lasagna,12.5%,5.63%,"Goes in a free
 BossWerewolf,Giant Werewolf,100%,Product,45%,Vodka,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 BossWerewolf,Giant Werewolf,100%,Product,45%,Wine,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 BossWerewolf,Giant Werewolf,100%,Product,45%,Beer,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
-BossWerewolf,Giant Werewolf,100%,Weapon,25%,Warhammer,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossWerewolf,Giant Werewolf,100%,Weapon,25%,Great Axe,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossWerewolf,Giant Werewolf,100%,Weapon,25%,Glaive,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossWerewolf,Giant Werewolf,100%,Weapon,25%,Scoped Rifle,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-BossWerewolf,Giant Werewolf,100%,Weapon,25%,Combat Shotgun,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-BossWerewolf,Giant Werewolf,100%,Weapon,25%,Rocket Launcher,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-BossWerewolf,Giant Werewolf,100%,Weapon,25%,Flamethrower,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+BossWerewolf,Giant Werewolf,100%,Weapon,25%,Warhammer,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossWerewolf,Giant Werewolf,100%,Weapon,25%,Great Axe,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossWerewolf,Giant Werewolf,100%,Weapon,25%,Glaive,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossWerewolf,Giant Werewolf,100%,Weapon,25%,Scoped Rifle,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+BossWerewolf,Giant Werewolf,100%,Weapon,25%,Combat Shotgun,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+BossWerewolf,Giant Werewolf,100%,Weapon,25%,Rocket Launcher,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+BossWerewolf,Giant Werewolf,100%,Weapon,25%,Flamethrower,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+BossWerewolf,Giant Werewolf,100%,Weapon,25%,Sharpened Fire Axe,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 BossWerewolf,Giant Werewolf,100%,Armor,15%,Tactical Body Armor,50%,7.5%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 BossWerewolf,Giant Werewolf,100%,Armor,15%,Full Plate,50%,7.5%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 BossWerewolf,Giant Werewolf,100%,Ammo,15%,9mm rounds,11.11%,1.67%,"A box's worth of one ammo kind, up to the carry limit; see WeaponStats.csv; pick up within 1.8; despawns after 60 s"
@@ -440,13 +471,14 @@ BossBigfoot,Bigfoot,100%,Product,45%,Lasagna,12.5%,5.63%,"Goes in a free item sl
 BossBigfoot,Bigfoot,100%,Product,45%,Vodka,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 BossBigfoot,Bigfoot,100%,Product,45%,Wine,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 BossBigfoot,Bigfoot,100%,Product,45%,Beer,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
-BossBigfoot,Bigfoot,100%,Weapon,25%,Warhammer,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossBigfoot,Bigfoot,100%,Weapon,25%,Great Axe,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossBigfoot,Bigfoot,100%,Weapon,25%,Glaive,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossBigfoot,Bigfoot,100%,Weapon,25%,Scoped Rifle,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-BossBigfoot,Bigfoot,100%,Weapon,25%,Combat Shotgun,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-BossBigfoot,Bigfoot,100%,Weapon,25%,Rocket Launcher,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-BossBigfoot,Bigfoot,100%,Weapon,25%,Flamethrower,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+BossBigfoot,Bigfoot,100%,Weapon,25%,Warhammer,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossBigfoot,Bigfoot,100%,Weapon,25%,Great Axe,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossBigfoot,Bigfoot,100%,Weapon,25%,Glaive,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossBigfoot,Bigfoot,100%,Weapon,25%,Scoped Rifle,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+BossBigfoot,Bigfoot,100%,Weapon,25%,Combat Shotgun,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+BossBigfoot,Bigfoot,100%,Weapon,25%,Rocket Launcher,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+BossBigfoot,Bigfoot,100%,Weapon,25%,Flamethrower,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+BossBigfoot,Bigfoot,100%,Weapon,25%,Sharpened Fire Axe,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 BossBigfoot,Bigfoot,100%,Armor,15%,Tactical Body Armor,50%,7.5%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 BossBigfoot,Bigfoot,100%,Armor,15%,Full Plate,50%,7.5%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 BossBigfoot,Bigfoot,100%,Ammo,15%,9mm rounds,11.11%,1.67%,"A box's worth of one ammo kind, up to the carry limit; see WeaponStats.csv; pick up within 1.8; despawns after 60 s"
@@ -466,13 +498,14 @@ BossLizard,Titan Lizard,100%,Product,45%,Lasagna,12.5%,5.63%,"Goes in a free ite
 BossLizard,Titan Lizard,100%,Product,45%,Vodka,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 BossLizard,Titan Lizard,100%,Product,45%,Wine,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
 BossLizard,Titan Lizard,100%,Product,45%,Beer,12.5%,5.63%,"Goes in a free item slot (3); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv; pick up within 1.8; despawns after 60 s"
-BossLizard,Titan Lizard,100%,Weapon,25%,Warhammer,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossLizard,Titan Lizard,100%,Weapon,25%,Great Axe,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossLizard,Titan Lizard,100%,Weapon,25%,Glaive,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
-BossLizard,Titan Lizard,100%,Weapon,25%,Scoped Rifle,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
-BossLizard,Titan Lizard,100%,Weapon,25%,Combat Shotgun,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
-BossLizard,Titan Lizard,100%,Weapon,25%,Rocket Launcher,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
-BossLizard,Titan Lizard,100%,Weapon,25%,Flamethrower,14.29%,3.57%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+BossLizard,Titan Lizard,100%,Weapon,25%,Warhammer,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossLizard,Titan Lizard,100%,Weapon,25%,Great Axe,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossLizard,Titan Lizard,100%,Weapon,25%,Glaive,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
+BossLizard,Titan Lizard,100%,Weapon,25%,Scoped Rifle,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rifle rounds; pick up within 1.8; despawns after 60 s
+BossLizard,Titan Lizard,100%,Weapon,25%,Combat Shotgun,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of shells; pick up within 1.8; despawns after 60 s
+BossLizard,Titan Lizard,100%,Weapon,25%,Rocket Launcher,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of rockets; pick up within 1.8; despawns after 60 s
+BossLizard,Titan Lizard,100%,Weapon,25%,Flamethrower,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; comes with a box of fuel; pick up within 1.8; despawns after 60 s
+BossLizard,Titan Lizard,100%,Weapon,25%,Sharpened Fire Axe,12.5%,3.13%,Added to the crew member's weapons and equipped; see WeaponStats.csv; pick up within 1.8; despawns after 60 s
 BossLizard,Titan Lizard,100%,Armor,15%,Tactical Body Armor,50%,7.5%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 BossLizard,Titan Lizard,100%,Armor,15%,Full Plate,50%,7.5%,Replaces worn armor (the old one is dropped); see ArmorStats.csv; pick up within 1.8; despawns after 60 s
 BossLizard,Titan Lizard,100%,Ammo,15%,9mm rounds,11.11%,1.67%,"A box's worth of one ammo kind, up to the carry limit; see WeaponStats.csv; pick up within 1.8; despawns after 60 s"

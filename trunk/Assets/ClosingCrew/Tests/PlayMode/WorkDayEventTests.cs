@@ -103,6 +103,7 @@ namespace ClosingCrew.Tests
         {
             if (e == NightEvent.Tornado) return Tornado.All.Count > 0;
             if (e == NightEvent.BossFight) return Enemy.All.Exists(en => en != null && en.IsBoss);
+            if (e == NightEvent.MerchantCaravan) return MerchantCaravan.All.Count > 0;
             if (e == NightEvent.Mist && !Gm.Director.MistOn) return false;
             EnemyDef def = EnemyOf(e);
             foreach (Enemy en in Enemy.All) if (en != null && en.def == def) return true;
@@ -118,7 +119,8 @@ namespace ClosingCrew.Tests
             foreach (int day in new[] { first, last })
             {
                 yield return StartDay(day, false);
-                Gm.SetDayElapsedForReview(GameConfig.DaytimeLength + 0.2f);
+                // The merchant caravan is a daytime event (it leaves at nightfall); every other event is a night one.
+                Gm.SetDayElapsedForReview(e == NightEvent.MerchantCaravan ? 5f : GameConfig.DaytimeLength + 0.2f);
                 yield return null;
                 if (GameConfig.IsScriptedEvent(e)) Assert.IsFalse(Gm.Director.RandomOptions().Contains(e), e + " is scheduled, never a random pick");
                 else Assert.IsTrue(Gm.Director.RandomOptions().Contains(e), e + " is not a random option on work day " + day);

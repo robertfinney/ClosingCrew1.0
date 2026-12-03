@@ -3,7 +3,19 @@ CandyBar,Candy Bar,Food,2,1,0,0,10%,60,No,No,No,#8C451F,
 BeefJerky,Beef Jerky,Food,2,1,0,0,0%,0,No,No,No,#73331F,
 TeriyakiBowl,Teriyaki Bowl,Food,6,3,0,0,0%,0,No,No,No,#BF7326,
 EnergyDrink,Energy Drink,Drink,4,1,0,0,20%,60,No,No,No,#33B24C,
-Lasagna,Lasagna,Food,10,5,0,0,0%,0,No,No,No,#B2331F,Biggest heal
+Lasagna,Lasagna,Food,10,5,0,0,0%,0,No,No,No,#B2331F,
 Vodka,Vodka,Liquor,15,0,10,120,0%,0,Yes,Yes,Yes,#CCD9E6,Tap the item key to drink; hold 0.35 s to throw a firebomb (see WeaponStats.csv)
 Wine,Wine,Liquor,10,0,5,60,0%,0,Yes,No,No,#730D1F,
 Beer,Beer,Liquor,8,0,4,30,0%,0,Yes,No,No,#D9991A,
+ToteBag,Tote Bag,Food,0,0,0,0,0%,0,No,No,No,#BFAD80,
+ClothStrips,Cloth Strips,Food,0,0,0,0,0%,0,No,No,No,#D9CCA6,
+Whetstone,Whetstone,Food,0,0,0,0,0%,0,No,No,No,#737380,
+RazorBlades,Razor Blades,Food,0,0,0,0,0%,0,No,No,No,#CCD1DB,
+BarbedWire,Barbed Wire,Food,0,0,0,0,0%,0,No,No,No,#807366,
+DuctTape,Duct Tape,Food,0,0,0,0,0%,0,No,No,No,#999EA6,
+Molotov,Molotov Cocktail,Food,0,0,0,0,0%,0,No,Yes,Yes,#D98033,Tap the item key to drink; hold 0.35 s to throw a firebomb (see WeaponStats.csv)
+BananaPeel,Banana Peel,Food,0,0,0,0,0%,0,No,No,No,#F2D940,
+Banana,Banana,Food,0,1.5,0,0,0%,0,No,No,No,#FFE04C,
+AdrenalineShot,Adrenaline Shot,Food,25,3,0,0,60%,20,No,No,No,#E6334C,
+MedKit,Med Kit,Food,35,10,0,0,0%,0,No,No,No,#F2F2F2,Biggest heal
+NapalmJar,Napalm Jar,Food,30,0,0,0,0%,0,No,Yes,Yes,#F2731A,Tap the item key to drink; hold 0.35 s to throw a firebomb (see WeaponStats.csv)

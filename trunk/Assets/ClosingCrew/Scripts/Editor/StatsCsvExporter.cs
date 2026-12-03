@@ -318,6 +318,12 @@ namespace ClosingCrew.EditorTools
                         count = Range(GameConfig.RobotMin, GameConfig.RobotMax);
                         pacing = "All at once at ambush points outside the store";
                         break;
+                    case NightEvent.MerchantCaravan:
+                        count = GameConfig.MerchantOffers + " offers";
+                        pacing = "Daytime: arrives " + N(GameConfig.MerchantArriveMin) + "-" + N(GameConfig.MerchantArriveMax) + " s into the day (" + Pct(GameConfig.MerchantChance) + " of eligible days)";
+                        duration = "Until nightfall";
+                        other = "A caravan in the parking lot sells merchant-only weapons, armor and items (and rare gear at x" + N(GameConfig.MerchantMarkup) + "); paid from each player's own money";
+                        break;
                     case NightEvent.BossFight:
                         List<string> names = new List<string>();
                         foreach (EnemyDef b in GameConfig.Bosses) names.Add(b.name);
@@ -329,7 +335,8 @@ namespace ClosingCrew.EditorTools
                 }
                 int firstDay, lastDay;
                 GameConfig.EventWorkDays(e, out firstDay, out lastDay);
-                string when = GameConfig.IsScriptedEvent(e) ? "Every work day " + GameConfig.BossWorkDay + " night, " + N(GameConfig.BossArrivalDelay) + " s in (not a random pick)" : scheduling;
+                string when = e == NightEvent.BossFight ? "Every work day " + GameConfig.BossWorkDay + " night, " + N(GameConfig.BossArrivalDelay) + " s in (not a random pick)"
+                            : e == NightEvent.MerchantCaravan ? "Daytime, work days " + GameConfig.MerchantFirstDay + "-" + GameConfig.WorkDayCount + " (not a random pick)" : scheduling;
                 rows.Add(new[] { e.ToString(), GameConfig.EventName(e), GameConfig.EventTitle(e), enemies, count, pacing, hazard, Range(firstDay, lastDay), duration, other, when, GameConfig.EventDescription(e) });
             }
             return rows;
