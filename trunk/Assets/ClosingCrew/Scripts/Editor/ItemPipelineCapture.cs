@@ -9,8 +9,9 @@ namespace ClosingCrew.EditorTools
     /// <summary>
     /// Renders review captures of the Item Generator Pipeline output with Unity's own renderer, from the ItemReview scene:
     /// the full lineup, each row close up (world sprite, UI icon in its HUD slot, label plate), the crew dummy wearing
-    /// each weapon and armor (one capture each), an animation sheet (Idle, Pickup and every Use style) and loot on the
-    /// lot at game zoom (ortho 12). Output: Documentation/Pipelines/Items/Captures.
+    /// each weapon and armor (one capture each; armor also from the side and from behind, LEV-65), an animation sheet
+    /// (Idle, Pickup and every Use style), loot on the lot at game zoom (ortho 12) and a sheet of the ammo boxes,
+    /// projectiles, effect flipbooks and props (LEV-65). Output: Documentation/Pipelines/Items/Captures.
     /// Batch: Unity.exe -batchmode -projectPath trunk -executeMethod ClosingCrew.EditorTools.ItemPipelineCapture.CaptureAllBatch
     /// </summary>
     public static class ItemPipelineCapture
@@ -36,6 +37,7 @@ namespace ClosingCrew.EditorTools
             Object.DestroyImmediate(cam.gameObject);
             AnimationSheet();
             GameZoom();
+            AmmoProjectilesFxProps();
             EditorSceneManager.OpenScene(ItemPipelineBuilder.ScenePath, OpenSceneMode.Single); // drop the capture-only changes
             Debug.Log("[ItemPipeline] Captures written to " + OutDir);
         }
@@ -176,10 +178,61 @@ namespace ClosingCrew.EditorTools
                 GearMount.Clear(rig, GearSlot.Armor);
                 d.Select(i);
                 d.EquipCurrent();
-                Render(cam, d.dummy.transform.position + Vector3.up * 0.95f, 1.45f, 900, 1000, "Gear_" + d.items[i].definition.id + ".png");
+                string id = d.items[i].definition.id;
+                Render(cam, d.dummy.transform.position + Vector3.up * 0.95f, 1.45f, 900, 1000, "Gear_" + id + ".png");
+                if (g.slot != GearSlot.Armor) continue;
+                // LEV-65: armor covers the head, arms and legs too, so it is also shown from the side and from behind.
+                rig.Direction = CharacterDirection.Right;
+                Render(cam, d.dummy.transform.position + Vector3.up * 0.95f, 1.45f, 900, 1000, "Gear_" + id + "_side.png");
+                rig.Direction = CharacterDirection.Up;
+                Render(cam, d.dummy.transform.position + Vector3.up * 0.95f, 1.45f, 900, 1000, "Gear_" + id + "_back.png");
+                rig.Direction = CharacterDirection.Down;
             }
             GearMount.Clear(rig, GearSlot.Weapon);
             GearMount.Clear(rig, GearSlot.Armor);
+        }
+
+        /// <summary>LEV-65: one sheet of the library's extra sprites, laid out in the camera plane: the ammo boxes, the
+        /// projectiles and the rocket smoke, the flame and blast flipbooks frame by frame, and the u-boat cart (long side,
+        /// end-on) and the merchant caravan.</summary>
+        static void AmmoProjectilesFxProps()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            ItemLibrary.Reload();
+            ItemLibrary lib = ItemLibrary.Load();
+            if (lib == null) { Debug.LogWarning("[ItemPipeline] No ItemLibrary: extras sheet skipped"); return; }
+            Camera cam = MakeCamera(5f, ReviewBg);
+            Vector3 right = cam.transform.right, up = cam.transform.up;
+            List<Sprite[]> rows = new List<Sprite[]>
+            {
+                lib.ammoWorld,
+                new List<Sprite>(lib.projectiles) { lib.smoke }.ToArray(),
+                lib.flameFrames,
+                lib.blastFrames,
+                new[] { lib.uboatCart, lib.uboatCartEnd, lib.caravan },
+            };
+            float y = 0f, width = 0f;
+            for (int r = 0; r < rows.Count; r++)
+            {
+                float x = 0f, rowH = 0f;
+                foreach (Sprite s in rows[r])
+                {
+                    if (s == null) continue;
+                    GameObject go = new GameObject(s.name);
+                    go.transform.rotation = cam.transform.rotation;
+                    SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+                    sr.sprite = s;
+                    Bounds b = s.bounds; // local: the pivot is the origin
+                    go.transform.position = right * (x - b.min.x) + up * (y - b.max.y);
+                    x += b.size.x + 0.25f;
+                    rowH = Mathf.Max(rowH, b.size.y);
+                }
+                width = Mathf.Max(width, x);
+                y -= rowH + 0.35f;
+            }
+            float ortho = Mathf.Max(-y, width * 1600f / 2400f) * 0.5f + 0.3f;
+            Render(cam, right * width * 0.5f + up * y * 0.5f, ortho, 2400, 1600, "AmmoProjectilesFxProps.png");
+            Object.DestroyImmediate(cam.gameObject);
         }
 
         /// <summary>Rows: Idle, Pickup, Use (Candy Bar), Use (Vodka), Throw (Firebomb), Swing (Fire Axe), Fire (Shock Rifle);
