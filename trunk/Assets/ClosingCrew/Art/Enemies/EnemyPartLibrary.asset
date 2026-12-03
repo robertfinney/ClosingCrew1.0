@@ -34,6 +34,190 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: b468cb1df08937647b431372731c986a, type: 3}
   - name: beast_mouth
     sprite: {fileID: 21300000, guid: 7410be00c88ea35479fc7c75165b0c7c, type: 3}
+  - name: boss_beast_body
+    sprite: {fileID: 21300000, guid: 456d2df6083f85e47984d4b940fe16a1, type: 3}
+  - name: boss_beast_body_back
+    sprite: {fileID: 21300000, guid: 868d5b331b9fe054d86d8f8674aa2b7f, type: 3}
+  - name: boss_beast_body_side
+    sprite: {fileID: 21300000, guid: 30363268f32128e4bb07254a5c91cbe5, type: 3}
+  - name: boss_beast_eye
+    sprite: {fileID: 21300000, guid: 2caebc1f1ca84ce468084034cbf6f681, type: 3}
+  - name: boss_beast_mouth
+    sprite: {fileID: 21300000, guid: f0c9c3295c6bccb48a85a1009b400f21, type: 3}
+  - name: boss_bigfoot_foot
+    sprite: {fileID: 21300000, guid: 3c715b11e7a395f4aa42d61247f6f88c, type: 3}
+  - name: boss_bigfoot_foot_side
+    sprite: {fileID: 21300000, guid: d5ebd2105cf708948b9376943ac580ac, type: 3}
+  - name: boss_bigfoot_forearm
+    sprite: {fileID: 21300000, guid: 706fca64aadde624294bbbf9820edfae, type: 3}
+  - name: boss_bigfoot_hand
+    sprite: {fileID: 21300000, guid: 9c2a223e77b5ebb428244ab087ba6c78, type: 3}
+  - name: boss_bigfoot_head
+    sprite: {fileID: 21300000, guid: 347fff6433cd48c4cad92db24347bb0f, type: 3}
+  - name: boss_bigfoot_head_back
+    sprite: {fileID: 21300000, guid: c175f00da84beb94099b16a1f363d1cf, type: 3}
+  - name: boss_bigfoot_head_side
+    sprite: {fileID: 21300000, guid: 931fa54495b066948a907276dccd0fad, type: 3}
+  - name: boss_bigfoot_neck
+    sprite: {fileID: 21300000, guid: a3e139c7b575f1a4186cfb361d90e741, type: 3}
+  - name: boss_bigfoot_shin
+    sprite: {fileID: 21300000, guid: 3c99c1b0f765e514c891fb0d6f03222a, type: 3}
+  - name: boss_bigfoot_thigh
+    sprite: {fileID: 21300000, guid: 1d9a202cce26e8b44a4c1896c919df7d, type: 3}
+  - name: boss_bigfoot_torso
+    sprite: {fileID: 21300000, guid: 976721ce510c7bc4da3d2d7f2891e4f5, type: 3}
+  - name: boss_bigfoot_torso_back
+    sprite: {fileID: 21300000, guid: c8a2870a7a6d9bc41ad9471461ee03ba, type: 3}
+  - name: boss_bigfoot_torso_side
+    sprite: {fileID: 21300000, guid: e94137ea10af2734fa3ba1633d840c19, type: 3}
+  - name: boss_bigfoot_upperarm
+    sprite: {fileID: 21300000, guid: aa1168dc2a28ca0468498d988d7d5354, type: 3}
+  - name: boss_eye_glow
+    sprite: {fileID: 21300000, guid: 45e62dfc782cc7b4986b7af792129a5c, type: 3}
+  - name: boss_eye_glow_side
+    sprite: {fileID: 21300000, guid: 2ae697179de3e2c4a9fc698802943e64, type: 3}
+  - name: boss_eye_slit
+    sprite: {fileID: 21300000, guid: 9738173e18b28fa46b4fa0f21a3c5297, type: 3}
+  - name: boss_eye_slit_side
+    sprite: {fileID: 21300000, guid: 4dca564624f0e4c418c193879f0b3e48, type: 3}
+  - name: boss_eye_small
+    sprite: {fileID: 21300000, guid: 2d3ca20d6122d904db3c4b656ebd87ce, type: 3}
+  - name: boss_impact
+    sprite: {fileID: 21300000, guid: 270da82053aef0b42be657bcf937217e, type: 3}
+  - name: boss_lizard_breath
+    sprite: {fileID: 21300000, guid: 555ec9f54947c404380840873113ef04, type: 3}
+  - name: boss_lizard_foot
+    sprite: {fileID: 21300000, guid: 2a4b461f46ada4f43908123b50095357, type: 3}
+  - name: boss_lizard_foot_side
+    sprite: {fileID: 21300000, guid: 60162d4863dbc4f4e99709e8bf348b30, type: 3}
+  - name: boss_lizard_forearm
+    sprite: {fileID: 21300000, guid: 972ce9bbe6aabff42bb8c5fbc9ce18a9, type: 3}
+  - name: boss_lizard_hand
+    sprite: {fileID: 21300000, guid: d60be394d6c9f2a4f86a3831b594037f, type: 3}
+  - name: boss_lizard_head
+    sprite: {fileID: 21300000, guid: 19f743e0def4ad7489d52793a922e581, type: 3}
+  - name: boss_lizard_head_back
+    sprite: {fileID: 21300000, guid: dc52c2fdd07737f42849acdb578e0662, type: 3}
+  - name: boss_lizard_head_side
+    sprite: {fileID: 21300000, guid: 88e38532185e3b54b905aee776c10d00, type: 3}
+  - name: boss_lizard_neck
+    sprite: {fileID: 21300000, guid: a4c31a36023d9a242bcdbfa7085647b8, type: 3}
+  - name: boss_lizard_plates
+    sprite: {fileID: 21300000, guid: c14fca6be9c5a4044bb155a3179aff8e, type: 3}
+  - name: boss_lizard_plates_back
+    sprite: {fileID: 21300000, guid: 8d82b70dcca9cb049bb998d4ead88324, type: 3}
+  - name: boss_lizard_plates_glow
+    sprite: {fileID: 21300000, guid: 92b1e9ffad840ae45a49f008f80bc791, type: 3}
+  - name: boss_lizard_plates_glow_back
+    sprite: {fileID: 21300000, guid: 0f3c81601bff8854fb2b51e0909136e7, type: 3}
+  - name: boss_lizard_plates_glow_side
+    sprite: {fileID: 21300000, guid: 5e66fe1ce7cbc8c4db37e9ae7e8ab76f, type: 3}
+  - name: boss_lizard_plates_side
+    sprite: {fileID: 21300000, guid: f8516dc2df290d84e9e9d0b0a9b35482, type: 3}
+  - name: boss_lizard_shin
+    sprite: {fileID: 21300000, guid: 03309e12104a2134297202651f975416, type: 3}
+  - name: boss_lizard_tail_1
+    sprite: {fileID: 21300000, guid: 93fa5eee6291f154694152f9da58116a, type: 3}
+  - name: boss_lizard_tail_2
+    sprite: {fileID: 21300000, guid: 9dda8d6dd78fac14c99aa981e56326e5, type: 3}
+  - name: boss_lizard_tail_3
+    sprite: {fileID: 21300000, guid: 90f3fa44bc8d1b54885a10ca6ce16b73, type: 3}
+  - name: boss_lizard_tail_4
+    sprite: {fileID: 21300000, guid: b281a3b0f5fdfa240b71db293ba31786, type: 3}
+  - name: boss_lizard_teeth
+    sprite: {fileID: 21300000, guid: 5c70c1cb6f612c14ca97f2197030a070, type: 3}
+  - name: boss_lizard_teeth_side
+    sprite: {fileID: 21300000, guid: 2d921be3e5a0dd445af76527f3a99948, type: 3}
+  - name: boss_lizard_thigh
+    sprite: {fileID: 21300000, guid: d50c56f39342a5341b31c8bf782bcde6, type: 3}
+  - name: boss_lizard_torso
+    sprite: {fileID: 21300000, guid: fd0bd13e269a5be458f3b5e873cb8905, type: 3}
+  - name: boss_lizard_torso_back
+    sprite: {fileID: 21300000, guid: eb266513f0a6f5242bd508b728438b50, type: 3}
+  - name: boss_lizard_torso_side
+    sprite: {fileID: 21300000, guid: d46acd293770a2b4e8d9bdeaf4705347, type: 3}
+  - name: boss_lizard_upperarm
+    sprite: {fileID: 21300000, guid: 764d8880aed1741439e34111504d971d, type: 3}
+  - name: boss_shadow
+    sprite: {fileID: 21300000, guid: 7d8389d57cc71054291e2486d95a2c93, type: 3}
+  - name: boss_tentacle_a
+    sprite: {fileID: 21300000, guid: 024d2013487b89e4991e1381a71deff6, type: 3}
+  - name: boss_tentacle_b
+    sprite: {fileID: 21300000, guid: 86c7ab3c79bd8c541b078897547ab310, type: 3}
+  - name: boss_tentacle_c
+    sprite: {fileID: 21300000, guid: 0955f1dc0d2c2e7439471a14aa0c178f, type: 3}
+  - name: boss_werewolf_fangs
+    sprite: {fileID: 21300000, guid: 0e2b5868973c5834e8fa160e6bc4cc87, type: 3}
+  - name: boss_werewolf_fangs_side
+    sprite: {fileID: 21300000, guid: dc8bf9489450ad443a7eb44bb2f944ea, type: 3}
+  - name: boss_werewolf_foot
+    sprite: {fileID: 21300000, guid: 067f6a0b993ffd04b957f9144fdd8d6d, type: 3}
+  - name: boss_werewolf_foot_side
+    sprite: {fileID: 21300000, guid: ecd7445e190731d4aa2f0ddff7b6d968, type: 3}
+  - name: boss_werewolf_forearm
+    sprite: {fileID: 21300000, guid: 268e0047032224d429edefde2a519b5f, type: 3}
+  - name: boss_werewolf_hand
+    sprite: {fileID: 21300000, guid: 8a45b3ab186144144a9e972684d2cbaf, type: 3}
+  - name: boss_werewolf_head
+    sprite: {fileID: 21300000, guid: 18840e7d0a85a25469ce8d0b75a0b8f5, type: 3}
+  - name: boss_werewolf_head_back
+    sprite: {fileID: 21300000, guid: 8ff0623c794651848879d368f56a12ed, type: 3}
+  - name: boss_werewolf_head_side
+    sprite: {fileID: 21300000, guid: 6b422759e6cb4e84a9b97b4fa30b4286, type: 3}
+  - name: boss_werewolf_hips
+    sprite: {fileID: 21300000, guid: 69f00808e5d46c84e895fbff724cd408, type: 3}
+  - name: boss_werewolf_neck
+    sprite: {fileID: 21300000, guid: ed20b17aad50e564bb50b5a238f70a79, type: 3}
+  - name: boss_werewolf_rags
+    sprite: {fileID: 21300000, guid: ba4c144805611a74eb0de1059a963f44, type: 3}
+  - name: boss_werewolf_rags_back
+    sprite: {fileID: 21300000, guid: 4da52f7b0c294224dafc3018451f9087, type: 3}
+  - name: boss_werewolf_rags_side
+    sprite: {fileID: 21300000, guid: f1423e0480a0db742ab0a091edbde8f1, type: 3}
+  - name: boss_werewolf_shin
+    sprite: {fileID: 21300000, guid: 07c9636c9fb0fd14da858188cc70d642, type: 3}
+  - name: boss_werewolf_shin_side
+    sprite: {fileID: 21300000, guid: 4c64c3041e98ead4f8af35fc7d4d29da, type: 3}
+  - name: boss_werewolf_thigh
+    sprite: {fileID: 21300000, guid: cfc713c60a5f91e4dbb0cc7503a5f9bf, type: 3}
+  - name: boss_werewolf_thigh_side
+    sprite: {fileID: 21300000, guid: 3bdecd988410c2443846f6bb7ee4179c, type: 3}
+  - name: boss_werewolf_torso
+    sprite: {fileID: 21300000, guid: 4f4c6bc7fb99b564ab06a230a1618a66, type: 3}
+  - name: boss_werewolf_torso_back
+    sprite: {fileID: 21300000, guid: 19b0492ee5ae8b54d997fa39becd7444, type: 3}
+  - name: boss_werewolf_torso_side
+    sprite: {fileID: 21300000, guid: 170ba603fcf01384ba395614b3dcc34e, type: 3}
+  - name: boss_werewolf_upperarm
+    sprite: {fileID: 21300000, guid: d318263adcfbc484bbdc7a5eb54fc7fd, type: 3}
+  - name: boss_worm_crater
+    sprite: {fileID: 21300000, guid: 62cca5206b095a1418bf4caf1b3e02b3, type: 3}
+  - name: boss_worm_crater_back
+    sprite: {fileID: 21300000, guid: 25af4a2a90ab38d4bbbca5e9791fc710, type: 3}
+  - name: boss_worm_head
+    sprite: {fileID: 21300000, guid: 4dbd43039c45c934eabf848a3e0dfcb1, type: 3}
+  - name: boss_worm_head_back
+    sprite: {fileID: 21300000, guid: c4d95e82b6d422c469cf9e804c07976a, type: 3}
+  - name: boss_worm_head_side
+    sprite: {fileID: 21300000, guid: a1240ca6d932ba644a23b94f56bb16f3, type: 3}
+  - name: boss_worm_jaw
+    sprite: {fileID: 21300000, guid: 6e1b8a95ac74f954a8822c968eb1c87f, type: 3}
+  - name: boss_worm_jaw_side
+    sprite: {fileID: 21300000, guid: a132923ef9c8448408c005522d9dbfd7, type: 3}
+  - name: boss_worm_maw
+    sprite: {fileID: 21300000, guid: 502db2f2b39ceb7438a83c352c8aad7e, type: 3}
+  - name: boss_worm_maw_side
+    sprite: {fileID: 21300000, guid: 718740aea195da4468804acce610696f, type: 3}
+  - name: boss_worm_seg_a
+    sprite: {fileID: 21300000, guid: 7c0bab7a75de7da4dbcf47c8c7f52d04, type: 3}
+  - name: boss_worm_seg_b
+    sprite: {fileID: 21300000, guid: 8567600936519a44083aa7753589753b, type: 3}
+  - name: boss_worm_seg_c
+    sprite: {fileID: 21300000, guid: b18d95d6e39316045bdc5b84ec9c6b95, type: 3}
+  - name: boss_worm_tail
+    sprite: {fileID: 21300000, guid: 86ab4fadf06aa3f479044ffc88b2b72f, type: 3}
+  - name: boss_worm_tail_dirt
+    sprite: {fileID: 21300000, guid: 9fff3c04651097744888c43f6c16a479, type: 3}
   - name: bracer_raider
     sprite: {fileID: 21300000, guid: 626057d2edfa651478f22fcfae4294f9, type: 3}
   - name: enemy_shadow
@@ -717,6 +901,284 @@ MonoBehaviour:
       offset: {x: 0, y: -0.485}
     - name: Foot_L
       offset: {x: 0, y: -0.475}
+  - name: boss_beast
+    limbScale: 1
+    limbWidth: 1
+    headScale: 1
+    torsoSprite: boss_beast_body
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 1.55}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 3}
+    - name: Head
+      offset: {x: 0, y: 0.2}
+    - name: TLegA_L_1
+      offset: {x: -0.75, y: 0.05}
+    - name: TLegB_L_1
+      offset: {x: -0.28, y: -0.04}
+    - name: TLegB_R_1
+      offset: {x: 0.28, y: -0.04}
+    - name: TLegA_R_1
+      offset: {x: 0.75, y: 0.05}
+    - name: TArmA_L_1
+      offset: {x: -0.92, y: 1.98}
+    - name: TArmB_L_1
+      offset: {x: -1.09, y: 1.18}
+    - name: TArmB_R_1
+      offset: {x: 1.09, y: 1.18}
+    - name: TArmA_R_1
+      offset: {x: 0.92, y: 1.98}
+    - name: Impact
+      offset: {x: 0, y: 0}
+    - name: TLegA_L_2
+      offset: {x: 0, y: -0.65}
+    - name: TLegA_L_3
+      offset: {x: 0, y: -0.59}
+    - name: TLegB_L_2
+      offset: {x: 0, y: -0.65}
+    - name: TLegB_L_3
+      offset: {x: 0, y: -0.59}
+    - name: TLegB_R_2
+      offset: {x: 0, y: -0.65}
+    - name: TLegB_R_3
+      offset: {x: 0, y: -0.59}
+    - name: TLegA_R_2
+      offset: {x: 0, y: -0.65}
+    - name: TLegA_R_3
+      offset: {x: 0, y: -0.59}
+    - name: TArmA_L_2
+      offset: {x: 0, y: -0.65}
+    - name: TArmA_L_3
+      offset: {x: 0, y: -0.59}
+    - name: TArmB_L_2
+      offset: {x: 0, y: -0.65}
+    - name: TArmB_L_3
+      offset: {x: 0, y: -0.59}
+    - name: TArmB_R_2
+      offset: {x: 0, y: -0.65}
+    - name: TArmB_R_3
+      offset: {x: 0, y: -0.59}
+    - name: TArmA_R_2
+      offset: {x: 0, y: -0.65}
+    - name: TArmA_R_3
+      offset: {x: 0, y: -0.59}
+  - name: boss_worm
+    limbScale: 1
+    limbWidth: 1
+    headScale: 1
+    torsoSprite: boss_worm_seg_a
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 0.2}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 1.5}
+    - name: Head
+      offset: {x: 0, y: 0.2}
+    - name: WormSeg_1
+      offset: {x: 0, y: 0}
+    - name: WormHead
+      offset: {x: 0, y: 0.4}
+    - name: WormTail
+      offset: {x: 0, y: 0}
+    - name: WormMound
+      offset: {x: 0, y: 0}
+    - name: Impact
+      offset: {x: 0, y: 0}
+    - name: WormSeg_2
+      offset: {x: 0, y: 0.4}
+    - name: WormSeg_3
+      offset: {x: 0, y: 0.4}
+    - name: WormSeg_4
+      offset: {x: 0, y: 0.4}
+    - name: WormSeg_5
+      offset: {x: 0, y: 0.4}
+    - name: WormSeg_6
+      offset: {x: 0, y: 0.4}
+    - name: WormSeg_7
+      offset: {x: 0, y: 0.4}
+    - name: WormSeg_8
+      offset: {x: 0, y: 0.4}
+    - name: WormSeg_9
+      offset: {x: 0, y: 0.4}
+  - name: boss_werewolf
+    limbScale: 1
+    limbWidth: 1
+    headScale: 1
+    torsoSprite: boss_werewolf_torso
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 2.15}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 1.5}
+    - name: Head
+      offset: {x: 0, y: 0.05}
+    - name: UpperArm_R
+      offset: {x: 0.84, y: 1.5}
+    - name: Forearm_R
+      offset: {x: 0, y: -1.075}
+    - name: Hand_R
+      offset: {x: 0, y: -1.15}
+    - name: UpperArm_L
+      offset: {x: -0.84, y: 1.5}
+    - name: Forearm_L
+      offset: {x: 0, y: -1.075}
+    - name: Hand_L
+      offset: {x: 0, y: -1.15}
+    - name: Thigh_R
+      offset: {x: 0.35, y: -0.03}
+    - name: Shin_R
+      offset: {x: 0, y: -1}
+    - name: Foot_R
+      offset: {x: 0, y: -1.02}
+    - name: Thigh_L
+      offset: {x: -0.35, y: -0.03}
+    - name: Shin_L
+      offset: {x: 0, y: -1}
+    - name: Foot_L
+      offset: {x: 0, y: -1.02}
+    - name: Impact
+      offset: {x: 0, y: 0}
+  - name: boss_werewolf_side
+    limbScale: 1
+    limbWidth: 1
+    headScale: 1
+    torsoSprite: boss_werewolf_torso_side
+    bones:
+    - name: Neck
+      offset: {x: 0.38, y: 1.45}
+    - name: Head
+      offset: {x: 0.13, y: 0.03}
+    - name: Shin_R
+      offset: {x: 0.22, y: -0.875}
+    - name: Foot_R
+      offset: {x: -0.28, y: -0.75}
+    - name: Shin_L
+      offset: {x: 0.22, y: -0.875}
+    - name: Foot_L
+      offset: {x: -0.28, y: -0.75}
+  - name: boss_bigfoot
+    limbScale: 1
+    limbWidth: 1
+    headScale: 1
+    torsoSprite: boss_bigfoot_torso
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 1.85}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 2.23}
+    - name: Head
+      offset: {x: 0, y: 0.08}
+    - name: UpperArm_R
+      offset: {x: 1.05, y: 1.95}
+    - name: Forearm_R
+      offset: {x: 0, y: -1.25}
+    - name: Hand_R
+      offset: {x: 0, y: -1.4}
+    - name: UpperArm_L
+      offset: {x: -1.05, y: 1.95}
+    - name: Forearm_L
+      offset: {x: 0, y: -1.25}
+    - name: Hand_L
+      offset: {x: 0, y: -1.4}
+    - name: Thigh_R
+      offset: {x: 0.43, y: -0.03}
+    - name: Shin_R
+      offset: {x: 0, y: -0.84}
+    - name: Foot_R
+      offset: {x: 0, y: -0.86}
+    - name: Thigh_L
+      offset: {x: -0.43, y: -0.03}
+    - name: Shin_L
+      offset: {x: 0, y: -0.84}
+    - name: Foot_L
+      offset: {x: 0, y: -0.86}
+    - name: Impact
+      offset: {x: 0, y: 0}
+  - name: boss_bigfoot_side
+    limbScale: 1
+    limbWidth: 1
+    headScale: 1
+    torsoSprite: boss_bigfoot_torso_side
+    bones:
+    - name: Neck
+      offset: {x: 0.25, y: 2.12}
+    - name: Head
+      offset: {x: 0.06, y: 0.06}
+  - name: boss_lizard
+    limbScale: 1
+    limbWidth: 1
+    headScale: 1
+    torsoSprite: boss_lizard_torso
+    bones:
+    - name: Hips
+      offset: {x: 0, y: 2.5}
+    - name: Torso
+      offset: {x: 0, y: 0}
+    - name: Neck
+      offset: {x: 0, y: 2.4}
+    - name: Head
+      offset: {x: 0, y: 0.2}
+    - name: UpperArm_R
+      offset: {x: 0.9, y: 2}
+    - name: Forearm_R
+      offset: {x: 0, y: -0.95}
+    - name: Hand_R
+      offset: {x: 0, y: -0.9}
+    - name: UpperArm_L
+      offset: {x: -0.9, y: 2}
+    - name: Forearm_L
+      offset: {x: 0, y: -0.95}
+    - name: Hand_L
+      offset: {x: 0, y: -0.9}
+    - name: Thigh_R
+      offset: {x: 0.56, y: 0}
+    - name: Shin_R
+      offset: {x: 0, y: -1.15}
+    - name: Foot_R
+      offset: {x: 0, y: -1.26}
+    - name: Thigh_L
+      offset: {x: -0.56, y: 0}
+    - name: Shin_L
+      offset: {x: 0, y: -1.15}
+    - name: Foot_L
+      offset: {x: 0, y: -1.26}
+    - name: TailRoot
+      offset: {x: -0.25, y: 0.3}
+    - name: Tail_1
+      offset: {x: 0, y: 0}
+    - name: Tail_2
+      offset: {x: -1.07, y: 0}
+    - name: Tail_3
+      offset: {x: -0.97, y: 0}
+    - name: Tail_4
+      offset: {x: -0.85, y: 0}
+    - name: PlatesGlow
+      offset: {x: 0, y: 0}
+    - name: Breath
+      offset: {x: 0, y: 0.3}
+    - name: Impact
+      offset: {x: 0, y: 0}
+  - name: boss_lizard_side
+    limbScale: 1
+    limbWidth: 1
+    headScale: 1
+    torsoSprite: boss_lizard_torso_side
+    bones:
+    - name: Neck
+      offset: {x: 0.6, y: 2.2}
+    - name: Head
+      offset: {x: 0.2, y: 0.08}
+    - name: Breath
+      offset: {x: 1.25, y: 0.35}
   eyes:
   - name: human.L
     point: {x: -0.05, y: 0.2175}
@@ -760,6 +1222,30 @@ MonoBehaviour:
     point: {x: 0.13, y: 0.43}
   - name: worm.JawSideLower
     point: {x: 0.13, y: 0.19}
+  - name: boss_werewolf.L
+    point: {x: -0.23, y: 0.61}
+  - name: boss_werewolf.R
+    point: {x: 0.23, y: 0.61}
+  - name: boss_werewolf.Side
+    point: {x: 0.35, y: 0.7}
+  - name: boss_bigfoot.L
+    point: {x: -0.19, y: 0.65}
+  - name: boss_bigfoot.R
+    point: {x: 0.19, y: 0.65}
+  - name: boss_bigfoot.Side
+    point: {x: 0.5, y: 0.67}
+  - name: boss_lizard.L
+    point: {x: -0.44, y: 0.75}
+  - name: boss_lizard.R
+    point: {x: 0.44, y: 0.75}
+  - name: boss_lizard.Side
+    point: {x: 0.41, y: 0.85}
+  - name: boss_worm.JawFront
+    point: {x: -0.75, y: 0.6}
+  - name: boss_worm.JawSideUpper
+    point: {x: 0.75, y: 1.65}
+  - name: boss_worm.JawSideLower
+    point: {x: 0.75, y: 0.48}
   beastEyes:
   - {x: -0.11, y: 0.74}
   - {x: 0.12, y: 0.75}
@@ -774,6 +1260,20 @@ MonoBehaviour:
   - {x: -0.23, y: 0.23}
   - {x: 0.23, y: 0.24}
   - {x: 0.01, y: 0.15}
+  bossBeastEyes:
+  - {x: -0.32, y: 2.35}
+  - {x: 0.33, y: 2.37}
+  - {x: -0.75, y: 1.96}
+  - {x: 0.74, y: 1.99}
+  - {x: 0, y: 2.8}
+  - {x: -0.52, y: 2.74}
+  - {x: 0.52, y: 2.71}
+  - {x: 0, y: 2}
+  bossBeastMouths:
+  - {x: 0, y: 1.25}
+  - {x: -0.7, y: 0.75}
+  - {x: 0.71, y: 0.78}
+  - {x: 0.02, y: 0.43}
   eyeColors:
   - {r: 0.22745098, g: 0.41568628, b: 0.65882355, a: 1}
   - {r: 0.3529412, g: 0.20392157, b: 0.09411765, a: 1}
@@ -810,3 +1310,6 @@ MonoBehaviour:
   - {r: 0.5568628, g: 0.6039216, b: 0.65882355, a: 1}
   - {r: 0.36862746, g: 0.39607844, b: 0.43137255, a: 1}
   - {r: 0.78431374, g: 0.8156863, b: 0.85490197, a: 1}
+  - {r: 0.43137255, g: 0.4, b: 0.36862746, a: 1}
+  - {r: 0.47843137, g: 0.32156864, b: 0.1882353, a: 1}
+  - {r: 0.34509805, g: 0.4627451, b: 0.24313726, a: 1}

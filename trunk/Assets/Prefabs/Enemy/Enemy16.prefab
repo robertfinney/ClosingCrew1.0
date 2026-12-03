@@ -730,6 +730,7 @@ MonoBehaviour:
   current: 4
   temp: 0
   damageReduction: 0
+  damageTakenMultiplier: 1
   invulnerable: 0
   visual: {fileID: 0}
 --- !u!114 &6290773051065563490
@@ -749,6 +750,7 @@ MonoBehaviour:
   animator: {fileID: 1195022837636006794}
   health: {fileID: 785155814142517256}
   enemyType: 5
+  size: 0
   stats:
     maxHealth: 4
     moveSpeed: 3
@@ -763,8 +765,11 @@ MonoBehaviour:
     dodgeChance: 0.25
     aggroRange: 10
     attackArc: 100
+  navRadius: 0
+  navHeight: 0
   despawnDelay: 5
   windUpTurnRate: 90
+  neverDodges: 0
 --- !u!1 &1344723093883601869
 GameObject:
   m_ObjectHideFlags: 0
@@ -2038,6 +2043,7 @@ MonoBehaviour:
   enemyLibrary: {fileID: 11400000, guid: 5c2dd99273374ad488376cfee08085a4, type: 2}
   look:
     type: 5
+    size: 0
     variant: Sandmaw
     body: 0
     eyes: 5

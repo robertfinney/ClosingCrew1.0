@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Boss_Bigfoot
+  m_Controller: {fileID: 9100000, guid: 0b0ba78df30d47442b066e75ccc74d42, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: 7aa13b149f587fd41bca0a7646ad9564, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: a8d9af66b593b8849822315e514d0677, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 992fb5556f9181147bfe6a7c849ef87f, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 57d4286da8e72804d86f8817b1ed7561, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: f03ec30140d32ce47b078c696770e659, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 9f018c2c78b45144790a75ce9d28b462, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 1bedfef7135ae9e41ae3749e86abfea2, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: b87bce30595a3994faa9d5e5d6806819, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: ecc8ce5823c79934189e989abc6b5e01, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 529ce1bd8c1401040b07ccb5243b6467, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 01dc0ede56061fe4984c793669f05227, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 7d264a52a19950343a8cdfc15ca68eff, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 2c481851c6497174a8de0e7fb26c46ed, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: b3decea3e9c905b40afd8716b550331c, type: 2}

@@ -41,3 +41,9 @@ MonoBehaviour:
   - {fileID: 423833114659504210, guid: 1c98c065faa017043ad78e5ceb95ae3f, type: 3}
   - {fileID: 1939929255891618538, guid: b58b1487b530b484ba13c8e350af6cc3, type: 3}
   - {fileID: 6853842099890567920, guid: 136af3bb6a4f68a49a1467ef7a63d8e5, type: 3}
+  bosses:
+  - {fileID: 5318165244629384314, guid: fa626ede65bbb1f4c8b2d653916be8da, type: 3}
+  - {fileID: 1862920756330154630, guid: 7f52449ec66ca2b48bbb453b154c1aae, type: 3}
+  - {fileID: 4598722636136365577, guid: 0a432d0e9a648ef45ac00fcd259fc1e3, type: 3}
+  - {fileID: 5309845942092999557, guid: 06a096e85b1785d4681f18acf2a81569, type: 3}
+  - {fileID: 2397218734345442894, guid: a0970b504ebe0af4f8b7aaa7bca91a40, type: 3}

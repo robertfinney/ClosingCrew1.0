@@ -732,6 +732,717 @@
    "limbWidth": 0.92,
    "name": "robot_lean",
    "torso": "robot_torso_lean"
+  },
+  {
+   "bones": [
+    {
+     "name": "Hips",
+     "x": 0.0,
+     "y": 1.55
+    },
+    {
+     "name": "Torso",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "Neck",
+     "x": 0.0,
+     "y": 3.0
+    },
+    {
+     "name": "Head",
+     "x": 0.0,
+     "y": 0.2
+    },
+    {
+     "name": "TLegA_L",
+     "x": -0.75,
+     "y": 0.05
+    },
+    {
+     "name": "TLegB_L",
+     "x": -0.28,
+     "y": -0.04
+    },
+    {
+     "name": "TLegB_R",
+     "x": 0.28,
+     "y": -0.04
+    },
+    {
+     "name": "TLegA_R",
+     "x": 0.75,
+     "y": 0.05
+    },
+    {
+     "name": "TArmA_L",
+     "x": -0.92,
+     "y": 1.98
+    },
+    {
+     "name": "TArmB_L",
+     "x": -1.09,
+     "y": 1.18
+    },
+    {
+     "name": "TArmB_R",
+     "x": 1.09,
+     "y": 1.18
+    },
+    {
+     "name": "TArmA_R",
+     "x": 0.92,
+     "y": 1.98
+    },
+    {
+     "name": "Impact",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "TLegA_L_2",
+     "x": 0.0,
+     "y": -0.65
+    },
+    {
+     "name": "TLegA_L_3",
+     "x": 0.0,
+     "y": -0.59
+    },
+    {
+     "name": "TLegB_L_2",
+     "x": 0.0,
+     "y": -0.65
+    },
+    {
+     "name": "TLegB_L_3",
+     "x": 0.0,
+     "y": -0.59
+    },
+    {
+     "name": "TLegB_R_2",
+     "x": 0.0,
+     "y": -0.65
+    },
+    {
+     "name": "TLegB_R_3",
+     "x": 0.0,
+     "y": -0.59
+    },
+    {
+     "name": "TLegA_R_2",
+     "x": 0.0,
+     "y": -0.65
+    },
+    {
+     "name": "TLegA_R_3",
+     "x": 0.0,
+     "y": -0.59
+    },
+    {
+     "name": "TArmA_L_2",
+     "x": 0.0,
+     "y": -0.65
+    },
+    {
+     "name": "TArmA_L_3",
+     "x": 0.0,
+     "y": -0.59
+    },
+    {
+     "name": "TArmB_L_2",
+     "x": 0.0,
+     "y": -0.65
+    },
+    {
+     "name": "TArmB_L_3",
+     "x": 0.0,
+     "y": -0.59
+    },
+    {
+     "name": "TArmB_R_2",
+     "x": 0.0,
+     "y": -0.65
+    },
+    {
+     "name": "TArmB_R_3",
+     "x": 0.0,
+     "y": -0.59
+    },
+    {
+     "name": "TArmA_R_2",
+     "x": 0.0,
+     "y": -0.65
+    },
+    {
+     "name": "TArmA_R_3",
+     "x": 0.0,
+     "y": -0.59
+    }
+   ],
+   "headScale": 1.0,
+   "limbScale": 1.0,
+   "limbWidth": 1.0,
+   "name": "boss_beast",
+   "torso": "boss_beast_body"
+  },
+  {
+   "bones": [
+    {
+     "name": "Hips",
+     "x": 0.0,
+     "y": 0.2
+    },
+    {
+     "name": "Torso",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "Neck",
+     "x": 0.0,
+     "y": 1.5
+    },
+    {
+     "name": "Head",
+     "x": 0.0,
+     "y": 0.2
+    },
+    {
+     "name": "WormSeg_1",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "WormHead",
+     "x": 0.0,
+     "y": 0.4
+    },
+    {
+     "name": "WormTail",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "WormMound",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "Impact",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "WormSeg_2",
+     "x": 0.0,
+     "y": 0.4
+    },
+    {
+     "name": "WormSeg_3",
+     "x": 0.0,
+     "y": 0.4
+    },
+    {
+     "name": "WormSeg_4",
+     "x": 0.0,
+     "y": 0.4
+    },
+    {
+     "name": "WormSeg_5",
+     "x": 0.0,
+     "y": 0.4
+    },
+    {
+     "name": "WormSeg_6",
+     "x": 0.0,
+     "y": 0.4
+    },
+    {
+     "name": "WormSeg_7",
+     "x": 0.0,
+     "y": 0.4
+    },
+    {
+     "name": "WormSeg_8",
+     "x": 0.0,
+     "y": 0.4
+    },
+    {
+     "name": "WormSeg_9",
+     "x": 0.0,
+     "y": 0.4
+    }
+   ],
+   "headScale": 1.0,
+   "limbScale": 1.0,
+   "limbWidth": 1.0,
+   "name": "boss_worm",
+   "torso": "boss_worm_seg_a"
+  },
+  {
+   "bones": [
+    {
+     "name": "Hips",
+     "x": 0.0,
+     "y": 2.15
+    },
+    {
+     "name": "Torso",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "Neck",
+     "x": 0.0,
+     "y": 1.5
+    },
+    {
+     "name": "Head",
+     "x": 0.0,
+     "y": 0.05
+    },
+    {
+     "name": "UpperArm_R",
+     "x": 0.84,
+     "y": 1.5
+    },
+    {
+     "name": "Forearm_R",
+     "x": 0.0,
+     "y": -1.075
+    },
+    {
+     "name": "Hand_R",
+     "x": 0.0,
+     "y": -1.15
+    },
+    {
+     "name": "UpperArm_L",
+     "x": -0.84,
+     "y": 1.5
+    },
+    {
+     "name": "Forearm_L",
+     "x": 0.0,
+     "y": -1.075
+    },
+    {
+     "name": "Hand_L",
+     "x": 0.0,
+     "y": -1.15
+    },
+    {
+     "name": "Thigh_R",
+     "x": 0.35,
+     "y": -0.03
+    },
+    {
+     "name": "Shin_R",
+     "x": 0.0,
+     "y": -1.0
+    },
+    {
+     "name": "Foot_R",
+     "x": 0.0,
+     "y": -1.02
+    },
+    {
+     "name": "Thigh_L",
+     "x": -0.35,
+     "y": -0.03
+    },
+    {
+     "name": "Shin_L",
+     "x": 0.0,
+     "y": -1.0
+    },
+    {
+     "name": "Foot_L",
+     "x": 0.0,
+     "y": -1.02
+    },
+    {
+     "name": "Impact",
+     "x": 0.0,
+     "y": 0.0
+    }
+   ],
+   "headScale": 1.0,
+   "limbScale": 1.0,
+   "limbWidth": 1.0,
+   "name": "boss_werewolf",
+   "torso": "boss_werewolf_torso"
+  },
+  {
+   "bones": [
+    {
+     "name": "Neck",
+     "x": 0.38,
+     "y": 1.45
+    },
+    {
+     "name": "Head",
+     "x": 0.13,
+     "y": 0.03
+    },
+    {
+     "name": "Shin_R",
+     "x": 0.22,
+     "y": -0.875
+    },
+    {
+     "name": "Foot_R",
+     "x": -0.28,
+     "y": -0.75
+    },
+    {
+     "name": "Shin_L",
+     "x": 0.22,
+     "y": -0.875
+    },
+    {
+     "name": "Foot_L",
+     "x": -0.28,
+     "y": -0.75
+    }
+   ],
+   "headScale": 1.0,
+   "limbScale": 1.0,
+   "limbWidth": 1.0,
+   "name": "boss_werewolf_side",
+   "torso": "boss_werewolf_torso_side"
+  },
+  {
+   "bones": [
+    {
+     "name": "Hips",
+     "x": 0.0,
+     "y": 1.85
+    },
+    {
+     "name": "Torso",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "Neck",
+     "x": 0.0,
+     "y": 2.23
+    },
+    {
+     "name": "Head",
+     "x": 0.0,
+     "y": 0.08
+    },
+    {
+     "name": "UpperArm_R",
+     "x": 1.05,
+     "y": 1.95
+    },
+    {
+     "name": "Forearm_R",
+     "x": 0.0,
+     "y": -1.25
+    },
+    {
+     "name": "Hand_R",
+     "x": 0.0,
+     "y": -1.4
+    },
+    {
+     "name": "UpperArm_L",
+     "x": -1.05,
+     "y": 1.95
+    },
+    {
+     "name": "Forearm_L",
+     "x": 0.0,
+     "y": -1.25
+    },
+    {
+     "name": "Hand_L",
+     "x": 0.0,
+     "y": -1.4
+    },
+    {
+     "name": "Thigh_R",
+     "x": 0.43,
+     "y": -0.03
+    },
+    {
+     "name": "Shin_R",
+     "x": 0.0,
+     "y": -0.84
+    },
+    {
+     "name": "Foot_R",
+     "x": 0.0,
+     "y": -0.86
+    },
+    {
+     "name": "Thigh_L",
+     "x": -0.43,
+     "y": -0.03
+    },
+    {
+     "name": "Shin_L",
+     "x": 0.0,
+     "y": -0.84
+    },
+    {
+     "name": "Foot_L",
+     "x": 0.0,
+     "y": -0.86
+    },
+    {
+     "name": "Impact",
+     "x": 0.0,
+     "y": 0.0
+    }
+   ],
+   "headScale": 1.0,
+   "limbScale": 1.0,
+   "limbWidth": 1.0,
+   "name": "boss_bigfoot",
+   "torso": "boss_bigfoot_torso"
+  },
+  {
+   "bones": [
+    {
+     "name": "Neck",
+     "x": 0.25,
+     "y": 2.12
+    },
+    {
+     "name": "Head",
+     "x": 0.06,
+     "y": 0.06
+    }
+   ],
+   "headScale": 1.0,
+   "limbScale": 1.0,
+   "limbWidth": 1.0,
+   "name": "boss_bigfoot_side",
+   "torso": "boss_bigfoot_torso_side"
+  },
+  {
+   "bones": [
+    {
+     "name": "Hips",
+     "x": 0.0,
+     "y": 2.5
+    },
+    {
+     "name": "Torso",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "Neck",
+     "x": 0.0,
+     "y": 2.4
+    },
+    {
+     "name": "Head",
+     "x": 0.0,
+     "y": 0.2
+    },
+    {
+     "name": "UpperArm_R",
+     "x": 0.9,
+     "y": 2.0
+    },
+    {
+     "name": "Forearm_R",
+     "x": 0.0,
+     "y": -0.95
+    },
+    {
+     "name": "Hand_R",
+     "x": 0.0,
+     "y": -0.9
+    },
+    {
+     "name": "UpperArm_L",
+     "x": -0.9,
+     "y": 2.0
+    },
+    {
+     "name": "Forearm_L",
+     "x": 0.0,
+     "y": -0.95
+    },
+    {
+     "name": "Hand_L",
+     "x": 0.0,
+     "y": -0.9
+    },
+    {
+     "name": "Thigh_R",
+     "x": 0.56,
+     "y": 0.0
+    },
+    {
+     "name": "Shin_R",
+     "x": 0.0,
+     "y": -1.15
+    },
+    {
+     "name": "Foot_R",
+     "x": 0.0,
+     "y": -1.26
+    },
+    {
+     "name": "Thigh_L",
+     "x": -0.56,
+     "y": 0.0
+    },
+    {
+     "name": "Shin_L",
+     "x": 0.0,
+     "y": -1.15
+    },
+    {
+     "name": "Foot_L",
+     "x": 0.0,
+     "y": -1.26
+    },
+    {
+     "name": "TailRoot",
+     "x": -0.25,
+     "y": 0.3
+    },
+    {
+     "name": "Tail_1",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "Tail_2",
+     "x": -1.07,
+     "y": 0.0
+    },
+    {
+     "name": "Tail_3",
+     "x": -0.97,
+     "y": 0.0
+    },
+    {
+     "name": "Tail_4",
+     "x": -0.85,
+     "y": 0.0
+    },
+    {
+     "name": "PlatesGlow",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "Breath",
+     "x": 0.0,
+     "y": 0.3
+    },
+    {
+     "name": "Impact",
+     "x": 0.0,
+     "y": 0.0
+    }
+   ],
+   "headScale": 1.0,
+   "limbScale": 1.0,
+   "limbWidth": 1.0,
+   "name": "boss_lizard",
+   "torso": "boss_lizard_torso"
+  },
+  {
+   "bones": [
+    {
+     "name": "Neck",
+     "x": 0.6,
+     "y": 2.2
+    },
+    {
+     "name": "Head",
+     "x": 0.2,
+     "y": 0.08
+    },
+    {
+     "name": "Breath",
+     "x": 1.25,
+     "y": 0.35
+    }
+   ],
+   "headScale": 1.0,
+   "limbScale": 1.0,
+   "limbWidth": 1.0,
+   "name": "boss_lizard_side",
+   "torso": "boss_lizard_torso_side"
+  }
+ ],
+ "bossBeastEyes": [
+  {
+   "name": "eye1",
+   "x": -0.32,
+   "y": 2.35
+  },
+  {
+   "name": "eye2",
+   "x": 0.33,
+   "y": 2.37
+  },
+  {
+   "name": "eye3",
+   "x": -0.75,
+   "y": 1.96
+  },
+  {
+   "name": "eye4",
+   "x": 0.74,
+   "y": 1.99
+  },
+  {
+   "name": "eye5",
+   "x": 0.0,
+   "y": 2.8
+  },
+  {
+   "name": "eye6",
+   "x": -0.52,
+   "y": 2.74
+  },
+  {
+   "name": "eye7",
+   "x": 0.52,
+   "y": 2.71
+  },
+  {
+   "name": "eye8",
+   "x": 0.0,
+   "y": 2.0
+  }
+ ],
+ "bossBeastMouths": [
+  {
+   "name": "mouth1",
+   "x": 0.0,
+   "y": 1.25
+  },
+  {
+   "name": "mouth2",
+   "x": -0.7,
+   "y": 0.75
+  },
+  {
+   "name": "mouth3",
+   "x": 0.71,
+   "y": 0.78
+  },
+  {
+   "name": "mouth4",
+   "x": 0.02,
+   "y": 0.43
   }
  ],
  "eyes": [
@@ -839,6 +1550,66 @@
    "name": "worm.JawSideLower",
    "x": 0.13,
    "y": 0.19
+  },
+  {
+   "name": "boss_werewolf.L",
+   "x": -0.23,
+   "y": 0.61
+  },
+  {
+   "name": "boss_werewolf.R",
+   "x": 0.23,
+   "y": 0.61
+  },
+  {
+   "name": "boss_werewolf.Side",
+   "x": 0.35,
+   "y": 0.7
+  },
+  {
+   "name": "boss_bigfoot.L",
+   "x": -0.19,
+   "y": 0.65
+  },
+  {
+   "name": "boss_bigfoot.R",
+   "x": 0.19,
+   "y": 0.65
+  },
+  {
+   "name": "boss_bigfoot.Side",
+   "x": 0.5,
+   "y": 0.67
+  },
+  {
+   "name": "boss_lizard.L",
+   "x": -0.44,
+   "y": 0.75
+  },
+  {
+   "name": "boss_lizard.R",
+   "x": 0.44,
+   "y": 0.75
+  },
+  {
+   "name": "boss_lizard.Side",
+   "x": 0.41,
+   "y": 0.85
+  },
+  {
+   "name": "boss_worm.JawFront",
+   "x": -0.75,
+   "y": 0.6
+  },
+  {
+   "name": "boss_worm.JawSideUpper",
+   "x": 0.75,
+   "y": 1.65
+  },
+  {
+   "name": "boss_worm.JawSideLower",
+   "x": 0.75,
+   "y": 0.48
   }
  ],
  "ppu": 400,
@@ -923,6 +1694,742 @@
    "pivotX": 0.5,
    "pivotY": 0.5,
    "width": 112
+  },
+  {
+   "file": "boss_beast_body.png",
+   "height": 1544,
+   "name": "boss_beast_body",
+   "pivotX": 0.5,
+   "pivotY": 0.06736,
+   "width": 1160
+  },
+  {
+   "file": "boss_beast_body_back.png",
+   "height": 1544,
+   "name": "boss_beast_body_back",
+   "pivotX": 0.5,
+   "pivotY": 0.06736,
+   "width": 1160
+  },
+  {
+   "file": "boss_beast_body_side.png",
+   "height": 1544,
+   "name": "boss_beast_body_side",
+   "pivotX": 0.5,
+   "pivotY": 0.06736,
+   "width": 1160
+  },
+  {
+   "file": "boss_beast_eye.png",
+   "height": 136,
+   "name": "boss_beast_eye",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 136
+  },
+  {
+   "file": "boss_beast_mouth.png",
+   "height": 176,
+   "name": "boss_beast_mouth",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 296
+  },
+  {
+   "file": "boss_bigfoot_foot.png",
+   "height": 192,
+   "name": "boss_bigfoot_foot",
+   "pivotX": 0.5,
+   "pivotY": 0.52083,
+   "width": 560
+  },
+  {
+   "file": "boss_bigfoot_foot_side.png",
+   "height": 184,
+   "name": "boss_bigfoot_foot_side",
+   "pivotX": 0.31034,
+   "pivotY": 0.47826,
+   "width": 580
+  },
+  {
+   "file": "boss_bigfoot_forearm.png",
+   "height": 724,
+   "name": "boss_bigfoot_forearm",
+   "pivotX": 0.5,
+   "pivotY": 0.8895,
+   "width": 328
+  },
+  {
+   "file": "boss_bigfoot_hand.png",
+   "height": 380,
+   "name": "boss_bigfoot_hand",
+   "pivotX": 0.45455,
+   "pivotY": 0.84211,
+   "width": 352
+  },
+  {
+   "file": "boss_bigfoot_head.png",
+   "height": 680,
+   "name": "boss_bigfoot_head",
+   "pivotX": 0.5,
+   "pivotY": 0.11765,
+   "width": 600
+  },
+  {
+   "file": "boss_bigfoot_head_back.png",
+   "height": 680,
+   "name": "boss_bigfoot_head_back",
+   "pivotX": 0.5,
+   "pivotY": 0.11765,
+   "width": 600
+  },
+  {
+   "file": "boss_bigfoot_head_side.png",
+   "height": 668,
+   "name": "boss_bigfoot_head_side",
+   "pivotX": 0.43333,
+   "pivotY": 0.1018,
+   "width": 600
+  },
+  {
+   "file": "boss_bigfoot_neck.png",
+   "height": 168,
+   "name": "boss_bigfoot_neck",
+   "pivotX": 0.5,
+   "pivotY": 0.28571,
+   "width": 360
+  },
+  {
+   "file": "boss_bigfoot_shin.png",
+   "height": 488,
+   "name": "boss_bigfoot_shin",
+   "pivotX": 0.5,
+   "pivotY": 0.87705,
+   "width": 328
+  },
+  {
+   "file": "boss_bigfoot_thigh.png",
+   "height": 500,
+   "name": "boss_bigfoot_thigh",
+   "pivotX": 0.5,
+   "pivotY": 0.84,
+   "width": 384
+  },
+  {
+   "file": "boss_bigfoot_torso.png",
+   "height": 1108,
+   "name": "boss_bigfoot_torso",
+   "pivotX": 0.5,
+   "pivotY": 0.07942,
+   "width": 1080
+  },
+  {
+   "file": "boss_bigfoot_torso_back.png",
+   "height": 1108,
+   "name": "boss_bigfoot_torso_back",
+   "pivotX": 0.5,
+   "pivotY": 0.07942,
+   "width": 1080
+  },
+  {
+   "file": "boss_bigfoot_torso_side.png",
+   "height": 1088,
+   "name": "boss_bigfoot_torso_side",
+   "pivotX": 0.5122,
+   "pivotY": 0.08088,
+   "width": 820
+  },
+  {
+   "file": "boss_bigfoot_upperarm.png",
+   "height": 688,
+   "name": "boss_bigfoot_upperarm",
+   "pivotX": 0.5,
+   "pivotY": 0.84302,
+   "width": 360
+  },
+  {
+   "file": "boss_eye_glow.png",
+   "height": 96,
+   "name": "boss_eye_glow",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 136
+  },
+  {
+   "file": "boss_eye_glow_side.png",
+   "height": 80,
+   "name": "boss_eye_glow_side",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 96
+  },
+  {
+   "file": "boss_eye_slit.png",
+   "height": 80,
+   "name": "boss_eye_slit",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 120
+  },
+  {
+   "file": "boss_eye_slit_side.png",
+   "height": 72,
+   "name": "boss_eye_slit_side",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 88
+  },
+  {
+   "file": "boss_eye_small.png",
+   "height": 56,
+   "name": "boss_eye_small",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 64
+  },
+  {
+   "file": "boss_impact.png",
+   "height": 464,
+   "name": "boss_impact",
+   "pivotX": 0.49855,
+   "pivotY": 0.5,
+   "width": 692
+  },
+  {
+   "file": "boss_lizard_breath.png",
+   "height": 880,
+   "name": "boss_lizard_breath",
+   "pivotX": 0.02344,
+   "pivotY": 0.5,
+   "width": 1024
+  },
+  {
+   "file": "boss_lizard_foot.png",
+   "height": 188,
+   "name": "boss_lizard_foot",
+   "pivotX": 0.5,
+   "pivotY": 0.6383,
+   "width": 480
+  },
+  {
+   "file": "boss_lizard_foot_side.png",
+   "height": 180,
+   "name": "boss_lizard_foot_side",
+   "pivotX": 0.34043,
+   "pivotY": 0.51111,
+   "width": 564
+  },
+  {
+   "file": "boss_lizard_forearm.png",
+   "height": 504,
+   "name": "boss_lizard_forearm",
+   "pivotX": 0.57831,
+   "pivotY": 0.85714,
+   "width": 332
+  },
+  {
+   "file": "boss_lizard_hand.png",
+   "height": 360,
+   "name": "boss_lizard_hand",
+   "pivotX": 0.5,
+   "pivotY": 0.86667,
+   "width": 280
+  },
+  {
+   "file": "boss_lizard_head.png",
+   "height": 740,
+   "name": "boss_lizard_head",
+   "pivotX": 0.5,
+   "pivotY": 0.10811,
+   "width": 920
+  },
+  {
+   "file": "boss_lizard_head_back.png",
+   "height": 740,
+   "name": "boss_lizard_head_back",
+   "pivotX": 0.5,
+   "pivotY": 0.10811,
+   "width": 920
+  },
+  {
+   "file": "boss_lizard_head_side.png",
+   "height": 660,
+   "name": "boss_lizard_head_side",
+   "pivotX": 0.40816,
+   "pivotY": 0.06061,
+   "width": 980
+  },
+  {
+   "file": "boss_lizard_neck.png",
+   "height": 228,
+   "name": "boss_lizard_neck",
+   "pivotX": 0.5,
+   "pivotY": 0.21053,
+   "width": 480
+  },
+  {
+   "file": "boss_lizard_plates.png",
+   "height": 760,
+   "name": "boss_lizard_plates",
+   "pivotX": 0.5,
+   "pivotY": -1.0,
+   "width": 1120
+  },
+  {
+   "file": "boss_lizard_plates_back.png",
+   "height": 1240,
+   "name": "boss_lizard_plates_back",
+   "pivotX": 0.5,
+   "pivotY": -0.06452,
+   "width": 480
+  },
+  {
+   "file": "boss_lizard_plates_glow.png",
+   "height": 880,
+   "name": "boss_lizard_plates_glow",
+   "pivotX": 0.5,
+   "pivotY": -0.81818,
+   "width": 1280
+  },
+  {
+   "file": "boss_lizard_plates_glow_back.png",
+   "height": 1360,
+   "name": "boss_lizard_plates_glow_back",
+   "pivotX": 0.5,
+   "pivotY": -0.02941,
+   "width": 640
+  },
+  {
+   "file": "boss_lizard_plates_glow_side.png",
+   "height": 1480,
+   "name": "boss_lizard_plates_glow_side",
+   "pivotX": 0.68085,
+   "pivotY": 0.0,
+   "width": 940
+  },
+  {
+   "file": "boss_lizard_plates_side.png",
+   "height": 1360,
+   "name": "boss_lizard_plates_side",
+   "pivotX": 0.71795,
+   "pivotY": -0.02941,
+   "width": 780
+  },
+  {
+   "file": "boss_lizard_shin.png",
+   "height": 640,
+   "name": "boss_lizard_shin",
+   "pivotX": 0.5,
+   "pivotY": 0.875,
+   "width": 368
+  },
+  {
+   "file": "boss_lizard_tail_1.png",
+   "height": 500,
+   "name": "boss_lizard_tail_1",
+   "pivotX": 0.87261,
+   "pivotY": 0.448,
+   "width": 628
+  },
+  {
+   "file": "boss_lizard_tail_2.png",
+   "height": 424,
+   "name": "boss_lizard_tail_2",
+   "pivotX": 0.86395,
+   "pivotY": 0.43868,
+   "width": 588
+  },
+  {
+   "file": "boss_lizard_tail_3.png",
+   "height": 348,
+   "name": "boss_lizard_tail_3",
+   "pivotX": 0.85185,
+   "pivotY": 0.42529,
+   "width": 540
+  },
+  {
+   "file": "boss_lizard_tail_4.png",
+   "height": 272,
+   "name": "boss_lizard_tail_4",
+   "pivotX": 0.84375,
+   "pivotY": 0.40441,
+   "width": 512
+  },
+  {
+   "file": "boss_lizard_teeth.png",
+   "height": 128,
+   "name": "boss_lizard_teeth",
+   "pivotX": 0.5,
+   "pivotY": 0.3125,
+   "width": 360
+  },
+  {
+   "file": "boss_lizard_teeth_side.png",
+   "height": 112,
+   "name": "boss_lizard_teeth_side",
+   "pivotX": -0.2381,
+   "pivotY": -0.5,
+   "width": 420
+  },
+  {
+   "file": "boss_lizard_thigh.png",
+   "height": 652,
+   "name": "boss_lizard_thigh",
+   "pivotX": 0.5,
+   "pivotY": 0.82822,
+   "width": 504
+  },
+  {
+   "file": "boss_lizard_torso.png",
+   "height": 1140,
+   "name": "boss_lizard_torso",
+   "pivotX": 0.5,
+   "pivotY": 0.07018,
+   "width": 1000
+  },
+  {
+   "file": "boss_lizard_torso_back.png",
+   "height": 1140,
+   "name": "boss_lizard_torso_back",
+   "pivotX": 0.5,
+   "pivotY": 0.07018,
+   "width": 1000
+  },
+  {
+   "file": "boss_lizard_torso_side.png",
+   "height": 1100,
+   "name": "boss_lizard_torso_side",
+   "pivotX": 0.47727,
+   "pivotY": 0.07273,
+   "width": 880
+  },
+  {
+   "file": "boss_lizard_upperarm.png",
+   "height": 560,
+   "name": "boss_lizard_upperarm",
+   "pivotX": 0.5,
+   "pivotY": 0.82143,
+   "width": 320
+  },
+  {
+   "file": "boss_shadow.png",
+   "height": 256,
+   "name": "boss_shadow",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 1320
+  },
+  {
+   "file": "boss_tentacle_a.png",
+   "height": 408,
+   "name": "boss_tentacle_a",
+   "pivotX": 0.5,
+   "pivotY": 0.78922,
+   "width": 228
+  },
+  {
+   "file": "boss_tentacle_b.png",
+   "height": 364,
+   "name": "boss_tentacle_b",
+   "pivotX": 0.5,
+   "pivotY": 0.81868,
+   "width": 188
+  },
+  {
+   "file": "boss_tentacle_c.png",
+   "height": 316,
+   "name": "boss_tentacle_c",
+   "pivotX": 0.5,
+   "pivotY": 0.8481,
+   "width": 152
+  },
+  {
+   "file": "boss_werewolf_fangs.png",
+   "height": 196,
+   "name": "boss_werewolf_fangs",
+   "pivotX": 0.5,
+   "pivotY": 0.2449,
+   "width": 264
+  },
+  {
+   "file": "boss_werewolf_fangs_side.png",
+   "height": 144,
+   "name": "boss_werewolf_fangs_side",
+   "pivotX": -0.17284,
+   "pivotY": -0.11111,
+   "width": 324
+  },
+  {
+   "file": "boss_werewolf_foot.png",
+   "height": 164,
+   "name": "boss_werewolf_foot",
+   "pivotX": 0.5,
+   "pivotY": 0.63415,
+   "width": 296
+  },
+  {
+   "file": "boss_werewolf_foot_side.png",
+   "height": 308,
+   "name": "boss_werewolf_foot_side",
+   "pivotX": 0.2551,
+   "pivotY": 0.80519,
+   "width": 392
+  },
+  {
+   "file": "boss_werewolf_forearm.png",
+   "height": 584,
+   "name": "boss_werewolf_forearm",
+   "pivotX": 0.5,
+   "pivotY": 0.89726,
+   "width": 248
+  },
+  {
+   "file": "boss_werewolf_hand.png",
+   "height": 440,
+   "name": "boss_werewolf_hand",
+   "pivotX": 0.44872,
+   "pivotY": 0.89091,
+   "width": 312
+  },
+  {
+   "file": "boss_werewolf_head.png",
+   "height": 640,
+   "name": "boss_werewolf_head",
+   "pivotX": 0.5,
+   "pivotY": 0.125,
+   "width": 560
+  },
+  {
+   "file": "boss_werewolf_head_back.png",
+   "height": 640,
+   "name": "boss_werewolf_head_back",
+   "pivotX": 0.5,
+   "pivotY": 0.125,
+   "width": 560
+  },
+  {
+   "file": "boss_werewolf_head_side.png",
+   "height": 580,
+   "name": "boss_werewolf_head_side",
+   "pivotX": 0.37143,
+   "pivotY": 0.06897,
+   "width": 700
+  },
+  {
+   "file": "boss_werewolf_hips.png",
+   "height": 356,
+   "name": "boss_werewolf_hips",
+   "pivotX": 0.5,
+   "pivotY": 0.68539,
+   "width": 560
+  },
+  {
+   "file": "boss_werewolf_neck.png",
+   "height": 180,
+   "name": "boss_werewolf_neck",
+   "pivotX": 0.5,
+   "pivotY": 0.22222,
+   "width": 280
+  },
+  {
+   "file": "boss_werewolf_rags.png",
+   "height": 580,
+   "name": "boss_werewolf_rags",
+   "pivotX": 0.63889,
+   "pivotY": -0.44828,
+   "width": 720
+  },
+  {
+   "file": "boss_werewolf_rags_back.png",
+   "height": 580,
+   "name": "boss_werewolf_rags_back",
+   "pivotX": 0.63889,
+   "pivotY": -0.44828,
+   "width": 720
+  },
+  {
+   "file": "boss_werewolf_rags_side.png",
+   "height": 480,
+   "name": "boss_werewolf_rags_side",
+   "pivotX": 0.6087,
+   "pivotY": -0.75,
+   "width": 460
+  },
+  {
+   "file": "boss_werewolf_shin.png",
+   "height": 520,
+   "name": "boss_werewolf_shin",
+   "pivotX": 0.5,
+   "pivotY": 0.88462,
+   "width": 248
+  },
+  {
+   "file": "boss_werewolf_shin_side.png",
+   "height": 480,
+   "name": "boss_werewolf_shin_side",
+   "pivotX": 0.65,
+   "pivotY": 0.83333,
+   "width": 400
+  },
+  {
+   "file": "boss_werewolf_thigh.png",
+   "height": 560,
+   "name": "boss_werewolf_thigh",
+   "pivotX": 0.5,
+   "pivotY": 0.85714,
+   "width": 320
+  },
+  {
+   "file": "boss_werewolf_thigh_side.png",
+   "height": 560,
+   "name": "boss_werewolf_thigh_side",
+   "pivotX": 0.38095,
+   "pivotY": 0.82143,
+   "width": 420
+  },
+  {
+   "file": "boss_werewolf_torso.png",
+   "height": 980,
+   "name": "boss_werewolf_torso",
+   "pivotX": 0.5,
+   "pivotY": 0.08163,
+   "width": 920
+  },
+  {
+   "file": "boss_werewolf_torso_back.png",
+   "height": 980,
+   "name": "boss_werewolf_torso_back",
+   "pivotX": 0.5,
+   "pivotY": 0.08163,
+   "width": 920
+  },
+  {
+   "file": "boss_werewolf_torso_side.png",
+   "height": 1000,
+   "name": "boss_werewolf_torso_side",
+   "pivotX": 0.45946,
+   "pivotY": 0.08,
+   "width": 740
+  },
+  {
+   "file": "boss_werewolf_upperarm.png",
+   "height": 580,
+   "name": "boss_werewolf_upperarm",
+   "pivotX": 0.5,
+   "pivotY": 0.86207,
+   "width": 280
+  },
+  {
+   "file": "boss_worm_crater.png",
+   "height": 492,
+   "name": "boss_worm_crater",
+   "pivotX": 0.5,
+   "pivotY": 0.44715,
+   "width": 1800
+  },
+  {
+   "file": "boss_worm_crater_back.png",
+   "height": 544,
+   "name": "boss_worm_crater_back",
+   "pivotX": 0.5,
+   "pivotY": 0.44118,
+   "width": 1800
+  },
+  {
+   "file": "boss_worm_head.png",
+   "height": 948,
+   "name": "boss_worm_head",
+   "pivotX": 0.5,
+   "pivotY": 0.06329,
+   "width": 800
+  },
+  {
+   "file": "boss_worm_head_back.png",
+   "height": 948,
+   "name": "boss_worm_head_back",
+   "pivotX": 0.5,
+   "pivotY": 0.06329,
+   "width": 800
+  },
+  {
+   "file": "boss_worm_head_side.png",
+   "height": 924,
+   "name": "boss_worm_head_side",
+   "pivotX": 0.45312,
+   "pivotY": 0.04762,
+   "width": 768
+  },
+  {
+   "file": "boss_worm_jaw.png",
+   "height": 596,
+   "name": "boss_worm_jaw",
+   "pivotX": 0.38889,
+   "pivotY": 0.12081,
+   "width": 360
+  },
+  {
+   "file": "boss_worm_jaw_side.png",
+   "height": 328,
+   "name": "boss_worm_jaw_side",
+   "pivotX": 0.12593,
+   "pivotY": 0.63415,
+   "width": 540
+  },
+  {
+   "file": "boss_worm_maw.png",
+   "height": 604,
+   "name": "boss_worm_maw",
+   "pivotX": 0.5,
+   "pivotY": -0.19205,
+   "width": 632
+  },
+  {
+   "file": "boss_worm_maw_side.png",
+   "height": 648,
+   "name": "boss_worm_maw_side",
+   "pivotX": -1.09091,
+   "pivotY": -0.16049,
+   "width": 220
+  },
+  {
+   "file": "boss_worm_seg_a.png",
+   "height": 280,
+   "name": "boss_worm_seg_a",
+   "pivotX": 0.5,
+   "pivotY": 0.24286,
+   "width": 680
+  },
+  {
+   "file": "boss_worm_seg_b.png",
+   "height": 280,
+   "name": "boss_worm_seg_b",
+   "pivotX": 0.5,
+   "pivotY": 0.24286,
+   "width": 604
+  },
+  {
+   "file": "boss_worm_seg_c.png",
+   "height": 280,
+   "name": "boss_worm_seg_c",
+   "pivotX": 0.5,
+   "pivotY": 0.24286,
+   "width": 528
+  },
+  {
+   "file": "boss_worm_tail.png",
+   "height": 496,
+   "name": "boss_worm_tail",
+   "pivotX": 0.5,
+   "pivotY": 0.20968,
+   "width": 744
+  },
+  {
+   "file": "boss_worm_tail_dirt.png",
+   "height": 204,
+   "name": "boss_worm_tail_dirt",
+   "pivotX": 0.5,
+   "pivotY": 0.39216,
+   "width": 784
   },
   {
    "file": "bracer_raider.png",

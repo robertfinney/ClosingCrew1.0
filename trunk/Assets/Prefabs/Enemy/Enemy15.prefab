@@ -1701,6 +1701,7 @@ MonoBehaviour:
   enemyLibrary: {fileID: 11400000, guid: 5c2dd99273374ad488376cfee08085a4, type: 2}
   look:
     type: 4
+    size: 0
     variant: Abomination
     body: 0
     eyes: 6
@@ -4197,6 +4198,7 @@ MonoBehaviour:
   current: 10
   temp: 0
   damageReduction: 0
+  damageTakenMultiplier: 1
   invulnerable: 0
   visual: {fileID: 0}
 --- !u!114 &1406047802516998936
@@ -4216,6 +4218,7 @@ MonoBehaviour:
   animator: {fileID: 3027660601210987930}
   health: {fileID: 3606303239221638347}
   enemyType: 4
+  size: 0
   stats:
     maxHealth: 10
     moveSpeed: 3
@@ -4230,8 +4233,11 @@ MonoBehaviour:
     dodgeChance: 0.2
     aggroRange: 9
     attackArc: 160
+  navRadius: 0
+  navHeight: 0
   despawnDelay: 5
   windUpTurnRate: 90
+  neverDodges: 0
 --- !u!1 &4699586765369574958
 GameObject:
   m_ObjectHideFlags: 0
