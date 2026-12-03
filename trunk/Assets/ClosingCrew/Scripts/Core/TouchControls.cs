@@ -206,6 +206,7 @@ namespace ClosingCrew
                 // The stick takes a finger whose touch started in its zone (not only on the exact frame it began, so a
                 // thumb already down when play resumes still steers), centred where that touch started.
                 Vector2 start = t.startPosition.ReadValue();
+                if (!onButton && HotbarZone.ContainsScreen(start)) continue; // a finger dragging on the hotbar
                 if (!onButton && stickTouch < 0 && pinchA != id && pinchB != id && InStickZone(ToGui(start)))
                 {
                     stickTouch = id;

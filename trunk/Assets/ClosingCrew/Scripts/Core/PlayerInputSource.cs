@@ -34,6 +34,8 @@ namespace ClosingCrew
         readonly bool[] pressedNow = new bool[InputFrame.Presses];
         bool hasRemoteFrame;
         int evalFrame = -1;
+        byte consumedSwap;            // host: the last hotbar swap applied for this LAN player
+        byte sentSwapSeq, sentSwapPair; // client: the latest hotbar swap, repeated in every frame until the next one
 
         PlayerInputSource(bool km, Gamepad pad, bool isRemote = false, string name = null, bool isTouch = false)
         {
@@ -57,7 +59,11 @@ namespace ClosingCrew
         public void ApplyRemote(InputFrame f)
         {
             if (f.counters == null || f.counters.Length < InputFrame.Presses) return;
-            if (!hasRemoteFrame) System.Array.Copy(f.counters, consumed, InputFrame.Presses); // presses made before joining don't count
+            if (!hasRemoteFrame)
+            {
+                System.Array.Copy(f.counters, consumed, InputFrame.Presses); // presses made before joining don't count
+                consumedSwap = f.swapSeq;
+            }
             hasRemoteFrame = true;
             remoteFrame = f;
         }
@@ -68,6 +74,25 @@ namespace ClosingCrew
             remoteFrame.move = Vector2.zero;
             remoteFrame.attackHeld = remoteFrame.item0Held = remoteFrame.item1Held = remoteFrame.item2Held = remoteFrame.sprintHeld = false;
             remoteFrame.hasAim = remoteFrame.hasAimPoint = false;
+        }
+
+        /// <summary>Client: a hotbar drag swapped item slots a and b; the host applies it from the next frame sent.</summary>
+        public void RequestSwap(int a, int b)
+        {
+            if (a < 0 || a > 2 || b < 0 || b > 2 || a == b) return;
+            sentSwapSeq++;
+            sentSwapPair = (byte)(a * 3 + b);
+        }
+
+        /// <summary>Host: true once for each hotbar swap a LAN player made (local players swap directly).</summary>
+        public bool TakeSwap(out int a, out int b)
+        {
+            a = b = -1;
+            if (!remote || !hasRemoteFrame || remoteFrame.swapSeq == consumedSwap) return false;
+            consumedSwap = remoteFrame.swapSeq;
+            a = remoteFrame.swapPair / 3;
+            b = remoteFrame.swapPair % 3;
+            return true;
         }
 
         bool RemotePressed(int button)
@@ -90,7 +115,7 @@ namespace ClosingCrew
         /// </summary>
         public InputFrame Sample(Vector3 origin, byte[] counters, bool idle)
         {
-            InputFrame f = new InputFrame { counters = counters, keyboardMouse = keyboardMouse || touch };
+            InputFrame f = new InputFrame { counters = counters, keyboardMouse = keyboardMouse || touch, swapSeq = sentSwapSeq, swapPair = sentSwapPair };
             if (idle) return f;
             f.move = Move;
             f.attackHeld = AttackHeld;
@@ -142,6 +167,7 @@ namespace ClosingCrew
             get
             {
                 if (remote) return remoteFrame.attackHeld;
+                if (keyboardMouse && HotbarZone.MouseCaptured) return false; // a click on the hotbar drags, never swings
                 return Held(ControlAction.Attack);
             }
         }

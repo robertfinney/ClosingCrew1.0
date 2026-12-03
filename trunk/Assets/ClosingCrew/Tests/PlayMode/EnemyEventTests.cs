@@ -106,9 +106,17 @@ namespace ClosingCrew.Tests
             }
             Assert.IsTrue(walked, "no generated enemy walked toward its prey or the store");
             Assert.IsTrue(attacked, "no generated enemy attacked a crew member, customer or the store wall");
+            // Hunters walk and strike within frames (mist beasts no longer wait in ambush): give the hordes time to move.
             int moved = 0;
-            foreach (KeyValuePair<Enemy, Vector3> kv in start)
-                if (kv.Key != null && Vector3.Distance(kv.Key.transform.position, kv.Value) > 1f) moved++;
+            float moveUntil = Time.realtimeSinceStartup + 60f;
+            while (true)
+            {
+                moved = 0;
+                foreach (KeyValuePair<Enemy, Vector3> kv in start)
+                    if (kv.Key != null && Vector3.Distance(kv.Key.transform.position, kv.Value) > 1f) moved++;
+                if (moved > 5 || Time.realtimeSinceStartup > moveUntil) break;
+                yield return null;
+            }
             Assert.Greater(moved, 5, "hordes did not move");
             Time.timeScale = 1f;
             Capture();

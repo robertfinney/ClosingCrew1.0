@@ -620,5 +620,53 @@ namespace ClosingCrew.Tests
             Assert.IsNotNull(c.items[0]);
             Assert.That(c.itemVariants[0], Is.InRange(1, 3), "a bought unit has a variant");
         }
+
+        /// <summary>Full item slots: picking up a product swaps it with the last slot touched, whose product drops.</summary>
+        [UnityTest]
+        public IEnumerator PickUp_WithFullSlots_SwapsTheLastSlotTouched()
+        {
+            CrewMember c = Crew;
+            ClearItems(c);
+            c.ReceiveProduct(GameConfig.Lasagna, 1);
+            c.ReceiveProduct(GameConfig.Lasagna, 2);
+            c.ReceiveProduct(GameConfig.Lasagna, 3);
+            Assert.AreEqual(2, c.lastItemSlot, "the last slot filled is the last slot touched");
+            c.lastItemSlot = 1;                   // as if key 2 was the last pressed
+            ProductDef other = GameConfig.AllProducts[0] != GameConfig.Lasagna ? GameConfig.AllProducts[0] : GameConfig.AllProducts[1];
+            LootDrop loot = LootDrop.Spawn(Gm.WorldRoot, c.transform.position, LootKind.Product, null, null, other, 3);
+            PickUp(c, loot);
+            yield return null;
+            Assert.AreSame(other, c.items[1], "the grabbed product took slot 2");
+            Assert.AreEqual(3, c.itemVariants[1]);
+            Assert.AreSame(GameConfig.Lasagna, c.items[0]);
+            Assert.AreSame(GameConfig.Lasagna, c.items[2]);
+            LootDrop dropped = LootDrop.All.Find(l => l != null && l != loot && l.product == GameConfig.Lasagna && l.variant == 2);
+            Assert.IsNotNull(dropped, "slot 2's old product went on the ground with its variant");
+        }
+
+        /// <summary>Item slots 1-3 swap their products and variants (the hotbar's drag and drop).</summary>
+        [UnityTest]
+        public IEnumerator SwapItems_SwapsProductsAndVariants()
+        {
+            CrewMember c = Crew;
+            ClearItems(c);
+            c.ReceiveProduct(GameConfig.Lasagna, 2);
+            Assert.IsTrue(c.SwapItems(0, 2), "a product moves into an empty slot");
+            Assert.IsNull(c.items[0]);
+            Assert.AreSame(GameConfig.Lasagna, c.items[2]);
+            Assert.AreEqual(2, c.itemVariants[2]);
+            Assert.AreEqual(2, c.lastItemSlot, "the slot dropped on is the last touched");
+            ProductDef other = GameConfig.AllProducts[0] != GameConfig.Lasagna ? GameConfig.AllProducts[0] : GameConfig.AllProducts[1];
+            c.ReceiveProduct(other, 1);
+            Assert.AreSame(other, c.items[0]);
+            Assert.IsTrue(c.SwapItems(2, 0));
+            Assert.AreSame(GameConfig.Lasagna, c.items[0]);
+            Assert.AreEqual(2, c.itemVariants[0]);
+            Assert.AreSame(other, c.items[2]);
+            Assert.AreEqual(1, c.itemVariants[2]);
+            Assert.IsFalse(c.SwapItems(1, 1), "a slot onto itself is no swap");
+            Assert.IsFalse(c.SwapItems(0, 3), "only slots 1-3");
+            yield return null;
+        }
     }
 }

@@ -349,7 +349,7 @@ namespace ClosingCrew
                 if (h == null || h.IsDead) continue;
                 if (h.team != Team.Crew && h.team != Team.Customer) continue;
                 float d = Art.FlatDistance(origin, h.transform.position);
-                if (h.team == Team.Crew) d -= 1.5f; // prefer crew slightly
+                if (def.preferCustomers ? h.team == Team.Customer : h.team == Team.Crew) d -= 1.5f; // prefer crew slightly (beasts: customers)
                 if (d < bestD) { bestD = d; best = h; }
             }
             return best;

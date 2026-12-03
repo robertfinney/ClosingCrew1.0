@@ -83,6 +83,8 @@ namespace ClosingCrew
         public float lootChance;
         public float scale;
         public Color color;
+        /// <summary>Goes for customers before crew (crew are otherwise preferred slightly).</summary>
+        public bool preferCustomers;
     }
 
     /// <summary>
@@ -107,7 +109,11 @@ namespace ClosingCrew
         public const float DawnBlendSeconds = 4f;     // closing -> day: sun, sky, ambient, grade and street lights fade over this
 
         // Economy
-        public const int SalesGoal = 1000;
+        /// <summary>Work day 1's sales goal; every later work day adds <see cref="SalesGoalStep"/>.</summary>
+        public const int SalesGoalFirstDay = 100;
+        public const int SalesGoalStep = 50;
+        /// <summary>The sales goal of work day <paramref name="day"/> (1-based): $100, $150, $200...</summary>
+        public static int SalesGoalFor(int day) { return SalesGoalFirstDay + SalesGoalStep * Mathf.Max(0, day - 1); }
         public const int SalaryPerDay = 40;
         public const int MaxMoney = 99999;
         public const float StoreMaxHealth = 10000f;
@@ -238,7 +244,7 @@ namespace ClosingCrew
 
         public static readonly EnemyDef Protester = new EnemyDef { name = "Angry Protester", health = 3, speed = 3.2f, damage = 1, attackInterval = 1.2f, storeDamage = 3, xp = 1, aggroRange = 9, lootChance = 0.25f, scale = 1f, color = new Color(0.55f, 0.35f, 0.25f) };
         public static readonly EnemyDef AlienTrooper = new EnemyDef { name = "Alien Shock Trooper", health = 5, speed = 3.6f, damage = 2, attackInterval = 1.4f, storeDamage = 6, xp = 3, aggroRange = 14, lootChance = 0.5f, scale = 1.1f, color = new Color(0.25f, 0.75f, 0.35f) };
-        public static readonly EnemyDef TentacleBeast = new EnemyDef { name = "Tentacle Flesh Beast", health = 6, speed = 4.2f, damage = 2, attackInterval = 1.1f, storeDamage = 0, xp = 4, aggroRange = 7, lootChance = 0.6f, scale = 1.3f, color = new Color(0.45f, 0.15f, 0.35f) };
+        public static readonly EnemyDef TentacleBeast = new EnemyDef { name = "Tentacle Flesh Beast", health = 6, speed = 4.2f, damage = 2, attackInterval = 1.1f, storeDamage = 5, xp = 4, aggroRange = 14, lootChance = 0.6f, scale = 1.3f, color = new Color(0.45f, 0.15f, 0.35f), preferCustomers = true };
         public static readonly EnemyDef Zombie = new EnemyDef { name = "Frenzied Zombie", health = 2, speed = 2.8f, damage = 1, attackInterval = 1.2f, storeDamage = 3, xp = 1, aggroRange = 10, lootChance = 0.2f, scale = 1f, color = new Color(0.35f, 0.45f, 0.3f) };
         /// <summary>Hell on Earth demons: tough and hard-hitting, they hunt every crew member and customer on the map
         /// (long aggro range) and never bother with the store walls.</summary>

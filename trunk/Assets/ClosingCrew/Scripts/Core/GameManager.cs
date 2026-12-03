@@ -34,7 +34,7 @@ namespace ClosingCrew
         public float TimeLeft { get { return Mathf.Max(0f, GameConfig.WorkDayLength - DayElapsed); } }
 
         public int CurrentSales { get; private set; }
-        public int SalesGoal { get { return GameConfig.SalesGoal; } }
+        public int SalesGoal { get { return GameConfig.SalesGoalFor(WorkDay); } }
         public int SurplusFunds { get { return Mathf.Max(0, CurrentSales - SalesGoal); } }
         public int StoreFunds { get; private set; }
         public bool TruckDelivered { get; set; }

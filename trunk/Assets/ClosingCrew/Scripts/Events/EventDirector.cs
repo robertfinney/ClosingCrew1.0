@@ -307,7 +307,7 @@ namespace ClosingCrew
                 if (layout != null && layout.ambushPoints.Count > 0)
                     p = layout.ambushPoints[Random.Range(0, layout.ambushPoints.Count)] + new Vector3(Random.Range(-4f, 4f), 0f, Random.Range(-4f, 4f));
                 else p = new Vector3(Random.Range(-20f, 20f), 0f, Random.Range(-30f, -14f));
-                Enemy.Spawn(transform, p, GameConfig.TentacleBeast, true);
+                Enemy.Spawn(transform, p, GameConfig.TentacleBeast, false); // they come out of the mist hunting
             }
         }
     }

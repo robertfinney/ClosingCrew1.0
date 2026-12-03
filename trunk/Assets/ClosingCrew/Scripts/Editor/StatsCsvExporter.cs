@@ -64,7 +64,7 @@ namespace ClosingCrew.EditorTools
                 { "RivalCrew", new EnemyNotes { evt = "Rival Store", count = Range(GameConfig.RivalMin, GameConfig.RivalMax) + " (" + GameConfig.RivalVans + " vans)", behavior = Hunter } },
                 { "Zombie", new EnemyNotes { evt = "Zombie Outbreak", count = Range(GameConfig.ZombieMin, GameConfig.ZombieMax), behavior = Hunter } },
                 { "AlienTrooper", new EnemyNotes { evt = "Alien Invasion", count = Range(GameConfig.AlienTrooperMin, GameConfig.AlienTrooperMax) + " (dropped by ship)", behavior = Hunter } },
-                { "TentacleBeast", new EnemyNotes { evt = "Mist", count = Range(GameConfig.BeastMin, GameConfig.BeastMax), behavior = "Ambusher: waits at post until prey comes close; never attacks store" } },
+                { "TentacleBeast", new EnemyNotes { evt = "Mist", count = Range(GameConfig.BeastMin, GameConfig.BeastMax), behavior = "Hunts customers first, then crew; otherwise attacks the store walls" } },
                 { "Demon", new EnemyNotes { evt = "Hell on Earth", count = Range(GameConfig.DemonMin, GameConfig.DemonMax) + " (1-" + GameConfig.HellPortalsMax + " portals)", behavior = "Hunts every crew member/customer on the map; never attacks store" } },
                 { "GiantWorm", new EnemyNotes { evt = "Giant Worms", count = Range(GameConfig.WormMin, GameConfig.WormMax) + " (1-" + GameConfig.WormHolesMax + " holes)", behavior = Hunter } },
                 { "SyntheticRobot", new EnemyNotes { evt = "Robot Uprising", count = Range(GameConfig.RobotMin, GameConfig.RobotMax), behavior = Hunter } },
@@ -326,7 +326,7 @@ namespace ClosingCrew.EditorTools
             rows.Add(new[] { "Max Empty Shelves", Customer.MaxEmptyShelves.ToString(Inv), "shelves", "They stop shopping after this many empty shelves" });
             rows.Add(new[] { "Checkout Time", N(CheckoutLane.CheckoutTime), "s", "Crew task at a register; customers queue at the shortest lane" });
             rows.Add(new[] { "Checkout Time with Liquor", N(CheckoutLane.LiquorCheckoutTime), "s", "ID check for liquor products (ProductStats.csv)" });
-            rows.Add(new[] { "Payment", "Basket total", "$", "Sum of product prices (ProductStats.csv); counts toward the $" + GameConfig.SalesGoal + " sales goal" });
+            rows.Add(new[] { "Payment", "Basket total", "$", "Sum of product prices (ProductStats.csv); counts toward the day's sales goal" });
             rows.Add(new[] { "Leaves Empty-Handed", "No items", "", "A customer with an empty basket walks out without paying" });
             rows.Add(new[] { "Closing Behavior", "Stop shopping", "", "When closing starts they head straight to checkout" });
             rows.Add(new[] { "Alien Abduction", "Radius " + N(AlienShip.BeamRadius), "units", "The alien ship's tractor beam takes customers (and their basket) away" });
@@ -356,7 +356,7 @@ namespace ClosingCrew.EditorTools
             add("Work Day", "Day Transition", N(GameConfig.DayFadeOutSeconds) + " + " + N(GameConfig.DayFadeInSeconds), "s", "Fade to black, then fade in while the lighting blends from closing to day over " + N(GameConfig.DawnBlendSeconds) + " s");
 
             // Economy
-            add("Economy", "Sales Goal", GameConfig.SalesGoal.ToString(Inv), "$", "Per day: customer checkouts and crew purchases count");
+            add("Economy", "Sales Goal", GameConfig.SalesGoalFirstDay.ToString(Inv), "$", "Work day 1; +$" + GameConfig.SalesGoalStep + " each later work day. Customer checkouts and crew purchases count");
             add("Economy", "Salary per Day", GameConfig.SalaryPerDay.ToString(Inv), "$", "To each crew member alive at the end of a won day");
             add("Economy", "Max Money", GameConfig.MaxMoney.ToString(Inv), "$", "Per crew member");
 
@@ -412,7 +412,7 @@ namespace ClosingCrew.EditorTools
         /// <summary>One row per enemy and item it can drop, with the chance per kill (mirrors LootDrop.Roll).</summary>
         static List<string[]> Loot()
         {
-            string productRule = "Needs a free item slot (" + GameConfig.CrewItemSlots + "); see ProductStats.csv";
+            string productRule = "Goes in a free item slot (" + GameConfig.CrewItemSlots + "); with every slot full it swaps with the last slot used, which drops; see ProductStats.csv";
             string weaponRule = "Added to the crew member's weapons and equipped; see WeaponStats.csv";
             string armorRule = "Replaces worn armor (the old one is dropped); see ArmorStats.csv";
             string common = "; pick up within " + N(LootDrop.PickupReach) + "; despawns after " + N(LootDrop.DespawnSeconds) + " s";

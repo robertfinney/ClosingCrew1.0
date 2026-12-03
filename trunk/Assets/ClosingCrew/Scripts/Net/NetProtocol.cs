@@ -58,6 +58,8 @@ namespace ClosingCrew
         public bool item0Held, item1Held, item2Held, sprintHeld;
         public Vector3 aimDir, aimPoint;
         public byte[] counters; // Presses long
+        /// <summary>Bumped for each hotbar drag that swaps two item slots; swapPair = from * 3 + to (the latest swap).</summary>
+        public byte swapSeq, swapPair;
 
         public bool ItemHeld(int i) { return i == 0 ? item0Held : i == 1 ? item1Held : i == 2 && item2Held; }
 
@@ -74,6 +76,7 @@ namespace ClosingCrew
                 w.Write(aimDir.x); w.Write(aimDir.z);
                 w.Write(aimPoint.x); w.Write(aimPoint.y); w.Write(aimPoint.z);
                 for (int i = 0; i < Presses; i++) w.Write(counters != null && i < counters.Length ? counters[i] : (byte)0);
+                w.Write(swapSeq); w.Write(swapPair);
                 w.Flush();
                 return ms.ToArray();
             }
@@ -89,6 +92,7 @@ namespace ClosingCrew
             f.aimDir = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());
             f.aimPoint = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
             f.counters = r.ReadBytes(Presses);
+            f.swapSeq = r.ReadByte(); f.swapPair = r.ReadByte();
             return f;
         }
     }

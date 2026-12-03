@@ -75,6 +75,9 @@ namespace ClosingCrew
         float speedBonus;
         float speedBonusUntil;
         readonly float[] itemHold = { -1f, -1f, -1f }; // seconds an item key has been held; -1 = not holding
+        /// <summary>The item slot (0-2) touched last: its key was pressed, it got a product, or a product was dragged
+        /// into it. Picking up a product with every slot full swaps it with the product here.</summary>
+        public int lastItemSlot;
 
         public Vector3 Facing { get { return facing; } }
         /// <summary>True during a melee swing (enemies read it to evade follow-up swings).</summary>
@@ -270,6 +273,8 @@ namespace ClosingCrew
 
             for (int i = 0; i < items.Length; i++)
                 UpdateItemKey(i, input.ItemPressed(i), input.ItemHeld(i), dt);
+            int swapA, swapB;
+            if (input.TakeSwap(out swapA, out swapB)) SwapItems(swapA, swapB); // a LAN player dragged on their hotbar
 
             if (atCounter && input.ShopCyclePressed) shopIndex = (shopIndex + 1) % GameConfig.AllProducts.Length;
             if (input.InteractPressed)
@@ -420,6 +425,7 @@ namespace ClosingCrew
                 {
                     items[i] = p;
                     itemVariants[i] = variant > 0 ? (byte)ItemSprites.Shown(variant) : ItemSprites.RollVariant();
+                    lastItemSlot = i;
                     Sfx.Play(SfxId.Pickup, 0.6f);
                     return;
                 }
@@ -436,6 +442,7 @@ namespace ClosingCrew
             if (i < 0 || i >= items.Length) return;
             if (pressed)
             {
+                lastItemSlot = i;
                 if (items[i] != null && items[i].throwable) itemHold[i] = 0f;
                 else { UseItem(i); return; }
             }
@@ -522,6 +529,25 @@ namespace ClosingCrew
             return true;
         }
 
+        /// <summary>
+        /// Swaps the products (and their variants) in item slots a and b; either may be empty. The hotbar's drag and
+        /// drop calls it (a LAN player's drag reaches the host through their input). b becomes the last slot touched.
+        /// </summary>
+        public bool SwapItems(int a, int b)
+        {
+            if (a < 0 || b < 0 || a >= items.Length || b >= items.Length || a == b) return false;
+            if (items[a] == null && items[b] == null) return false;
+            ProductDef p = items[a];
+            items[a] = items[b];
+            items[b] = p;
+            byte v = itemVariants[a];
+            itemVariants[a] = itemVariants[b];
+            itemVariants[b] = v;
+            itemHold[a] = itemHold[b] = -1f;
+            lastItemSlot = b;
+            return true;
+        }
+
         void Consume(ProductDef p)
         {
             if (p.heal > 0f) health.Heal(p.heal);
@@ -600,8 +626,20 @@ namespace ClosingCrew
                 case LootKind.Product:
                     bool hasSlot = false;
                     for (int i = 0; i < items.Length; i++) if (items[i] == null) hasSlot = true;
-                    if (!hasSlot) { FlashError("Item slots full (use 1-3)"); Sfx.Play(SfxId.Error); return; }
-                    ReceiveProduct(l.product, l.variant);
+                    if (!hasSlot)
+                    {
+                        // Every slot full: the product in the last slot touched goes on the ground in its place.
+                        int s = Mathf.Clamp(lastItemSlot, 0, items.Length - 1);
+                        ProductDef old = items[s];
+                        int oldVariant = ItemSprites.Shown(itemVariants[s]);
+                        items[s] = l.product;
+                        itemVariants[s] = (byte)ItemSprites.Shown(l.variant);
+                        itemHold[s] = -1f;
+                        GameManager gmSwap = GameManager.Instance;
+                        LootDrop.Spawn(gmSwap != null ? gmSwap.WorldRoot : null, transform.position + facing, LootKind.Product, null, null, old, oldVariant);
+                        GameManager.Post(DisplayName + " swapped " + old.name + " for " + l.product.name + ".");
+                    }
+                    else ReceiveProduct(l.product, l.variant);
                     break;
             }
             Sfx.Play(SfxId.Pickup);

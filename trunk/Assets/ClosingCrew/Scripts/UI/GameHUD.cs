@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace ClosingCrew
 {
@@ -1165,10 +1167,13 @@ namespace ClosingCrew
                 string line = QuoteLine(active[idx], 800f);
                 Shadowed(Block(new Rect(cx - 400, vh - 206, 800, 66)), line, quote, new Color(UiSkin.Bone.r, UiSkin.Bone.g, UiSkin.Bone.b, a));
             }
-            if (c == null) return;
+            if (c == null) { EndSlotDrag(); return; }
             Rect p = Block(new Rect(cx - 320, vh - 138, 640, 114));
+            HotbarZone.Set(p, scale);
             UiSkin.Panel(p);
             float sx = p.x + 16, sy = p.y + 13, s = 88f;
+            for (int i = 0; i < 3; i++) slotRects[i] = new Rect(sx + (s + 8) * 2 + 18 + i * (s + 8), sy, s, s);
+            UpdateSlotDrag(gm, c);
             // W: weapon
             Rect ws = new Rect(sx, sy, s, s);
             UiSkin.HudPanel(ws, UiSkin.GoldBright);
@@ -1193,13 +1198,15 @@ namespace ClosingCrew
             }
             Label(new Rect(asl.x + 6, asl.y + 2, 20, 20), "A", keyStyle, UiSkin.Gold);
             // 1-3: items
+            int dropOn = dragSlot >= 0 ? SlotAt(dragPos) : -1;
             for (int i = 0; i < 3; i++)
             {
-                Rect r = new Rect(sx + (s + 8) * 2 + 18 + i * (s + 8), sy, s, s);
+                Rect r = slotRects[i];
                 ProductDef pd = c.items[i];
-                UiSkin.HudPanel(r, UiSkin.Gold);
+                UiSkin.HudPanel(r, i == dropOn && i != dragSlot ? UiSkin.GoldBright : UiSkin.Gold);
                 float charge = c.ThrowCharge(i);
-                if (pd != null)
+                if (pd != null && i == dragSlot) Fill(new Rect(r.x + 4, r.y + 4, s - 8, s - 8), new Color(0f, 0f, 0f, 0.45f)); // lifted out
+                else if (pd != null)
                 {
                     // The unit's variant icon; a charging Vodka throw shows the lit firebomb.
                     if (!ItemSprites.DrawIcon(SlotArt(r), SlotDef(pd, c.itemVariants[i], charge)))
@@ -1212,10 +1219,106 @@ namespace ClosingCrew
                 if (charge > 0f) Fill(new Rect(r.x + 4, r.y + s - 6, (s - 8) * charge, 4), new Color(1f, 0.55f, 0.1f));
                 Label(new Rect(r.x + 6, r.y + 2, 20, 20), (i + 1).ToString(), keyStyle, UiSkin.Gold);
             }
+            // The product being dragged follows the cursor or finger.
+            if (dragSlot >= 0 && c.items[dragSlot] != null)
+            {
+                ProductDef dp = c.items[dragSlot];
+                Rect g = new Rect(dragPos.x - 34, dragPos.y - 34, 68, 68);
+                if (!ItemSprites.DrawIcon(g, SlotDef(dp, c.itemVariants[dragSlot], 0f)))
+                    Fill(new Rect(g.x + 20, g.y + 10, 28, 42), dp.color);
+            }
             float mx = sx + (s + 8) * 5 + 26;
             Label(new Rect(mx, p.y + 18, p.xMax - mx - 16, 44), "$" + c.money, moneyStyle, UiSkin.GoldBright);
             string weapon = c.CurrentWeapon.name + (c.weapons.Count > 1 ? " (" + (c.weaponIndex + 1) + "/" + c.weapons.Count + ")" : "");
             Label(new Rect(mx, p.y + 64, p.xMax - mx - 16, 30), weapon, centerSmall, UiSkin.BoneDim);
+        }
+
+        // ------------------------------------------------------------------ hotbar drag and drop (item slots 1-3)
+
+        readonly Rect[] slotRects = new Rect[3];
+        int dragSlot = -1;      // the item slot being dragged, -1 = none
+        int dragTouch = -1;     // the finger dragging it (touch), -1 = the mouse
+        int dragFrame = -1;
+        Vector2 dragPos;        // the pointer, in virtual GUI pixels
+
+        int SlotAt(Vector2 gui)
+        {
+            for (int i = 0; i < slotRects.Length; i++) if (slotRects[i].Contains(gui)) return i;
+            return -1;
+        }
+
+        Vector2 ScreenToGui(Vector2 screen) { return new Vector2(screen.x / scale, (Screen.height - screen.y) / scale); }
+
+        void EndSlotDrag() { dragSlot = -1; dragTouch = -1; }
+
+        /// <summary>
+        /// Click (or touch) and drag a product from one item slot onto another to swap them. Polled once a frame from
+        /// the Input System, so it works the same with a mouse and a finger.
+        /// </summary>
+        void UpdateSlotDrag(GameManager gm, CrewMember c)
+        {
+            if (dragFrame == Time.frameCount) return;
+            dragFrame = Time.frameCount;
+            if (gm.Paused) { EndSlotDrag(); return; } // clicks belong to the pause menu
+
+            bool down = false, released = false;
+            Vector2 screen = Vector2.zero;
+            if (dragSlot >= 0)
+            {
+                // Follow the pointer that started the drag until it lets go.
+                if (dragTouch < 0)
+                {
+                    Mouse m = Mouse.current;
+                    if (m != null && m.leftButton.isPressed) { down = true; screen = m.position.ReadValue(); }
+                    else released = true;
+                }
+                else
+                {
+                    released = true;
+                    Touchscreen ts = Touchscreen.current;
+                    if (ts != null)
+                        foreach (TouchControl t in ts.touches)
+                            if (t.press.isPressed && t.touchId.ReadValue() == dragTouch) { down = true; released = false; screen = t.position.ReadValue(); }
+                }
+                if (down) dragPos = ScreenToGui(screen);
+                if (released)
+                {
+                    int to = SlotAt(dragPos);
+                    if (to >= 0 && to != dragSlot) SwapSlots(gm, c, dragSlot, to);
+                    EndSlotDrag();
+                }
+                return;
+            }
+
+            // Start a drag on a slot that holds a product.
+            Mouse mouse = Mouse.current;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+                TryStartDrag(c, ScreenToGui(mouse.position.ReadValue()), -1);
+            Touchscreen touches = Touchscreen.current;
+            if (dragSlot < 0 && touches != null)
+                foreach (TouchControl t in touches.touches)
+                    if (t.press.wasPressedThisFrame && TryStartDrag(c, ScreenToGui(t.position.ReadValue()), t.touchId.ReadValue())) break;
+        }
+
+        bool TryStartDrag(CrewMember c, Vector2 gui, int touchId)
+        {
+            int i = SlotAt(gui);
+            if (i < 0 || c.items[i] == null) return false;
+            dragSlot = i;
+            dragTouch = touchId;
+            dragPos = gui;
+            return true;
+        }
+
+        /// <summary>Swaps two item slots: directly where this PC runs the game, through the host on a LAN client.</summary>
+        static void SwapSlots(GameManager gm, CrewMember c, int a, int b)
+        {
+            if (Net.Simulates) { if (c.SwapItems(a, b)) Sfx.Play(SfxId.Pickup, 0.4f); return; }
+            PlayerInputSource src = gm.JoinedInputs.Count > 0 ? gm.JoinedInputs[0] : null;
+            if (src == null) return;
+            src.RequestSwap(a, b);
+            c.SwapItems(a, b); // shown at once; the host's next snapshot confirms it
+            Sfx.Play(SfxId.Pickup, 0.4f);
         }
 
         /// <summary>The art area of an 88 px hotbar slot: clear of the key hint (top left) and the label (bottom).</summary>
