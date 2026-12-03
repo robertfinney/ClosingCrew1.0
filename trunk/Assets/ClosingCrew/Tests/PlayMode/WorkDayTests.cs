@@ -414,7 +414,7 @@ namespace ClosingCrew.Tests
             }
             Gm.SetWorkDayForReview(1);
             Assert.IsFalse(Gm.Director.RandomOptions().Contains(NightEvent.RobotUprising), "robots only on days 4-5");
-            Gm.SetWorkDayForReview(5);
+            Gm.SetWorkDayForReview(GameConfig.WorkDayCount);
             Assert.IsTrue(Gm.Director.RandomOptions().Contains(NightEvent.RobotUprising));
             Assert.IsFalse(Gm.Director.RandomOptions().Contains(NightEvent.GiantWorms), "worms only on days 1-3");
         }

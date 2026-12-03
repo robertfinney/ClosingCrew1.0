@@ -203,7 +203,7 @@ namespace ClosingCrew
         public const float LightingBlendSeconds = 6f; // day -> night -> closing: sun, sky, ambient, grade and street lights fade over this
 
         // Work days: a run is five work days. Winning one moves on to the next day's team huddle; losing starts again at day 1.
-        public const int WorkDayCount = 5;
+        public const int WorkDayCount = 10;
         public const float DayFadeOutSeconds = 0.9f;  // PROCEED / timer: the screen fades to black over this...
         public const float DayFadeInSeconds = 1.6f;   // ...the next day's huddle is built behind it, then it fades back in
         public const float DawnBlendSeconds = 4f;     // closing -> day: sun, sky, ambient, grade and street lights fade over this
@@ -455,7 +455,7 @@ namespace ClosingCrew
         /// <summary>Giant Worms: burst out of holes in the ground in numbers, hunt nearby crew and customers, otherwise
         /// gnaw at the store walls.</summary>
         public static readonly EnemyDef GiantWorm = new EnemyDef { name = "Giant Worm", health = 4, speed = 3f, damage = 1, attackInterval = 1.2f, storeDamage = 4, xp = 2, aggroRange = 10, lootChance = 0.3f, scale = 1.2f, color = new Color(0.55f, 0.36f, 0.3f) };
-        /// <summary>Robot Uprising (work days 4-5): a tough, hard-hitting regiment that marches on the store.</summary>
+        /// <summary>Robot Uprising (work days 4 on): a tough, hard-hitting regiment that marches on the store.</summary>
         public static readonly EnemyDef SyntheticRobot = new EnemyDef { name = "Synthetic Robot", health = 10, speed = 3.4f, damage = 3, attackInterval = 1.5f, storeDamage = 8, xp = 5, aggroRange = 16, lootChance = 0.6f, scale = 1.15f, color = new Color(0.55f, 0.6f, 0.65f) };
         public static readonly EnemyDef RivalCrew = new EnemyDef { name = "Rival Store Crew", health = 4, speed = 3.8f, damage = 1, attackInterval = 1.0f, storeDamage = 4, xp = 2, aggroRange = 12, lootChance = 0.4f, scale = 1f, color = new Color(0.1f, 0.25f, 0.55f) };
 
@@ -516,7 +516,7 @@ namespace ClosingCrew
         /// <summary>Events the director starts on a schedule, never as a random pick (the work-day-3 boss).</summary>
         public static bool IsScriptedEvent(NightEvent e) { return e == NightEvent.BossFight || e == NightEvent.MerchantCaravan; }
 
-        // The merchant caravan (a daytime event, work days 4-5): merchant-only gear, paid from each player's own money.
+        // The merchant caravan (a daytime event, work days 4 on): merchant-only gear, paid from each player's own money.
         public const int MerchantFirstDay = 4;
         /// <summary>The chance the caravan comes on an eligible work day.</summary>
         public const float MerchantChance = 0.6f;
@@ -599,8 +599,8 @@ namespace ClosingCrew
             {
                 case NightEvent.AlienInvasion:
                 case NightEvent.Mist:
-                case NightEvent.HellOnEarth: first = 2; last = 5; return;
-                case NightEvent.RobotUprising: first = 4; last = 5; return;
+                case NightEvent.HellOnEarth: first = 2; last = WorkDayCount; return;
+                case NightEvent.RobotUprising: first = 4; last = WorkDayCount; return;
                 case NightEvent.BossFight: first = last = BossWorkDay; return;
                 case NightEvent.MerchantCaravan: first = MerchantFirstDay; last = WorkDayCount; return;
                 default: first = 1; last = 3; return; // panicked mob, zombies, tornado, rival store, giant worms

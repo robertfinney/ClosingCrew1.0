@@ -62,7 +62,7 @@ namespace ClosingCrew.Tests
         // ------------------------------------------------------------------ events by work day
 
         [UnityTest]
-        [Timeout(300000)]
+        [Timeout(900000)]
         public IEnumerator NightFalls_OnEveryWorkDay_AndOnlyThatDaysEventsPlay()
         {
             for (int day = 1; day <= GameConfig.WorkDayCount; day++)

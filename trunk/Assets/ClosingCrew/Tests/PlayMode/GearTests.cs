@@ -210,7 +210,7 @@ namespace ClosingCrew.Tests
             Assert.AreSame(armorToday, c.armor);
             Assert.AreEqual(loot + 1, LootDrop.All.Count, "the old armor is dropped");
 
-            Assert.AreEqual(2, PurchaseCounter.TierCap(5), "rare gear by the last days");
+            Assert.AreEqual(2, PurchaseCounter.TierCap(GameConfig.WorkDayCount), "rare gear by the last days");
             yield return null;
         }
 

@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 namespace ClosingCrew.Tests
 {
     /// <summary>
-    /// The merchant caravan: a daytime event on work days 4-5 that sells merchant-only gear for the players' own
+    /// The merchant caravan: a daytime event from work day 4 on that sells merchant-only gear for the players' own
     /// money (their salary), each offer once, and drives off at nightfall.
     /// </summary>
     public class MerchantTests

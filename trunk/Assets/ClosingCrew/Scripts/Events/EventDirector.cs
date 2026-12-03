@@ -128,7 +128,7 @@ namespace ClosingCrew
         }
 
         /// <summary>
-        /// The merchant caravan, work days 4-5: once a day there's a <see cref="GameConfig.MerchantChance"/> it rolls into
+        /// The merchant caravan, work days 4 on: once a day there's a <see cref="GameConfig.MerchantChance"/> it rolls into
         /// the parking lot some time in the daytime; it drives off when night falls.
         /// </summary>
         void UpdateMerchant(GameManager gm)

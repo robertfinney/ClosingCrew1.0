@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ClosingCrew
 {
     /// <summary>
-    /// The merchant caravan (a daytime event on work days 4-5): a painted wagon and stall in the parking lot that sells
+    /// The merchant caravan (a daytime event from work day 4 on): a painted wagon and stall in the parking lot that sells
     /// merchant-only weapons, armor and items, plus the odd piece of rare everyday gear at a markup. Each offer sells
     /// once. Crew pay from their own money (their salary), exactly like the service desk: Q / next shows the next offer,
     /// E / interact buys it. It drives off at nightfall.
