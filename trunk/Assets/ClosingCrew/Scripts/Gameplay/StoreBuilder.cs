@@ -293,6 +293,7 @@ namespace ClosingCrew
                 surface.collectObjects = CollectObjects.Children;
                 surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
                 surface.BuildNavMesh();
+                NavMover.BakeBossMesh(staticRoot); // bosses: a 1.4-radius footprint
             }
             catch (System.Exception e)
             {

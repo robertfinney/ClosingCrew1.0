@@ -78,7 +78,7 @@ namespace ClosingCrew
             e.health.Init(def.health * (Net.Simulates ? Difficulty.EnemyHealthMult(Difficulty.Day) : 1f)); // tougher on later days (clients get the host's health)
             e.health.Died += e.OnDied;
             e.mover = go.AddComponent<NavMover>();
-            e.mover.Init(def.speed * Random.Range(0.9f, 1.1f));
+            e.mover.Init(def.speed * Random.Range(0.9f, 1.1f), def.boss != null && body != null && !EnemyPrefabSet.IsStandIn(def));
             if (body != null)
             {
                 UnityEngine.AI.NavMeshAgent agent = go.GetComponent<UnityEngine.AI.NavMeshAgent>();

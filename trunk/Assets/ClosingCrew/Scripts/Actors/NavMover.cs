@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -13,24 +14,124 @@ namespace ClosingCrew
         public float speed = 3f;
         Vector3 lastDestination = new Vector3(9999f, 0f, 9999f);
 
-        public void Init(float moveSpeed)
+        /// <summary>Starts moving at <paramref name="moveSpeed"/>. A boss paths on the boss NavMesh
+        /// (<see cref="BakeBossMesh"/>) so its 1-1.4 body keeps clear of cars and walls; anything else on the regular one.</summary>
+        public void Init(float moveSpeed, bool boss = false)
         {
             speed = moveSpeed;
+            bool bossMesh = boss && BossMeshReady;
             NavMeshHit hit;
-            if (NavMesh.SamplePosition(transform.position, out hit, 4f, NavMesh.AllAreas))
+            if (Sample(transform.position, bossMesh ? BossAgentTypeId : 0, bossMesh ? 8f : 4f, out hit))
             {
                 transform.position = hit.position;
                 agent = gameObject.AddComponent<NavMeshAgent>();
+                if (bossMesh)
+                {
+                    agent.enabled = false;
+                    agent.agentTypeID = BossAgentTypeId;
+                    agent.radius = BossAgentRadius;
+                    agent.height = BossAgentHeight;
+                    agent.enabled = true;
+                    agent.Warp(hit.position);
+                }
+                else
+                {
+                    agent.radius = 0.35f;
+                    agent.height = 1.8f;
+                }
                 agent.speed = speed;
                 agent.angularSpeed = 720f;
                 agent.acceleration = 30f;
                 agent.stoppingDistance = 0.2f;
-                agent.radius = 0.35f;
-                agent.height = 1.8f;
                 agent.autoBraking = true;
                 agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
             }
         }
+
+        // ---------------------------------------------------------------- the boss NavMesh
+
+        /// <summary>The boss agent type's footprint: the widest boss (1.4) and the tallest (6.5).</summary>
+        public const float BossAgentRadius = 1.4f, BossAgentHeight = 6.5f;
+        static int bossAgentTypeId = -1;
+        static NavMeshDataInstance bossMesh;
+
+        /// <summary>The boss agent type, created at runtime (no project-settings entry needed).</summary>
+        public static int BossAgentTypeId
+        {
+            get
+            {
+                if (bossAgentTypeId == -1 || NavMesh.GetSettingsByID(bossAgentTypeId).agentTypeID != bossAgentTypeId)
+                    bossAgentTypeId = NavMesh.CreateSettings().agentTypeID;
+                return bossAgentTypeId;
+            }
+        }
+
+        /// <summary>True when the boss NavMesh has been baked for the current level.</summary>
+        public static bool BossMeshReady { get { return bossMesh.valid; } }
+
+        /// <summary>
+        /// Bakes the boss NavMesh over the same physics colliders as the level's regular NavMeshSurface: either every
+        /// collider under <paramref name="root"/>, or every collider inside <paramref name="volume"/>. Paths on it keep a
+        /// boss's centre <see cref="BossAgentRadius"/> from walls and cars, so a gap narrower than its body is closed.
+        /// Replaces the previous level's boss mesh.
+        /// </summary>
+        public static void BakeBossMesh(Transform root, Bounds? volume = null)
+        {
+            if (bossMesh.valid) bossMesh.Remove();
+            bossMesh = default(NavMeshDataInstance);
+            try
+            {
+                NavMeshBuildSettings basis = NavMesh.GetSettingsByID(0);
+                NavMeshBuildSettings settings = NavMesh.GetSettingsByID(BossAgentTypeId);
+                settings.agentTypeID = BossAgentTypeId;
+                settings.agentRadius = BossAgentRadius;
+                settings.agentHeight = BossAgentHeight;
+                settings.agentClimb = basis.agentClimb;
+                settings.agentSlope = basis.agentSlope;
+                var sources = new List<NavMeshBuildSource>();
+                var markups = new List<NavMeshBuildMarkup>();
+                Bounds bounds;
+                if (volume.HasValue)
+                {
+                    bounds = volume.Value;
+                    NavMeshBuilder.CollectSources(bounds, ~0, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
+                }
+                else
+                {
+                    NavMeshBuilder.CollectSources(root, ~0, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
+                    bounds = new Bounds(root.position, Vector3.zero);
+                    foreach (Collider c in root.GetComponentsInChildren<Collider>()) bounds.Encapsulate(c.bounds);
+                    bounds.Expand(1f);
+                }
+                NavMeshData data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
+                if (data != null) bossMesh = NavMesh.AddNavMeshData(data);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[ClosingCrew] Boss NavMesh bake failed; bosses will path on the regular NavMesh. " + e.Message);
+            }
+        }
+
+        static bool Sample(Vector3 point, int agentTypeId, float range, out NavMeshHit hit)
+        {
+            if (agentTypeId == 0) return NavMesh.SamplePosition(point, out hit, range, NavMesh.AllAreas);
+            var filter = new NavMeshQueryFilter { agentTypeID = agentTypeId, areaMask = NavMesh.AllAreas };
+            return NavMesh.SamplePosition(point, out hit, range, filter);
+        }
+
+        /// <summary>True when the agent has reached the end of a path that stops short of its destination (the
+        /// target is somewhere its body doesn't fit, such as inside the store for a boss).</summary>
+        public bool BlockedShort
+        {
+            get
+            {
+                return AgentReady && !agent.pathPending && agent.pathStatus == NavMeshPathStatus.PathPartial
+                    && agent.remainingDistance <= agent.stoppingDistance + 0.5f;
+            }
+        }
+
+        /// <summary>The agent type this mover paths with (0: the regular one).</summary>
+        public int AgentTypeId { get { return agent != null ? agent.agentTypeID : 0; } }
 
         bool AgentReady { get { return agent != null && agent.enabled && agent.isOnNavMesh; } }
 
@@ -83,7 +184,7 @@ namespace ClosingCrew
         {
             point.y = 0f;
             NavMeshHit hit;
-            if (NavMesh.SamplePosition(point, out hit, 4f, NavMesh.AllAreas)) point = hit.position;
+            if (Sample(point, AgentTypeId, 4f, out hit)) point = hit.position;
             if (AgentReady) { agent.Warp(point); lastDestination = new Vector3(9999f, 0f, 9999f); }
             else transform.position = point;
         }

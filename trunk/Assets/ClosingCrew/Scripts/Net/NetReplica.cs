@@ -53,6 +53,14 @@ namespace ClosingCrew
             while (samples.Count > 2 && samples[1].t < NetClock.RenderTime - 1f) samples.RemoveAt(0);
         }
 
+        /// <summary>Jumps to a point now and forgets the older samples (a warp the host made, such as a boss's pounce).</summary>
+        public void Snap(Vector3 position)
+        {
+            samples.Clear();
+            position.y = transform.position.y;
+            transform.position = position;
+        }
+
         void Update()
         {
             if (samples.Count == 0) return;

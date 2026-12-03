@@ -40,6 +40,9 @@ namespace ClosingCrew
 
         float phaseTimer, phaseLength, netProgress;
         float heavyCooldownTimer;
+        /// <summary>Seconds left assaulting the store because the target can't be reached on the boss NavMesh.</summary>
+        float siegeTimer;
+        const float SiegeTime = 4f;
         Health bossHitTarget;
         float bossHitTimer;
         BossTelegraph telegraph;
@@ -59,6 +62,7 @@ namespace ClosingCrew
             }
             if (standIn) transform.localScale = Vector3.one * b.standInScale;
             if (Body != null) Body.neverDodges = true;
+            health.hitRadius = EnemyAppearance.BossRadius(b.kind); // crew connect at the drawn body's edge, not 0.5 inside it
             Transform pv = PulseVisual;
             if (pv != null) visualBaseScale = pv.localScale;
             heavyCooldownTimer = b.heavyCooldown * 0.5f; // the first heavy attack comes a little sooner
@@ -77,6 +81,7 @@ namespace ClosingCrew
             BossDef b = def.boss;
             heavyCooldownTimer -= dt;
             attackTimer -= dt;
+            siegeTimer -= dt;
             TickBossHit(dt);
 
             switch (Phase)
@@ -110,15 +115,21 @@ namespace ClosingCrew
                     mover.Stop();
                     Face(target.transform.position);
                     if (attackTimer <= 0f) RegularAttack(target);
+                    return;
                 }
-                else mover.MoveTo(target.transform.position);
-                return;
+                if (siegeTimer <= 0f)
+                {
+                    mover.MoveTo(target.transform.position);
+                    if (!mover.BlockedShort) return;
+                    siegeTimer = SiegeTime; // the target is where this body doesn't fit (inside the store): go for the walls
+                }
             }
 
             StoreStructure store = StoreStructure.Instance;
             if (store == null) return;
             Vector3 p = store.NearestAttackPoint(transform.position);
-            if (mover.Near(p, Mathf.Max(1.6f, b.reach - 0.5f)))
+            // the boss NavMesh keeps its centre a body radius off the walls, so the stop distance allows for that
+            if (mover.Near(p, Mathf.Max(1.6f, EnemyAppearance.BossRadius(b.kind) + 0.3f, b.reach - 0.5f)))
             {
                 mover.Stop();
                 Face(store.bounds.center);
@@ -270,7 +281,11 @@ namespace ClosingCrew
         void UpdateBossVisuals()
         {
             BossDef b = def.boss;
-            if (telegraph != null) telegraph.Show(!dead && Phase == BossPhase.Charging, HeavyPoint, HeavyDir, PhaseProgress);
+            if (telegraph != null)
+            {
+                telegraph.Show(!dead && Phase == BossPhase.Charging, HeavyPoint, HeavyDir, PhaseProgress);
+                telegraph.ShowStun(!dead && Phase == BossPhase.Stunned, transform.position); // "hit it now", in every facing
+            }
             // A stand-in body has no charge clip: it swells and shudders while the heavy attack winds up.
             Transform pv = BossStandIn ? PulseVisual : null;
             if (pv != null)
@@ -284,7 +299,7 @@ namespace ClosingCrew
         void BossDied()
         {
             SetPhase(BossPhase.Hunting, 0f);
-            if (telegraph != null) telegraph.Show(false, Vector3.zero, Vector3.forward, 0f);
+            if (telegraph != null) { telegraph.Show(false, Vector3.zero, Vector3.forward, 0f); telegraph.ShowStun(false, Vector3.zero); }
             if (CurrentBoss == this) CurrentBoss = Enemy.All.Find(x => x != null && x != this && x.IsAlive && x.IsBoss); // the next boss's bar
             if (!Net.Simulates) return;
             for (int i = 1; i < GameConfig.BossLootDrops; i++)
@@ -324,6 +339,13 @@ namespace ClosingCrew
             {
                 BossPhase prev = Phase;
                 Phase = p;
+                // A pounce or eruption warps the host's body to the landing point, often by less than the replica's
+                // snap distance: snap here too, so the landing clip doesn't play while the body glides over.
+                if (prev == BossPhase.Charging && p == BossPhase.Stunned && def.boss.heavyShape == BossHeavyShape.AtTarget)
+                {
+                    NetReplica replica = GetComponent<NetReplica>();
+                    if (replica != null) replica.Snap(HeavyPoint);
+                }
                 OnBossPhaseChanged(prev, p);
             }
         }
@@ -340,8 +362,15 @@ namespace ClosingCrew
     /// </summary>
     public class BossTelegraph : MonoBehaviour
     {
-        Transform zone, fill;
+        Transform zone, fill, stunRing;
         BossDef boss;
+
+        public static readonly Color StunGold = new Color(1f, 0.78f, 0.18f);
+
+        /// <summary>True while the gold "hit it now" ring is under a stunned boss.</summary>
+        public bool StunVisible { get { return stunRing != null && stunRing.gameObject.activeSelf; } }
+        /// <summary>The stun ring's inner radius: just outside the boss's body.</summary>
+        public float StunRingRadius { get; private set; }
 
         public bool Visible { get { return zone != null && zone.gameObject.activeSelf; } }
 
@@ -353,7 +382,10 @@ namespace ClosingCrew
             Mesh shape = b.heavyShape == BossHeavyShape.Cone ? Fan(b.heavyRadius, b.coneAngle) : Fan(b.heavyRadius, 360f);
             t.zone = Piece("Zone", go.transform, shape, new Color(0.45f, 0.04f, 0.03f), 0.03f);
             t.fill = Piece("Fill", go.transform, shape, new Color(1f, 0.22f, 0.08f), 0.05f);
+            t.StunRingRadius = EnemyAppearance.BossRadius(b.kind) + 0.4f;
+            t.stunRing = Piece("StunRing", parent, Ring(t.StunRingRadius, t.StunRingRadius + 0.35f), StunGold, 0.06f);
             t.Show(false, Vector3.zero, Vector3.forward, 0f);
+            t.ShowStun(false, Vector3.zero);
             return t;
         }
 
@@ -389,6 +421,45 @@ namespace ClosingCrew
             m.triangles = tri;
             m.RecalculateNormals();
             return m;
+        }
+
+        /// <summary>A flat ring on the ground between two radii.</summary>
+        static Mesh Ring(float inner, float outer)
+        {
+            const int seg = 48;
+            Vector3[] v = new Vector3[seg * 2];
+            int[] tri = new int[seg * 6];
+            for (int i = 0; i < seg; i++)
+            {
+                float a = i * Mathf.PI * 2f / seg;
+                Vector3 d = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                v[i * 2] = d * inner;
+                v[i * 2 + 1] = d * outer;
+                int n = (i + 1) % seg;
+                tri[i * 6] = i * 2; tri[i * 6 + 1] = i * 2 + 1; tri[i * 6 + 2] = n * 2;
+                tri[i * 6 + 3] = n * 2; tri[i * 6 + 4] = i * 2 + 1; tri[i * 6 + 5] = n * 2 + 1;
+            }
+            Mesh m = new Mesh { name = "BossStunRing" };
+            m.vertices = v;
+            m.triangles = tri;
+            m.RecalculateNormals();
+            return m;
+        }
+
+        /// <summary>The pulsing gold ring under a stunned boss (the 2x damage window).</summary>
+        public void ShowStun(bool on, Vector3 at)
+        {
+            if (stunRing == null) return;
+            stunRing.gameObject.SetActive(on);
+            if (!on) return;
+            stunRing.position = new Vector3(at.x, 0.06f, at.z);
+            float pulse = 1f + 0.08f * Mathf.Sin(Time.time * 9f);
+            stunRing.localScale = new Vector3(pulse, 1f, pulse);
+        }
+
+        void OnDestroy()
+        {
+            if (stunRing != null) Destroy(stunRing.gameObject);
         }
 
         public void Show(bool on, Vector3 point, Vector3 dir, float progress)

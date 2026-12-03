@@ -138,6 +138,7 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(1, boss.HeavyAttacksLanded);
             Assert.Less(c.health.current, hpBefore, kind + "'s heavy attack missed a crew member standing in its zone");
             Assert.IsFalse(tele.Visible, "the zone clears when the attack lands");
+            Assert.IsTrue(tele.StunVisible, "a gold ring under the stunned boss says 'hit it now' in every facing (LEV-68 D2)");
 
             // Stunned: the window to punish it.
             Assert.AreEqual(b.vulnerableMultiplier, bh.damageTakenMultiplier, 0.001f);
@@ -149,6 +150,7 @@ namespace ClosingCrew.Tests
             boss.HeavyCooldownLeft = 999f;
             while (boss.Phase == Enemy.BossPhase.Stunned && Time.realtimeSinceStartup < until + 10f) yield return null;
             Assert.AreEqual(1f, bh.damageTakenMultiplier, 0.001f, "normal damage again after the stun");
+            Assert.IsFalse(tele.StunVisible, "the stun ring goes with the stun");
             c.Teleport(boss.transform.position + new Vector3(1.2f, 0f, 0f));
             hpBefore = c.health.current;
             until = Time.realtimeSinceStartup + 20f;
@@ -157,6 +159,57 @@ namespace ClosingCrew.Tests
             while (c.health.current >= hpBefore && Time.realtimeSinceStartup < until) yield return null;
             Assert.Less(c.health.current, hpBefore, kind + "'s regular attack missed");
             Time.timeScale = 1f;
+        }
+
+        /// <summary>LEV-68 D6: crew connect at the boss's drawn body edge, not 0.5 from its centre.</summary>
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator Bosses_AreHitAtTheirBodyRadius([ValueSource(nameof(AllBosses))] BossKind kind)
+        {
+            yield return StartDay(GameConfig.BossWorkDay, false);
+            Enemy boss = Enemy.Spawn(Gm.Director.transform, Gm.Crew[0].transform.position + new Vector3(6f, 0f, 0f), GameConfig.Boss(kind), false);
+            Health h = boss.GetComponent<Health>();
+            Assert.AreEqual(EnemyAppearance.BossRadius(kind), h.HitRadius, 0.001f, kind + " hit radius");
+            float reach = 1.2f; // a short melee weapon
+            Assert.LessOrEqual(reach + EnemyAppearance.BossRadius(kind) - 0.1f, reach + h.HitRadius,
+                "a crew member standing at the body's edge lands the swing");
+            Assert.AreEqual(0.5f, Gm.Crew[0].health.HitRadius, 0.001f, "crew keep the regular hit radius");
+        }
+
+        /// <summary>LEV-68 D7: bosses path on their own NavMesh, baked for a 1.4-radius body, so they keep clear of
+        /// walls and cars instead of walking half inside them.</summary>
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator Bosses_PathOnTheBossNavMesh_ClearOfTheStoreWalls()
+        {
+            yield return StartDay(GameConfig.BossWorkDay, false);
+            Assert.IsTrue(NavMover.BossMeshReady, "the level bakes a boss NavMesh next to the regular one");
+            int bossType = NavMover.BossAgentTypeId;
+            Assert.AreNotEqual(0, bossType);
+
+            StoreStructure store = StoreStructure.Instance;
+            Assert.IsNotNull(store);
+            var filter = new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = bossType, areaMask = UnityEngine.AI.NavMesh.AllAreas };
+            Vector3 wall = store.NearestAttackPoint(store.bounds.center + new Vector3(0f, 0f, -50f));
+            UnityEngine.AI.NavMeshHit hit;
+            Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(wall, out hit, 6f, filter), "boss NavMesh outside the store front");
+            Vector3 onWall = store.bounds.ClosestPoint(hit.position);
+            float clear = Art.FlatDistance(onWall, hit.position);
+            Assert.GreaterOrEqual(clear, NavMover.BossAgentRadius - 0.25f, "the boss NavMesh keeps a body radius off the store wall");
+
+            foreach (BossKind kind in AllBosses())
+            {
+                EnemyDef def = GameConfig.Boss(kind);
+                if (EnemyPrefabSet.IsStandIn(def)) continue;
+                Enemy boss = Enemy.Spawn(Gm.Director.transform, hit.position + new Vector3(0f, 0f, -4f), def, false);
+                NavMover mover = boss.GetComponent<NavMover>();
+                Assert.IsNotNull(mover);
+                Assert.AreEqual(bossType, mover.AgentTypeId, kind + " paths with the boss agent type");
+                Object.Destroy(boss.gameObject);
+                yield return null;
+            }
+            Enemy regular = Enemy.Spawn(Gm.Director.transform, hit.position + new Vector3(0f, 0f, -4f), GameConfig.Zombie, false);
+            Assert.AreEqual(0, regular.GetComponent<NavMover>().AgentTypeId, "regular enemies keep the regular NavMesh");
         }
 
         [UnityTest]

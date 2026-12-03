@@ -1133,7 +1133,7 @@ namespace ClosingCrew
             UiSkin.Panel(p);
             BossDef b = boss.def.boss;
             string state = boss.Phase == Enemy.BossPhase.Charging ? "CHARGING " + b.heavyName.ToUpperInvariant() + "!"
-                         : boss.Phase == Enemy.BossPhase.Stunned ? "STUNNED - HIT IT NOW!" : "";
+                         : boss.Phase == Enemy.BossPhase.Stunned ? "STUNNED x" + b.vulnerableMultiplier.ToString("0.#") + " DAMAGE - HIT IT NOW!" : "";
             Label(new Rect(p.x + 18, p.y + 6, p.width - 36, 28), b.title.ToUpperInvariant(), capsCenter, UiSkin.Bone);
             Rect bar = new Rect(p.x + 22, p.y + 38, p.width - 44, 18);
             bool stunned = boss.Phase == Enemy.BossPhase.Stunned;
@@ -1504,7 +1504,7 @@ namespace ClosingCrew
             float height = 2.6f * Mathf.Max(1f, e.transform.lossyScale.y);
             if (!WorldToGui(e.transform.position + Vector3.up * height, out g)) return;
             bool stunned = e.Phase == Enemy.BossPhase.Stunned;
-            string text = stunned ? "STUNNED!" : "!!";
+            string text = stunned ? "STUNNED x" + e.def.boss.vulnerableMultiplier.ToString("0.#") + "!" : "!!";
             Color c = stunned ? BossStunGold : new Color(1f, 0.3f, 0.2f);
             c.a = 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 12f);
             Shadowed(new Rect(g.x - 120, g.y - 34, 240, 34), text, capsCenter, c);

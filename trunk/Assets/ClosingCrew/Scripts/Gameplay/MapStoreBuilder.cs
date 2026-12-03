@@ -374,6 +374,7 @@ namespace ClosingCrew
                 surface.size = new Vector3(190f, 12f, 150f);
                 surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
                 surface.BuildNavMesh();
+                NavMover.BakeBossMesh(map.transform, new Bounds(surface.center, surface.size)); // bosses: a 1.4-radius footprint
             }
             catch (System.Exception e)
             {

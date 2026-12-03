@@ -14,6 +14,8 @@ namespace ClosingCrew
         public float damageReduction;
         /// <summary>Damage taken is multiplied by this (a stunned boss takes extra damage).</summary>
         public float damageTakenMultiplier = 1f;
+        /// <summary>How far from the centre an attack still connects (a boss is hit at its body radius, not 0.5).</summary>
+        public float hitRadius = 0.5f;
         public bool invulnerable;
         public Transform visual;
 
@@ -26,6 +28,7 @@ namespace ClosingCrew
 
         public bool IsDead { get { return current <= 0f; } }
         public override bool Targetable { get { return !IsDead; } }
+        public override float HitRadius { get { return hitRadius; } }
 
         public void Init(float maxHealth)
         {
