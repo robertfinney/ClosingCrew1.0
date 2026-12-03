@@ -169,6 +169,7 @@ namespace ClosingCrew
                     w.Write(en.Ambusher);
                     w.Write((short)en.Variant);
                     w.Write(en.Look != null ? JsonUtility.ToJson(en.Look) : "");
+                    w.Write(en.Elite);
                     break;
                 case NetKind.Customer:
                     Customer c = e.GetComponent<Customer>();
@@ -325,7 +326,11 @@ namespace ClosingCrew
                     string json = r.ReadString();
                     EnemyAppearance look = null;
                     if (json.Length > 0) { try { look = JsonUtility.FromJson<EnemyAppearance>(json); } catch (System.Exception) { } }
-                    return root != null ? Enemy.Spawn(root, p, def, ambusher, variant, look).gameObject : null;
+                    bool elite = r.ReadBoolean();
+                    if (root == null) return null;
+                    Enemy spawned = Enemy.Spawn(root, p, def, ambusher, variant, look);
+                    if (elite) spawned.MakeElite();
+                    return spawned.gameObject;
                 }
                 case NetKind.Customer:
                 {

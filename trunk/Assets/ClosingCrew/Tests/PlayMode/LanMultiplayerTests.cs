@@ -815,7 +815,7 @@ namespace ClosingCrew.Tests
 
                 typeof(GameManager).GetMethod("Victory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(Gm, null);
                 Assert.AreEqual(GameState.Victory, Gm.State);
-                Assert.AreEqual(77 + GameConfig.SalaryPerDay, theirs.money, "the LAN player earned their salary");
+                Assert.AreEqual(77 + Difficulty.Salary(3), theirs.money, "the LAN player earned their (work day 3) salary");
                 Assert.AreEqual(5, SaveData.LoadMoney(1), "the host never writes a LAN player's money into its own save slots");
 
                 int map = Gm.WorldMapIndex, seed = Gm.WorldSeed;
@@ -831,7 +831,7 @@ namespace ClosingCrew.Tests
                 Gm.ApplyCrewRoster(roster);
                 using (var r = new System.IO.BinaryReader(new System.IO.MemoryStream(snap))) { r.ReadByte(); NetReplication.ApplySnapshot(Gm, r); }
                 Assert.AreEqual(GameState.Victory, Gm.State);
-                Assert.AreEqual(77 + GameConfig.SalaryPerDay, SaveData.LoadMoney(0), "saved on their own PC");
+                Assert.AreEqual(77 + Difficulty.Salary(3), SaveData.LoadMoney(0), "saved on their own PC");
                 StringAssert.Contains("SURVIVED", Gm.EndReason);
                 Assert.AreEqual(3, Gm.WorkDay, "the client shows the host's work day");
             }

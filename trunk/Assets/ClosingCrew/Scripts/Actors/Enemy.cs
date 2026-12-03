@@ -75,7 +75,7 @@ namespace ClosingCrew
             if (e.health == null) e.health = go.AddComponent<Health>();
             e.health.team = Team.Enemy;
             e.health.visual = visual; // the sprite body flashes red instead of the primitive scale-punch
-            e.health.Init(def.health);
+            e.health.Init(def.health * (Net.Simulates ? Difficulty.EnemyHealthMult(Difficulty.Day) : 1f)); // tougher on later days (clients get the host's health)
             e.health.Died += e.OnDied;
             e.mover = go.AddComponent<NavMover>();
             e.mover.Init(def.speed * Random.Range(0.9f, 1.1f));
@@ -88,6 +88,7 @@ namespace ClosingCrew
             e.attackTimer = Random.Range(0f, def.attackInterval);
             BlobShadow.Attach(e.transform, 0f); // Style Guide item t: soft contact shadow
             if (def.boss != null) e.SetUpBoss(body == null || EnemyPrefabSet.IsStandIn(def));
+            else if (Net.Simulates && Random.value < Difficulty.EliteChance(Difficulty.Day)) e.MakeElite();
             return e;
         }
 
@@ -324,7 +325,7 @@ namespace ClosingCrew
                             pendingHitTarget = target;
                             pendingHitTimer = Body.stats.hitDelay;
                         }
-                        else target.ReceiveHit(def.damage, Team.Enemy, null);
+                        else target.ReceiveHit(HitDamage, Team.Enemy, null);
                     }
                 }
                 else mover.MoveTo(target.transform.position);
@@ -368,7 +369,33 @@ namespace ClosingCrew
             if (pendingHitTimer > 0f) return;
             pendingHitTarget = null;
             if (Art.FlatDistance(transform.position, t.transform.position) <= 1.2f + t.HitRadius + HitReachSlack)
-                t.ReceiveHit(def.damage, Team.Enemy, null);
+                t.ReceiveHit(HitDamage, Team.Enemy, null);
+        }
+
+        /// <summary>A hit on crew or customers, scaled by the work day.</summary>
+        public float HitDamage { get { return def.damage * Difficulty.EnemyDamageMult(Difficulty.Day) * (Elite ? 1.25f : 1f); } }
+
+        /// <summary>An elite (from work day 5): bigger, tougher, faster, glowing, and it always drops loot.</summary>
+        public bool Elite { get; private set; }
+
+        /// <summary>Host (and a LAN client on spawn, for the look): makes this enemy an elite.</summary>
+        public void MakeElite()
+        {
+            if (Elite || IsBoss) return;
+            Elite = true;
+            if (Net.Simulates && health != null) health.Init(health.max * Difficulty.EliteHealth);
+            if (mover != null) mover.SetSpeed(mover.speed * Difficulty.EliteSpeed);
+            transform.localScale *= Difficulty.EliteScale;
+            // A gold ring under its feet and a warm glow mark it out at gameplay zoom.
+            GameObject ring = Art.Prim(PrimitiveType.Cylinder, "EliteRing", transform, new Vector3(0f, 0.03f, 0f), new Vector3(1.4f, 0.01f, 1.4f), new Color(1f, 0.78f, 0.2f), false);
+            Renderer rr = ring.GetComponent<Renderer>();
+            if (rr != null) rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            GameObject lightGo = Art.Empty("EliteGlow", transform, transform.position + Vector3.up * 1.5f);
+            Light glow = lightGo.AddComponent<Light>();
+            glow.type = LightType.Point;
+            glow.color = new Color(1f, 0.7f, 0.25f);
+            glow.range = 3.5f;
+            glow.intensity = 2.5f;
         }
 
         void Face(Vector3 point)
@@ -431,8 +458,8 @@ namespace ClosingCrew
             dead = true;
             pendingHitTarget = null;
             mover.Disable();
-            if (killer != null) killer.GainXp(def.xp);
-            LootDrop.Roll(transform.parent, transform.position, def);
+            if (killer != null) killer.GainXp(Elite ? def.xp * 2 : def.xp);
+            LootDrop.Roll(transform.parent, transform.position, def, Elite); // elites always drop loot
             if (IsBoss) BossDied();
             if (h.visual != null)
             {

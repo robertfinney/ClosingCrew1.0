@@ -31,10 +31,14 @@ namespace ClosingCrew
         public bool Paused { get; private set; }
         public DayPhase Phase { get; private set; }
         public float DayElapsed { get; private set; }
-        public float TimeLeft { get { return Mathf.Max(0f, GameConfig.WorkDayLength - DayElapsed); } }
+        public float TimeLeft { get { return Mathf.Max(0f, Difficulty.WorkDayLength(WorkDay) - DayElapsed); } }
 
         public int CurrentSales { get; private set; }
-        public int SalesGoal { get { return GameConfig.SalesGoalFor(WorkDay); } }
+        public int SalesGoal { get { return Mathf.RoundToInt(GameConfig.SalesGoalFor(WorkDay) * Difficulty.GoalMult(Mutator)); } }
+        /// <summary>Today's twist (from work day 3; <see cref="Difficulty"/>).</summary>
+        public Mutator Mutator { get; private set; }
+        /// <summary>Review and tests: sets today's twist.</summary>
+        public void SetMutatorForReview(Mutator m) { if (!Net.IsClient) Mutator = m; }
         public int SurplusFunds { get { return Mathf.Max(0, CurrentSales - SalesGoal); } }
         public int StoreFunds { get; private set; }
         public bool TruckDelivered { get; set; }
@@ -422,6 +426,8 @@ namespace ClosingCrew
             staffRoster.Clear(); // a new run: nobody is on staff yet
             nextStaffId = 0;
             savedCarts.Clear();  // and the u-boat carts start with just their delivery
+            Mutator = Mutator.None;
+            bossesFought.Clear();
             BuildWorld();
             SpawnCrew(true);
             SpawnStaff(true);
@@ -460,7 +466,11 @@ namespace ClosingCrew
             ApplyLighting();
         }
 
-        void PostDayStarted() { Post("Work day " + WorkDay + " of " + GameConfig.WorkDayCount + " has started. Sales goal: $" + SalesGoal + "."); }
+        void PostDayStarted()
+        {
+            Post("Work day " + WorkDay + " of " + GameConfig.WorkDayCount + " has started. Sales goal: $" + SalesGoal + ".");
+            if (Mutator != Mutator.None) Post("TODAY: " + Difficulty.MutatorName(Mutator) + " - " + Difficulty.MutatorText(Mutator) + ".");
+        }
 
         /// <summary>Host / offline: runs the countdown. True while it still holds the day (3, 2, 1).</summary>
         bool TickCountdown()
@@ -485,8 +495,8 @@ namespace ClosingCrew
         public void SetDayElapsedForReview(float seconds)
         {
             if (Net.IsClient) return; // the host owns the clock
-            DayElapsed = Mathf.Clamp(seconds, 0f, GameConfig.WorkDayLength - 0.5f);
-            DayPhase jumpedTo = DayElapsed < GameConfig.DaytimeLength ? DayPhase.Daytime : (DayElapsed < GameConfig.ClosingStart ? DayPhase.Nighttime : DayPhase.Closing);
+            DayElapsed = Mathf.Clamp(seconds, 0f, Difficulty.WorkDayLength(WorkDay) - 0.5f);
+            DayPhase jumpedTo = DayElapsed < GameConfig.DaytimeLength ? DayPhase.Daytime : (DayElapsed < Difficulty.ClosingStart(WorkDay) ? DayPhase.Nighttime : DayPhase.Closing);
             snapNextLighting = jumpedTo != Phase; // a review jump into another phase shows its lighting at once
         }
 
@@ -513,6 +523,7 @@ namespace ClosingCrew
             DropDepartedPlayers();
             RecordStaff();
             SaveCarts();
+            Mutator = Mutator.None;
             BuildWorld();
             SpawnCrew(false);
             SpawnStaff(false);
@@ -729,7 +740,7 @@ namespace ClosingCrew
         /// <summary>How many crew members are on staff (alive or not).</summary>
         public int StaffCount { get { return staffRoster.Count; } }
         /// <summary>What the next hire costs.</summary>
-        public int HireCost { get { return GameConfig.HireCost(staffRoster.Count); } }
+        public int HireCost { get { return GameConfig.HireCost(staffRoster.Count, WorkDay); } }
 
         /// <summary>
         /// The service desk's last entry: a crew member pays the hire cost from their own money (their salary) and a new
@@ -846,6 +857,31 @@ namespace ClosingCrew
             }
         }
 
+        /// <summary>The bosses already fought this run, so a later boss night brings new ones first.</summary>
+        public readonly List<BossKind> bossesFought = new List<BossKind>();
+
+        /// <summary>Blackout: the store's lights fail when night falls (host and LAN clients alike).</summary>
+        void UpdateBlackout()
+        {
+            if (Layout == null || Layout.map == null) return;
+            bool dark = Mutator == Mutator.Blackout && State == GameState.Playing && Phase != DayPhase.Daytime;
+            if (dark == blackoutOn) return;
+            blackoutOn = dark;
+            if (storeLights == null || storeLightsMap != Layout.map)
+            {
+                storeLightsMap = Layout.map;
+                storeLights = new List<Light>();
+                Bounds b = Store != null ? Store.bounds : new Bounds(Vector3.zero, Vector3.zero);
+                b.Expand(new Vector3(1f, 20f, 1f));
+                foreach (Light l in Layout.map.GetComponentsInChildren<Light>(true))
+                    if (l != null && l.type == LightType.Point && b.Contains(l.transform.position)) storeLights.Add(l);
+            }
+            foreach (Light l in storeLights) if (l != null) l.enabled = !dark;
+        }
+        bool blackoutOn;
+        List<Light> storeLights;
+        GameObject storeLightsMap;
+
         // ------------------------------------------------------------------ U-boat carts (storage between days)
 
         readonly List<List<StoredItem>> savedCarts = new List<List<StoredItem>>();
@@ -917,6 +953,7 @@ namespace ClosingCrew
                 w.Write(netScratch[i].detail ?? "");
             }
             UBoatCart.WriteAll(w); // what's on each u-boat cart (clients draw the cart panel from it)
+            w.Write((byte)Mutator);
         }
 
         bool salaryToSave;
@@ -965,6 +1002,7 @@ namespace ClosingCrew
             int nItems = r.ReadByte();
             for (int i = 0; i < nItems; i++) netChecklist.Add(new ChecklistItem { label = r.ReadString(), done = r.ReadBoolean(), detail = r.ReadString() });
             UBoatCart.ReadAll(r);
+            Mutator = (Mutator)r.ReadByte();
 
             if (WorldRoot != null)
             {
@@ -1147,11 +1185,12 @@ namespace ClosingCrew
                 break;
             }
             if (Paused && !Net.IsNetworked) return;
+            UpdateBlackout(); // the lights fail on LAN clients too (the phase and mutator come from the host)
             if (!Net.Simulates) return; // LAN client: the day clock, spawns and outcomes come from the host
             if (TickCountdown()) return; // 3, 2, 1: the crew is held and the clock waits
 
             DayElapsed += Time.deltaTime;
-            Phase = DayElapsed < GameConfig.DaytimeLength ? DayPhase.Daytime : (DayElapsed < GameConfig.ClosingStart ? DayPhase.Nighttime : DayPhase.Closing);
+            Phase = DayElapsed < GameConfig.DaytimeLength ? DayPhase.Daytime : (DayElapsed < Difficulty.ClosingStart(WorkDay) ? DayPhase.Nighttime : DayPhase.Closing);
 
             if (Phase != lastPhase)
             {
@@ -1167,7 +1206,10 @@ namespace ClosingCrew
             if (!truckSpawned && DayElapsed >= GameConfig.TruckArrival && Layout != null)
             {
                 truckSpawned = true;
-                Truck.Spawn(WorldRoot, Layout.truckStart, Layout.truckStop, Layout.truckExit, Layout.palletPoints);
+                Vector3[] pallets = Layout.palletPoints;
+                int n = Mathf.Clamp(Difficulty.Pallets(Mutator), 1, pallets.Length); // Short Staffed: one pallet fewer
+                if (n < pallets.Length) { pallets = new Vector3[n]; System.Array.Copy(Layout.palletPoints, pallets, n); }
+                Truck.Spawn(WorldRoot, Layout.truckStart, Layout.truckStop, Layout.truckExit, pallets);
                 Post("A freight truck is pulling up to the back door.");
             }
 
@@ -1192,7 +1234,7 @@ namespace ClosingCrew
             // Win condition: close the store during the closing period
             if (closingSpawned && ChecklistComplete()) { Victory(); return; }
 
-            if (DayElapsed >= GameConfig.WorkDayLength) Defeat("The work day ended before the store was closed.");
+            if (DayElapsed >= Difficulty.WorkDayLength(WorkDay)) Defeat("The work day ended before the store was closed.");
         }
 
         void SpawnCustomers()
@@ -1200,8 +1242,8 @@ namespace ClosingCrew
             if (Layout == null || Phase == DayPhase.Closing) return;
             customerTimer -= Time.deltaTime;
             if (customerTimer > 0f) return;
-            customerTimer = Random.Range(GameConfig.CustomerSpawnIntervalMin, GameConfig.CustomerSpawnIntervalMax);
-            if (Customer.All.Count >= GameConfig.MaxCustomers || Layout.customerSpawns.Count == 0) return;
+            customerTimer = Random.Range(GameConfig.CustomerSpawnIntervalMin, GameConfig.CustomerSpawnIntervalMax) / Difficulty.CustomerRate(WorkDay, Mutator);
+            if (Customer.All.Count >= Difficulty.MaxCustomers(WorkDay, Mutator) || Layout.customerSpawns.Count == 0) return;
             Vector3 p = Layout.customerSpawns[Random.Range(0, Layout.customerSpawns.Count)];
             Customer.Spawn(WorldRoot, p, Layout.frontDoorInside, p);
         }
@@ -1311,8 +1353,9 @@ namespace ClosingCrew
                 if (c == null) continue;
                 if (c.IsAlive)
                 {
-                    c.money = Mathf.Min(GameConfig.MaxMoney, c.money + GameConfig.SalaryPerDay);
-                    details += c.DisplayName + " earned $" + GameConfig.SalaryPerDay + " salary (now $" + c.money + ")\n";
+                    int pay = Difficulty.Salary(WorkDay); // hazard pay: the salary climbs with the work day
+                    c.money = Mathf.Min(GameConfig.MaxMoney, c.money + pay);
+                    details += c.DisplayName + " earned $" + pay + " salary (now $" + c.money + ")\n";
                     LootDrop.FeelGold(c, 0.8f); // LEV-22: end-of-day cash, gold pulse for the local player
                 }
                 // A LAN player's money is saved on their own PC, never into this PC's slots.
@@ -1446,6 +1489,7 @@ namespace ClosingCrew
             RecordStaff(); // staff keep their order, level and gear into the next work day
             SaveCarts();   // and the u-boat carts keep what was stored on them
             WorkDay = Mathf.Min(GameConfig.WorkDayCount, WorkDay + 1);
+            Mutator = Difficulty.Roll(WorkDay, Mutator); // today's twist, shown in the huddle
             Paused = false;
             Time.timeScale = 1f;
             DropDepartedPlayers();

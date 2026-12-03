@@ -70,7 +70,9 @@ namespace ClosingCrew.Tests
                 yield return StartDay(day, true);
                 Gm.SetDayElapsedForReview(GameConfig.DaytimeLength + 0.2f); // night falls: the director picks 1-2 events
                 for (int f = 0; f < 10 && Gm.Director.active.Count == 0; f++) yield return null;
-                Assert.That(Gm.Director.active.Count, Is.InRange(EventDirector.OpeningEventsMin, EventDirector.OpeningEventsMax), "work day " + day + ": events when night falls");
+                int openMin, openMax;
+                Difficulty.OpeningEvents(day, out openMin, out openMax); // more events per night on later days
+                Assert.That(Gm.Director.active.Count, Is.InRange(openMin, openMax), "work day " + day + ": events when night falls");
                 foreach (NightEvent e in Gm.Director.active)
                     Assert.IsTrue(GameConfig.EventOnDay(e, day), e + " played on work day " + day + ", outside its Work Day range");
                 Gm.SetDayElapsedForReview(GameConfig.DaytimeLength + EventDirector.EscalationDelay + 0.5f); // one more a minute in

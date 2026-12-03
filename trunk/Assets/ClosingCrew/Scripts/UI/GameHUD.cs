@@ -785,7 +785,8 @@ namespace ClosingCrew
             UiSkin.Panel(panel);
             Shadowed(new Rect(cx - 500, 44, 1000, 60), "TEAM HUDDLE  ·  WORK DAY " + gm.WorkDay + " / " + GameConfig.WorkDayCount, h1, UiSkin.Bone);
             Fill(new Rect(cx - 160, 102, 320, 2), UiSkin.Gold);
-            Label(new Rect(cx - 500, 108, 1000, 34), "Today's sales goal: $" + gm.SalesGoal + "   ·   Work day length: " + Clock(GameConfig.WorkDayLength), center, UiSkin.GoldBright);
+            Label(new Rect(cx - 500, 108, 1000, 34), "Today's sales goal: $" + gm.SalesGoal + "   ·   Work day length: " + Clock(Difficulty.WorkDayLength(gm.WorkDay))
+                  + (gm.Mutator != Mutator.None ? "   ·   TODAY: " + Difficulty.MutatorName(gm.Mutator) + " - " + Difficulty.MutatorText(gm.Mutator) : ""), center, UiSkin.GoldBright);
             float y = 148f;
             NetSession ns = NetSession.Instance;
             if (Net.IsClient)
@@ -1087,14 +1088,15 @@ namespace ClosingCrew
         {
             float cx = vw * 0.5f;
             Rect dial = new Rect(cx - 86, 14, 172, 172);
-            float dayF = GameConfig.DaytimeLength / GameConfig.WorkDayLength;
-            float nightF = (GameConfig.ClosingStart - GameConfig.DaytimeLength) / GameConfig.WorkDayLength;
-            UiSkin.Dial(dial, dayF, nightF, gm.DayElapsed / GameConfig.WorkDayLength);
+            float dayF = GameConfig.DaytimeLength / Difficulty.WorkDayLength(gm.WorkDay);
+            float nightF = (Difficulty.ClosingStart(gm.WorkDay) - GameConfig.DaytimeLength) / Difficulty.WorkDayLength(gm.WorkDay);
+            UiSkin.Dial(dial, dayF, nightF, gm.DayElapsed / Difficulty.WorkDayLength(gm.WorkDay));
             string phase = gm.Phase == DayPhase.Daytime ? "DAY" : gm.Phase == DayPhase.Nighttime ? "NIGHT" : "CLOSING";
             Shadowed(new Rect(cx - 40, dial.y + 50, 80, 24), phase, capsCenter, UiSkin.Bone);
             // The dial counts down the current phase under its name (D13); the checklist keeps "Survive to close".
             Shadowed(new Rect(cx - 46, dial.y + 72, 92, 44), Clock(PhaseTimeLeft(gm)), timerStyle, UiSkin.GoldBright);
             Shadowed(new Rect(cx - 60, dial.y + 116, 120, 22), "DAY " + gm.WorkDay + "/" + GameConfig.WorkDayCount, capsCenter, UiSkin.BoneDim);
+            if (gm.Mutator != Mutator.None) Shadowed(new Rect(cx - 90, dial.y + 136, 180, 22), Difficulty.MutatorName(gm.Mutator), capsCenter, new Color(1f, 0.6f, 0.3f));
 
             Block(dial);
             List<NightEvent> active = gm.Director != null ? gm.Director.active : null;
@@ -1149,7 +1151,7 @@ namespace ClosingCrew
         public static float PhaseTimeLeft(GameManager gm)
         {
             if (gm.Phase == DayPhase.Daytime) return GameConfig.DaytimeLength - gm.DayElapsed;
-            if (gm.Phase == DayPhase.Nighttime) return GameConfig.ClosingStart - gm.DayElapsed;
+            if (gm.Phase == DayPhase.Nighttime) return Difficulty.ClosingStart(gm.WorkDay) - gm.DayElapsed;
             return gm.TimeLeft;
         }
 
@@ -1198,7 +1200,7 @@ namespace ClosingCrew
                 Label(new Rect(p.x + 326, y + 2, w - 346, 32), c.detail, rightSmall, c.done ? UiSkin.MoneyGreen : UiSkin.BoneDim);
             }
             float fy = p.yMax - 40;
-            string foot = gm.Phase == DayPhase.Closing ? "Close the store: " + Clock(gm.TimeLeft) : "Survive to close: " + Clock(GameConfig.ClosingStart - gm.DayElapsed);
+            string foot = gm.Phase == DayPhase.Closing ? "Close the store: " + Clock(gm.TimeLeft) : "Survive to close: " + Clock(Difficulty.ClosingStart(gm.WorkDay) - gm.DayElapsed);
             Label(new Rect(p.x + 16, fy, w - 32, 30), foot, footStyle, UiSkin.SalesGold);
         }
 

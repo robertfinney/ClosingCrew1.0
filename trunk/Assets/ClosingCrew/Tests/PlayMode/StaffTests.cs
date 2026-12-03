@@ -227,7 +227,8 @@ namespace ClosingCrew.Tests
             Assert.AreSame(GameConfig.SafetyVest, s2.armor, "kept their armor");
             Assert.AreEqual(StaffCommand.Follow, s2.StaffOrder, "kept following");
             Assert.AreSame(Gm.CrewInSlot(p.slot), s2.Brain.leader, "following the same player");
-            Assert.AreEqual(GameConfig.HireCost(1), Gm.HireCost, "the next hire costs more");
+            Assert.AreEqual(GameConfig.HireCost(1, 2), Gm.HireCost, "the next hire costs more (one on staff, work day 2)");
+            Assert.Greater(GameConfig.HireCost(1, 2), GameConfig.HireCost(1, 1), "and hires cost more on later days");
         }
 
         [UnityTest]

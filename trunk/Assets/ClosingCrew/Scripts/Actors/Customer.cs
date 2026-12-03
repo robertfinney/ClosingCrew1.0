@@ -448,6 +448,19 @@ namespace ClosingCrew
                 case State.ToCheckout:
                 case State.Queued:
                     if (lane == null) { FinishShopping(); break; }
+                    // From work day 3, customers stuck in a long checkout queue give up and walk out without paying.
+                    float patience = Difficulty.CheckoutPatience(Difficulty.Day);
+                    queueTime += Time.deltaTime;
+                    if (patience > 0f && queueTime > patience)
+                    {
+                        lane.queue.Remove(this);
+                        lane = null;
+                        ClearBasket();
+                        state = State.Leaving;
+                        entered = true;
+                        GameManager.Post("A customer got tired of waiting at checkout and walked out!");
+                        break;
+                    }
                     Vector3 q = lane.QueuePosition(this);
                     mover.MoveTo(q);
                     if (state == State.ToCheckout && mover.Near(q, 2f)) state = State.Queued;
@@ -460,10 +473,12 @@ namespace ClosingCrew
             RefreshBasket(state);
         }
 
+        float queueTime;
+
         void BeginNeedHelp()
         {
             state = State.NeedHelp;
-            timer = HelpWait;
+            timer = Difficulty.HelpWait(Difficulty.Day); // later days: less patient
             assist = AssistTask.Create(this);
         }
 

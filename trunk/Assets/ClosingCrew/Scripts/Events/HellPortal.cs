@@ -101,7 +101,7 @@ namespace ClosingCrew
                 if (demonsLeft > 0 && spawnTimer <= 0f)
                 {
                     spawnTimer = SpawnInterval;
-                    if (Enemy.All.Count < EventDirector.MaxEnemies)
+                    if (Enemy.All.Count < Difficulty.EnemyCap(Difficulty.Day))
                     {
                         Vector3 p = transform.position + new Vector3(Random.Range(-0.6f, 0.6f), 0f, Random.Range(-0.6f, 0.6f));
                         Released.Add(Enemy.Spawn(transform.parent, p, GameConfig.Demon, false));

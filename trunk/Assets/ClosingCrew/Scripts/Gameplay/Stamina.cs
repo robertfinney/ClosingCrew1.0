@@ -25,7 +25,7 @@ namespace ClosingCrew
             bool sprinting = sprintHeld && moving && !exhausted && current > 0f;
             if (sprinting)
             {
-                current = Mathf.Max(0f, current - GameConfig.StaminaDrainPerSecond * dt);
+                current = Mathf.Max(0f, current - GameConfig.StaminaDrainPerSecond * Difficulty.StaminaDrainMult(Difficulty.Today) * dt); // Heatwave drains faster
                 if (current <= 0f) exhausted = true;
             }
             else current = Mathf.Min(Max, current + GameConfig.StaminaRecoverPerSecond * dt);

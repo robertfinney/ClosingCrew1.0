@@ -50,7 +50,7 @@ namespace ClosingCrew
             Art.Prim(PrimitiveType.Sphere, "Dome", s.hull, new Vector3(0f, 0.6f, 0f), new Vector3(2.5f, 1.5f, 2.5f), new Color(0.3f, 0.9f, 0.6f), false);
             GameObject b = Art.Prim(PrimitiveType.Cylinder, "TractorBeam", go.transform, new Vector3(0f, -Height * 0.5f, 0f), new Vector3(BeamRadius * 2f, Height * 0.5f, BeamRadius * 2f), new Color(0.6f, 1f, 0.7f), false);
             s.beam = b.transform;
-            s.troopersLeft = Random.Range(GameConfig.AlienTrooperMin, GameConfig.AlienTrooperMax + 1);
+            s.troopersLeft = Difficulty.Horde(Random.Range(GameConfig.AlienTrooperMin, GameConfig.AlienTrooperMax + 1));
             s.dropTimer = FirstDropDelay;
             s.PickWaypoint();
             return s;
@@ -87,7 +87,7 @@ namespace ClosingCrew
                 int n = Mathf.Min(troopersLeft, Random.Range(1, MaxTroopersPerDrop + 1));
                 for (int i = 0; i < n; i++)
                 {
-                    if (Enemy.All.Count >= EventDirector.MaxEnemies) break;
+                    if (Enemy.All.Count >= Difficulty.EnemyCap(Difficulty.Day)) break;
                     Vector3 p = new Vector3(transform.position.x, 0f, transform.position.z) + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f));
                     Enemy.Spawn(transform.parent, p, GameConfig.AlienTrooper, false);
                     troopersLeft--;

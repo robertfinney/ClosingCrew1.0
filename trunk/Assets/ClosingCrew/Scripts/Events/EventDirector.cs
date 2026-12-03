@@ -24,7 +24,8 @@ namespace ClosingCrew
         StoreLayout layout;
         bool nightStarted;
         bool escalated;
-        bool bossDone;
+        int bossesSpawned;
+        int escalations;
         bool merchantRolled;
         float merchantAt = -1f;
         MerchantCaravan merchant;
@@ -61,7 +62,9 @@ namespace ClosingCrew
             if (nightStarted) return;
             nightStarted = true;
             if (suppressRandomEvents) return;
-            int count = Random.Range(OpeningEventsMin, OpeningEventsMax + 1);
+            int min, max;
+            Difficulty.OpeningEvents(WorkDay, out min, out max); // more events per night on later days
+            int count = Random.Range(min, max + 1);
             for (int i = 0; i < count; i++) TriggerRandom();
         }
 
@@ -71,16 +74,16 @@ namespace ClosingCrew
             if (gm == null || gm.State != GameState.Playing || !Net.Simulates) return;
             UpdateMerchant(gm);
             if (!nightStarted) return;
-            // Work day 3: the boss arrives a little after the opening events.
-            if (!bossDone && !suppressRandomEvents && gm.WorkDay == GameConfig.BossWorkDay && gm.DayElapsed >= GameConfig.DaytimeLength + GameConfig.BossArrivalDelay)
-            {
-                bossDone = true;
-                if (!active.Contains(NightEvent.BossFight)) Trigger(NightEvent.BossFight);
-            }
-            if (escalated) return;
-            if (gm.DayElapsed >= GameConfig.DaytimeLength + EscalationDelay && !suppressRandomEvents) // one minute into the night
+            // Boss nights (Difficulty.BossesOn): the first boss a little after the opening events, any others 40 s apart.
+            int bosses = suppressRandomEvents ? 0 : Difficulty.BossesOn(gm.WorkDay);
+            if (bossesSpawned < bosses && gm.DayElapsed >= GameConfig.DaytimeLength + GameConfig.BossArrivalDelay + bossesSpawned * Difficulty.BossGap)
+                Trigger(NightEvent.BossFight);
+            if (escalated && !Difficulty.RepeatsEscalation(gm.WorkDay)) return;
+            // One more event a minute into the night; from day 7, another every minute after that.
+            if (gm.DayElapsed >= GameConfig.DaytimeLength + EscalationDelay * (escalations + 1) && !suppressRandomEvents)
             {
                 escalated = true;
+                escalations++;
                 TriggerRandom();
             }
         }
@@ -115,8 +118,8 @@ namespace ClosingCrew
             Sfx.Play(SfxId.Alarm);
             switch (e)
             {
-                case NightEvent.PanickedMob: StartCoroutine(Horde(GameConfig.Protester, Random.Range(GameConfig.MobMin, GameConfig.MobMax + 1), MobSpawnInterval, null)); break;
-                case NightEvent.ZombieOutbreak: StartCoroutine(Horde(GameConfig.Zombie, Random.Range(GameConfig.ZombieMin, GameConfig.ZombieMax + 1), ZombieSpawnInterval, null)); break;
+                case NightEvent.PanickedMob: StartCoroutine(Horde(GameConfig.Protester, Difficulty.Horde(Random.Range(GameConfig.MobMin, GameConfig.MobMax + 1)), MobSpawnInterval, null)); break;
+                case NightEvent.ZombieOutbreak: StartCoroutine(Horde(GameConfig.Zombie, Difficulty.Horde(Random.Range(GameConfig.ZombieMin, GameConfig.ZombieMax + 1)), ZombieSpawnInterval, null)); break;
                 case NightEvent.RivalStore: StartCoroutine(RivalVans()); break;
                 case NightEvent.Mist: StartMist(); break;
                 case NightEvent.Tornado: Tornado.Spawn(transform, layout); break;
@@ -160,6 +163,9 @@ namespace ClosingCrew
             Sfx.Play(SfxId.Cash);
         }
 
+        /// <summary>True while tonight still has bosses to come.</summary>
+        public bool MoreBossesTonight { get { return bossesSpawned < Difficulty.BossesOn(WorkDay); } }
+
         /// <summary>The boss of the last boss fight (tests).</summary>
         public Enemy LastBoss { get; private set; }
 
@@ -172,15 +178,40 @@ namespace ClosingCrew
         /// </summary>
         void StartBossFight()
         {
-            BossKind kind = forcedBoss ?? (BossKind)Random.Range(0, GameConfig.Bosses.Length);
+            bossesSpawned++;
+            BossKind kind = forcedBoss ?? PickBoss();
             forcedBoss = null;
+            GameManager gmb = GameManager.Instance;
+            if (gmb != null) gmb.bossesFought.Add(kind);
             EnemyDef def = GameConfig.Boss(kind);
             LastBoss = Enemy.Spawn(transform, EdgePoint(), def, false);
-            active.Add(NightEvent.BossFight);
+            if (!active.Contains(NightEvent.BossFight)) active.Add(NightEvent.BossFight);
             GameManager.Post("BOSS: " + def.boss.title + " is coming for the store!");
             Sfx.Play(SfxId.Alarm);
             Sfx.Play(def.boss.roar);
             ScreenShake.Add(0.5f);
+        }
+
+        /// <summary>A boss not fought yet this run (or not yet tonight), else any.</summary>
+        BossKind PickBoss()
+        {
+            GameManager gm = GameManager.Instance;
+            List<BossKind> fresh = new List<BossKind>();
+            for (int i = 0; i < GameConfig.Bosses.Length; i++)
+            {
+                BossKind k = (BossKind)i;
+                if (gm == null || !gm.bossesFought.Contains(k)) fresh.Add(k);
+            }
+            if (fresh.Count == 0)
+                for (int i = 0; i < GameConfig.Bosses.Length; i++)
+                {
+                    BossKind k = (BossKind)i;
+                    bool tonight = false;
+                    foreach (Enemy e in Enemy.All) if (e != null && e.IsAlive && e.IsBoss && e.def.boss.kind == k) tonight = true;
+                    if (!tonight) fresh.Add(k);
+                }
+            if (fresh.Count == 0) return (BossKind)Random.Range(0, GameConfig.Bosses.Length);
+            return fresh[Random.Range(0, fresh.Count)];
         }
 
         Vector3 EdgePoint()
@@ -195,7 +226,7 @@ namespace ClosingCrew
             Vector3 spawn = origin.HasValue ? origin.Value : EdgePoint();
             for (int i = 0; i < count; i++)
             {
-                while (Enemy.All.Count >= MaxEnemies) yield return new WaitForSeconds(1f);
+                while (Enemy.All.Count >= Difficulty.EnemyCap(WorkDay)) yield return new WaitForSeconds(1f);
                 if (i % HordeEdgeGroup == 0 && !origin.HasValue) spawn = EdgePoint();
                 Vector3 p = spawn + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f));
                 Enemy.Spawn(transform, p, def, false);
@@ -212,7 +243,7 @@ namespace ClosingCrew
         /// </summary>
         IEnumerator HellOnEarth()
         {
-            int demons = Random.Range(GameConfig.DemonMin, GameConfig.DemonMax + 1);
+            int demons = Difficulty.Horde(Random.Range(GameConfig.DemonMin, GameConfig.DemonMax + 1));
             int groups = Mathf.Min(Random.Range(1, GameConfig.HellPortalsMax + 1), demons);
             int[] sizes = new int[groups];
             for (int g = 0; g < groups; g++) sizes[g] = 1;
@@ -237,7 +268,7 @@ namespace ClosingCrew
         /// </summary>
         IEnumerator GiantWorms()
         {
-            int worms = Random.Range(GameConfig.WormMin, GameConfig.WormMax + 1);
+            int worms = Difficulty.Horde(Random.Range(GameConfig.WormMin, GameConfig.WormMax + 1));
             int[] sizes = Split(worms, GameConfig.WormHolesMax);
             LastWormCount = worms;
             List<Vector3> used = new List<Vector3>();
@@ -269,11 +300,11 @@ namespace ClosingCrew
         /// </summary>
         void RobotUprising()
         {
-            int count = Random.Range(GameConfig.RobotMin, GameConfig.RobotMax + 1);
+            int count = Difficulty.Horde(Random.Range(GameConfig.RobotMin, GameConfig.RobotMax + 1));
             LastRobotCount = count;
             for (int i = 0; i < count; i++)
             {
-                if (Enemy.All.Count >= MaxEnemies) break; // NightEventStats: at most MaxEnemies alive at once (eval D9)
+                if (Enemy.All.Count >= Difficulty.EnemyCap(WorkDay)) break; // NightEventStats: at most MaxEnemies alive at once (eval D9)
                 Vector3 p = AmbushPoint();
                 Enemy.Spawn(transform, p, GameConfig.SyntheticRobot, false);
                 Vfx.ShockImpact(transform, p + Vector3.up * 1f); // an electric flash as each robot powers up
@@ -312,7 +343,7 @@ namespace ClosingCrew
 
         IEnumerator RivalVans()
         {
-            int total = Random.Range(GameConfig.RivalMin, GameConfig.RivalMax + 1);
+            int total = Difficulty.Horde(Random.Range(GameConfig.RivalMin, GameConfig.RivalMax + 1));
             int vans = GameConfig.RivalVans;
             for (int v = 0; v < vans; v++)
             {
@@ -374,7 +405,7 @@ namespace ClosingCrew
         void StartMist()
         {
             FogOn();
-            int count = Random.Range(GameConfig.BeastMin, GameConfig.BeastMax + 1);
+            int count = Difficulty.Horde(Random.Range(GameConfig.BeastMin, GameConfig.BeastMax + 1));
             for (int i = 0; i < count; i++)
             {
                 Vector3 p;

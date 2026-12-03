@@ -213,9 +213,9 @@ namespace ClosingCrew
         }
 
         /// <summary>Rolls an enemy loot drop.</summary>
-        public static void Roll(Transform parent, Vector3 position, EnemyDef def)
+        public static void Roll(Transform parent, Vector3 position, EnemyDef def, bool always = false)
         {
-            if (Random.value > def.lootChance) return;
+            if (!always && Random.value > def.lootChance * Difficulty.LootMult(Difficulty.Today)) return; // Bounty Night: twice the loot
             float r = Random.value;
             if (r < ProductShare)
             {

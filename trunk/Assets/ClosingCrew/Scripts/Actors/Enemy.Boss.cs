@@ -55,7 +55,7 @@ namespace ClosingCrew
             {
                 GameManager gm = GameManager.Instance;
                 int crew = gm != null ? Mathf.Max(1, gm.Crew.Count) : 1;
-                health.Init(def.health * (1f + b.healthPerExtraCrew * (crew - 1)));
+                health.Init(def.health * (1f + b.healthPerExtraCrew * (crew - 1)) * Difficulty.EnemyHealthMult(Difficulty.Day));
             }
             if (standIn) transform.localScale = Vector3.one * b.standInScale;
             if (Body != null) Body.neverDodges = true;
@@ -167,7 +167,7 @@ namespace ClosingCrew
             bossHitTarget = null;
             if (t.IsDead) return;
             if (Art.FlatDistance(transform.position, t.transform.position) <= def.boss.reach + t.HitRadius + BossHitSlack)
-                t.ReceiveHit(def.damage, Team.Enemy, null);
+                t.ReceiveHit(HitDamage, Team.Enemy, null);
         }
 
         /// <summary>Begins the charged heavy attack aimed at a point (a target, or the store wall).</summary>
@@ -193,7 +193,7 @@ namespace ClosingCrew
             {
                 Health h = Hittable.All[i] as Health;
                 if (h == null || h.IsDead || (h.team != Team.Crew && h.team != Team.Customer)) continue;
-                if (InHeavyZone(h.transform.position, h.HitRadius)) h.ReceiveHit(b.heavyDamage, Team.Enemy, null);
+                if (InHeavyZone(h.transform.position, h.HitRadius)) h.ReceiveHit(b.heavyDamage * Difficulty.EnemyDamageMult(Difficulty.Day), Team.Enemy, null);
             }
             StoreStructure store = StoreStructure.Instance;
             if (store != null && InHeavyZone(store.NearestAttackPoint(HeavyPoint), 0.5f)) store.Damage(b.heavyStoreDamage);
@@ -285,12 +285,12 @@ namespace ClosingCrew
         {
             SetPhase(BossPhase.Hunting, 0f);
             if (telegraph != null) telegraph.Show(false, Vector3.zero, Vector3.forward, 0f);
-            if (CurrentBoss == this) CurrentBoss = null;
+            if (CurrentBoss == this) CurrentBoss = Enemy.All.Find(x => x != null && x != this && x.IsAlive && x.IsBoss); // the next boss's bar
             if (!Net.Simulates) return;
             for (int i = 1; i < GameConfig.BossLootDrops; i++)
                 LootDrop.Roll(transform.parent, transform.position + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f)), def);
             GameManager gm = GameManager.Instance;
-            if (gm != null && gm.Director != null) gm.Director.active.Remove(NightEvent.BossFight);
+            if (gm != null && gm.Director != null && CurrentBoss == null && !gm.Director.MoreBossesTonight) gm.Director.active.Remove(NightEvent.BossFight);
             ScreenShake.Add(0.6f);
             Sfx.Play(def.boss.roar, 0.6f);
             Sfx.Play(SfxId.LevelUp);

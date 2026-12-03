@@ -291,7 +291,7 @@ namespace ClosingCrew
         public const int NetDiscoveryPort = 47777;
         public const float NetOnlineBrowseInterval = 5f;   // BROWSE ONLINE GAMES asks the Lobby service this often
         public const float NetOnlinePropertyInterval = 5f; // an online host updates its lobby's player count / open flag at most this often
-        public const int NetProtocolVersion = 9; // 9: hired NPC crew (staff in the roster and snapshot, staff commands in the input frame); 8: work-day-3 bosses (boss phase, heavy-attack telegraph) and the hotbar item swap; 7: work day number, day-transition curtain, Giant Worms (worm holes) and Robot Uprising; 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count; 5: product variant bytes (crew items, customer baskets, loot, shelf units); 6: shelf units only when changed (D8/I11)
+        public const int NetProtocolVersion = 10; // 10: crafting carts, merchant caravan, elites, mutators; 9: hired NPC crew (staff in the roster and snapshot, staff commands in the input frame); 8: work-day-3 bosses (boss phase, heavy-attack telegraph) and the hotbar item swap; 7: work day number, day-transition curtain, Giant Worms (worm holes) and Robot Uprising; 2: sprint input + crew stamina; 3: Hell on Earth (demons, hell portals); 4: crew swing count; 5: product variant bytes (crew items, customer baskets, loot, shelf units); 6: shelf units only when changed (D8/I11)
         public const float NetBeaconInterval = 1f;   // the host announces its lobby once a second
         public const float NetBeaconTimeout = 3.5f;  // a lobby leaves the browse list after this long without a beacon
         public const int NetConnectTimeoutMs = 1000;
@@ -466,7 +466,9 @@ namespace ClosingCrew
         public const int HireCostFirst = SalaryPerDay;
         /// <summary>Each crew member already on staff makes the next hire this much dearer.</summary>
         public const int HireCostStep = 20;
-        public static int HireCost(int staffCount) { return HireCostFirst + HireCostStep * Mathf.Max(0, staffCount); }
+        /// <summary>Each work day after the first adds this to every hire.</summary>
+        public const int HireCostPerDay = 5;
+        public static int HireCost(int staffCount, int workDay = 1) { return HireCostFirst + HireCostStep * Mathf.Max(0, staffCount) + HireCostPerDay * Mathf.Max(0, workDay - 1); }
         /// <summary>A working or following staff member goes for enemies this close to them.</summary>
         public const float StaffEngageRange = 7f;
         /// <summary>A follower stops chasing an enemy that is this far from the leader.</summary>
@@ -601,7 +603,7 @@ namespace ClosingCrew
                 case NightEvent.Mist:
                 case NightEvent.HellOnEarth: first = 2; last = WorkDayCount; return;
                 case NightEvent.RobotUprising: first = 4; last = WorkDayCount; return;
-                case NightEvent.BossFight: first = last = BossWorkDay; return;
+                case NightEvent.BossFight: first = BossWorkDay; last = WorkDayCount; return; // boss nights: days 3, 6, 9 and 10 (Difficulty.BossesOn)
                 case NightEvent.MerchantCaravan: first = MerchantFirstDay; last = WorkDayCount; return;
                 default: first = 1; last = 3; return; // panicked mob, zombies, tornado, rival store, giant worms
             }

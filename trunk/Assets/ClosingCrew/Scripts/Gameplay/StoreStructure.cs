@@ -64,6 +64,7 @@ namespace ClosingCrew
         public void Damage(float amount)
         {
             if (health <= 0f || amount <= 0f) return;
+            amount *= Difficulty.StoreDamageMult(Difficulty.Day); // later work days hit the walls harder
             health = Mathf.Max(0f, health - amount);
             CheckState();
         }
