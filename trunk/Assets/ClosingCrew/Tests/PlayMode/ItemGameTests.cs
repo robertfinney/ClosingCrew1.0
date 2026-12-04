@@ -418,9 +418,9 @@ namespace ClosingCrew.Tests
 
             UBoatCart cart = UBoatCart.Build(world, far + Vector3.right * 4f, 0f, 0);
             Transform look = cart.transform.Find("Look");
-            Assert.IsNotNull(look, "the u-boat cart has no sprite card");
-            Sprite cs = look.GetComponent<SpriteRenderer>().sprite;
-            Assert.IsTrue(cs == ItemSprites.UBoatCart(false) || cs == ItemSprites.UBoatCart(true), "u-boat cart sprite");
+            Assert.IsNotNull(look, "the u-boat cart has no look");
+            Assert.IsNull(look.GetComponent<SpriteRenderer>(), "the u-boat cart is 3D, not a sprite card");
+            Assert.AreSame(LotPropModels.UBoatCart(), look.GetComponent<MeshFilter>().sharedMesh, "u-boat cart voxel mesh");
             Object.Destroy(cart.gameObject);
 
             MerchantCaravan caravan = MerchantCaravan.Spawn(world, far + Vector3.right * 10f, new System.Random(1));

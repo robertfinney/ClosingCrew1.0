@@ -1039,7 +1039,19 @@ namespace ClosingCrew
             StaffCommand? order = StaffMenu.Poll(scale, out who);
             if (order.HasValue && who != null) GiveStaffOrder(gm, who, order.Value, me);
             CrewMember s = StaffMenu.Open;
-            if (s == null) return;
+            if (s == null)
+            {
+                // Pointing at a staff member says they can be clicked.
+                CrewMember h = StaffMenu.Hovered;
+                Mouse mouse = Mouse.current;
+                if (h != null && mouse != null)
+                {
+                    Vector2 mp = mouse.position.ReadValue();
+                    Vector2 hp = new Vector2(mp.x / scale, (Screen.height - mp.y) / scale);
+                    Shadowed(new Rect(hp.x + 18f, hp.y + 10f, 320f, 24f), h.CharacterName + ": click for orders", small, StaffTagColor);
+                }
+                return;
+            }
             Rect m = Block(StaffMenu.MenuRect);
             UiSkin.Panel(m);
             Label(new Rect(m.x + 10, m.y + 6, m.width - 20, 28), s.CharacterName.ToUpperInvariant(), capsCenter, StaffTagColor);

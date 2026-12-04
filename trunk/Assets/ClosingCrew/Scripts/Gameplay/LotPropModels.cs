@@ -102,6 +102,46 @@ namespace ClosingCrew
             });
         }
 
+        // ================================================================== u-boat cart
+
+        /// <summary>The u-boat cart's deck: its top, and its size (x along the cart, z across).</summary>
+        public const float UBoatDeckTop = 0.39f, UBoatLength = 1.6f, UBoatWidth = 0.7f, UBoatFrameTop = 1.5f;
+
+        /// <summary>
+        /// A back-room u-boat cart in 3D (local x along the cart, pivot on the floor at its centre): a tread-plate deck on
+        /// four casters, a tall chrome handle frame at each end, and three squared boxes of stock on the deck.
+        /// </summary>
+        public static Mesh UBoatCart()
+        {
+            return LotPropArt.Cached("UBoatCart", () =>
+            {
+                LotPropArt.Builder b = new LotPropArt.Builder();
+                float hl = UBoatLength * 0.5f, hw = UBoatWidth * 0.5f, deckH = 0.08f, deckMin = UBoatDeckTop - deckH;
+                b.Block(new Vector3(-hl, deckMin, -hw), new Vector3(UBoatLength, deckH, UBoatWidth), VoxelTile.TreadPlate);
+                // Casters: a fork from the deck down to a rubber wheel.
+                for (int i = 0; i < 4; i++)
+                {
+                    float x = i < 2 ? -0.65f : 0.65f, z = i % 2 == 0 ? -0.25f : 0.25f;
+                    b.Block(new Vector3(x - 0.04f, 0.14f, z - 0.04f), new Vector3(0.08f, deckMin - 0.14f, 0.08f), VoxelTile.Chrome);
+                    b.Block(new Vector3(x - 0.08f, 0f, z - 0.035f), new Vector3(0.16f, 0.16f, 0.07f), VoxelTile.Tire);
+                }
+                // The two end frames: uprights at the deck's corners, a top rail and a middle rail across.
+                const float t = 0.05f;
+                foreach (float x in new[] { -hl + 0.02f, hl - 0.02f - t })
+                {
+                    b.Block(new Vector3(x, UBoatDeckTop, -hw + 0.03f), new Vector3(t, UBoatFrameTop - UBoatDeckTop, t), VoxelTile.Chrome);
+                    b.Block(new Vector3(x, UBoatDeckTop, hw - 0.03f - t), new Vector3(t, UBoatFrameTop - UBoatDeckTop, t), VoxelTile.Chrome);
+                    b.Block(new Vector3(x, UBoatFrameTop - t, -hw + 0.03f), new Vector3(t, t, UBoatWidth - 0.06f), VoxelTile.Chrome);
+                    b.Block(new Vector3(x, 0.95f, -hw + 0.03f), new Vector3(t, t, UBoatWidth - 0.06f), VoxelTile.Chrome);
+                }
+                // Stock: two boxes on the deck and a smaller one on top, square to the cart.
+                b.Block(new Vector3(-0.66f, UBoatDeckTop, -0.27f), new Vector3(0.6f, 0.45f, 0.54f), VoxelTile.CardboardPrint);
+                b.Block(new Vector3(0.02f, UBoatDeckTop, -0.24f), new Vector3(0.54f, 0.38f, 0.48f), VoxelTile.CardboardPrint);
+                b.Block(new Vector3(-0.54f, UBoatDeckTop + 0.45f, -0.18f), new Vector3(0.38f, 0.26f, 0.36f), VoxelTile.Cardboard);
+                return b.ToMesh("U-Boat Cart");
+            });
+        }
+
         // ================================================================== product pallet
 
         public const float PalletDeck = 0.15f;

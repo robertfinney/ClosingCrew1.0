@@ -74,6 +74,35 @@ namespace ClosingCrew.Tests
         }
 
         [UnityTest]
+        public IEnumerator UBoatCarts_Are3D_AndTheBackRoomHasNoDecorativeBoxes()
+        {
+            yield return null;
+            foreach (UBoatCart cart in UBoatCart.All)
+            {
+                Assert.IsEmpty(cart.GetComponentsInChildren<SpriteRenderer>(), cart.name + " has no sprite card");
+                Transform look = cart.transform.Find("Look");
+                Assert.IsNotNull(look, cart.name + " has a look");
+                MeshRenderer mr = look.GetComponent<MeshRenderer>();
+                Assert.IsTrue(mr != null && mr.enabled, cart.name + " draws a 3D mesh");
+                Bounds b = mr.bounds;
+                Assert.Greater(b.size.y, 1.3f, cart.name + " stands tall (its end frames)");
+                Assert.Greater(Mathf.Max(b.size.x, b.size.z), 1.4f, cart.name + " is a long cart");
+            }
+            int visible = 0;
+            foreach (MapRoom back in Object.FindObjectsByType<MapRoom>(FindObjectsSortMode.None))
+            {
+                if (back.kind != MapRoomKind.BackRoom) continue;
+                foreach (Transform c in back.transform)
+                {
+                    if (c.name != "Pallet") continue;
+                    foreach (Renderer r in c.GetComponentsInChildren<Renderer>()) if (r.enabled) visible++;
+                    foreach (Collider col in c.GetComponentsInChildren<Collider>()) Assert.IsFalse(col.enabled, "a cleared pallet prop doesn't block the way");
+                }
+            }
+            Assert.AreEqual(0, visible, "no decorative pallet boxes are left in the back room");
+        }
+
+        [UnityTest]
         public IEnumerator Recipes_ClothStrips_Molotov_Sharpening_Spikes_AndTape()
         {
             CrewMember c = Crew;

@@ -248,5 +248,76 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(4, StaffMenu.Options.Length, "work, attack, follow, hold");
             CollectionAssert.AreEqual(new[] { StaffCommand.Work, StaffCommand.Attack, StaffCommand.Follow, StaffCommand.Hold }, StaffMenu.Options);
         }
+            [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator DeadStaff_DoNotComeBack_OnTheNextWorkDay()
+        {
+            yield return StartDay();
+            CrewMember alive = Hire(), dead = Hire();
+            int aliveSlot = alive.slot, deadSlot = dead.slot;
+            dead.health.TakeDamage(1e6f, null);
+            Assert.IsFalse(dead.IsAlive);
+
+            typeof(GameManager).GetMethod("Victory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(Gm, null);
+            yield return null;
+            Gm.ProceedFromEndScreen();
+            float until = Time.realtimeSinceStartup + 30f;
+            while (Gm.State != GameState.Huddle && Time.realtimeSinceStartup < until) yield return null;
+            Assert.AreEqual(2, Gm.WorkDay);
+            Assert.AreEqual(1, Gm.Staff.Count, "only the living staff member comes back");
+            Assert.AreEqual(1, Gm.StaffCount, "the dead one is off the staff roster");
+            Assert.AreEqual(aliveSlot, Gm.Staff[0].slot);
+            Assert.IsNull(Gm.CrewInSlot(deadSlot), "the dead staff member is not respawned");
+            Assert.IsTrue(Gm.Staff[0].IsAlive);
+        }
+
+        [UnityTest]
+        public IEnumerator StaffClickTarget_CoversTheWholeFigure()
+        {
+            yield return StartDay();
+            CrewMember s = Hire();
+            yield return null;
+            Camera cam = CameraRig.Instance != null ? CameraRig.Instance.Cam : Camera.main;
+            CameraRig.Instance.Snap(s.transform.position);
+            yield return null;
+            foreach (float h in new[] { 0.1f, 0.5f, 1f, 1.5f, 2.05f })
+            {
+                Vector3 sp = cam.WorldToScreenPoint(s.transform.position + Vector3.up * h);
+                Assert.AreSame(s, StaffMenu.StaffAt(new Vector2(sp.x, sp.y)), "a click at height " + h + " picks the staff member");
+            }
+            Vector3 side = cam.WorldToScreenPoint(s.transform.position + Vector3.up * 1f + cam.transform.right * 0.5f);
+            Assert.AreSame(s, StaffMenu.StaffAt(new Vector2(side.x, side.y)), "a click just beside the body picks them too");
+            Vector3 far = cam.WorldToScreenPoint(s.transform.position + cam.transform.right * 4f);
+            Assert.IsNull(StaffMenu.StaffAt(new Vector2(far.x, far.y)), "but not a click well away from them");
+        }
+
+        [UnityTest]
+        public IEnumerator ChoosingAnOrder_ClosesTheMenu_EvenOnTheButtonEdges()
+        {
+            yield return StartDay();
+            CrewMember s = Hire();
+            yield return null;
+            for (int i = 0; i < StaffMenu.Options.Length; i++)
+            {
+                // The middle of the button, its left margin and the gap below it all pick the option.
+                foreach (int spot in new[] { 0, 1, 2 })
+                {
+                    StaffMenu.OpenFor(s, new Vector2(400f, 300f), 1f);
+                    Rect r = StaffMenu.OptionRect(i);
+                    Vector2 hud = spot == 0 ? r.center : spot == 1 ? new Vector2(StaffMenu.MenuRect.x + 2f, r.center.y) : new Vector2(r.center.x, r.yMax + 3f);
+                    CrewMember who;
+                    StaffCommand? order = StaffMenu.Press(new Vector2(hud.x, Screen.height - hud.y), out who);
+                    Assert.AreEqual(StaffMenu.Options[i], order, StaffMenu.Label(StaffMenu.Options[i]) + " is chosen (spot " + spot + ")");
+                    Assert.AreSame(s, who);
+                    Assert.IsNull(StaffMenu.Open, "the menu closes after choosing " + StaffMenu.Label(StaffMenu.Options[i]));
+                }
+            }
+            // The title keeps it open.
+            StaffMenu.OpenFor(s, new Vector2(400f, 300f), 1f);
+            CrewMember none;
+            Vector2 title = new Vector2(StaffMenu.MenuRect.center.x, StaffMenu.MenuRect.y + 10f);
+            Assert.IsNull(StaffMenu.Press(new Vector2(title.x, Screen.height - title.y), out none));
+            Assert.AreSame(s, StaffMenu.Open);
+        }
     }
 }

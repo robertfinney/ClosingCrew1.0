@@ -716,7 +716,7 @@ namespace ClosingCrew
 
         // ------------------------------------------------------------------ Staff (hired NPC crew)
 
-        /// <summary>A hired crew member, kept from work day to work day: their look and name, order, level and gear.</summary>
+        /// <summary>A hired crew member, kept from work day to work day while they live: their look and name, order, level and gear.</summary>
         class StaffRecord
         {
             public int slot;
@@ -831,7 +831,10 @@ namespace ClosingCrew
             NotifyCrewChanged();
         }
 
-        /// <summary>Copies each staff member's order, level and gear into their record before the world is rebuilt.</summary>
+        /// <summary>
+        /// Copies each staff member's order, level and gear into their record before the world is rebuilt. A staff member
+        /// who died is taken off the staff for good: they don't come back on a later work day (or after a restart).
+        /// </summary>
         void RecordStaff()
         {
             for (int i = 0; i < Staff.Count; i++)
@@ -840,6 +843,7 @@ namespace ClosingCrew
                 if (c == null) continue;
                 StaffRecord r = staffRoster.Find(x => x.slot == c.slot);
                 if (r == null) continue;
+                if (!c.IsAlive) { staffRoster.Remove(r); continue; }
                 r.carried = true;
                 r.command = c.Brain != null ? c.Brain.command : r.command;
                 r.leaderSlot = c.Brain != null && c.Brain.leader != null ? c.Brain.leader.slot : -1;

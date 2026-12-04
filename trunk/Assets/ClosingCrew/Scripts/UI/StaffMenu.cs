@@ -19,12 +19,27 @@ namespace ClosingCrew
         /// <summary>The menu's top-left corner in the HUD's virtual 1080p pixels.</summary>
         public static Vector2 Position { get; private set; }
 
+        /// <summary>The staff member under the mouse pointer while no menu is open (the HUD shows a "click for orders" hint).</summary>
+        public static CrewMember Hovered { get; private set; }
+
         static float hudScale = 1f;
         static bool captured;
         static int pollFrame = -1;
 
         public static Rect MenuRect { get { return new Rect(Position.x, Position.y, Width, TitleHeight + RowHeight * Options.Length + 8f); } }
         public static Rect OptionRect(int i) { return new Rect(Position.x + 8f, Position.y + TitleHeight + i * RowHeight, Width - 16f, RowHeight - 6f); }
+
+        /// <summary>
+        /// The option under a HUD point, or -1 on the title. Each option owns its whole row, margins and gaps included, so a
+        /// click anywhere below the title picks an option (and closes the menu) instead of landing between the buttons.
+        /// </summary>
+        public static int OptionAt(Vector2 hud)
+        {
+            if (!MenuRect.Contains(hud)) return -1;
+            float y = hud.y - Position.y - TitleHeight;
+            if (y < 0f) return -1;
+            return Mathf.Clamp(Mathf.FloorToInt(y / RowHeight), 0, Options.Length - 1);
+        }
 
         public static void Close() { Open = null; }
 
@@ -50,21 +65,32 @@ namespace ClosingCrew
             Camera cam = rig != null ? rig.Cam : Camera.main;
             if (gm == null || cam == null || gm.State != GameState.Playing) return null;
             CrewMember best = null;
-            float pick = 46f * Screen.height / 1080f, bestD = float.MaxValue;
+            float minPick = 44f * Screen.height / 1080f, bestD = float.MaxValue;
             for (int i = 0; i < gm.Staff.Count; i++)
             {
                 CrewMember s = gm.Staff[i];
                 if (s == null || !s.IsAlive) continue;
-                // The body's middle and head: a click anywhere on the standing figure picks it.
-                for (int k = 0; k < 2; k++)
-                {
-                    Vector3 sp = cam.WorldToScreenPoint(s.transform.position + Vector3.up * (k == 0 ? 0.9f : 1.9f));
-                    if (sp.z <= 0f) continue;
-                    float d = Vector2.Distance(screen, new Vector2(sp.x, sp.y));
-                    if (d < pick && d < bestD) { bestD = d; best = s; }
-                }
+                // The whole standing figure, feet to the top of the head, as a screen-space capsule with a generous margin.
+                Vector3 feet = cam.WorldToScreenPoint(s.transform.position);
+                Vector3 top = cam.WorldToScreenPoint(s.transform.position + Vector3.up * FigureHeight);
+                if (feet.z <= 0f || top.z <= 0f) continue;
+                Vector2 a = new Vector2(feet.x, feet.y), b = new Vector2(top.x, top.y);
+                float pxPerUnit = Vector2.Distance(a, b) / FigureHeight;
+                float pick = Mathf.Max(minPick, FigureHalfWidth * pxPerUnit);
+                float d = DistanceToSegment(screen, a, b);
+                if (d < pick && d < bestD) { bestD = d; best = s; }
             }
             return best;
+        }
+
+        /// <summary>The click target around a staff member: this tall (world units, feet up) and this far either side.</summary>
+        public const float FigureHeight = 2.2f, FigureHalfWidth = 0.75f;
+
+        static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+            return Vector2.Distance(p, a + ab * t);
         }
 
         static bool OnMenu(Vector2 screen) { return Open != null && MenuRect.Contains(ToHud(screen)); }
@@ -97,22 +123,32 @@ namespace ClosingCrew
             pollFrame = Time.frameCount;
             if (Open != null && (!Open.IsAlive || GameManager.Instance == null || GameManager.Instance.State != GameState.Playing)) Open = null;
 
+            Mouse m = Mouse.current;
+            Hovered = Open == null && m != null ? StaffAt(m.position.ReadValue()) : null;
+
             Vector2 screen;
             if (!PressedThisFrame(out screen)) return null;
+            return Press(screen, out who);
+        }
+
+        /// <summary>
+        /// A press at a screen point: on an option it gives that order and always closes the menu; on the title it keeps the
+        /// menu open; on a staff member it opens theirs; anywhere else it closes the menu.
+        /// </summary>
+        public static StaffCommand? Press(Vector2 screen, out CrewMember who)
+        {
+            who = null;
             if (OnMenu(screen))
             {
-                Vector2 h = ToHud(screen);
-                for (int i = 0; i < Options.Length; i++)
-                    if (OptionRect(i).Contains(h))
-                    {
-                        who = Open;
-                        Open = null;
-                        return Options[i];
-                    }
-                return null; // the title: keep it open
+                int i = OptionAt(ToHud(screen));
+                if (i < 0) return null; // the title: keep it open
+                who = Open;
+                Open = null;
+                Hovered = null;
+                return Options[i];
             }
             CrewMember s = StaffAt(screen);
-            if (s != null) OpenFor(s, ToHud(screen), scale);
+            if (s != null) { OpenFor(s, ToHud(screen), hudScale); Hovered = null; }
             else Open = null;
             return null;
         }
@@ -140,6 +176,6 @@ namespace ClosingCrew
             }
         }
 
-        public static void ResetStatics() { Open = null; captured = false; pollFrame = -1; }
+        public static void ResetStatics() { Open = null; Hovered = null; captured = false; pollFrame = -1; hudScale = 1f; }
     }
 }

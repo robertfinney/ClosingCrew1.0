@@ -80,7 +80,9 @@ namespace ClosingCrew
 
         /// <summary>
         /// The back room's decorative pallet boxes (the map's "Pallet" props) give way to u-boat carts of grocery stock:
-        /// storage and crafting (<see cref="UBoatCart"/>). A back room without the props gets one cart in its middle.
+        /// storage and crafting (<see cref="UBoatCart"/>). Up to <see cref="MaxUBoatCarts"/> of them become carts and the
+        /// rest are cleared too, so the back room has no boxes or pallets you can't use. A back room without the props
+        /// gets one cart in its middle.
         /// </summary>
         static void PlaceUBoatCarts(Transform root, MapInfo info, Bounds store)
         {
@@ -92,14 +94,14 @@ namespace ClosingCrew
                 foreach (Transform c in back.transform) if (c.name == "Pallet") props.Add(c);
                 foreach (Transform p in props)
                 {
-                    if (n >= MaxUBoatCarts) break;
-                    Vector3 at = p.position;
-                    at.y = 0f;
-                    float yaw = p.eulerAngles.y;
-                    // Hidden, not removed: the prop keeps its bounds (the back room's light is centred over the boxes).
+                    // Hidden, not removed: the prop keeps its bounds (the back room's light is centred over the boxes),
+                    // and with its colliders off the NavMesh bake (later) treats its floor as open.
                     foreach (Renderer r in p.GetComponentsInChildren<Renderer>()) r.enabled = false;
                     foreach (Collider c in p.GetComponentsInChildren<Collider>()) c.enabled = false;
-                    UBoatCart.Build(root, at, yaw, n++);
+                    if (n >= MaxUBoatCarts) continue;
+                    Vector3 at = p.position;
+                    at.y = 0f;
+                    UBoatCart.Build(root, at, p.eulerAngles.y, n++);
                 }
                 if (n == 0)
                 {
