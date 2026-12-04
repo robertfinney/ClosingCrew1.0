@@ -64,3 +64,10 @@ For the Studio Director:
 1. Re-render the **`boss_`** prefix: `python Tools/EnemyArt/generate_enemy_parts.py Assets/ClosingCrew/Art/Enemies/Parts boss_`. Every boss part changed (D12 hatching). The new parts are `boss_stun_star`, `boss_stun_eye`, `boss_stun_eye_beast`, `boss_lizard_belly(_side)`, `boss_lizard_throat(_side)`, `boss_lizard_frill(_side, _back)` and `boss_lizard_scorch`. The plate art is gone.
 2. Run **Build All**, then **Capture Review Images**, then the PlayMode suite (`EnemyPipelineTests`, `BossTests`, `EnemyEventTests`). The import-settings test and the lizard art tests fail until steps 1 and 2 have run.
 3. Hand the build back to the **Enemy Evaluator Agent**, with fresh `BossLineup.png`, all five `Boss_<Kind>_States.png` and the new `Boss_GameplayZoom_Ortho12.png`.
+
+## Studio Director follow-ups (2026-12-04, on `main` after the merge)
+
+- **D16, the Low-quality check: closed.** The project has two quality levels, Mobile and PC, and no runtime texture-quality option. Both have `globalTextureMipmapLimit` 0, so no level drops texture resolution. All 97 `boss_*` parts import at a 2048 max size on every platform (Default, Standalone, WebGL, Android), with no smaller platform override, and the largest part is 1800 px (`boss_worm_crater`). Nothing is downsized on any platform or level.
+- **D2, dimming the aura while stunned:** still deferred. The gold stun ring and the stars carry the cue.
+- **Captures re-run** on the rebuilt bosses (Capture Review Images). For the re-check: the lizard's throat-and-frill tell, its spit fan landing on the scorch cone, and the werewolf's coil versus its landing all read well. Facing the camera, the stunned worm holds its head up to one side rather than flopped flat on the crater lip; only the profile shows the flop.
+- **Test fix:** `Bosses_Stunned_ShowsTheStunCue_InEveryFacing` now restores the rest pose before sampling Idle, as the Animator's write-defaults does; `SampleAnimation` writes only the clip's own curves. It also asserts that the dazed eyes are hidden at rest.
