@@ -40,6 +40,32 @@ THROAT, THROAT_D, FANG = ge.THROAT, ge.THROAT_D, ge.FANG
 PARTS = {}            # name -> (svg body, bbox)
 MAX_PX = 2048         # Unity's default max texture size: no boss part may be larger
 
+# ------------------------------------------------------------------ hatched shadow slabs (LEV-71 D12)
+# The shared slab (gp.slab) hatches with the crew's pattern: 4.5 art units = 0.0225 world units between strokes. On a
+# regular enemy that hatch is reviewed at 200 px per world unit (EnemyLineup.png), where it reads as ink strokes 4.5 px
+# apart. A boss is 2.5-3.5x taller and is framed at half that zoom or less (BossLineup.png 100 px/unit, the state
+# sheets 60), so the same world spacing falls to ~2 px and merges into a flat grey plane: the bosses looked smoother
+# and more cartoon-like than the cast. Boss slabs therefore hatch with the same pattern (angle, stroke-to-gap ratio,
+# opacity) at twice the world spacing, so that they show the regular enemies' on-screen stroke spacing at the zoom the
+# bosses are seen at. Spacing is set in world units and converted to art units (1 art unit = gp.SCALE / gp.PPU world).
+ART_UNIT = gp.SCALE / gp.PPU                         # 0.005 world units per art unit
+REGULAR_HATCH_WORLD = 4.5 * ART_UNIT                 # the shared #hatch pattern (generate_parts.DEFS): 0.0225 world
+BOSS_HATCH_WORLD = 2.0 * REGULAR_HATCH_WORLD         # 0.045 world units between strokes
+BOSS_HATCH = BOSS_HATCH_WORLD / ART_UNIT             # 9 art units (18 source px)
+BOSS_HATCH_STROKE = BOSS_HATCH * 1.1 / 4.5           # the shared pattern's stroke-to-spacing ratio: 2.2 art units
+BOSS_HATCH_DEFS = (f'<defs><pattern id="bhatch" width="{BOSS_HATCH:.2f}" height="{BOSS_HATCH:.2f}" patternUnits="userSpaceOnUse" '
+                   f'patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="{BOSS_HATCH:.2f}" stroke="{INK}" '
+                   f'stroke-width="{BOSS_HATCH_STROKE:.2f}" opacity="0.55"/></pattern></defs>')
+
+
+def slab(p, op=0.38, hatch=True):
+    """The shared shadow slab (gp.slab: a flat dark plane) hatched with the boss-spaced pattern. Rebinds `slab` for the
+    whole module, so every boss part (all five bosses) gets it; add() injects the pattern into parts that use it."""
+    o = gp.slab(p, op, False)
+    if hatch:
+        o += f'<polygon points="{pts(p)}" fill="url(#bhatch)"/>'
+    return o
+
 
 def add(name, bbox, body):
     # Grow the canvas right / down to a whole multiple of 4 px: Unity only block-compresses (EnemyPipelineBuilder.
@@ -49,6 +75,8 @@ def add(name, bbox, body):
     bbox = (x0, y0, x0 + w / gp.SCALE, y0 + h / gp.SCALE)
     if max(w, h) > MAX_PX:
         raise ValueError(f"{name}: {w:.0f} x {h:.0f} px exceeds {MAX_PX} px")
+    if "url(#bhatch)" in body:
+        body = BOSS_HATCH_DEFS + body
     PARTS[name] = (body, bbox)
 
 
@@ -222,7 +250,43 @@ def impact():
     return o
 
 
-add("boss_impact", *half((-345, -232, 345, 232), impact()))
+# The canvas hugs the ring (its jagged edge never passes rx = 300, the stroke adds 1): the sprite's bounds are the
+# shockwave's reach, so at the burst peak its half-width is the heavy attack's radius (EnemyLook.ImpactSpriteRadius,
+# LEV-71 D1 / D17a: tested within 15 %).
+add("boss_impact", *half((-306, -200, 306, 200), impact()))
+
+
+# Stunned (LEV-71 D2): the cue that says "hit it now" in every facing. A ring of cartoon stars orbits above the head
+# (EnemyLook "StunFx" / "StunStar1..4", fixed colours), and dazed eyes - a dark shut socket with a pale spiral - cover
+# the boss's eyes ("StunEyes" / "StunEye1..8": boss_stun_eye on the humanoid heads, boss_stun_eye_beast on the beast's
+# eight). Both rest hidden (scale 0) and are scaled in by the Stunned clips only.
+STUN_GOLD, STUN_GOLD_H, STUN_SOCKET, STUN_SPIRAL = "#ffd54a", "#fff4b8", "#221a14", "#f4ead0"
+
+
+def stun_star():
+    outer, inner = 30, 13
+    star = [((outer if i % 2 == 0 else inner) * math.sin(i * math.pi / 5), -(outer if i % 2 == 0 else inner) * math.cos(i * math.pi / 5)) for i in range(10)]
+    o = P(star, STUN_GOLD, 4.5)
+    o += f'<polygon points="{pts([star[9], star[0], star[1], (0, 0)])}" fill="{STUN_GOLD_H}" opacity="0.85"/>'
+    return o + slab([(0, 0), star[3], star[4], star[5]], 0.3, False)
+
+
+def spiral(r, turns, w, col):
+    n = int(turns * 24)
+    p = [(r * k / n * math.cos(k / n * turns * 2 * math.pi), r * k / n * math.sin(k / n * turns * 2 * math.pi) * 0.8) for k in range(1, n + 1)]
+    d = "M0,0 L" + " L".join(f"{x:.1f},{y:.1f}" for x, y in p)
+    return line(d, w + 3, 1.0) + line(d, w, 1.0, col)
+
+
+def stun_eye(rx, ry, sw):
+    o = P(ell(0, 0, rx, ry, 24), STUN_SOCKET, sw)
+    o += spiral(min(rx, ry / 0.8) * 0.72, 2.2, sw * 0.6, STUN_SPIRAL)
+    return o + line(f"M{-rx * 1.05:.1f},{-ry * 0.55:.1f} Q0,{-ry * 1.45:.1f} {rx * 1.05:.1f},{-ry * 0.55:.1f}", sw, 0.9)   # drooping lid
+
+
+add("boss_stun_star", (-36, -36, 36, 32), stun_star())
+add("boss_stun_eye", (-32, -28, 32, 24), stun_eye(26, 18, 4))
+add("boss_stun_eye_beast", (-38, -40, 38, 34), stun_eye(30, 28, 6))
 
 
 # Glowing eyes (white base, tinted by the eye colour): the werewolf's and the lizard's slit, Bigfoot's small eyes.
@@ -299,21 +363,71 @@ for _v in ("", "_side", "_back"):
 
 
 def boss_tentacle_seg(length, w0, w1, tip=False, crust=0):
-    c = [(0, 0), (4, length * 0.33), (-4, length * 0.66), (0, length + (16 if tip else 0))]
-    poly = tapered(c, w0, w1 if not tip else 3)
-    o = P(poly, WHITE, 7)
-    o += f'<polygon points="{pts([(w0 * 0.12, 0), (w0 * 0.5, 0), (w1 * 0.5, length), (w1 * 0.08, length)])}" fill="#000" opacity="0.36"/>'
-    o += f'<polygon points="{pts([(w0 * 0.12, 0), (w0 * 0.5, 0), (w1 * 0.5, length), (w1 * 0.08, length)])}" fill="url(#hatch)"/>'
-    n = int(length / 24)
-    for k in range(n):   # suckers on the inner edge
-        y = 14 + k * (length - 20) / max(n, 1)
-        w = (w0 + (w1 - w0) * y / length) / 2
-        o += f'<ellipse cx="{-w * 0.48:.1f}" cy="{y:.1f}" rx="{max(4.0, w * 0.3):.1f}" ry="{max(3.0, w * 0.24):.1f}" fill="#000" opacity="0.45" stroke="{INK}" stroke-width="2.5"/>'
-    for k in range(crust):   # barnacle crust on the outer edge of the thick segments
-        y = 22 + k * 40
-        w = (w0 + (w1 - w0) * y / length) / 2
-        o += barnacle(w * 0.35, y, 11 - k * 2, k)
-    o += line(f"M{-w0 * 0.1:.1f},10 L{-w1 * 0.1:.1f},{length - 10:.1f}", 3, 0.5)
+    """One segment of a colossal tentacle, joint (0,0) to the next joint (0,length) (LEV-71 D13: organic, not jointed
+    metal). The centre line bows gently toward the back (+x) and leaves / meets its joints ~10 deg off the bone, so the
+    rest pose's turns toward the underside (BOSS_TENTACLE_REST) join the segments into one smooth curl; the width
+    swells a little mid-segment and tapers; the tip hooks toward the underside. Suckers are pale cups along the -x
+    underside only (EnemyLook.BossTentacleSuckersFlipped mirrors the segments whose curl turns the other way); the back
+    carries a light hatched shadow, soft creases and (thick segments) barnacles. White base art, tinted in Unity."""
+    end = length + (24 if tip else 0)
+    ctrl = (length * 0.09, end * 0.5)                      # ~10 deg off the bone at both joints
+    c = quad((0, 0), ctrl, (-length * 0.2 if tip else 0.0, end), 16)
+    n = len(c)
+
+    def width(i):
+        t = i / (n - 1)
+        if tip:
+            return w0 + (3.0 - w0) * t ** 0.85
+        return (w0 + (w1 - w0) * t) * (1 + 0.07 * math.sin(math.pi * t))
+
+    under, back, nrm, arc = [], [], [], [0.0]
+    for i, (x, y) in enumerate(c):
+        a, b = c[max(i - 1, 0)], c[min(i + 1, n - 1)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        d = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / d, dx / d                           # toward the underside (-x while the segment runs down)
+        h = width(i) / 2
+        nrm.append((nx, ny))
+        under.append((x + nx * h, y + ny * h))
+        back.append((x - nx * h, y - ny * h))
+        if i:
+            arc.append(arc[-1] + math.hypot(x - c[i - 1][0], y - c[i - 1][1]))
+
+    def at(f, i):   # a point across the width at index i: f = +1 underside edge, -1 back edge
+        (x, y), (nx, ny), h = c[i], nrm[i], width(i) / 2
+        return x + nx * h * f, y + ny * h * f
+
+    o = P(under + back[::-1], WHITE, 7)
+    o += slab([at(-0.08, i) for i in range(n)] + back[::-1], 0.22)          # light hatched shadow on the back half
+    o += line("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in (at(-0.4, i) for i in range(n))), 2.5, 0.3)   # soft back ridge
+    for k in range(1, int(end / 34) + 1):                                   # fleshy creases across the back
+        i = min(n - 2, int(k * 34 / end * (n - 1)))
+        (nx, ny), h = nrm[i], width(i) / 2
+        if h < 6:
+            break
+        tx, ty = ny, -nx
+        p1, p2 = at(-0.15, i), at(-0.85, i)
+        o += line(f"M{p1[0]:.1f},{p1[1]:.1f} Q{(p1[0] + p2[0]) / 2 + tx * h * 0.25:.1f},{(p1[1] + p2[1]) / 2 + ty * h * 0.25:.1f} "
+                  f"{p2[0] + tx * h * 0.12:.1f},{p2[1] + ty * h * 0.12:.1f}", 2.5, 0.4)
+    pos, i = width(0) * 0.32, 0                                             # suckers: pale cups on the underside only
+    while pos < arc[-1] - 4:
+        while i < n - 1 and arc[i] < pos:
+            i += 1
+        h = width(i) / 2
+        if h < 8:       # no pin-head suckers near the tip
+            break
+        r = h * 0.36
+        cx, cy = at(0.7, i)
+        nx, ny = nrm[i]
+        ang = math.degrees(math.atan2(-nx, ny))                             # along the tangent
+        o += (f'<g transform="translate({cx:.1f},{cy:.1f}) rotate({ang:.1f})">'
+              f'<ellipse cx="0" cy="0" rx="{r:.1f}" ry="{r * 0.78:.1f}" fill="#f6efe9" stroke="{INK}" stroke-width="2.2"/>'
+              f'<ellipse cx="{-r * 0.08:.1f}" cy="0" rx="{r * 0.5:.1f}" ry="{r * 0.36:.1f}" fill="#b4a8a2" opacity="0.55"/></g>')
+        pos += r * 2.4
+    for k in range(crust):                                                  # barnacle crust on the back of the thick segments
+        i = min(n - 1, int((22 + k * 40) / end * (n - 1)))
+        bx, by = at(-0.38, i)
+        o += barnacle(bx, by, 11 - k * 2, k)
     return o
 
 
@@ -353,7 +467,11 @@ BOSS_TENTACLE_SEGS = {"1": (0, 0), "2": (0, BOSS_TENTACLE["a"][0]), "3": (0, BOS
 # Rest angles of the boss's tentacles (z degrees per segment; mirrors EnemyLook.BossTentacleRest): the legs splay a
 # little wider than the regular beast's; the upper arms rear up and curl their tips in over the body, the lower arms
 # reach out and hook upward, so the colossus looks poised to strike even when it idles.
-BOSS_TENTACLE_REST = {"TLegA_L": (-48, 22, 24), "TLegB_L": (-20, 14, 20), "TLegB_R": (20, -14, -20), "TLegA_R": (48, -22, -24),
+# LEV-71 D5: the leg tips plant on the ground line instead of curling down through it. The outer legs' tips are
+# flattened 10 deg; the inner legs splay out (they hung almost straight down, 1.84 units of tentacle under a 1.51-unit
+# root). Forward kinematics on this layout, facing the camera, lowest corner of the drawn segment rects (the drawn
+# tip): Idle -0.27 (-0.14), was -0.43 (-0.32); Stunned -0.18 (-0.01); HeavyCharge +0.19 (+0.35); Death +0.21.
+BOSS_TENTACLE_REST = {"TLegA_L": (-48, 22, 14), "TLegB_L": (-38, 6, 8), "TLegB_R": (38, -6, -8), "TLegA_R": (48, -22, -14),
                       "TArmA_L": (-122, -26, -28), "TArmB_L": (-82, -20, -32), "TArmB_R": (82, 20, 32), "TArmA_R": (122, 26, 28)}
 # Eye and mouth sockets on the body (relative to the Torso joint); the first N are used.
 BOSS_BEAST_EYES = [(-64, -470), (66, -474), (-150, -392), (148, -398), (0, -560), (-104, -548), (104, -542), (0, -400)]
@@ -728,24 +846,50 @@ BOSS_WEREWOLF_SIDE = {"Neck": (76, -290), "Head": (26, -6), "Shin_R": (44, 175),
 LEATHER = "#8e8880"     # bare skin (face, palms, soles): drawn mid-grey so the fur tint darkens it to leather
 
 
+def fur_edge(path, depth, step, seed):
+    """A ragged fur edge along a polyline: tufts hang down (+y) by up to depth between the path's points."""
+    out = []
+    for i in range(len(path) - 1):
+        (x0, y0), (x1, y1) = path[i], path[i + 1]
+        k = max(1, int(math.hypot(x1 - x0, y1 - y0) / step))
+        for j in range(k):
+            t, tm = j / k, (j + 0.5) / k
+            out.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t))
+            out.append((x0 + (x1 - x0) * tm + depth * 0.25, y0 + (y1 - y0) * tm + depth * (0.6 + 0.4 * _hash(i * 13 + j, seed))))
+    out.append(path[-1])
+    return out
+
+
+def pec_shadow(edge, lower, seed, op=0.34):
+    """LEV-71 D13: Bigfoot's chest is fur, not a plate: the shadow under a pectoral mass, its top a ragged fur edge
+    overhanging the hatched shadow band (lower = the band's soft bottom, from the edge's end back to its start)."""
+    top = fur_edge(edge, 12, 15, seed)
+    o = slab(top + lower, op)
+    return o + line("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in top), 3.5, 0.75)
+
+
 def bf_torso(view):
     if view == "side":
         body = [(-90, 8), (-130, -80), (-160, -200), (-170, -320), (-140, -410), (-60, -460), (30, -450), (96, -400), (130, -320), (150, -220),
                 (160, -130), (130, -40), (90, 8)]
         o = P(jag(body, 20, 28, 12), WHITE, 7)
         o += slab([(-170, -320), (-140, -410), (-60, -460), (-70, -300), (-90, -120), (-90, 8), (-130, -80), (-160, -200)], 0.4)
-        o += P([(70, -340), (128, -300), (140, -200), (100, -180), (80, -260)], LEATHER, 5)                 # bare chest
-        return o + fur_strokes(-60, -260, 140, 300, 16, 6)
+        o += pec_shadow([(60, -300), (96, -284), (140, -270)], [(144, -240), (100, -236), (64, -268)], 14)   # fur-edged pectoral
+        return o + fur_strokes(-60, -260, 140, 300, 16, 6) + fur_strokes(100, -330, 60, 50, 4, 15)
     body = [(-118, 8), (-150, -100), (-200, -230), (-232, -350), (-210, -404), (-150, -436), (-80, -470), (0, -456), (80, -470), (150, -436),
             (210, -404), (232, -350), (200, -230), (150, -100), (118, 8)]
     o = P(jag(body, 22, 28, 4 if view == "front" else 7), WHITE, 7)
     o += slab([(20, -460), (80, -470), (150, -436), (210, -404), (232, -350), (200, -230), (150, -100), (118, 8), (60, 8), (130, -200), (90, -380)], 0.4)
     if view == "back":
         return o + fur_strokes(0, -260, 360, 380, 30, 11) + line("M0,-440 L0,-40", 4, 0.5)
-    o += P([(-110, -360), (-20, -380), (0, -350), (20, -380), (110, -360), (120, -280), (60, -240), (0, -260), (-60, -240), (-120, -280)], LEATHER, 6)   # bare chest
-    o += slab([(10, -370), (110, -360), (120, -280), (60, -240), (20, -256)], 0.35, False)
+    # The chest is shaggy fur like the rest (LEV-71 D13: no bare leather plate): two pectoral masses read only through
+    # the fur-edged, hatched shadow each casts below it, a shallow cleft between them and fur strokes over them.
+    pec_l = ([(-126, -304), (-96, -284), (-58, -272), (-24, -278), (-8, -294)], [(-12, -266), (-52, -246), (-94, -256), (-126, -280)])
+    o += pec_shadow(*pec_l, 16)
+    o += pec_shadow([(-x, y) for x, y in pec_l[0][::-1]], [(-x, y) for x, y in pec_l[1][::-1]], 17, 0.4)
+    o += line("M0,-376 L-4,-336 L0,-296", 3, 0.45)                                                                 # sternum cleft
     o += P(jag([(-80, -200), (80, -200), (96, -100), (60, -30), (-60, -30), (-96, -100)], 8, 30, 3), WHITE, 5)       # pot belly
-    o += line("M-60,-300 Q0,-266 60,-300", 4, 0.7)
+    o += fur_strokes(-64, -334, 100, 50, 5, 13) + fur_strokes(64, -334, 100, 50, 5, 14)
     return o + fur_strokes(-150, -260, 90, 260, 12, 2) + fur_strokes(150, -250, 90, 260, 12, 3)
 
 
@@ -771,17 +915,44 @@ add("boss_bigfoot_thigh", (-96, -40, 96, 210), furry_limb(168, 160, 122, 8, 16))
 add("boss_bigfoot_shin", (-82, -30, 82, 214), furry_limb(172, 122, 96, 9, 6, 0.8))
 
 
+def digit(base, tip, w0, w1, bend=4.0, col=LEATHER, sw=4.5):
+    """A long ape toe from base to tip: a slightly bowed, tapering digit with a rounded end, a knuckle crease and a dark
+    nail (LEV-71 D13)."""
+    (bx, by), (tx, ty) = base, tip
+    d = math.hypot(tx - bx, ty - by) or 1.0
+    ux, uy = (tx - bx) / d, (ty - by) / d
+    c = quad(base, ((bx + tx) / 2 - uy * bend, (by + ty) / 2 + ux * bend), tip, 6)
+    poly = tapered(c, w0, w1)
+    k = len(c)
+    o = P(poly[:k] + [(tx + ux * w1 * 0.5, ty + uy * w1 * 0.5)] + poly[k:], col, sw)
+    mx, my = c[3]
+    o += line(f"M{mx - uy * w0 * 0.3:.1f},{my + ux * w0 * 0.3:.1f} L{mx + uy * w0 * 0.3:.1f},{my - ux * w0 * 0.3:.1f}", 2.5, 0.6)   # knuckle crease
+    nx_, ny_ = tx - ux * w1 * 0.05, ty - uy * w1 * 0.05
+    return o + P([(nx_ - uy * w1 * 0.28, ny_ + ux * w1 * 0.28), (nx_ + ux * w1 * 0.42, ny_ + uy * w1 * 0.42), (nx_ + uy * w1 * 0.28, ny_ - ux * w1 * 0.28)], "#3a3430", 2)
+
+
 def bf_foot(view):
+    """Ape feet (LEV-71 D13: not a row of round toes on a bar): a broad sole that spreads toward long fanned toes, the
+    big toe set apart and splayed to the inner side like a thumb. Front: the big toe is on +x (the inner side of the
+    left foot; EnemyLook mirrors Foot_R facing / backing the camera). Profile: long curled toes, the big toe branching
+    lower and behind."""
     if view == "side":
-        sole = [(-64, -24), (40, -30), (110, -16), (170, -4), (184, 14), (176, 24), (-70, 24), (-76, 0)]
-        o = P(sole, LEATHER, 7) + P(jag([(-60, -24), (40, -30), (60, -10), (-70, -6)], 10, 20, 2), WHITE, 6)   # hair over the ankle
-        o += slab([(40, -30), (110, -16), (170, -4), (184, 14), (176, 24), (100, 24)], 0.35, False)
-        return o + line("M110,4 L116,22 M136,6 L140,22 M156,8 L160,22", 3.5, 0.8)
-    o = P([(-112, -20), (112, -20), (124, 16), (118, 26), (-118, 26), (-124, 16)], LEATHER, 7)
-    o += slab([(24, -20), (112, -20), (124, 16), (118, 26), (48, 26)], 0.35, False)
-    for x in (-92, -48, -4, 42, 88):   # five broad flat toes
-        o += P(ell(x, 14, 21, 14, 10), LEATHER, 4.5)
-    return o + P(jag([(-96, -24), (96, -24), (70, -6), (-70, -6)], 10, 20, 4), WHITE, 5)
+        o = digit((70, 6), (114, 14), 26, 20, -3)                                                           # big toe, far side
+        sole = [(-64, -24), (40, -30), (100, -16), (130, -6), (136, 22), (-70, 24), (-76, 0)]
+        o += P(sole, LEATHER, 7)
+        for base, tip in (((120, -4), (178, 8)), ((124, 6), (184, 17)), ((124, 14), (176, 20))):            # long curled toes
+            o += digit(base, tip, 22, 15, 5)
+        o += P(jag([(-60, -24), (40, -30), (60, -10), (-70, -6)], 10, 20, 2), WHITE, 6)                       # hair over the ankle
+        o += slab([(40, -30), (100, -16), (130, -6), (136, 22), (90, 24)], 0.35, False)
+        return o + line("M-60,16 Q30,24 120,14", 3, 0.5)                                                      # sole pad
+    o = P([(-70, -22), (66, -22), (96, -4), (100, 16), (-112, 18), (-104, -2)], LEATHER, 7)                   # sole spreading forward
+    o += slab([(24, -22), (66, -22), (96, -4), (100, 16), (52, 16)], 0.35, False)
+    for base, tip, w0, w1 in (((-90, 2), (-118, 18), 26, 18), ((-58, 4), (-72, 21), 26, 18),                  # four toes fanning out
+                              ((-24, 6), (-30, 21), 26, 19), ((10, 6), (12, 21), 27, 20)):
+        o += digit(base, tip, w0, w1, 3)
+    o += digit((70, -2), (118, 8), 36, 26, -4)                                                                # the splayed big toe
+    o += line("M-100,16 Q-10,24 60,18", 3, 0.5)                                                               # sole pad
+    return o + P(jag([(-96, -24), (90, -24), (66, -6), (-70, -6)], 10, 20, 4), WHITE, 5)
 
 
 add("boss_bigfoot_foot", (-140, -46, 140, 50), bf_foot("front"))

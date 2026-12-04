@@ -16,7 +16,7 @@ namespace ClosingCrew.Tests
     /// (idle, 8-axis movement, attack, dodge) through EnemyController, the EnemyReview scene layout, and the boss size
     /// class (LEV-61: Prefabs/Enemy/Boss_&lt;Kind&gt;, EnemyPrefabSet.bosses).
     /// </summary>
-    public class EnemyPipelineTests
+    public partial class EnemyPipelineTests
     {
         const string PrefabDir = "Assets/Prefabs/Enemy/";
         const string ScenePath = "Assets/ClosingCrew/Scenes/EnemyReview.unity";

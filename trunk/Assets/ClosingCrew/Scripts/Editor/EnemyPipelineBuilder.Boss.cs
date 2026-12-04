@@ -27,6 +27,30 @@ namespace ClosingCrew.EditorTools
 
         static bool IsBossPart(string sprite) { return sprite.StartsWith("boss_"); }
 
+        /// <summary>LEV-71 D16: the import max size of every boss part. boss_parts.py keeps every part within 2048 px (MAX_PX),
+        /// so this never downsizes the source; it pins the limit instead of relying on the importer default.</summary>
+        public const int BossMaxTextureSize = 2048;
+
+        /// <summary>LEV-71 D16: boss effect sprites (name prefixes): soft gradients and glows, which band first under block
+        /// compression, so they import uncompressed. They are small (the impact and breath are stored at half scale,
+        /// EnemyLook.BossFxScale): together ~5 MB. The large lizard plates glow (boss_lizard_plates_glow*, ~13.5 MB
+        /// uncompressed) stays CompressedHQ.</summary>
+        public static readonly string[] BossEffectSprites = { "boss_impact", "boss_lizard_breath", "boss_lizard_scorch", "boss_stun_", "boss_eye_glow" };
+
+        public static bool IsBossEffect(string sprite)
+        {
+            foreach (string p in BossEffectSprites)
+                if (sprite.StartsWith(p)) return true;
+            return false;
+        }
+
+        /// <summary>The compression a part sprite imports with: regular parts and boss effects uncompressed, other boss
+        /// parts BossTextureCompression.</summary>
+        public static TextureImporterCompression PartCompression(string sprite)
+        {
+            return IsBossPart(sprite) && !IsBossEffect(sprite) ? BossTextureCompression : TextureImporterCompression.Uncompressed;
+        }
+
         public static string BossClipName(BossKind k, string state) { return "Boss_" + k + "_" + state; }
         public static string BossPrefabName(BossKind k) { return "Boss_" + k; }
         public static string BossPrefabPath(BossKind k) { return PrefabDir + "/" + BossPrefabName(k) + ".prefab"; }

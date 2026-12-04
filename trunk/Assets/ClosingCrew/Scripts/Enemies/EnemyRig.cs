@@ -85,8 +85,10 @@ namespace ClosingCrew
             return true;
         }
 
-        /// <summary>The body bones a humanoid boss leans with (the order is the hierarchy, root first).</summary>
-        public static readonly string[] LeanBones = { "Hips", "Torso", "Neck", "Head" };
+        /// <summary>The body bones a humanoid boss leans with (the order is the hierarchy, root first), then the stun
+        /// cue's star orbit (LEV-71 D2: StunFx hangs from the neck and its Stunned key counter-rotates the body's lean, so
+        /// it is damped with the lean and stays level in every view).</summary>
+        public static readonly string[] LeanBones = { "Hips", "Torso", "Neck", "Head", "StunFx" };
 
         Transform[] leanBones;
 

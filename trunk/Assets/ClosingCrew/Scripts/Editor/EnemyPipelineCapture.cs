@@ -10,7 +10,8 @@ namespace ClosingCrew.EditorTools
     /// Renders review captures of the Enemy Generator Pipeline output with Unity's own renderer: the 21-enemy lineup
     /// (types in rows, variants side by side), an animation contact sheet per enemy type (5 clips x 5 frames), every
     /// enemy in all 8 directions, the lineup at gameplay zoom, and the boss size class (LEV-61): the five bosses beside a
-    /// crew member (BossLineup.png) and each boss's attack, heavy charge, heavy attack and stun (Boss_&lt;Kind&gt;_States.png).
+    /// crew member (BossLineup.png), each boss's attack, heavy charge, heavy attack and stun (Boss_&lt;Kind&gt;_States.png) and
+    /// each boss charging at two crew members over its ground telegraph at gameplay zoom (Boss_GameplayZoom_Ortho12.png).
     /// Output: Documentation/Pipelines/Enemy/Captures.
     /// Batch: Unity.exe -batchmode -projectPath trunk -executeMethod ClosingCrew.EditorTools.EnemyPipelineCapture.CaptureAllBatch
     /// </summary>
@@ -31,6 +32,7 @@ namespace ClosingCrew.EditorTools
             GameplayZoom();
             BossLineup();
             foreach (BossKind k in (BossKind[])System.Enum.GetValues(typeof(BossKind))) BossStates(k);
+            BossGameplayZoom(); // LEV-71 D11
             Debug.Log("[EnemyPipeline] Captures written to " + OutDir);
         }
 
