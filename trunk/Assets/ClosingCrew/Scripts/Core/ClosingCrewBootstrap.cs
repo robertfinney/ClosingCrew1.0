@@ -48,6 +48,7 @@ namespace ClosingCrew
             GameManager.ResetStatics();
             CameraRig.ResetStatics();
             Art.ResetStatics();
+            LotPropArt.ResetStatics();
             Sfx.ResetStatics();
             Music.ResetStatics();
             ShoppingCart.ResetStatics();

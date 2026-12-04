@@ -427,8 +427,10 @@ namespace ClosingCrew
         public static RivalVan Build(Transform parent, Vector3 p)
         {
             GameObject van = Art.Empty("RivalStoreVan", parent, p);
-            Art.Box("Body", van.transform, new Vector3(0f, 1.1f, 0f), new Vector3(2.2f, 2f, 4.5f), new Color(0.85f, 0.85f, 0.8f), false);
-            Art.Box("Logo", van.transform, new Vector3(1.11f, 1.2f, 0f), new Vector3(0.02f, 0.8f, 2.5f), new Color(0.1f, 0.25f, 0.55f), false);
+            // "Value Barn" step van (voxel body, front toward +z), the red sign panels and their white lettering (LEV-69).
+            LotPropArt.Part("Body", van.transform, Vector3.zero, LotPropModels.VanBody(), LotPropArt.AtlasOr(new Color(0.85f, 0.85f, 0.8f)));
+            LotPropArt.Part("Logo", van.transform, Vector3.zero, LotPropModels.VanSignPanels(), LotPropArt.Tinted(LotPropModels.BarnRed));
+            LotPropArt.Part("LogoText", van.transform, Vector3.zero, LotPropModels.VanLettering(), LotPropArt.AtlasOr(Color.white));
             return van.AddComponent<RivalVan>();
         }
     }
