@@ -72,9 +72,9 @@ The pipeline now has a size class (`EnemySize { Regular, Boss }` on `EnemyAppear
 | Worm | `Boss_Worm` | GiantWorm / Boss | 6.0 | 9 ring segments (`WormSeg_1..9`). A maw with four rings of teeth, two hooked ivory tusks as jaws, a big breaching hump, and a wide broken-earth crater (`boss_worm_crater`, `_back`) |
 | Werewolf | `Boss_Werewolf` | Werewolf / Boss | 5.0 | Hunched, with its head sunk into the shoulder mane. Digitigrade legs in profile and on the diagonals (`boss_werewolf_thigh_side`, `_shin_side`, `_foot_side` with profile joints). Long clawed arms, a long-snouted wolf head with fangs (Face slot), jagged ink fur, glowing yellow eyes, torn denim shorts and a shredded flannel shirt |
 | Bigfoot | `Boss_Bigfoot` | Bigfoot / Boss | 5.5 | Ape-like, with shaggy brown fur and arms that hang below the knees. Short thick legs on huge flat feet, a conical crown, and a heavy brow ridge over small, deep-set orange eyes |
-| Lizard | `Boss_Lizard` | Lizard / Boss | 6.5 | Titan Lizard, an original design. It has a long, flat monitor-lizard head with a bony cheek frill and two short nose horns, heavy-lidded slit eyes, thick column legs, a long heavy 4-segment tail (`TailRoot`, `Tail_1..4`) and moss-green scaled hide with pale belly scutes. A row of angular **basalt prisms** runs down its back and glows molten amber while it charges (`Plates` / `PlatesGlow`). Its breath is a fire cone (`Breath`, `boss_lizard_breath`) |
+| Lizard | `Boss_Lizard` | Lizard / Boss | 6.5 | Titan Lizard, an original design (reworked in LEV-71). It carries its body low and long like a monitor stood on column legs: the back nearly level, the head and neck reaching out ahead of the chest, and the heavy 4-segment tail (`TailRoot`, `Tail_1..4`) held up off the ground behind it. A long, flat monitor-lizard head with a bony cheek frill and two short nose horns, heavy-lidded slit eyes, mossy green-brown scaled hide over a tapered ochre belly (`Belly`, fixed colours) and a low ridge of dark knobbed scutes down the back that never glow. Its tell is in front: the throat sac swells and glows through cracks (`ThroatGlow`) and the frill flares and lights up (`FrillGlow`). Its heavy attack is a fan of burning sap blobs (`Breath`, `boss_lizard_breath`) that scorches the cone on the ground (`Scorch`, `boss_lizard_scorch`) |
 
-The bosses do not copy any film monster. The lizard's plates are slanted basalt columns, not leaf-shaped fins. Its colours are moss green with amber glow, its head is a long, flat monitor head with a frill, and its name is the brief's.
+The bosses do not copy any film monster. The Studio Director's standing decision is that the lizard must be an original design: no upright saurian with a row of back plates that glow before a beam (the LEV-68 evaluation found the first version too close to Godzilla). Its posture is horizontal, its tell is the throat and frill, its attack is a spray of blobs rather than a beam, and its colours are mossy green-brown with an ochre belly.
 
 **Data and rules.** `EnemyType` gains `Werewolf`, `Bigfoot` and `Lizard`, which are boss-only. `EnemySkinColor` gains `WerewolfFur`, `BigfootFur` and `LizardHide`. `EnemyAppearance.Validate` enforces these rules:
 - Only the five boss kinds come in the boss size class, and the three new types come only in it.
@@ -100,23 +100,25 @@ The prefabs set `neverDodges`.
 
 **Art: resolution and ink.** Boss parts are drawn in `Tools/EnemyArt/boss_parts.py`, which `generate_enemy_parts.py` merges into its run. They are drawn at full world size in the shared art space (400 PPU), so a boss limb has 2.5–3.5× the source pixels of a regular part. The outlines stay at the crew's `SW = 7` art units (14 source px, 0.035 units), which gives the same on-screen ink weight as every other enemy.
 
-The two soft effects are stored at half scale (`FX_SCALE` / `EnemyLook.BossFxScale`) with strokes thinned for the size Unity draws them at: the shockwave `boss_impact` and the breath. Every boss part is at most 2048 px and a multiple of 4 px.
+The soft effects are stored at half scale (`FX_SCALE` / `EnemyLook.BossFxScale`) with strokes thinned for the size Unity draws them at: the shockwave `boss_impact`, the lizard's spray and its scorch. Every boss part is at most 2048 px and a multiple of 4 px. Boss shadow slabs are hatched at twice the regular world spacing, so the strokes read at the zoom the bosses are seen at (LEV-71). When a prefix is re-rendered, the generator removes parts it no longer draws from `parts.json` and the folder.
 
 **Rig.** `EnemyLook.Boss.cs` has the boss bones, slots, dressing, layering and auras. `EnemyPipelineBuilder.Boss.cs` has the clips, controller, prefabs and review row.
 - **Layouts.** The `boss_*` layouts set the joints, and the `boss_*_side` layouts move them in profile: the hunched head, the lizard's forward neck and breath point, and the werewolf's digitigrade knee and hock.
 - **Lean damping.** The humanoid bosses lean in their clips the way a pose reads in profile. Facing or backing the camera, `EnemyRig.DampLean` damps that lean (`EnemyController.LeanFor`) so they don't tip sideways.
-- **Lizard tail.** It is full length in profile, foreshortened on the diagonals, and tucked behind the body facing the camera (in front of it seen from behind).
-- **Effect bones.** Every boss has a ground `Impact` bone for the shockwave. The effect bones (`Impact`, `Breath`, `PlatesGlow`) rest at scale 0, and the clips scale them in.
+- **Lizard tail.** It is held up, full length in profile and foreshortened on the diagonals. Facing or backing the camera it swings out to the side behind the legs (`LizardFrontTailSwing`), behind the body from the front and in front of it seen from behind.
+- **Effect bones.** Every boss has a ground `Impact` bone for the shockwave (`boss_impact`, drawn under the body) and a stun cue: a ring of stars (`StunFx`, `StunStar1..4`) and dazed-eye overlays (`StunEyes`, `StunEye1..n`; none on the eyeless worm). The effect bones (`EnemyLook.BossFxBones`: `Impact`, `Breath`, `Scorch`, `ThroatGlow`, `FrillGlow`, `StunFx`, `StunEyes`) rest at scale 0, and the clips scale them in.
+- **Lizard spray.** `EnemyLook.PlaceBreath` stretches the spray from the mouth to the far ground edge of the 50° cone for the current pose (`EnemyRig.AimBreath`, every frame after the pose), and `PlaceScorch` lays the scorch wedge on the cone, foreshortened for the view.
 
 **Animation.** `Boss.controller` has the regular parameters plus `HeavyCharge` (bool), `HeavyAttack` (trigger) and `Stunned` (bool), the names the brain sets. Each boss has an override controller (`Boss_<Kind>.overrideController`) and plays Idle, Walk, Attack, HeavyCharge (loop), HeavyAttack, Stunned (loop) and Death.
 - **Transitions.** HeavyCharge is entered over a 0.3 s crossfade (the rear-up or the dive). The HeavyAttack trigger plays the landing in full, and then the boss is Stunned while the bool holds.
 - **Wind-up and landing.**
   - Tentacle storm: all arms rise and tremble, then slam down and out with a 5.5-unit shockwave.
   - Eruption: the worm straightens and dives under its crater lip while the earth churns, then bursts up out of a new crater at the target with a 3.5-unit shockwave.
-  - Pounce: a deep quivering crouch, then a crash landing out of the air with a 3-unit shockwave.
+  - Pounce: a sprinter's coil (lower than the landing, head tucked, arms pulled back, hard tremble), then a crash landing out of the air with the arms thrown forward and the claws planted, and a 3-unit shockwave.
   - Ground pound: both fists overhead, then a slam with a 5-unit shockwave.
-  - Searing breath: it rears back with the plates pulsing, then thrusts forward and breathes a 10-unit cone laid along its facing, foreshortened toward or away from the camera (`EnemyLook.PlaceBreath`).
-- **Stunned.** Every boss slumps with its head down and sways, dazed.
+  - Spray (the game calls it "searing breath"): the throat swells and pulses, the frill flares, then it thrusts forward and spits the fan of blobs onto the 10-unit cone while the ground scorches; the throat empties and the frill folds.
+  - The worm hides its head, maw and tusks while it is dived under the crater lip, and they burst out with the eruption.
+- **Stunned.** Every boss slumps (the torso squashes, so it shows facing the camera too) and sways, dazed. Stars circle its head (held level against the lean) and dazed eyes cover its eyes; the worm flops its head flat on the crater lip with the tusks splayed.
 
 **Prefabs.** `Prefabs/Enemy/Boss_<Kind>.prefab` is built at full size.
 - `CharacterController` height is the boss height, and its radius is 1.0–1.4.
@@ -126,7 +128,7 @@ The two soft effects are stored at half scale (`FX_SCALE` / `EnemyLook.BossFxSca
 
 **Review scene.** The bosses stand in a row behind the grid, each with a crew member beside it for scale, and come after the 21 enemies in the Tab order. A selected boss is framed whole, from its feet to the top of its 6.5-unit body. **C** winds up its heavy attack and **V** lands it, after which it is stunned for its `stunTime`. **O** shows the grid and the boss row.
 
-**Captures.** `Captures/BossLineup.png` shows the five bosses beside a crew member. `Captures/Boss_<Kind>_States.png` shows each boss facing the camera and in profile at four moments: the Attack hit frame, HeavyCharge, HeavyAttack and Stunned.
+**Captures.** `Captures/BossLineup.png` shows the five bosses beside a crew member. `Captures/Boss_<Kind>_States.png` shows each boss facing the camera and in profile at four moments, labelled under the columns: the Attack hit frame, HeavyCharge, HeavyAttack and Stunned. `Captures/Boss_GameplayZoom_Ortho12.png` shows each boss at the game camera charging its heavy attack (60 %) at two crew members, over its ground telegraph.
 
 **Tests.** 12 new `EnemyPipelineTests` cover:
 - The 5 prefabs in `EnemyPrefabSet.bosses` in `BossKind` order.
@@ -138,14 +140,15 @@ The two soft effects are stored at half scale (`FX_SCALE` / `EnemyLook.BossFxSca
 - The footprint applied to the brain's agent.
 - The charge → land → stun → idle flow.
 - The shockwave and breath.
-- The lizard's plate glow and breath cone.
+- The lizard's throat and frill glow.
+
+LEV-71 adds `EnemyPipelineTests.BossRevision.cs`: the shockwave drawn at the heavy radius, the stun cue in two views, the lizard's design (no plates, tail held up, belly, tail swung out facing the camera), the spray and scorch ending on the cone's far edge facing down, up and in profile, the werewolf's charge against its landing, the worm's hidden head, the boss import settings and a guard that every script has a `.meta` with a GUID.
 - Face, profile and back views.
 - A boss spawned by the game uses its generated body unscaled.
 
 The review-scene test also checks the boss row.
 
 **Known limits.**
-- `Health.HitRadius` is still the base 0.5 for every enemy. A boss's body is about 1–1.4 units in radius, so crew swings reach it a little later than they reach the drawn body. A per-Health hit radius is in `Gameplay/` (Studio Director).
 - The werewolf's pounce and the worm's eruption land where the brain warps them. The clip shows the landing, not a flight across the gap.
 
 **To finish on Windows:**
