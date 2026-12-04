@@ -16,7 +16,7 @@ namespace ClosingCrew.Tests
     /// (idle, 8-axis movement, attack, dodge) through EnemyController, the EnemyReview scene layout, and the boss size
     /// class (LEV-61: Prefabs/Enemy/Boss_&lt;Kind&gt;, EnemyPrefabSet.bosses).
     /// </summary>
-    public class EnemyPipelineTests
+    public partial class EnemyPipelineTests
     {
         const string PrefabDir = "Assets/Prefabs/Enemy/";
         const string ScenePath = "Assets/ClosingCrew/Scenes/EnemyReview.unity";
@@ -218,9 +218,15 @@ namespace ClosingCrew.Tests
             return r != null && r.enabled && r.sprite != null ? r.sprite.name : null;
         }
 
-        /// <summary>Ground decals (earth, the breaching hump, a boss's shockwave), the aura and a boss's effects (breath, plate
-        /// glow): not part of the body's silhouette.</summary>
-        static readonly string[] GroundSlots = { "Backlight", "WormMound", "WormMoundBack", "WormTail", "WormTailDirt", "Impact", "Breath", "PlatesGlow" };
+        /// <summary>Ground decals (earth, the breaching hump, a boss's shockwave, the lizard's scorch), the aura and a boss's
+        /// effects (the lizard's spray, throat and frill glow; the stun stars and dazed eyes, LEV-71): not part of the body's
+        /// silhouette.</summary>
+        static readonly string[] GroundSlots = { "Backlight", "WormMound", "WormMoundBack", "WormTail", "WormTailDirt", "Impact", "Breath", "Scorch", "ThroatGlow", "FrillGlow" };
+
+        static bool IsGroundOrEffect(string slot)
+        {
+            return Array.IndexOf(GroundSlots, slot) >= 0 || slot.StartsWith("StunStar") || slot.StartsWith("StunEye");
+        }
 
         static bool Drawn(SpriteRenderer r) { return r != null && r.enabled && r.sprite != null && r.gameObject.activeInHierarchy; }
 
@@ -251,7 +257,7 @@ namespace ClosingCrew.Tests
             Rect all = Rect.zero;
             foreach (CharacterRig.NamedPart p in rig.parts)
             {
-                if (!Drawn(p.renderer) || Array.IndexOf(GroundSlots, p.slot) >= 0) continue;
+                if (!Drawn(p.renderer) || IsGroundOrEffect(p.slot)) continue;
                 Rect r = CardRect(rig, p.renderer);
                 all = any ? Rect.MinMaxRect(Mathf.Min(all.xMin, r.xMin), Mathf.Min(all.yMin, r.yMin), Mathf.Max(all.xMax, r.xMax), Mathf.Max(all.yMax, r.yMax)) : r;
                 any = true;
@@ -1104,7 +1110,7 @@ namespace ClosingCrew.Tests
                     EnemyRig rig = robots[r].rig;
                     foreach (CharacterRig.NamedPart p in rig.parts)
                     {
-                        if (!Drawn(p.renderer) || Array.IndexOf(GroundSlots, p.slot) >= 0) continue;
+                        if (!Drawn(p.renderer) || IsGroundOrEffect(p.slot)) continue;
                         Assert.GreaterOrEqual(CardRect(rig, p.renderer).yMin, footLine[r] - 0.03f, labels[r] + ": " + p.slot + " sinks below the ground line");
                     }
                 }
@@ -1769,6 +1775,8 @@ namespace ClosingCrew.Tests
                 yield return null;
                 Transform fx = e.rig.Bone(kind == BossKind.Lizard ? "Breath" : "Impact");
                 Assert.Less(fx.localScale.x, 0.01f, kind + " effect hidden at rest");
+                string sprite = kind == BossKind.Lizard ? "boss_lizard_breath" : "boss_impact";
+                Assert.AreEqual(sprite, SpriteName(e.rig, kind == BossKind.Lizard ? "Breath" : "Impact"), kind + " effect has its sprite and a live renderer (LEV-68 D1)");
                 a.SetBool(Enemy.StunnedParam, true);
                 a.SetTrigger(Enemy.HeavyAttackParam);
                 yield return WaitForState(a, "HeavyAttack");
@@ -1780,24 +1788,20 @@ namespace ClosingCrew.Tests
         }
 
         [UnityTest]
-        public IEnumerator Lizard_PlatesGlowWhileCharging_BreathConeAlongItsFacing()
+        public IEnumerator Lizard_ThroatAndFrillGlowWhileCharging_NotItsBack()
         {
             EnemyController e = HeldBoss(BossKind.Lizard, Vector3.zero, ScreenRight);
             yield return null;
-            Transform glow = e.rig.Bone("PlatesGlow");
-            Assert.Less(glow.localScale.x, 0.01f, "the plates are dark at rest");
-            Assert.AreEqual("boss_lizard_plates_side", SpriteName(e.rig, "Plates"));
+            Transform throat = e.rig.Bone("ThroatGlow"), frill = e.rig.Bone("FrillGlow");
+            Assert.Less(throat.localScale.x, 0.01f, "the throat is dark at rest");
+            Assert.Less(frill.localScale.x, 0.01f, "the frill is folded at rest");
             e.animator.SetBool(Enemy.HeavyChargeParam, true);
             yield return WaitForState(e.animator, "HeavyCharge");
             yield return Seconds(0.5f);
-            Assert.Greater(glow.localScale.x, 0.8f, "the dorsal plates glow while the breath charges");
-            Transform breath = e.rig.PartTransform("Breath");
-            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, breath.localEulerAngles.z), 1f, "in profile the breath points along the facing");
-            Assert.AreEqual(GameConfig.BossLizard.boss.heavyRadius, breath.localScale.x * EnemyLook.BreathSpriteLength, 0.05f, "the cone is the brain's 10 units long");
-            e.Face(ScreenDown);
-            yield return null;
-            Assert.AreEqual(-90f, Mathf.DeltaAngle(0f, breath.localEulerAngles.z), 1f, "facing the camera the breath pours toward it");
-            Assert.Less(breath.localScale.x, breath.localScale.y, "toward the camera the cone is foreshortened");
+            Assert.Greater(throat.localScale.x, 0.8f, "the throat swells and glows while the spray charges (LEV-71 D3)");
+            Assert.Greater(frill.localScale.x, 0.8f, "the frill flares while the spray charges");
+            Assert.IsNull(e.rig.Part("Plates"), "nothing glows on its back");
+            // where the spray lands in each view: Lizard_SprayAndScorch_EndOnTheConesFarEdge_InEveryFacing
         }
 
         [UnityTest]

@@ -97,7 +97,8 @@ namespace ClosingCrew.EditorTools
                     ti.mipmapEnabled = true;
                     ti.mipMapsPreserveCoverage = true;
                     ti.alphaIsTransparency = true;
-                    ti.textureCompression = IsBossPart(s.name) ? BossTextureCompression : TextureImporterCompression.Uncompressed;
+                    ti.textureCompression = PartCompression(s.name); // boss parts compressed, boss effects not (LEV-71 D16)
+                    if (IsBossPart(s.name)) ti.maxTextureSize = BossMaxTextureSize;
                     ti.filterMode = FilterMode.Trilinear;
                     ti.wrapMode = TextureWrapMode.Clamp;
                     TextureImporterSettings st = new TextureImporterSettings();

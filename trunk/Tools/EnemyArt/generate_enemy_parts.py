@@ -1567,6 +1567,14 @@ def main():
     if only and os.path.exists(manifest_path):
         with open(manifest_path, encoding="utf-8") as f:
             sprites = {s["name"]: {k: v for k, v in s.items() if k != "name"} for s in json.load(f)["sprites"]}
+        # A part the generator no longer draws (LEV-71: the lizard's dorsal plates) leaves the manifest and the folder
+        # when its prefix is re-rendered, so Build All never looks for it.
+        for name in [n for n in sprites if n not in PARTS and any(n.startswith(o) for o in only)]:
+            del sprites[name]
+            for stale in (name + ".png", name + ".png.meta"):
+                if os.path.exists(os.path.join(outdir, stale)):
+                    os.remove(os.path.join(outdir, stale))
+            print("removed", name)
     with cf.ThreadPoolExecutor(max_workers=8) as ex:
         for name, meta in ex.map(lambda kv: gp.render(kv[0], kv[1][0], kv[1][1], outdir), todo.items()):
             sprites[name] = meta

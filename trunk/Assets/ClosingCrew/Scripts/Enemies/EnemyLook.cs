@@ -837,7 +837,7 @@ namespace ClosingCrew
                 case EnemyType.Robot: return new Color(0.7f, 0.82f, 1f, 0.18f);
                 case EnemyType.Werewolf: return new Color(0.78f, 0.84f, 1f, 0.2f);    // cold moonlight
                 case EnemyType.Bigfoot: return new Color(0.72f, 0.86f, 0.5f, 0.18f);  // deep-forest green
-                case EnemyType.Lizard: return new Color(1f, 0.62f, 0.22f, 0.24f);     // molten amber, like its plates
+                case EnemyType.Lizard: return new Color(1f, 0.62f, 0.22f, 0.24f);     // molten amber, like its glowing throat
                 default: return new Color(1f, 0.85f, 0.6f, 0.12f);
             }
         }
