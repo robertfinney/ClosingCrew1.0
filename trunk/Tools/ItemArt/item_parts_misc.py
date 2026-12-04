@@ -69,52 +69,52 @@ def scale_pts(p, k, cx, cy, dx=0.0, dy=0.0):
 # ------------------------------------------------------------------ crafting items (GameConfig.CraftItems)
 @g.item("ToteBag", "Product", icon_angle=-8)
 def totebag():
+    # Gear Revision D7b: the rigid arch over a square body with a round badge read as a padlock. Now a slouched canvas
+    # bag wider than it is tall, two soft strap handles splayed apart and the store logo off-centre.
     c = C(0.75, 0.68, 0.5)
-    o = wire("M-12,-60 Q-10,-98 10,-98 Q28,-98 26,-62", shade(c, 0.7), 5, 10)          # back handle
-    o += P([(32, 0), (42, -6), (40, -66), (30, -62)], shade(c, 0.68)) + slab([(32, 0), (42, -6), (40, -66), (30, -62)], 0.3)
-    o += P([(-32, 0), (32, 0), (30, -62), (-30, -62)], c)
-    o += P([(-30, -62), (30, -62), (30.4, -54), (-30.4, -54)], shade(c, 0.82), 3.5)         # hem
-    o += wire("M-20,-58 Q-20,-94 0,-94 Q18,-94 18,-58", c, 5, 10)                         # front handle
-    o += ell(-1, -28, 16, 16, "#3f6e3a", 4)                                                # big green store logo
-    o += path("M-9,-20 Q-10,-34 6,-38 Q8,-24 -9,-20 Z", "#cfe6a8", 2.5) + line("M-9,-20 L3,-33", 2, 1, "#3f6e3a")
-    o += slab([(14, 0), (32, 0), (30, -54), (20, -54)], 0.28)
-    o += line("M-28,-50 L-30,-5", 3, 0.85, RIM)
-    return o, (-38, -105, 48, 4)
+    o = wire("M6,-46 C14,-80 44,-74 30,-48", shade(c, 0.7), 5, 10)                           # back strap, splayed right
+    o += path("M-42,0 Q-47,-22 -38,-46 Q-20,-40 0,-44 Q20,-48 38,-48 Q47,-24 42,0 Q0,5 -42,0 Z", c)   # slouched body
+    o += path("M-38,-46 Q-20,-40 0,-44 Q20,-48 38,-48 L37,-41 Q20,-41 0,-37 Q-20,-33 -37,-39 Z", shade(c, 0.82), 3.5)   # hem
+    o += line("M-30,-6 Q-24,-22 -30,-34 M26,-4 Q32,-18 28,-30 M-4,-2 Q-2,-14 -8,-24", 2.5, 0.55)   # slouch creases
+    o += wire("M-30,-40 C-44,-72 -16,-84 -6,-42", c, 5, 10)                                  # front strap, splayed left
+    o += ell(17, -17, 11, 10, "#3f6e3a", 4)                                                 # store logo, off-centre
+    o += path("M11,-12 Q10,-22 21,-25 Q23,-15 11,-12 Z", "#cfe6a8", 2.5) + line("M11,-12 L19,-21", 2, 1, "#3f6e3a")
+    o += slab([(22, -46), (38, -48), (46, -24), (42, 0), (26, 2), (30, -24)], 0.28)
+    o += line("M-38,-38 Q-44,-20 -39,-4", 3, 0.85, RIM)
+    return o, (-50, -89, 50, 6)
 
 
 @g.item("ClothStrips", "Product", icon_angle=-10)
 def clothstrips():
+    # Gear Revision D17: the folded stack read as paper. Now a rolled bandage lying on its side, its spiral end toward
+    # the camera, a red stripe round it and a loose strip unrolling across the ground to a frayed end.
     c = C(0.85, 0.8, 0.65)
-    o = ""
-    cols = (shade(c, 0.82), c, shade(c, 0.92))
-    for i, (dx, col) in enumerate(zip((0, 5, -4), cols)):
-        y0 = -i * 13
-        l, r = -36 + dx, 34 + dx
-        o += P([(l, y0), (l - 5, y0 - 3), (l + 1, y0 - 6), (l - 5, y0 - 9), (l, y0 - 13), (r, y0 - 13), (r + 6, y0 - 10),
-                (r, y0 - 7), (r + 5, y0 - 3), (r, y0)], col, 5)
-    # top face of the folded stack, a red stripe on the rag
-    o += P([(-40, -39), (30, -39), (40, -50), (-30, -50)], shade(c, 1.12), 5)
-    o += flat([(-30, -42), (32, -42), (35, -46), (-27, -46)], "#6a8ab0")
-    o += line("M-12,-1 L-14,-12 M8,-14 L6,-25 M-4,-27 L-6,-38", 2.5, 0.7)                     # folds
-    # a loose strip tied round the stack, its tail curling off the front
-    o += P([(2, 0), (12, 0), (16, -40), (24, -50), (14, -50), (6, -40)], "#b8402e", 4)
-    o += path("M12,-4 Q30,-2 34,6 L26,6 Q22,2 10,2 Z", "#b8402e", 4)
-    o += slab([(18, 0), (40, 0), (40, -39), (22, -39)], 0.28, False)
-    o += line("M-38,-36 L-38,-4", 3, 0.85, RIM)
-    return o, (-46, -56, 50, 10)
+    o = P([(-8, -2), (6, -2), (34, 1), (40, -2), (38, 2), (44, 3), (39, 6), (43, 9), (30, 8), (-4, 6)], shade(c, 0.92), 4)   # loose strip
+    o += line("M36,1 L41,4 M35,5 L40,8", 2, 0.7)                                                   # frays
+    o += P([(-20, -42), (26, -42), (26, 0), (-20, 0)], c)                                          # the roll
+    o += ell(26, -21, 9, 21, shade(c, 0.82), 5)                                                    # far end
+    o += flat([(2, -42), (12, -42), (12, 0), (2, 0)], "#b8402e")                                   # red stripe
+    o += line("M2,-42 L2,0 M12,-42 L12,0", 2.5, 0.8)
+    o += slab([(6, -14), (26, -14), (26, 0), (6, 0)], 0.3)
+    o += ell(-20, -21, 13, 21, shade(c, 1.12), 5)                                                  # near end, the spiral
+    o += path("M-20,-21 Q-14,-24 -16,-30 Q-20,-36 -26,-28 Q-30,-18 -22,-10 Q-12,-6 -10,-20 Q-9,-34 -20,-38", "none", 2.5)
+    o += line("M-31,-30 L-30,-12", 3, 0.85, RIM)
+    return o, (-38, -48, 50, 12)
 
 
 @g.item("Whetstone", "Product", icon_angle=-14)
 def whetstone():
+    # Gear Revision D17: the layered stone on a wooden base read as a black book. Now one grey bar with a lit top face,
+    # grit hatching on its sides and bright sharpening scratches.
     c = C(0.45, 0.45, 0.5)
-    o = box(-42, 34, -12, 0, 16, -12, "#6a4228")                                              # wooden base
-    o += box(-34, 28, -34, -12, 12, -10, shade(c, 1.25), shade(c, 1.45))                      # fine (light) layer
-    o += P([(-34, -22), (28, -22), (28, -12), (-34, -12)], c, 4)                              # coarse (dark) layer
-    for x, y in ((-26, -16), (-14, -17), (-2, -15), (12, -17), (20, -15)):
-        o += dot(x, y, 1.4, shade(c, 0.6))
-    o += line("M-26,-38 L6,-41 M-18,-41 L14,-43", 2, 0.85, WHITE)                            # sharpening scratches
-    o += line("M-32,-30 L-32,-14", 3, 0.85, RIM)
-    return o, (-48, -50, 54, 4)
+    o = box(-40, 24, -18, 0, 24, -22, c, shade(c, 1.6), shade(c, 0.78))
+    for x0 in range(-34, 20, 8):                                                                 # grit hatching
+        o += line(f"M{x0},-4 L{x0 + 5},-14", 2, 0.45)
+    for x, y in ((-30, -6), (-20, -12), (-10, -5), (2, -11), (14, -6)):
+        o += dot(x, y, 1.6, shade(c, 1.5))
+    o += line("M-28,-24 L4,-30 M-12,-28 L20,-34", 2.2, 0.9, WHITE)                               # sharpening scratches
+    o += line("M-37,-15 L-37,-4", 3, 0.85, RIM)
+    return o, (-46, -46, 54, 4)
 
 
 def razorblade(cx, cy, a, c):

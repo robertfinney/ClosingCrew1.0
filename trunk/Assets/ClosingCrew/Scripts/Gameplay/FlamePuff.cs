@@ -21,6 +21,21 @@ namespace ClosingCrew
 
         static readonly Color[] FlameColors = { new Color(1f, 0.85f, 0.3f), new Color(1f, 0.55f, 0.1f), new Color(0.9f, 0.25f, 0.05f) };
 
+        // Gear Revision D19: a rocket leaves a smoke puff every 0.05 s. Finished smoke cards are parked here (inactive)
+        // and reused, instead of building a GameObject, SpriteRenderer, ItemCard and frames array per puff. Parked cards
+        // stay under the world root they last flew in, so they go with it at the end of a round (a destroyed card is
+        // skipped when popped).
+        const int SmokePoolMax = 64;
+        static readonly System.Collections.Generic.Stack<FlamePuff> smokePool = new System.Collections.Generic.Stack<FlamePuff>();
+        static Sprite[] smokeFrames;
+        bool pooledSmoke;
+
+        /// <summary>Smoke cards parked for reuse (tests).</summary>
+        public static int PooledSmoke { get { return smokePool.Count; } }
+
+        /// <summary>Drops every parked smoke card from the pool (tests; the cards themselves stay where they are).</summary>
+        public static void ClearSmokePool() { smokePool.Clear(); }
+
         /// <summary>One flamethrower shot: three puffs along the facing, reaching about <paramref name="range"/>.</summary>
         public static void Burst(Transform parent, Vector3 origin, Vector3 facing, float range)
         {
@@ -55,10 +70,30 @@ namespace ClosingCrew
         {
             Sprite s = ItemSprites.Smoke;
             if (parent == null || s == null) return;
-            Spawn(parent, at, Vector3.up * 0.6f + Random.insideUnitSphere * 0.2f, 0.6f, 0.15f, 0.45f, Color.white, new[] { s });
+            if (smokeFrames == null || smokeFrames[0] != s) smokeFrames = new[] { s };
+            Vector3 v = Vector3.up * 0.6f + Random.insideUnitSphere * 0.2f;
+            FlamePuff p = null;
+            while (p == null && smokePool.Count > 0) p = smokePool.Pop();
+            if (p == null)
+            {
+                p = Spawn(parent, at, v, 0.6f, 0.15f, 0.45f, Color.white, smokeFrames);
+                p.pooledSmoke = true;
+                return;
+            }
+            Transform t = p.transform;
+            if (t.parent != parent) t.SetParent(parent, false);
+            t.position = at;
+            p.velocity = v;
+            p.age = 0f;
+            p.frames = smokeFrames;
+            p.frameWidth = Mathf.Max(1e-4f, s.bounds.size.x);
+            p.card.sprite = s;
+            p.card.color = p.tint;
+            p.cardPlace.size = p.startSize / p.frameWidth;
+            p.gameObject.SetActive(true);
         }
 
-        static void Spawn(Transform parent, Vector3 at, Vector3 velocity, float life, float startSize, float endSize, Color c, Sprite[] frames)
+        static FlamePuff Spawn(Transform parent, Vector3 at, Vector3 velocity, float life, float startSize, float endSize, Color c, Sprite[] frames)
         {
             FlamePuff p;
             if (frames != null && frames.Length > 0)
@@ -90,6 +125,7 @@ namespace ClosingCrew
             p.life = life;
             p.startSize = startSize;
             p.endSize = endSize;
+            return p;
         }
 
         /// <summary>The flipbook frame shown at t (0..1 of the puff's life).</summary>
@@ -115,7 +151,13 @@ namespace ClosingCrew
                 float size = t < 0.6f ? Mathf.Lerp(startSize, endSize, t / 0.6f) : Mathf.Lerp(endSize, 0f, (t - 0.6f) / 0.4f);
                 transform.localScale = Vector3.one * Mathf.Max(0.001f, size);
             }
-            if (age >= life) Destroy(gameObject);
+            if (age < life) return;
+            if (pooledSmoke && smokePool.Count < SmokePoolMax)
+            {
+                gameObject.SetActive(false);
+                smokePool.Push(this);
+            }
+            else Destroy(gameObject);
         }
     }
 }

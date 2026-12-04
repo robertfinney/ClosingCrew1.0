@@ -1,6 +1,6 @@
 # Item Generator Pipeline: Results
 
-The [Item Generator Pipeline](Item%20Generator%20Pipeline.docx) draws every item in the Closing Crew ink style and turns each one into a prefab: one `ItemDefinition` per item, its world sprite, UI icon and (weapons and armor) crew-rig gear sprite. The Generation Agent drew the items, the Evaluator Agent reviewed them, and the Revisor Agent fixed what the Evaluator found. Full detail is in the [Generation Log](ItemGenerationLog.md), the [Evaluation Report](ItemEvaluationReport.md), the [Revision Log](ItemRevisionLog.md) and the [Recheck Report](ItemRecheckReport.md).
+The [Item Generator Pipeline](Item%20Generator%20Pipeline.docx) draws every item in the Closing Crew ink style and turns each one into a prefab: one `ItemDefinition` per item, its world sprite, UI icon and (weapons and armor) crew-rig gear sprite. The Generation Agent drew the items, the Evaluator Agent reviewed them, and the Revisor Agent fixed what the Evaluator found. Full detail is in the [Generation Log](ItemGenerationLog.md), the LEV-65 [Gear Evaluation Report](GearEvaluationReport.md) and [Gear Revision Log](GearRevisionLog.md), the [Evaluation Report](ItemEvaluationReport.md), the [Revision Log](ItemRevisionLog.md) and the [Recheck Report](ItemRecheckReport.md).
 
 ![Lineup](Captures/ItemLineup.png)
 

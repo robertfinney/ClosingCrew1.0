@@ -343,11 +343,43 @@ namespace ClosingCrew.Tests
             Assert.LessOrEqual(peak, ItemVisual.PickupGlowSwell + 0.001f, "the Pickup clip swells the glow past 1.2 (D3)");
         }
 
-        /// <summary>D10 (I5): Wine, Riot Armor and the Crowbar glow brighter and stronger; every glow is bright.</summary>
+        /// <summary>The GameConfig colour an item id takes its CSV colour from (ItemPipelineBuilder: the product, the
+        /// weapon, the armor; the Vodka Firebomb takes the Vodka's).</summary>
+        static Color GameConfigColour(string id, ItemKind k)
+        {
+            switch (k)
+            {
+                case ItemKind.Weapon:
+                    ItemCatalog.WeaponEntry w = ItemCatalog.Weapon(id);
+                    Assert.IsNotNull(w, id);
+                    return w.def != null ? w.def.color : ItemCatalog.FirebombProduct.color;
+                case ItemKind.Armor:
+                    ItemCatalog.ArmorEntry a = ItemCatalog.ArmorEntryFor(id);
+                    Assert.IsNotNull(a, id);
+                    return a.def.color;
+                default:
+                    string baseId; int variant; ItemKind kind;
+                    Assert.IsTrue(ItemCatalog.TryParse(id, out baseId, out variant, out kind), id);
+                    return ItemCatalog.Product(baseId).def.color;
+            }
+        }
+
+        /// <summary>D10 (I5): dark items (Wine, Riot Armor, the Crowbar, and the LEV-65 guns, helmet and leathers) glow
+        /// brighter and stronger; every glow is bright. Gear Revision D4: the dark set is derived from the GameConfig
+        /// colours (luminance below <see cref="ItemVisual.DarkLuminance"/>, after the builder's 8-bit hex round trip),
+        /// so new dark gear can no longer leave a stale hand-written list behind.</summary>
         [Test]
         public void DarkItems_GlowBrighterAndStronger()
         {
-            HashSet<string> dark = new HashSet<string> { "Wine1", "Wine2", "Wine3", "RiotArmor", "Crowbar" };
+            HashSet<string> dark = new HashSet<string>();
+            foreach (KeyValuePair<string, ItemKind> e in Expected())
+            {
+                Color c;
+                Assert.IsTrue(ColorUtility.TryParseHtmlString(ItemCatalog.Hex(GameConfigColour(e.Key, e.Value)), out c), e.Key);
+                if (ItemVisual.Luminance(c) < ItemVisual.DarkLuminance) dark.Add(e.Key);
+            }
+            foreach (string id in new[] { "Wine1", "Wine2", "Wine3", "RiotArmor", "Crowbar" })
+                Assert.IsTrue(dark.Contains(id), id + " is no longer dark by its GameConfig colour");
             foreach (KeyValuePair<string, ItemKind> e in Expected())
             {
                 ItemDefinition d = Def(e.Key, e.Value);
@@ -447,7 +479,7 @@ namespace ClosingCrew.Tests
 
         /// <summary>LEV-65: every armor carries GameConfig's covers and has art for each body part it covers (helmet in
         /// three views, sleeves, upper arms, forearms, hips, thighs, shins: ArmorDress.RequiredPieces), and none for parts
-        /// it leaves bare.</summary>
+        /// it leaves bare (except the shoulder pads of a torso armor, Gear Revision D6).</summary>
         [Test]
         public void Armor_HasArtForEveryBodyPartItCovers()
         {
@@ -464,8 +496,11 @@ namespace ClosingCrew.Tests
                     bool head = p.name.StartsWith("head"), leg = p.name.StartsWith("hips") || p.name.StartsWith("thigh") || p.name.StartsWith("shin") || p.name.StartsWith("boot");
                     if (head) Assert.AreNotEqual((ArmorCover)0, d.covers & ArmorCover.Head, e.id + " draws a helmet but does not cover the head");
                     else if (leg) Assert.AreNotEqual((ArmorCover)0, d.covers & ArmorCover.Legs, e.id + " draws " + p.name + " but does not cover the legs");
+                    else if (p.name == ArmorDress.SleevePiece && ArmorDress.PadsShoulders(d)) continue; // shoulder pads of a torso armor (D6)
                     else if (p.name != ArmorDress.BackPiece) Assert.AreNotEqual((ArmorCover)0, d.covers & ArmorCover.Arms, e.id + " draws " + p.name + " but does not cover the arms");
                 }
+                // Gear Revision D6: an armor flagged with shoulder pads draws them as its sleeve piece.
+                if (e.shoulderPads) Assert.IsNotNull(d.Piece(ArmorDress.SleevePiece), e.id + " has shoulder pads but no " + ItemCatalog.PieceSprite(e.id, ArmorDress.SleevePiece));
             }
             // The ticket's coverage list.
             Assert.AreEqual(ArmorCover.Head, GameConfig.MotorcycleHelmet.covers);

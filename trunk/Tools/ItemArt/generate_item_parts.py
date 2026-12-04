@@ -181,6 +181,15 @@ MARGIN = 9   # half the ink + halo + jag, around every tight bbox
 # Item Revision D9: gear drawn smaller than its world sprite (scaled about the grip at 0,0; the ink stays SW).
 GEAR_SCALE = {"VodkaFirebomb": 0.75}   # the bottle ran from the fist to the shoulder
 
+# Gear Revision (LEV-73) D3 / D18: gear drawn shifted against its grip, in drawing units (x across, y along the weapon,
+# -y toward the muzzle). It moves the pivot (where the fist closes) without touching the world sprite or icon, which
+# centre on the bbox. A gun at gearAngle -75..-80 turns -y to screen right (away from the body) and +x to screen down.
+GEAR_OFFSET = {
+    "Pistol9mm": (6, -10),       # D3: the grip shows below the fist and the slide clears the hip and torso
+    "SubmachineGun": (6, -8),    # D18: the fist closes on the pistol grip, not the rear of the receiver
+    "RocketLauncher": (-10, -6), # D18: the tube rests on the fist, which holds the pistol grip under it
+}
+
 def grow(b, m=MARGIN):
     return (b[0] - m, b[1] - m, b[2] + m, b[3] + m)
 
@@ -193,12 +202,17 @@ def build():
             gear_bbox = GEAR_BBOX[iid]
             gs = GEAR_SCALE.get(iid, 1.0)
             if gs == 1.0:
-                add("gear_" + iid, body, gear_bbox, "gear", iid)
+                gbody = body
             else:
                 K = 1.0 / gs
                 gbody, _ = fn()
                 K = 1.0
-                add("gear_" + iid, f'<g transform="scale({gs})">{gbody}</g>', tuple(v * gs for v in gear_bbox), "gear", iid)
+                gbody, gear_bbox = f'<g transform="scale({gs})">{gbody}</g>', tuple(v * gs for v in gear_bbox)
+            dx, dy = GEAR_OFFSET.get(iid, (0, 0))
+            if dx or dy:
+                gbody = f'<g transform="translate({dx},{dy})">{gbody}</g>'
+                gear_bbox = (gear_bbox[0] + dx, gear_bbox[1] + dy, gear_bbox[2] + dx, gear_bbox[3] + dy)
+            add("gear_" + iid, gbody, gear_bbox, "gear", iid)
         if iid in DISPLAY:   # world sprite and icon from the set drawing
             fn = DISPLAY[iid]
             body, tight = fn()
