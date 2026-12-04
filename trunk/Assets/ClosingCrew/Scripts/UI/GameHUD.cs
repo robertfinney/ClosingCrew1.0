@@ -294,20 +294,49 @@ namespace ClosingCrew
 
         // ------------------------------------------------------------------ menus
 
+        /// <summary>The main menu's title logo (Resources/UiArt/TitleLogo), or null. Drawn at its source aspect: the import
+        /// may round a non-power-of-two texture to a power of two.</summary>
+        static Texture2D TitleLogo
+        {
+            get
+            {
+                if (!titleLogoLoaded) { titleLogo = Resources.Load<Texture2D>("UiArt/TitleLogo"); titleLogoLoaded = true; }
+                return titleLogo;
+            }
+        }
+        static Texture2D titleLogo;
+        static bool titleLogoLoaded;
+        /// <summary>Width over height of the logo as drawn (1800 x 800).</summary>
+        public const float TitleLogoAspect = 1800f / 800f;
+
         void DrawMainMenu(GameManager gm)
         {
             Backdrop();
             MenuBackdrop.Draw(vw, vh); // a dim, misty store silhouette behind the buttons (improvement 9, Studio Director)
             float cx = vw * 0.5f;
-            // Game title: Kingsthings Serifique with a warm neon-red bloom.
-            UiSkin.Glow(new Rect(cx - 640, 40, 1280, 260), new Color(0.9f, 0.2f, 0.1f, 0.28f));
-            Shadowed(new Rect(cx - 760, 70, 1520, 170), "CLOSING CREW", title, UiSkin.Bone); // all capitals (Studio Director)
-            Label(new Rect(cx - 600, 235, 1200, 40), "The crew of a grocery store must survive the end of the world.", center, UiSkin.Bone);
-            Label(new Rect(cx - 600, 275, 1200, 30), "Co-op Survival Post-Apocalyptic Roguelite  ·  1-4 players, local, LAN or online  ·  Prototype build", centerSmall, UiSkin.BoneDim);
-            Fill(new Rect(cx - 220, 318, 440, 2), UiSkin.Gold);
-
-            float y = 350f;
-            float w = 520f, h = 68f, step = 84f;
+            Texture2D logo = TitleLogo;
+            float y, w = 520f, h, step;
+            if (logo != null)
+            {
+                // The title logo: a melting old-school grocery sign (Tools/UiArt/generate_title_logo.py).
+                float lh = 420f, lw = lh * TitleLogoAspect;
+                UiSkin.Glow(new Rect(cx - lw * 0.5f, 20, lw, lh - 60), new Color(0.9f, 0.2f, 0.1f, 0.18f));
+                GUI.DrawTexture(new Rect(cx - lw * 0.5f, 0f, lw, lh), logo, ScaleMode.StretchToFill, true);
+                Label(new Rect(cx - 600, 402, 1200, 40), "The crew of a grocery store must survive the end of the world.", center, UiSkin.Bone);
+                Label(new Rect(cx - 600, 440, 1200, 30), "Co-op Survival Post-Apocalyptic Roguelite  ·  1-4 players, local, LAN or online  ·  Prototype build", centerSmall, UiSkin.BoneDim);
+                Fill(new Rect(cx - 220, 478, 440, 2), UiSkin.Gold);
+                y = 496f; h = 64f; step = 76f;
+            }
+            else
+            {
+                // Without the logo texture: Kingsthings Serifique with a warm neon-red bloom.
+                UiSkin.Glow(new Rect(cx - 640, 40, 1280, 260), new Color(0.9f, 0.2f, 0.1f, 0.28f));
+                Shadowed(new Rect(cx - 760, 70, 1520, 170), "CLOSING CREW", title, UiSkin.Bone); // all capitals (Studio Director)
+                Label(new Rect(cx - 600, 235, 1200, 40), "The crew of a grocery store must survive the end of the world.", center, UiSkin.Bone);
+                Label(new Rect(cx - 600, 275, 1200, 30), "Co-op Survival Post-Apocalyptic Roguelite  ·  1-4 players, local, LAN or online  ·  Prototype build", centerSmall, UiSkin.BoneDim);
+                Fill(new Rect(cx - 220, 318, 440, 2), UiSkin.Gold);
+                y = 350f; h = 68f; step = 84f;
+            }
             if (Btn(new Rect(cx - w * 0.5f, y, w, h), "SINGLEPLAYER", UiTone.Red)) gm.OpenRoster(false); // the character roster first
             y += step;
             if (Btn(new Rect(cx - w * 0.5f, y, w, h), "MULTIPLAYER")) gm.OpenRoster(true);
