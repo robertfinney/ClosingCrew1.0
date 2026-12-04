@@ -175,7 +175,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ClosingCrew::ClosingCrew.GearMount
   slot: 0
   gearSprite: {fileID: 21300000, guid: 35e6a62f5ad853d4c903f93bfaa85b20, type: 3}
-  gripPivot: {x: 0.55224, y: 0.28175}
+  gripPivot: {x: 0.70149, y: 0.25794}
   holdAngle: -75
 --- !u!1 &2775986281237654306
 GameObject:

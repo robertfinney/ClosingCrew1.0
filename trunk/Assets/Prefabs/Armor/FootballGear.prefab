@@ -143,7 +143,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ClosingCrew::ClosingCrew.GearMount
   slot: 1
   gearSprite: {fileID: 21300000, guid: 9e880b62eeac56b40885d00bd74fe252, type: 3}
-  gripPivot: {x: 0.5, y: -0.48039}
+  gripPivot: {x: 0.5, y: -0.54444}
   holdAngle: 0
 --- !u!1 &3713075864178733352
 GameObject:
@@ -253,7 +253,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.62268746, y: 0.62268746, z: 1}
+  m_LocalScale: {x: 0.65610003, y: 0.65610003, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5922388801158407419}
@@ -437,7 +437,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.46124998, y: 0.46124998, z: 1}
+  m_LocalScale: {x: 0.486, y: 0.486, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3628201256654788489}

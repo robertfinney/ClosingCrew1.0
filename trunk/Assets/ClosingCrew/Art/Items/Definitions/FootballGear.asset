@@ -52,4 +52,6 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: eaf031f3bb57b374b8052e255ac7144b, type: 3}
   - name: back
     sprite: {fileID: 21300000, guid: d4389ff4727a03346ad661a246789148, type: 3}
+  - name: sleeve
+    sprite: {fileID: 21300000, guid: f92a0e3719e108448b86affe9c05a797, type: 3}
   prefab: {fileID: 2257122745155820503, guid: 0d7f875498d1aba409f8f12366863815, type: 3}

@@ -3800,6 +3800,7 @@ MonoBehaviour:
   temp: 0
   damageReduction: 0
   damageTakenMultiplier: 1
+  hitRadius: 0.5
   invulnerable: 0
   visual: {fileID: 0}
 --- !u!114 &4837956865005922839

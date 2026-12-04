@@ -64,9 +64,10 @@ namespace ClosingCrew.Tests
         static bool PathExists(Vector3 from, Vector3 to)
         {
             NavMeshHit a, b;
-            if (!NavMesh.SamplePosition(from, out a, 3f, NavMesh.AllAreas) || !NavMesh.SamplePosition(to, out b, 3f, NavMesh.AllAreas)) return false;
+            NavMeshQueryFilter regular = NavMover.Regular; // the boss NavMesh is baked too: name the agent type
+            if (!NavMesh.SamplePosition(from, out a, 3f, regular) || !NavMesh.SamplePosition(to, out b, 3f, regular)) return false;
             NavMeshPath path = new NavMeshPath();
-            return NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete;
+            return NavMesh.CalculatePath(a.position, b.position, regular, path) && path.status == NavMeshPathStatus.PathComplete;
         }
 
         [UnityTest]

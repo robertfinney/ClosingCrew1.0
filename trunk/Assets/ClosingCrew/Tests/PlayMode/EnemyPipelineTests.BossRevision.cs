@@ -80,6 +80,9 @@ namespace ClosingCrew.Tests
                 Assert.AreEqual("boss_stun_star", SpriteName(rig, EnemyLook.StunStar(1)));
                 Sample(e, kind, "Idle", 0f);
                 Assert.Less(Mathf.Abs(star.lossyScale.x), 0.01f, kind + ": no stars outside the stun");
+                Transform eyes = rig.Bone("StunEyes");
+                Vector3 eyesRest = eyes != null ? eyes.localScale : Vector3.one;
+                if (eyes != null) Assert.Less(Mathf.Abs(eyes.lossyScale.x), 0.01f, kind + ": dazed eyes hidden at rest");
                 foreach (Vector3 facing in new[] { ScreenDown, ScreenRight })
                 {
                     e.Face(facing);
@@ -98,8 +101,11 @@ namespace ClosingCrew.Tests
                 }
                 e.Face(ScreenDown);
                 yield return null;
+                // The Animator writes defaults (writeDefaultValues), so leaving Stunned puts every unkeyed bone back at its
+                // rest; SampleAnimation only writes the clip's own curves, so restore the rest here as the Animator would.
+                if (eyes != null) eyes.localScale = eyesRest;
                 Sample(e, kind, "Idle", 0f);
-                if (rig.Bone("StunEyes") != null) Assert.Less(Mathf.Abs(rig.Bone("StunEyes").lossyScale.x), 0.01f, kind + ": eyes clear outside the stun");
+                if (eyes != null) Assert.Less(Mathf.Abs(eyes.lossyScale.x), 0.01f, kind + ": eyes clear outside the stun");
             }
         }
 

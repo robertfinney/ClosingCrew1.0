@@ -112,9 +112,15 @@ namespace ClosingCrew
             }
         }
 
+        /// <summary>
+        /// The regular (crew, customer, enemy) NavMesh only. Since the boss NavMesh is baked alongside it, a query without
+        /// an agent type is ambiguous: CalculatePath fails ("could not determine ... which agent type") and SamplePosition
+        /// can snap onto the boss mesh. Use this for every NavMesh query that isn't a boss's.
+        /// </summary>
+        public static NavMeshQueryFilter Regular { get { return new NavMeshQueryFilter { agentTypeID = 0, areaMask = NavMesh.AllAreas }; } }
+
         static bool Sample(Vector3 point, int agentTypeId, float range, out NavMeshHit hit)
         {
-            if (agentTypeId == 0) return NavMesh.SamplePosition(point, out hit, range, NavMesh.AllAreas);
             var filter = new NavMeshQueryFilter { agentTypeID = agentTypeId, areaMask = NavMesh.AllAreas };
             return NavMesh.SamplePosition(point, out hit, range, filter);
         }

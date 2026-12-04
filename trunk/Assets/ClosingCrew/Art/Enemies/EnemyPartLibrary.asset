@@ -84,6 +84,10 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 2d3ca20d6122d904db3c4b656ebd87ce, type: 3}
   - name: boss_impact
     sprite: {fileID: 21300000, guid: 270da82053aef0b42be657bcf937217e, type: 3}
+  - name: boss_lizard_belly
+    sprite: {fileID: 21300000, guid: 0b0e71b8165841f49bfb9f20e57bbf79, type: 3}
+  - name: boss_lizard_belly_side
+    sprite: {fileID: 21300000, guid: 3745142e82fa42c47b1b2b77cfdbbb3b, type: 3}
   - name: boss_lizard_breath
     sprite: {fileID: 21300000, guid: 555ec9f54947c404380840873113ef04, type: 3}
   - name: boss_lizard_foot
@@ -92,6 +96,12 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 60162d4863dbc4f4e99709e8bf348b30, type: 3}
   - name: boss_lizard_forearm
     sprite: {fileID: 21300000, guid: 972ce9bbe6aabff42bb8c5fbc9ce18a9, type: 3}
+  - name: boss_lizard_frill
+    sprite: {fileID: 21300000, guid: c1afd996749ee8449bb38c474f7af228, type: 3}
+  - name: boss_lizard_frill_back
+    sprite: {fileID: 21300000, guid: 8153d59aaebd8aa4cbbcc4572ec2fe58, type: 3}
+  - name: boss_lizard_frill_side
+    sprite: {fileID: 21300000, guid: fc879676895b1404ba944b120d989b5d, type: 3}
   - name: boss_lizard_hand
     sprite: {fileID: 21300000, guid: d60be394d6c9f2a4f86a3831b594037f, type: 3}
   - name: boss_lizard_head
@@ -102,18 +112,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 88e38532185e3b54b905aee776c10d00, type: 3}
   - name: boss_lizard_neck
     sprite: {fileID: 21300000, guid: a4c31a36023d9a242bcdbfa7085647b8, type: 3}
-  - name: boss_lizard_plates
-    sprite: {fileID: 21300000, guid: c14fca6be9c5a4044bb155a3179aff8e, type: 3}
-  - name: boss_lizard_plates_back
-    sprite: {fileID: 21300000, guid: 8d82b70dcca9cb049bb998d4ead88324, type: 3}
-  - name: boss_lizard_plates_glow
-    sprite: {fileID: 21300000, guid: 92b1e9ffad840ae45a49f008f80bc791, type: 3}
-  - name: boss_lizard_plates_glow_back
-    sprite: {fileID: 21300000, guid: 0f3c81601bff8854fb2b51e0909136e7, type: 3}
-  - name: boss_lizard_plates_glow_side
-    sprite: {fileID: 21300000, guid: 5e66fe1ce7cbc8c4db37e9ae7e8ab76f, type: 3}
-  - name: boss_lizard_plates_side
-    sprite: {fileID: 21300000, guid: f8516dc2df290d84e9e9d0b0a9b35482, type: 3}
+  - name: boss_lizard_scorch
+    sprite: {fileID: 21300000, guid: 377396670a0104445b04cef674851ba6, type: 3}
   - name: boss_lizard_shin
     sprite: {fileID: 21300000, guid: 03309e12104a2134297202651f975416, type: 3}
   - name: boss_lizard_tail_1
@@ -130,6 +130,10 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 2d921be3e5a0dd445af76527f3a99948, type: 3}
   - name: boss_lizard_thigh
     sprite: {fileID: 21300000, guid: d50c56f39342a5341b31c8bf782bcde6, type: 3}
+  - name: boss_lizard_throat
+    sprite: {fileID: 21300000, guid: 424b1bfc53c5d964f9368f571f3043f6, type: 3}
+  - name: boss_lizard_throat_side
+    sprite: {fileID: 21300000, guid: 634d707fc69bf2a409ffff6633e1a255, type: 3}
   - name: boss_lizard_torso
     sprite: {fileID: 21300000, guid: fd0bd13e269a5be458f3b5e873cb8905, type: 3}
   - name: boss_lizard_torso_back
@@ -140,6 +144,12 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 764d8880aed1741439e34111504d971d, type: 3}
   - name: boss_shadow
     sprite: {fileID: 21300000, guid: 7d8389d57cc71054291e2486d95a2c93, type: 3}
+  - name: boss_stun_eye
+    sprite: {fileID: 21300000, guid: f0ccc3e51ce638c4a90f9af0f9b31cf8, type: 3}
+  - name: boss_stun_eye_beast
+    sprite: {fileID: 21300000, guid: 3ebfd0c50de991e4f8bf7aab06f1e787, type: 3}
+  - name: boss_stun_star
+    sprite: {fileID: 21300000, guid: d0248c5c717c42748916c44f7c739c88, type: 3}
   - name: boss_tentacle_a
     sprite: {fileID: 21300000, guid: 024d2013487b89e4991e1381a71deff6, type: 3}
   - name: boss_tentacle_b
@@ -1161,11 +1171,15 @@ MonoBehaviour:
       offset: {x: -0.97, y: 0}
     - name: Tail_4
       offset: {x: -0.85, y: 0}
-    - name: PlatesGlow
+    - name: ThroatGlow
+      offset: {x: 0, y: 0}
+    - name: FrillGlow
       offset: {x: 0, y: 0}
     - name: Breath
       offset: {x: 0, y: 0.3}
     - name: Impact
+      offset: {x: 0, y: 0}
+    - name: Scorch
       offset: {x: 0, y: 0}
   - name: boss_lizard_side
     limbScale: 1
@@ -1174,11 +1188,15 @@ MonoBehaviour:
     torsoSprite: boss_lizard_torso_side
     bones:
     - name: Neck
-      offset: {x: 0.6, y: 2.2}
+      offset: {x: 1.05, y: 2.05}
     - name: Head
-      offset: {x: 0.2, y: 0.08}
+      offset: {x: 0.3, y: 0.05}
     - name: Breath
       offset: {x: 1.25, y: 0.35}
+    - name: UpperArm_R
+      offset: {x: 0.8, y: 1.5}
+    - name: UpperArm_L
+      offset: {x: 0.75, y: 1.5}
   eyes:
   - name: human.L
     point: {x: -0.05, y: 0.2175}
@@ -1312,4 +1330,4 @@ MonoBehaviour:
   - {r: 0.78431374, g: 0.8156863, b: 0.85490197, a: 1}
   - {r: 0.43137255, g: 0.4, b: 0.36862746, a: 1}
   - {r: 0.47843137, g: 0.32156864, b: 0.1882353, a: 1}
-  - {r: 0.34509805, g: 0.4627451, b: 0.24313726, a: 1}
+  - {r: 0.38431373, g: 0.38431373, b: 0.21960784, a: 1}

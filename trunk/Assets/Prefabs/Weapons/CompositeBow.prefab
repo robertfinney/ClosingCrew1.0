@@ -112,7 +112,7 @@ MonoBehaviour:
   slot: 0
   gearSprite: {fileID: 21300000, guid: c8c0b222c6f2ad0459dfd5633b481eea, type: 3}
   gripPivot: {x: 0.80952, y: 0.5}
-  holdAngle: -10
+  holdAngle: 180
 --- !u!1 &564299708013001852
 GameObject:
   m_ObjectHideFlags: 0

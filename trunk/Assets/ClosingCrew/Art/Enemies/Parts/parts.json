@@ -1335,7 +1335,12 @@
      "y": 0.0
     },
     {
-     "name": "PlatesGlow",
+     "name": "ThroatGlow",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "FrillGlow",
      "x": 0.0,
      "y": 0.0
     },
@@ -1346,6 +1351,11 @@
     },
     {
      "name": "Impact",
+     "x": 0.0,
+     "y": 0.0
+    },
+    {
+     "name": "Scorch",
      "x": 0.0,
      "y": 0.0
     }
@@ -1360,18 +1370,28 @@
    "bones": [
     {
      "name": "Neck",
-     "x": 0.6,
-     "y": 2.2
+     "x": 1.05,
+     "y": 2.05
     },
     {
      "name": "Head",
-     "x": 0.2,
-     "y": 0.08
+     "x": 0.3,
+     "y": 0.05
     },
     {
      "name": "Breath",
      "x": 1.25,
      "y": 0.35
+    },
+    {
+     "name": "UpperArm_R",
+     "x": 0.8,
+     "y": 1.5
+    },
+    {
+     "name": "UpperArm_L",
+     "x": 0.75,
+     "y": 1.5
     }
    ],
    "headScale": 1.0,
@@ -1889,11 +1909,27 @@
   },
   {
    "file": "boss_impact.png",
-   "height": 464,
+   "height": 400,
    "name": "boss_impact",
-   "pivotX": 0.49855,
+   "pivotX": 0.5,
    "pivotY": 0.5,
-   "width": 692
+   "width": 612
+  },
+  {
+   "file": "boss_lizard_belly.png",
+   "height": 940,
+   "name": "boss_lizard_belly",
+   "pivotX": 0.5,
+   "pivotY": 0.02128,
+   "width": 520
+  },
+  {
+   "file": "boss_lizard_belly_side.png",
+   "height": 760,
+   "name": "boss_lizard_belly_side",
+   "pivotX": -0.03846,
+   "pivotY": 0.07895,
+   "width": 520
   },
   {
    "file": "boss_lizard_breath.png",
@@ -1926,6 +1962,30 @@
    "pivotX": 0.57831,
    "pivotY": 0.85714,
    "width": 332
+  },
+  {
+   "file": "boss_lizard_frill.png",
+   "height": 840,
+   "name": "boss_lizard_frill",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "width": 1280
+  },
+  {
+   "file": "boss_lizard_frill_back.png",
+   "height": 840,
+   "name": "boss_lizard_frill_back",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "width": 1280
+  },
+  {
+   "file": "boss_lizard_frill_side.png",
+   "height": 800,
+   "name": "boss_lizard_frill_side",
+   "pivotX": 0.66667,
+   "pivotY": 0.075,
+   "width": 780
   },
   {
    "file": "boss_lizard_hand.png",
@@ -1966,6 +2026,14 @@
    "pivotX": 0.5,
    "pivotY": 0.21053,
    "width": 480
+  },
+  {
+   "file": "boss_lizard_scorch.png",
+   "height": 880,
+   "name": "boss_lizard_scorch",
+   "pivotX": 0.02344,
+   "pivotY": 0.5,
+   "width": 1024
   },
   {
    "file": "boss_lizard_shin.png",
@@ -2032,6 +2100,22 @@
    "width": 504
   },
   {
+   "file": "boss_lizard_throat.png",
+   "height": 500,
+   "name": "boss_lizard_throat",
+   "pivotX": 0.5,
+   "pivotY": 0.48,
+   "width": 720
+  },
+  {
+   "file": "boss_lizard_throat_side.png",
+   "height": 500,
+   "name": "boss_lizard_throat_side",
+   "pivotX": 0.17647,
+   "pivotY": 0.56,
+   "width": 680
+  },
+  {
    "file": "boss_lizard_torso.png",
    "height": 1140,
    "name": "boss_lizard_torso",
@@ -2049,11 +2133,11 @@
   },
   {
    "file": "boss_lizard_torso_side.png",
-   "height": 1100,
+   "height": 960,
    "name": "boss_lizard_torso_side",
-   "pivotX": 0.47727,
-   "pivotY": 0.07273,
-   "width": 880
+   "pivotX": 0.45098,
+   "pivotY": 0.08333,
+   "width": 1020
   },
   {
    "file": "boss_lizard_upperarm.png",
@@ -2070,6 +2154,30 @@
    "pivotX": 0.5,
    "pivotY": 0.5,
    "width": 1320
+  },
+  {
+   "file": "boss_stun_eye.png",
+   "height": 104,
+   "name": "boss_stun_eye",
+   "pivotX": 0.5,
+   "pivotY": 0.46154,
+   "width": 128
+  },
+  {
+   "file": "boss_stun_eye_beast.png",
+   "height": 148,
+   "name": "boss_stun_eye_beast",
+   "pivotX": 0.5,
+   "pivotY": 0.45946,
+   "width": 152
+  },
+  {
+   "file": "boss_stun_star.png",
+   "height": 136,
+   "name": "boss_stun_star",
+   "pivotX": 0.5,
+   "pivotY": 0.47059,
+   "width": 144
   },
   {
    "file": "boss_tentacle_a.png",

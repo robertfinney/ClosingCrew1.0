@@ -718,9 +718,9 @@
    "item": "Breastplate",
    "kind": "piece",
    "name": "gear_Breastplate_back",
-   "pivotX": 0.5,
+   "pivotX": 0.49205,
    "pivotY": 0.15269,
-   "width": 230
+   "width": 226
   },
   {
    "file": "gear_BulletproofVest.png",
@@ -738,9 +738,9 @@
    "item": "BulletproofVest",
    "kind": "piece",
    "name": "gear_BulletproofVest_back",
-   "pivotX": 0.5,
+   "pivotX": 0.48636,
    "pivotY": 0.10403,
-   "width": 226
+   "width": 220
   },
   {
    "file": "gear_Chainsaw.png",
@@ -824,23 +824,23 @@
   },
   {
    "file": "gear_FootballGear.png",
-   "height": 204,
+   "height": 180,
    "item": "FootballGear",
    "kind": "gear",
    "name": "gear_FootballGear",
    "pivotX": 0.5,
-   "pivotY": -0.48039,
-   "width": 316
+   "pivotY": -0.54444,
+   "width": 228
   },
   {
    "file": "gear_FootballGear_back.png",
-   "height": 206,
+   "height": 162,
    "item": "FootballGear",
    "kind": "piece",
    "name": "gear_FootballGear_back",
    "pivotX": 0.5,
-   "pivotY": -0.47087,
-   "width": 318
+   "pivotY": -0.72222,
+   "width": 230
   },
   {
    "file": "gear_FootballGear_head.png",
@@ -871,6 +871,16 @@
    "pivotX": 0.485,
    "pivotY": 0.0641,
    "width": 200
+  },
+  {
+   "file": "gear_FootballGear_sleeve.png",
+   "height": 190,
+   "item": "FootballGear",
+   "kind": "piece",
+   "name": "gear_FootballGear_sleeve",
+   "pivotX": 0.5,
+   "pivotY": 0.53158,
+   "width": 158
   },
   {
    "file": "gear_FullPlate.png",
@@ -1220,7 +1230,7 @@
    "name": "gear_KevlarTrenchCoat_hips",
    "pivotX": 0.5,
    "pivotY": 0.69277,
-   "width": 238
+   "width": 210
   },
   {
    "file": "gear_KevlarTrenchCoat_shin.png",
@@ -1314,13 +1324,13 @@
   },
   {
    "file": "gear_MotorcycleHelmet_head_side.png",
-   "height": 256,
+   "height": 258,
    "item": "MotorcycleHelmet",
    "kind": "piece",
    "name": "gear_MotorcycleHelmet_head_side",
-   "pivotX": 0.4802,
-   "pivotY": 0.16016,
-   "width": 202
+   "pivotX": 0.47549,
+   "pivotY": 0.15891,
+   "width": 204
   },
   {
    "file": "gear_MotorcycleLeatherSuit.png",
@@ -1438,8 +1448,8 @@
    "item": "Pistol9mm",
    "kind": "gear",
    "name": "gear_Pistol9mm",
-   "pivotX": 0.63793,
-   "pivotY": 0.18182,
+   "pivotX": 0.53448,
+   "pivotY": 0.05195,
    "width": 116
   },
   {
@@ -1508,9 +1518,9 @@
    "item": "RoadWarrior",
    "kind": "piece",
    "name": "gear_RoadWarrior_hips",
-   "pivotX": 0.47642,
+   "pivotX": 0.5,
    "pivotY": 0.57237,
-   "width": 212
+   "width": 222
   },
   {
    "file": "gear_RoadWarrior_shin.png",
@@ -1588,8 +1598,8 @@
    "item": "RocketLauncher",
    "kind": "gear",
    "name": "gear_RocketLauncher",
-   "pivotX": 0.55224,
-   "pivotY": 0.28175,
+   "pivotX": 0.70149,
+   "pivotY": 0.25794,
    "width": 134
   },
   {
@@ -1658,8 +1668,8 @@
    "item": "SubmachineGun",
    "kind": "gear",
    "name": "gear_SubmachineGun",
-   "pivotX": 0.47222,
-   "pivotY": 0.28777,
+   "pivotX": 0.38889,
+   "pivotY": 0.23022,
    "width": 144
   },
   {
@@ -3124,12 +3134,12 @@
   },
   {
    "file": "world_ClothStrips.png",
-   "height": 152,
+   "height": 151,
    "item": "ClothStrips",
    "kind": "world",
    "name": "world_ClothStrips",
    "pivotX": 0.5,
-   "pivotY": 0.11881,
+   "pivotY": 0.11957,
    "width": 204
   },
   {
@@ -3250,7 +3260,7 @@
    "name": "world_FootballGear",
    "pivotX": 0.5,
    "pivotY": 0.07874,
-   "width": 205
+   "width": 216
   },
   {
    "file": "world_FullPlate.png",
@@ -3624,13 +3634,13 @@
   },
   {
    "file": "world_ToteBag.png",
-   "height": 204,
+   "height": 196,
    "item": "ToteBag",
    "kind": "world",
    "name": "world_ToteBag",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 169
+   "pivotY": 0.09202,
+   "width": 204
   },
   {
    "file": "world_Vodka1.png",
@@ -3684,12 +3694,12 @@
   },
   {
    "file": "world_Whetstone.png",
-   "height": 125,
+   "height": 120,
    "item": "Whetstone",
    "kind": "world",
    "name": "world_Whetstone",
    "pivotX": 0.5,
-   "pivotY": 0.14407,
+   "pivotY": 0.15,
    "width": 204
   },
   {

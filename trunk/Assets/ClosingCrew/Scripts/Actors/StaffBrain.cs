@@ -429,8 +429,9 @@ namespace ClosingCrew
                 corner = 1;
                 if (path == null) path = new NavMeshPath();
                 NavMeshHit a, b;
-                if (NavMesh.SamplePosition(p, out a, 2f, NavMesh.AllAreas) && NavMesh.SamplePosition(target, out b, 2f, NavMesh.AllAreas)
-                    && NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path) && path.status != NavMeshPathStatus.PathInvalid)
+                NavMeshQueryFilter regular = NavMover.Regular; // not the boss NavMesh
+                if (NavMesh.SamplePosition(p, out a, 2f, regular) && NavMesh.SamplePosition(target, out b, 2f, regular)
+                    && NavMesh.CalculatePath(a.position, b.position, regular, path) && path.status != NavMeshPathStatus.PathInvalid)
                     cornerCount = path.GetCornersNonAlloc(corners);
             }
             Vector3 next = target;

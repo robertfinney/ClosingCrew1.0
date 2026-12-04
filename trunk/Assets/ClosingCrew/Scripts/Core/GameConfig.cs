@@ -507,8 +507,8 @@ namespace ClosingCrew
             boss = new BossDef { kind = BossKind.Bigfoot, title = "Bigfoot", attackName = "haymaker", heavyName = "ground pound", reach = 3f, recoverTime = 0.8f,
                 heavyShape = BossHeavyShape.AroundSelf, heavyDamage = 7f, heavyRadius = 5f, heavyRange = 4f, heavyChargeTime = 1.6f, heavyCooldown = 8f, heavyStoreDamage = 45f,
                 stunTime = 4f, vulnerableMultiplier = 2f, healthPerExtraCrew = 0.5f, standInScale = 2.6f, roar = SfxId.RoarBigfoot } };
-        public static readonly EnemyDef BossLizard = new EnemyDef { name = "Titan Lizard", health = 150, speed = 2.8f, damage = 3f, attackInterval = 1.7f, storeDamage = 16, xp = 30, aggroRange = 30, lootChance = 1f, scale = 1f, color = new Color(0.25f, 0.4f, 0.3f),
-            boss = new BossDef { kind = BossKind.Lizard, title = "Titan Lizard", attackName = "tail sweep", heavyName = "searing breath", reach = 3.6f, recoverTime = 0.9f,
+        public static readonly EnemyDef BossLizard = new EnemyDef { name = "Titan Lizard", health = 150, speed = 2.8f, damage = 3f, attackInterval = 1.7f, storeDamage = 16, xp = 30, aggroRange = 30, lootChance = 1f, scale = 1f, color = new Color(0.384f, 0.384f, 0.22f),
+            boss = new BossDef { kind = BossKind.Lizard, title = "Titan Lizard", attackName = "tail sweep", heavyName = "burning spit", reach = 3.6f, recoverTime = 0.9f,
                 heavyShape = BossHeavyShape.Cone, heavyDamage = 8f, heavyRadius = 10f, coneAngle = 50f, heavyRange = 9f, heavyChargeTime = 2.2f, heavyCooldown = 10f, heavyStoreDamage = 50f,
                 stunTime = 4.5f, vulnerableMultiplier = 2f, healthPerExtraCrew = 0.5f, standInScale = 2.8f, roar = SfxId.RoarLizard } };
         /// <summary>Indexed by <see cref="BossKind"/>.</summary>
