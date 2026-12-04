@@ -70,6 +70,7 @@ namespace ClosingCrew.EditorTools
             rig.DampLimbSwing(EnemyController.LimbSwingFor(rig.look.type, st, d));
             rig.DampLean(EnemyController.LeanFor(rig.look.type, EnemySize.Boss, st, d));
             rig.DampChain(EnemyController.ChainSwingFor(rig.look.type, st, d));
+            rig.AimBreath(); // as EnemyController.LateUpdate (LEV-71 D4)
         }
 
         /// <summary>The five bosses facing the camera, idle, with a crew member at the left for scale.</summary>

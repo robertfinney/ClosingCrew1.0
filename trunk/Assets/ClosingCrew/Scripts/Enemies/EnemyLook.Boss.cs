@@ -8,12 +8,14 @@ namespace ClosingCrew
     ///   Colossal Tentacle Beast  the beast rig (8 x 3-segment tentacles) on the "boss_beast" layout, its own rest pose
     ///   Colossal Worm            the worm chain with 9 ring segments, hooked tusks for jaws, a crater around its base
     ///   Giant Werewolf, Bigfoot  the crew skeleton with boss limbs; profile art (torso, head, legs, feet) and profile bone
-    ///   Titan Lizard             offsets ("&lt;layout&gt;_side"); the lizard adds a 4-segment tail (TailRoot, Tail_1..4),
-    ///                            its dorsal plates and their glow (Plates, PlatesGlow) and its breath (Breath)
+    ///   Titan Lizard             offsets ("&lt;layout&gt;_side"); the lizard adds a 4-segment tail held up behind it
+    ///                            (TailRoot, Tail_1..4), its ochre belly (Belly), its tell (LEV-71 D3: the throat sac
+    ///                            swelling and glowing, ThroatGlow, and the frill flaring, FrillGlow), its spray of
+    ///                            burning blobs (Breath) and the scorched cone on the ground (Scorch)
     /// Every boss has an "Impact" bone on the ground for its heavy attack's shockwave (boss_impact, LEV-71 D1) and a
     /// stun cue (LEV-71 D2): a ring of stars orbiting above its head (StunFx, StunStar1..4) and dazed eyes over its
-    /// eyes (StunEyes, StunEye1..n). Effect bones (Impact, Breath, PlatesGlow, StunFx, StunEyes) rest at scale 0; the
-    /// boss clips scale them in.
+    /// eyes (StunEyes, StunEye1..n). Effect bones (<see cref="BossFxBones"/>) rest at scale 0; the boss clips scale them
+    /// in.
     /// </summary>
     public static partial class EnemyLook
     {
@@ -51,14 +53,21 @@ namespace ClosingCrew
             return BossTentacleRest.TryGetValue(tentacle, out rest) && rest.Length > 1 && rest[1] > 0f;
         }
 
-        /// <summary>The Titan Lizard's tail chain (Tail_1 hangs from TailRoot on the Hips) and its rest angles: it droops
-        /// to the ground behind the lizard and curls back up at the tip.</summary>
+        /// <summary>The Titan Lizard's tail chain (Tail_1 hangs from TailRoot on the Hips) and its rest angles: held up off
+        /// the ground behind the lizard as a counterweight, rising from the hips and levelling out, the tip curling down a
+        /// little (LEV-71 D3; it used to droop and drag on the ground).</summary>
         public static readonly string[] LizardTail = { "Tail_1", "Tail_2", "Tail_3", "Tail_4" };
-        public static readonly float[] LizardTailRest = { 30f, 12f, -14f, -18f };
+        public static readonly float[] LizardTailRest = { -18f, -4f, 8f, 10f };
+
+        /// <summary>LEV-71 D8: facing or backing the camera the tail is swung out to the screen side behind the legs
+        /// (TailRoot turned down this far and drawn at <see cref="LizardFrontTailLength"/>), so it reads as a tail curling
+        /// round behind the lizard instead of a stub at knee height.</summary>
+        public const float LizardFrontTailSwing = 50f;
+        public const float LizardFrontTailLength = 0.8f;
 
         /// <summary>Effect bones: at rest scale 0 (hidden); the boss clips scale them in. StunFx (the star orbit) and
         /// StunEyes (the dazed eyes) are the stun cue (LEV-71 D2): only the Stunned clips scale them in.</summary>
-        public static readonly string[] BossFxBones = { "Impact", "Breath", "PlatesGlow", "StunFx", "StunEyes" };
+        public static readonly string[] BossFxBones = { "Impact", "Breath", "Scorch", "ThroatGlow", "FrillGlow", "StunFx", "StunEyes" };
 
         /// <summary>LEV-71 D2: the stars that orbit a stunned boss's head (bones and slots StunStar1..4 under StunFx).</summary>
         public const int StunStars = 4;
@@ -96,8 +105,11 @@ namespace ClosingCrew
         /// attack's radius: <see cref="ImpactScale"/>).</summary>
         public const float ImpactSpriteRadius = 0.75f;
 
-        /// <summary>World length of the boss_lizard_breath cone, mouth to tip, at part scale 1.</summary>
+        /// <summary>World length of the boss_lizard_breath spray, mouth to tip, at part scale 1.</summary>
         public const float BreathSpriteLength = 2.45f;
+
+        /// <summary>World length of the boss_lizard_scorch wedge, apex to far edge, at part scale 1 (LEV-71 D4).</summary>
+        public const float ScorchSpriteLength = 2.45f;
 
         /// <summary>Impact bone scale that spreads the shockwave ring to a world radius.</summary>
         public static float ImpactScale(float radius) { return radius / ImpactSpriteRadius; }
@@ -127,8 +139,10 @@ namespace ClosingCrew
             b.Add(new[] { "TailRoot", "Hips" });
             b.Add(new[] { "Tail_1", "TailRoot" });
             for (int k = 2; k <= LizardTail.Length; k++) b.Add(new[] { LizardTail[k - 1], LizardTail[k - 2] });
-            b.Add(new[] { "PlatesGlow", "Torso" });
+            b.Add(new[] { "ThroatGlow", "Neck" });
+            b.Add(new[] { "FrillGlow", "Head" });
             b.Add(new[] { "Breath", "Head" });
+            b.Add(new[] { "Scorch", "Visual" }); // on the ground, not bobbing with the body
         }
 
         static void AddBossSlots(List<ExtraSlot> s, EnemyType type)
@@ -138,9 +152,11 @@ namespace ClosingCrew
             for (int k = 1; k <= StunEyeCount(type); k++) s.Add(new ExtraSlot(StunEye(k), "StunEyes"));
             if (type != EnemyType.Lizard) return;
             foreach (string t in LizardTail) s.Add(new ExtraSlot(t, t));
-            s.Add(new ExtraSlot("Plates", "Torso"));
-            s.Add(new ExtraSlot("PlatesGlow", "PlatesGlow"));
+            s.Add(new ExtraSlot("Belly", "Torso"));
+            s.Add(new ExtraSlot("ThroatGlow", "ThroatGlow"));
+            s.Add(new ExtraSlot("FrillGlow", "FrillGlow"));
             s.Add(new ExtraSlot("Breath", "Breath"));
+            s.Add(new ExtraSlot("Scorch", "Scorch"));
         }
 
         /// <summary>Boss bone rest poses: the effect bones hidden, the lizard's tail drooping.</summary>
@@ -179,9 +195,11 @@ namespace ClosingCrew
             switch (slot)
             {
                 case "Impact": return -4;                                    // a ground decal, behind the aura
-                case "Plates": return back ? 31 : 26;                        // over the back, behind the torso and head from the front
-                case "PlatesGlow": return back ? 32 : 27;
+                case "Belly": return 29;                                     // over the torso (28), under the arms
+                case "ThroatGlow": return 31;                                // the swollen throat: over the neck and chest, under the jaw (32)
+                case "FrillGlow": return back ? 33 : 31;                     // the flared frill: behind the skull, over the back of the head from behind
                 case "Breath": return back ? -1 : 60;                        // in front of everything, behind it moving away
+                case "Scorch": return -5;                                    // a ground decal under the shockwave
                 case "Hips": return a.type == EnemyType.Werewolf ? 25 : int.MinValue; // the shorts over the tops of the thighs
             }
             if (slot.StartsWith("Tail_")) return back ? 47 : 3;              // toward the camera seen from behind, else behind it all
@@ -289,16 +307,25 @@ namespace ClosingCrew
             if (a.type == EnemyType.Lizard)
             {
                 for (int k = 1; k <= LizardTail.Length; k++) S(LizardTail[k - 1], lib.Get("boss_lizard_tail_" + k), skin);
-                S("Plates", ViewSprite(lib, "boss_lizard_plates", v), white);
-                S("PlatesGlow", ViewSprite(lib, "boss_lizard_plates_glow", v), white);
+                S("Belly", Exact(lib, "boss_lizard_belly", v), white);           // ochre scutes (none on the back view)
+                S("ThroatGlow", Exact(lib, "boss_lizard_throat", v), white);     // the tell (LEV-71 D3), hidden at rest
+                S("FrillGlow", Exact(lib, "boss_lizard_frill", v), white);
                 S("Breath", lib.Get("boss_lizard_breath"), white);
-                // The tail trails behind: full length in profile, foreshortened on the diagonals, mostly hidden behind the
-                // body facing the camera (and over it, toward the camera, seen from behind).
+                S("Scorch", lib.Get("boss_lizard_scorch"), white);
+                // The tail is held up behind: full length in profile, foreshortened on the diagonals; facing or backing the
+                // camera it swings out to the side behind the legs (LEV-71 D8; behind the body from the front, toward the
+                // camera seen from behind).
                 Transform root = rig.Bone("TailRoot");
-                if (root != null) root.localScale = new Vector3(v == HeadView.Side ? 1f : profileLegs ? 0.75f : 0.4f, 1f, 1f);
-                PlaceBreath(rig, d);
+                if (root != null)
+                {
+                    bool front = v != HeadView.Side && !profileLegs;
+                    root.localScale = new Vector3(v == HeadView.Side ? 1f : front ? LizardFrontTailLength : 0.75f, 1f, 1f);
+                    root.localRotation = Quaternion.Euler(0f, 0f, front ? LizardFrontTailSwing : 0f);
+                }
+                PlaceScorch(rig, d);
             }
             BossViewBones(rig, a, lib, d);
+            if (a.type == EnemyType.Lizard) PlaceBreath(rig, d); // from the mouth where this view puts the head
         }
 
         /// <summary>Profile joints from the "&lt;layout&gt;_side" layout: the head and neck (and the lizard's breath) in
@@ -322,19 +349,65 @@ namespace ClosingCrew
             }
         }
 
-        /// <summary>Lays the lizard's breath cone along its facing for direction d. The cone lies on the ground in the world
-        /// (BossDef.heavyRadius long), so in the picture it points along the screen direction of the facing and its length
-        /// is foreshortened by the camera pitch (sin 40 = 0.64) toward / away from the camera. Rig space is screen space
-        /// (the billboard keeps the card's proportions on screen); screen-left directions are mirrored by the rig.</summary>
+        /// <summary>Aims the lizard's spray of burning blobs from its mouth to the far ground edge of its 50-degree cone for
+        /// direction d (LEV-71 D4). The cone lies on the ground from the lizard's feet (Enemy.Boss: HeavyPoint is where it
+        /// stands, BossDef.heavyRadius long), so its far edge is at the feet + the screen direction of the facing x
+        /// heavyRadius, foreshortened by the camera pitch toward / away from the camera (<see cref="BreathAim"/>). The
+        /// spray leaves the mouth (the Breath bone on the Head) and is stretched and turned to end there in every view,
+        /// as wide across as the cone's far edge. It uses the current pose (the head moves in the clips), so the game
+        /// calls it after each frame's pose (EnemyRig.AimBreath) and the captures after sampling one. Rig space is card
+        /// space (feet at y = 0; screen-left directions are mirrored by the rig).</summary>
         public static void PlaceBreath(EnemyRig rig, CharacterDirection d)
         {
-            Transform t = rig.PartTransform("Breath");
+            Transform t = rig.PartTransform("Breath"), bone = rig.Bone("Breath");
+            if (t == null || bone == null || bone.parent == null) return;
+            Transform head = bone.parent;
+            float k = GameConfig.BossLizard.boss.heavyRadius / BreathSpriteLength;
+            // in the Breath bone's frame as if at its full scale (the clips scale it 0..1 about the mouth)
+            Vector3 end = head.InverseTransformPoint(rig.transform.TransformPoint(ConeTip(d)));
+            Vector3 v = Quaternion.Inverse(bone.localRotation) * (end - bone.localPosition);
+            v.z = 0f;
+            float across = head.InverseTransformVector(rig.transform.up).magnitude; // card units -> head units
+            t.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg);
+            t.localScale = new Vector3(v.magnitude / BreathSpriteLength, k * across, 1f);
+        }
+
+        /// <summary>The far ground edge of the lizard's cone in card space for direction d (feet at the origin).</summary>
+        public static Vector3 ConeTip(CharacterDirection d)
+        {
+            float angle, fore;
+            BreathAim(d, out angle, out fore);
+            float r = GameConfig.BossLizard.boss.heavyRadius * fore;
+            return new Vector3(Mathf.Cos(angle * Mathf.Deg2Rad) * r, Mathf.Sin(angle * Mathf.Deg2Rad) * r, 0f);
+        }
+
+        /// <summary>Lays the scorched wedge on the ground under the cone the game draws (LEV-71 D4): from the feet along the
+        /// facing's screen direction, its length foreshortened as <see cref="BreathAim"/> and its width as
+        /// <see cref="ConeAcross"/>, so the landing area reads in every view.</summary>
+        public static void PlaceScorch(EnemyRig rig, CharacterDirection d)
+        {
+            Transform t = rig.PartTransform("Scorch");
             if (t == null) return;
             float angle, fore;
             BreathAim(d, out angle, out fore);
-            float k = GameConfig.BossLizard.boss.heavyRadius / BreathSpriteLength;
+            float k = GameConfig.BossLizard.boss.heavyRadius / ScorchSpriteLength;
             t.localRotation = Quaternion.Euler(0f, 0f, angle);
-            t.localScale = new Vector3(k * fore, k, 1f);
+            t.localScale = new Vector3(k * fore, k * ConeAcross(d), 1f);
+        }
+
+        /// <summary>How much of a ground width across the facing shows on screen: all of it facing / backing the camera
+        /// (it runs across the screen), sin 40 in profile (it runs into the screen), between on the diagonals.</summary>
+        public static float ConeAcross(CharacterDirection d)
+        {
+            const float pitchSin = 0.643f;
+            switch (d)
+            {
+                case CharacterDirection.Down:
+                case CharacterDirection.Up: return 1f;
+                case CharacterDirection.Left:
+                case CharacterDirection.Right: return pitchSin;
+                default: return Mathf.Sqrt(0.5f + 0.5f * pitchSin * pitchSin);
+            }
         }
 
         /// <summary>The breath's screen angle (degrees, 0 = rig +x) and length foreshortening for a facing.</summary>

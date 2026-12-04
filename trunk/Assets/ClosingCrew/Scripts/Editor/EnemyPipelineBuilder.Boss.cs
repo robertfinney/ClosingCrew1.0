@@ -9,7 +9,9 @@ namespace ClosingCrew.EditorTools
     /// <summary>
     /// The boss size class (LEV-61): the five work-day-3 bosses as first-class enemies.
     ///   Clips      Idle, Walk, Attack, HeavyCharge, HeavyAttack, Stunned, Death per boss ("Boss_&lt;Kind&gt;_&lt;State&gt;"):
-    ///              Attack = EnemyStats.attackLockTime long with its hit at hitDelay; HeavyCharge and Stunned loop.
+    ///              Attack = EnemyStats.attackLockTime long with its hit at hitDelay; HeavyCharge and Stunned loop. Every
+    ///              HeavyAttack shows its shockwave (Impact) or the lizard's spray and scorch; every Stunned carries the
+    ///              stun cue (StunCue: dazed eyes and circling stars, LEV-71 D2).
     ///   Controller Boss.controller: the regular parameters (Speed, MoveSpeed, Attack, Dodge, Dead) plus HeavyCharge (bool),
     ///              HeavyAttack (trigger) and Stunned (bool), which the boss brain (Enemy.Boss.cs) sets; one override
     ///              controller per boss (Boss_&lt;Kind&gt;.overrideController). Bosses never dodge: their Dodge state plays Idle.
@@ -33,8 +35,8 @@ namespace ClosingCrew.EditorTools
 
         /// <summary>LEV-71 D16: boss effect sprites (name prefixes): soft gradients and glows, which band first under block
         /// compression, so they import uncompressed. They are small (the impact and breath are stored at half scale,
-        /// EnemyLook.BossFxScale): together ~5 MB. The large lizard plates glow (boss_lizard_plates_glow*, ~13.5 MB
-        /// uncompressed) stays CompressedHQ.</summary>
+        /// EnemyLook.BossFxScale): together ~5 MB with the scorch wedge and the stun cue. The lizard's large full-scale
+        /// throat and frill glows (boss_lizard_throat*, boss_lizard_frill*, ~15 MB uncompressed) stay CompressedHQ.</summary>
         public static readonly string[] BossEffectSprites = { "boss_impact", "boss_lizard_breath", "boss_lizard_scorch", "boss_stun_", "boss_eye_glow" };
 
         public static bool IsBossEffect(string sprite)
@@ -190,6 +192,34 @@ namespace ClosingCrew.EditorTools
             return tv;
         }
 
+        /// <summary>Scale of the stun star ring (StunFx) while it shows: the stars are drawn at a crew member's scale.</summary>
+        public const float StunFxScale = 1.6f;
+
+        /// <summary>LEV-71 D2: the stun cue every Stunned clip carries, so "hit it now" reads in every facing: the dazed eyes
+        /// (StunEyes) and the star ring (StunFx, at <see cref="StunFxScale"/>) shown for the whole loop, its four stars
+        /// (StunStar1..4) circling a level ellipse about once a second, orbit = its half-width in StunFx units, the stars
+        /// at the front of the ring (lower on screen) drawn larger. Only the Stunned clips key these bones, so everywhere
+        /// else they are back at their hidden rest. The eyeless worm has no dazed eyes (dazedEyes false).</summary>
+        static void StunCue(ClipBuilder b, float len, float orbit, bool dazedEyes = true)
+        {
+            b.Scale("StunFx", 0f, StunFxScale, len, StunFxScale);
+            if (dazedEyes) b.Scale("StunEyes", 0f, 1f, len, 1f);
+            int turns = Mathf.Max(1, Mathf.RoundToInt(len)), n = turns * 8;
+            for (int s = 1; s <= EnemyLook.StunStars; s++)
+            {
+                float[] x = new float[(n + 1) * 2], y = new float[(n + 1) * 2], sc = new float[(n + 1) * 2];
+                for (int i = 0; i <= n; i++)
+                {
+                    float a = 2f * Mathf.PI * ((float)i / n * turns + (s - 1f) / EnemyLook.StunStars);
+                    x[i * 2] = y[i * 2] = sc[i * 2] = len * i / n;
+                    x[i * 2 + 1] = Mathf.Cos(a) * orbit;
+                    y[i * 2 + 1] = Mathf.Sin(a) * orbit * 0.32f;
+                    sc[i * 2 + 1] = 1f - 0.25f * Mathf.Sin(a);
+                }
+                b.PosX(EnemyLook.StunStar(s), x).PosY(EnemyLook.StunStar(s), y).Scale(EnemyLook.StunStar(s), sc);
+            }
+        }
+
         // ---------------------------------------------------------------- Colossal Tentacle Beast
 
         static float BR(string t, int k) { return EnemyLook.BossTentacleRest[t][k - 1]; }
@@ -288,9 +318,12 @@ namespace ClosingCrew.EditorTools
                 },
                 b =>
                 {
-                    // stunned (loop): slumped low, every arm hanging limp on the ground, legs splayed, swaying dazed
+                    // stunned (loop): slumped low, every arm hanging limp on the ground, legs splayed, swaying dazed; a
+                    // spiral over each of its eight eyes and stars circling its crown (the ring held level against the sway)
                     const float L = 2f;
                     b.PosY("Bob", 0f, -0.3f, 1f, -0.34f, L, -0.3f).ScaleY("Torso", 0f, 0.92f, L, 0.92f).Rot("Torso", 0f, -3f, 1f, 3f, L, -3f);
+                    b.Rot("StunFx", 0f, 3f, 1f, -3f, L, 3f);
+                    StunCue(b, L, 1f);
                     float[][] arm = { new[] { -25f, 10f, 14f }, new[] { -45f, 12f, 16f } };
                     for (int a = 0; a < 2; a++)
                     {
@@ -398,11 +431,13 @@ namespace ClosingCrew.EditorTools
                 b =>
                 {
                     // eruption wind-up (loop): dived into its crater (the straightened column pulled down under the lip),
-                    // the hump sunk, the broken earth churning
+                    // the hump sunk, the broken earth churning. The head, maw and tusks are gone with it (LEV-71 D14: squashed
+                    // flat they poked through the lip as a red-and-white sliver); only the churning crater shows.
                     const float L = 0.8f;
                     float[] straight = Straight();
                     BossWormPose(b, new[] { 0f, L }, straight, straight);
                     WormJaws(b, new[] { 0f, L }, new[] { -4f, -4f });
+                    b.Scale("WormHead", 0f, 0f, L, 0f);
                     b.ScaleY("Bob", 0f, 0.1f, L, 0.1f).PosY("Bob", 0f, -0.12f, L, -0.12f)
                         .ScaleY("WormMound", 0f, 1.18f, 0.2f, 1.32f, 0.4f, 1.18f, 0.6f, 1.3f, L, 1.18f).ScaleX("WormMound", 0f, 1.06f, L, 1.06f)
                         .ScaleY("WormTail", 0f, 0.25f, L, 0.25f);
@@ -417,6 +452,7 @@ namespace ClosingCrew.EditorTools
                     up[n] = -EnemyLook.BossWormHeadRest + 20f;
                     BossWormPose(b, t, straight, up, Rings(k => 2f + k * 0.6f, 10f), Rings(k => -(1f + k * 0.4f), 0f), new float[n + 1]);
                     WormJaws(b, t, new[] { -4f, 40f, 30f, 10f, 0f });
+                    b.Scale("WormHead", 0f, 0f, 0.05f, 0f, 0.12f, 1f, 0.9f, 1f); // the maw bursts out of the ground with the body
                     b.ScaleY("Bob", 0f, 0.1f, 0.12f, 1.14f, 0.3f, 0.94f, 0.5f, 1.03f, 0.9f, 1f).PosY("Bob", 0f, -0.12f, 0.12f, 0.08f, 0.3f, 0f, 0.9f, 0f)
                         .ScaleY("WormMound", 0f, 1.18f, 0.12f, 1.45f, 0.3f, 1.1f, 0.5f, 1f, 0.9f, 1f).ScaleX("WormMound", 0f, 1.06f, 0.3f, 1f, 0.9f, 1f)
                         .ScaleY("WormTail", 0f, 0.25f, 0.12f, 0.25f, 0.3f, 0.7f, 0.5f, 1f, 0.9f, 1f);
@@ -424,13 +460,15 @@ namespace ClosingCrew.EditorTools
                 },
                 b =>
                 {
-                    // stunned (loop): slumped over the crater lip, the head down on the ground, the tusks slack, swaying
+                    // stunned (loop): flopped over the crater lip, the head flat on the ground and the tusks splayed wide
+                    // (LEV-71 D2: it read as its Attack pose), swaying; stars circle over its head
                     const float L = 2f;
-                    float[] slump = Rings(k => -(1f + k * 1.3f), -38f);
-                    float[] sway = Rings(k => -(1f + k * 1.3f) * 1.08f - 1f, -34f);
+                    float[] slump = Rings(k => -(1.2f + k * 1.6f), -58f);
+                    float[] sway = Rings(k => -(1.2f + k * 1.6f) * 1.06f - 1f, -54f);
                     BossWormPose(b, new[] { 0f, 1f, L }, slump, sway, slump);
-                    WormJaws(b, new[] { 0f, 1f, L }, new[] { 12f, 18f, 12f });
+                    WormJaws(b, new[] { 0f, 1f, L }, new[] { 30f, 36f, 30f });
                     b.PosY("Bob", 0f, -0.08f, 1f, -0.1f, L, -0.08f);
+                    StunCue(b, L, 0.8f, false);
                 },
                 b =>
                 {
@@ -504,31 +542,38 @@ namespace ClosingCrew.EditorTools
                 },
                 b =>
                 {
-                    // pounce wind-up (loop): a deep crouch on bent legs, arms flared back, head up at the prey, quivering
+                    // pounce wind-up (loop): a sprinter's coil (LEV-71 D9: it read like the landing): lower than the landing
+                    // crouch, the body squashed and the head tucked, both arms pulled in and back past the hips, the whole
+                    // body quivering hard
                     const float L = 0.5f;
-                    b.PosY("Bob", Tremble(L, -0.45f, 0.02f)).Rot("Torso", Tremble(L, -16f, 2f)).Rot("Head", 0f, 22f, L, 22f)
-                        .Rot("Thigh_R", 0f, 45f, L, 45f).Rot("Shin_R", 0f, -80f, L, -80f).Rot("Foot_R", 0f, 35f, L, 35f)
-                        .Rot("Thigh_L", 0f, -45f, L, -45f).Rot("Shin_L", 0f, 80f, L, 80f).Rot("Foot_L", 0f, -35f, L, -35f)
-                        .Rot("UpperArm_R", Tremble(L, 40f, 3f)).Rot("UpperArm_L", Tremble(L, -40f, -3f))
-                        .Rot("Forearm_R", 0f, 30f, L, 30f).Rot("Forearm_L", 0f, -30f, L, -30f);
+                    b.PosY("Bob", Tremble(L, -0.62f, 0.04f)).ScaleY("Torso", Tremble(L, 0.9f, 0.015f)).Rot("Torso", Tremble(L, -22f, 3f))
+                        .Rot("Head", 0f, -12f, L, -12f)
+                        .Rot("Thigh_R", 0f, 55f, L, 55f).Rot("Shin_R", 0f, -95f, L, -95f).Rot("Foot_R", 0f, 40f, L, 40f)
+                        .Rot("Thigh_L", 0f, -55f, L, -55f).Rot("Shin_L", 0f, 95f, L, 95f).Rot("Foot_L", 0f, -40f, L, -40f)
+                        .Rot("UpperArm_R", Tremble(L, -50f, 4f)).Rot("UpperArm_L", Tremble(L, 30f, -4f))
+                        .Rot("Forearm_R", 0f, -35f, L, -35f).Rot("Forearm_L", 0f, 35f, L, 35f);
                 },
                 b =>
                 {
                     // pounce landing (the brain warps it to the landing point): drops out of the air claws first, crashes
-                    // into a crouch, the shockwave spreads; then it sags into the stun
-                    float[] t = { 0f, 0.1f, 0.35f, 0.7f };
+                    // down with both arms thrown forward and wide and the claws planted on the ground either side (LEV-71
+                    // D9: distinct from the coiled charge), the shockwave spreads; then it sags into the stun
                     b.PosY("Bob", 0f, 1f, 0.1f, -0.5f, 0.35f, -0.3f, 0.7f, -0.15f)
-                        .Rot("Torso", 0f, -10f, 0.1f, -26f, 0.35f, -22f, 0.7f, -24f).Rot("Head", 0f, 20f, 0.1f, -6f, 0.7f, -16f)
-                        .Rot("UpperArm_R", 0f, 140f, 0.1f, 25f, 0.35f, 20f, 0.7f, 8f).Rot("UpperArm_L", 0f, -140f, 0.1f, -25f, 0.35f, -20f, 0.7f, -8f)
-                        .Rot("Forearm_R", 0f, -20f, 0.1f, 10f, 0.7f, 4f).Rot("Forearm_L", 0f, 20f, 0.1f, -10f, 0.7f, -4f)
+                        .Rot("Torso", 0f, -10f, 0.1f, -26f, 0.35f, -22f, 0.7f, -24f).Rot("Head", 0f, 20f, 0.1f, 10f, 0.7f, -4f)
+                        .Rot("UpperArm_R", 0f, 140f, 0.1f, 45f, 0.35f, 40f, 0.7f, 30f).Rot("UpperArm_L", 0f, -140f, 0.1f, -45f, 0.35f, -40f, 0.7f, -30f)
+                        .Rot("Forearm_R", 0f, -20f, 0.1f, 20f, 0.7f, 16f).Rot("Forearm_L", 0f, 20f, 0.1f, -20f, 0.7f, -16f)
                         .Rot("Thigh_R", 0f, 60f, 0.1f, 50f, 0.35f, 36f, 0.7f, 18f).Rot("Shin_R", 0f, -90f, 0.1f, -85f, 0.35f, -60f, 0.7f, -26f)
                         .Rot("Thigh_L", 0f, -60f, 0.1f, -50f, 0.35f, -36f, 0.7f, -18f).Rot("Shin_L", 0f, 90f, 0.1f, 85f, 0.35f, 60f, 0.7f, 26f);
                     ImpactBurst(b, 0.06f, GameConfig.BossWerewolf.boss.heavyRadius);
                 },
                 b =>
                 {
-                    // stunned (loop): slumped forward, head hanging, arms dangling, knees sagging, swaying
+                    // stunned (loop): slumped forward, head hanging, arms dangling, knees sagging, swaying; the torso sags
+                    // (ScaleY: the slump shows facing the camera too), dazed eyes, stars circling its head, the ring held
+                    // level against the lean (LEV-71 D2)
                     const float L = 1.6f;
+                    b.ScaleY("Torso", 0f, 0.9f, 0.8f, 0.87f, L, 0.9f).Rot("StunFx", 0f, 24f, 0.8f, 30f, L, 24f);
+                    StunCue(b, L, 0.75f);
                     b.PosY("Bob", 0f, -0.15f, 0.8f, -0.19f, L, -0.15f).Rot("Torso", 0f, -24f, 0.8f, -30f, L, -24f).Rot("Head", 0f, -25f, 0.8f, -16f, L, -25f)
                         .Rot("UpperArm_R", 0f, 6f, 0.8f, 2f, L, 6f).Rot("UpperArm_L", 0f, -6f, 0.8f, -2f, L, -6f)
                         .Rot("Forearm_R", 0f, 0f, L, 0f).Rot("Forearm_L", 0f, 0f, L, 0f)
@@ -591,8 +636,11 @@ namespace ClosingCrew.EditorTools
                 },
                 b =>
                 {
-                    // stunned (loop): sagging on bent knees, head lolling, arms hanging to the ground
+                    // stunned (loop): sagging on bent knees, head lolling, arms hanging to the ground; the torso sags, dazed
+                    // eyes, stars circling its head (LEV-71 D2)
                     const float L = 1.8f;
+                    b.ScaleY("Torso", 0f, 0.9f, 0.9f, 0.87f, L, 0.9f).Rot("StunFx", 0f, 22f, 0.9f, 28f, L, 22f);
+                    StunCue(b, L, 0.8f);
                     b.PosY("Bob", 0f, -0.3f, 0.9f, -0.34f, L, -0.3f).Rot("Torso", 0f, -22f, 0.9f, -28f, L, -22f).Rot("Head", 0f, -20f, 0.6f, -12f, 1.2f, -26f, L, -20f)
                         .Rot("UpperArm_R", 0f, 4f, 0.9f, 0f, L, 4f).Rot("UpperArm_L", 0f, -4f, 0.9f, 0f, L, -4f)
                         .Rot("Forearm_R", 0f, 0f, L, 0f).Rot("Forearm_L", 0f, 0f, L, 0f)
@@ -646,29 +694,38 @@ namespace ClosingCrew.EditorTools
                 },
                 b =>
                 {
-                    // searing breath wind-up (loop): rears back with its snout to the sky, arms spread, drawing breath;
-                    // the dorsal plates glow molten and pulse
+                    // spray wind-up (loop): the tell is in front (LEV-71 D3): it pulls its head back and up, the throat sac
+                    // swells and pulses, glowing through the cracks, the frill flares out and lights up, the arms spread and
+                    // the tail lifts higher
                     const float L = 0.6f;
-                    b.PosY("Bob", 0f, 0.12f, L, 0.12f).Rot("Torso", Tremble(L, 12f, 1.5f)).Rot("Neck", 0f, 8f, L, 8f).Rot("Head", 0f, 22f, L, 22f)
+                    b.PosY("Bob", 0f, 0.06f, L, 0.06f).Rot("Torso", Tremble(L, 6f, 1.5f)).Rot("Neck", 0f, 6f, L, 6f).Rot("Head", 0f, 14f, L, 14f)
                         .Rot("UpperArm_R", 0f, 35f, L, 35f).Rot("UpperArm_L", 0f, -35f, L, -35f)
                         .Rot("Forearm_R", 0f, 30f, L, 30f).Rot("Forearm_L", 0f, -30f, L, -30f)
-                        .Rot("Tail_1", 0f, tail[0] + 10f, L, tail[0] + 10f)
-                        .Scale("PlatesGlow", 0f, 0.95f, 0.15f, 1.08f, 0.3f, 0.95f, 0.45f, 1.08f, L, 0.95f);
+                        .Rot("Tail_1", 0f, tail[0] - 8f, L, tail[0] - 8f)
+                        .Scale("ThroatGlow", 0f, 0.95f, 0.15f, 1.12f, 0.3f, 0.95f, 0.45f, 1.12f, L, 0.95f)
+                        .Scale("FrillGlow", Tremble(L, 1f, 0.04f));
                 },
                 b =>
                 {
-                    // searing breath: thrusts its head forward and breathes the cone along its facing (the plates fade as
-                    // the fire pours out); then it sags into the stun
-                    b.PosY("Bob", 0f, 0.12f, 0.08f, 0f, 1f, -0.1f)
-                        .Rot("Torso", 0f, 12f, 0.08f, -10f, 0.8f, -8f, 1f, -10f).Rot("Neck", 0f, 8f, 0.08f, -6f, 1f, -4f).Rot("Head", 0f, 22f, 0.08f, -8f, 0.8f, -6f, 1f, -14f)
+                    // the spray: thrusts its head forward and spits a fan of burning sap blobs that lands on the cone (the
+                    // spray is aimed at the cone's far ground edge every frame, EnemyRig.AimBreath), the ground scorching
+                    // under it (Scorch, LEV-71 D4); the throat empties and the frill folds as it pours out; then it sags
+                    // into the stun
+                    b.PosY("Bob", 0f, 0.06f, 0.08f, 0f, 1f, -0.1f)
+                        .Rot("Torso", 0f, 6f, 0.08f, -10f, 0.8f, -8f, 1f, -10f).Rot("Neck", 0f, 6f, 0.08f, -6f, 1f, -4f).Rot("Head", 0f, 14f, 0.08f, -8f, 0.8f, -6f, 1f, -14f)
                         .Rot("UpperArm_R", 0f, 35f, 0.08f, 20f, 1f, 8f).Rot("UpperArm_L", 0f, -35f, 0.08f, -20f, 1f, -8f)
                         .Scale("Breath", 0f, 0f, 0.06f, 1f, 0.25f, 0.92f, 0.45f, 1.05f, 0.65f, 0.95f, 0.75f, 1f, 0.95f, 0f, 1f, 0f)
-                        .Scale("PlatesGlow", 0f, 1.08f, 0.3f, 1f, 0.7f, 0.6f, 0.95f, 0f, 1f, 0f);
+                        .Scale("Scorch", 0f, 0f, 0.06f, 0f, 0.14f, 1f, 0.9f, 1f, 1f, 0f)
+                        .Scale("ThroatGlow", 0f, 1.12f, 0.3f, 0.9f, 0.7f, 0.5f, 0.95f, 0f, 1f, 0f)
+                        .Scale("FrillGlow", 0f, 1f, 0.5f, 0.9f, 0.95f, 0f, 1f, 0f);
                 },
                 b =>
                 {
-                    // stunned (loop): slumped, snout hanging to the ground, the tail limp, the plates dark
+                    // stunned (loop): slumped, snout hanging to the ground, the tail dropped limp to the ground, the torso
+                    // sagging; dazed eyes, stars circling its head, the ring held level against the lean (LEV-71 D2)
                     const float L = 1.8f;
+                    b.ScaleY("Torso", 0f, 0.92f, 0.9f, 0.89f, L, 0.92f).Rot("StunFx", 0f, 18f, 0.9f, 21f, L, 18f);
+                    StunCue(b, L, 0.8f);
                     b.PosY("Bob", 0f, -0.2f, 0.9f, -0.24f, L, -0.2f).Rot("Torso", 0f, -12f, 0.9f, -15f, L, -12f).Rot("Neck", 0f, -6f, L, -6f)
                         .Rot("Head", 0f, -25f, 0.9f, -18f, L, -25f)
                         .Rot("UpperArm_R", 0f, 4f, L, 4f).Rot("UpperArm_L", 0f, -4f, L, -4f)

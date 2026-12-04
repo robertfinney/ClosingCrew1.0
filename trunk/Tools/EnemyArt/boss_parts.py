@@ -11,11 +11,14 @@ LAYOUTS, EYES and the sockets below into its run and its parts.json):
                                                        head with fangs, ragged ink fur tufts, glowing eyes, torn clothes
   boss_bigfoot_*   Bigfoot                  5.5 units  ape-like, shaggy fur, very long arms, huge flat feet, a heavy brow
                                                        ridge over small deep-set eyes
-  boss_lizard_*    Titan Lizard             6.5 units  an original bipedal reptile: a long flat monitor-lizard head with a
-                                                       bony cheek frill and nose horns, thick column legs, a long heavy
-                                                       tail, moss-green scaled hide, and a row of angular basalt shards
-                                                       down its back that glow molten amber while it charges its breath
+  boss_lizard_*    Titan Lizard             6.5 units  an original reptile carried low and long (LEV-71): a long flat
+                                                       monitor-lizard head with a bony cheek frill and nose horns, thick
+                                                       column legs, a heavy tail held up behind it, mossy green-brown
+                                                       scaled hide over a tapered ochre belly; while it charges, its
+                                                       throat sac swells and glows and its frill flares and lights up,
+                                                       then it spits a fan of burning sap blobs that scorch the ground
   boss_impact, boss_shadow, boss_eye_*         shared: the heavy attack's ground shockwave, the contact shadow, eyes
+  boss_stun_*                                  shared: the stun cue (LEV-71): orbiting stars and dazed eyes
 
 Resolution and ink: every boss part is drawn at its full world size in the shared art space (1 art unit = 0.005 world
 units, 2 px per art unit, 400 PPU), never a regular part blown up. A boss limb therefore has 2.5-3.5x the source pixels
@@ -1003,70 +1006,108 @@ BOSS_BIGFOOT_SIDE = {"Neck": (50, -424), "Head": (12, -12)}
 
 
 # ================================================================== Titan Lizard (boss_lizard)
-# An original giant bipedal reptile: it stands leaning forward on thick column legs, balanced by a long heavy tail; a
-# long flat monitor-lizard head with a bony frill flaring behind the jaw and two short horns on the nose; moss-green
-# scaled hide (tinted, LizardHide) with a paler belly of broad scutes; and a row of angular basalt shards down its back
-# that glow molten amber while it draws in its searing breath (Plates / PlatesGlow slots). The breath is a fire cone.
+# An original giant reptile (LEV-71 D3: no upright saurian with glowing back plates). It carries its body low and
+# long like a monitor or a crocodile stood up on column legs: the back runs nearly level from the shoulders to the
+# hips, the head and neck reach out ahead of the chest, and the heavy tail is held up off the ground behind it as a
+# counterweight (EnemyLook.LizardTailRest). A long flat head with a bony frill flaring behind the jaw and two short
+# horns on the nose; mossy green-brown scaled hide (tinted, LizardHide) over a tapered ochre belly of broad scutes
+# (Belly slot, fixed colours) and a low ridge of dark knobbed scutes down the back that never glow. Its tell is in
+# front: while it charges its heavy attack the throat sac swells and glows through cracks in the hide (ThroatGlow)
+# and the frill flares out and lights up (FrillGlow); then it spits a fan of burning sap blobs (Breath), which
+# splash and scorch the ground in the 50-degree cone (Scorch).
+LZ_OCHRE, LZ_OCHRE_D, LZ_OCHRE_H = "#c8902e", "#7a5418", "#e8b860"   # the belly scutes and the throat sac
+LZ_SCUTE = "#3a3424"                                                 # dark knobbed dorsal scutes (never glow)
+
+# The profile body: the back nearly level from the shoulders (+x, forward) to the hips (the Hips joint at 0,0) and
+# the tail root (-x); the chest hangs forward, the belly tapers up into the groin.
+LZ_SIDE_BODY = [(-120, 10), (-176, -60), (-196, -150), (-150, -236), (-60, -300), (40, -350), (130, -400), (200, -396), (246, -340),
+                (250, -250), (220, -160), (156, -84), (80, -24), (20, 12)]
+LZ_SIDE_BELLY = [(244, -330), (252, -250), (222, -160), (158, -84), (84, -26), (24, 10), (44, -40), (124, -110), (184, -184), (214, -262)]
+# The front body tapers from broad shoulders to narrow hips, the belly a tapering shield of scutes down the middle.
+LZ_FRONT_BODY = [(-120, 10), (-150, -100), (-196, -230), (-224, -350), (-196, -420), (-124, -468), (-60, -496), (60, -496), (124, -468),
+                 (196, -420), (224, -350), (196, -230), (150, -100), (120, 10)]
+LZ_FRONT_BELLY = [(-96, -444), (96, -444), (118, -360), (104, -250), (70, -130), (30, -30), (0, -8), (-30, -30), (-70, -130), (-104, -250),
+                  (-118, -360)]
+
+
+def dorsal_scutes(path, r, seed):
+    """A low ridge of rounded dark scutes along a polyline (the back): knobbed armour, not plates; no glow."""
+    o = ""
+    for i in range(len(path) - 1):
+        (x0, y0), (x1, y1) = path[i], path[i + 1]
+        k = max(1, int(math.hypot(x1 - x0, y1 - y0) / (r * 1.7)))
+        for j in range(k):
+            t = (j + 0.5) / k
+            rr = r * (0.8 + 0.3 * _hash(i * 7 + j, seed))
+            o += P(ell(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - rr * 0.3, rr, rr * 0.7, 9), LZ_SCUTE, 3.5)
+    return o
+
 
 def lz_torso(view):
     if view == "side":
-        # leaning forward: the back slopes down from the shoulders to the tail root, the belly hangs forward
-        body = [(-150, 10), (-176, -80), (-170, -190), (-130, -300), (-60, -400), (40, -470), (120, -480), (176, -440), (190, -360), (176, -250),
-                (150, -150), (110, -60), (60, 6)]
-        o = P(jag(body, 6, 40, 13), WHITE, 7)
-        o += P([(176, -430), (196, -350), (182, -240), (150, -140), (110, -60), (70, -90), (110, -200), (140, -320)], "#d8d4cc", 5)   # belly scutes
-        for y in range(-400, -90, 46):
-            o += line(f"M{176 + (y + 400) * 0.12 - 50:.0f},{y} L{196 + (y + 400) * 0.1:.0f},{y + 14}", 3.5, 0.7)
-        o += slab([(-176, -80), (-170, -190), (-130, -300), (-60, -400), (-70, -250), (-110, -100), (-150, 10)], 0.4)
-        return o + scales(-140, -380, 120, -40, 14, 3)
-    body = [(-150, 10), (-176, -100), (-206, -230), (-220, -350), (-190, -420), (-120, -470), (-60, -500), (60, -500), (120, -470), (190, -420),
-            (220, -350), (206, -230), (176, -100), (150, 10)]
-    o = P(jag(body, 6, 40, 5 if view == "front" else 8), WHITE, 7)
+        o = P(jag(LZ_SIDE_BODY, 6, 40, 13), WHITE, 7)
+        o += slab([(-176, -60), (-196, -150), (-150, -236), (-60, -300), (-50, -200), (-90, -80), (-120, 10)], 0.4)
+        o += slab([(40, -350), (130, -400), (200, -396), (120, -330), (30, -300)], 0.3)                         # under the dorsal ridge
+        o += scales(-170, -330, 200, -60, 14, 3)
+        return o + dorsal_scutes([(-170, -150), (-120, -250), (-40, -310), (60, -364), (170, -404)], 20, 3)
+    o = P(jag(LZ_FRONT_BODY, 6, 40, 5 if view == "front" else 8), WHITE, 7)
     if view == "back":
         o += scales(-190, -460, 190, -10, 15, 7)
-        o += slab([(20, -500), (120, -470), (190, -420), (220, -350), (206, -230), (176, -100), (150, 10), (70, 10), (130, -200), (90, -400)], 0.4)
-        return o + line("M0,-490 L0,0", 6, 0.6)
-    belly = [(-92, -440), (92, -440), (110, -300), (100, -150), (70, -20), (-70, -20), (-100, -150), (-110, -300)]
-    o += P(belly, "#d8d4cc", 6)
-    for y in range(-400, -40, 48):   # broad belly scutes
-        w = 100 - abs(y + 230) * 0.14
-        o += line(f"M{-w:.0f},{y} Q0,{y + 16} {w:.0f},{y}", 4, 0.75)
-    o += scales(-210, -420, -100, -40, 14, 1) + scales(100, -420, 210, -40, 14, 2)
-    o += slab([(20, -500), (120, -470), (190, -420), (220, -350), (206, -230), (176, -100), (150, 10), (70, 10), (100, -150), (110, -300), (92, -440)], 0.4)
+        o += slab([(20, -496), (124, -468), (196, -420), (224, -350), (196, -230), (150, -100), (120, 10), (60, 10), (110, -200), (80, -400)], 0.4)
+        return o + dorsal_scutes([(0, -480), (0, -40)], 22, 7)
+    o += scales(-214, -420, -96, -40, 14, 1) + scales(96, -420, 214, -40, 14, 2)
+    o += slab([(20, -496), (124, -468), (196, -420), (224, -350), (196, -230), (150, -100), (120, 10), (60, 10), (80, -150), (104, -300), (96, -444)], 0.4)
     return o
 
 
 for _v in ("", "_side", "_back"):
-    add(f"boss_lizard_torso{_v}", (-250, -530, 250, 40) if _v != "_side" else (-210, -510, 230, 40), lz_torso(_v[1:] or "front"))
+    add(f"boss_lizard_torso{_v}", (-250, -530, 250, 40) if _v != "_side" else (-230, -440, 280, 40), lz_torso(_v[1:] or "front"))
 
 
-def lz_plates(view, glow_=False):
-    """The dorsal row of basalt shards (front: tips flaring over the shoulders; side: a row down the back; back: the
-    row seen along the spine). glow_: the same shards molten for PlatesGlow."""
+def lz_belly(view):
+    """The ochre belly (fixed colours, the Belly slot over the torso): broad curved scutes, a tapered shield facing the
+    camera (wide at the chest, narrowing to the groin), a tapering strip under the chest and belly in profile."""
+    poly = LZ_SIDE_BELLY if view == "side" else LZ_FRONT_BELLY
+    o = P(poly, LZ_OCHRE, 6)
     if view == "side":
-        row = [((-20, -440), (60, -470), (0, -620)), ((-80, -390), (-10, -430), (-80, -580)), ((-130, -320), (-60, -370), (-150, -500)),
-               ((-160, -240), (-110, -290), (-200, -400)), ((-176, -150), (-140, -200), (-226, -280)), ((-176, -70), (-150, -110), (-226, -160))]
-    elif view == "back":
-        row = [((-36, -470), (36, -470), (0, -600)), ((-40, -400), (40, -400), (10, -520)), ((-40, -320), (40, -320), (-12, -440)),
-               ((-38, -240), (38, -240), (8, -350)), ((-34, -160), (34, -160), (-6, -256)), ((-30, -84), (30, -84), (4, -160))]
-    else:
-        row = [((-150, -440), (-80, -470), (-200, -590)), ((150, -440), (80, -470), (200, -590)), ((-90, -480), (-30, -500), (-110, -640)),
-               ((90, -480), (30, -500), (110, -640)), ((-30, -500), (30, -500), (0, -690))]
-    o = ""
-    for i, (a, b, tip) in enumerate(row):
-        if glow_:
-            cx, cy = (a[0] + b[0] + tip[0]) / 3, (a[1] + b[1] + tip[1]) / 3
-            o += glow(abs(tip[1] - a[1]) * 0.6, abs(tip[1] - a[1]) * 0.7, f"pg{view[0]}{i}", cx, cy, GLOW_MID, 0.75)
-            o += shard(a, b, tip, GLOW_MID, GLOW_HOT, 0.95, 4)
-        else:
-            o += shard(a, b, tip, BASALT, BASALT_H)
-            o += line(f"M{(a[0] + tip[0]) / 2:.0f},{(a[1] + tip[1]) / 2:.0f} L{(b[0] + tip[0]) / 2:.0f},{(b[1] + tip[1]) / 2:.0f}", 3, 0.6, BASALT_D)
-    return o
+        for k in range(7):   # scute seams across the strip
+            t = (k + 1) / 8
+            a, b = poly[int(t * 5)], poly[9 - int(t * 5)]
+            o += line(f"M{a[0]:.0f},{a[1]:.0f} Q{(a[0] + b[0]) / 2 + 10:.0f},{(a[1] + b[1]) / 2 + 8:.0f} {b[0]:.0f},{b[1]:.0f}", 3.5, 0.7)
+        o += slab([(24, 10), (44, -40), (124, -110), (184, -184), (214, -262), (244, -330), (252, -250), (222, -160), (158, -84), (84, -26)], 0.22, False)
+        return o
+    for y in range(-404, -40, 44):   # broad scutes, narrowing with the shield
+        w = 100 - max(0, y + 300) * 0.36 if y > -300 else 100 + (y + 300) * 0.08
+        o += line(f"M{-w:.0f},{y} Q0,{y + 18} {w:.0f},{y}", 4, 0.75)
+    o += P([(-60, -430), (60, -430), (40, -400), (-40, -400)], LZ_OCHRE_H, 0, 'opacity="0.6"')                       # light on the chest
+    return o + slab([(10, -444), (96, -444), (118, -360), (104, -250), (70, -130), (30, -30), (0, -8), (30, -130), (60, -300)], 0.25, False)
 
 
-for _v, _box in (("", (-280, -760, 280, -380)), ("_side", (-280, -700, 110, -20)), ("_back", (-120, -660, 120, -40))):
-    add(f"boss_lizard_plates{_v}", _box, lz_plates(_v[1:] or "front"))
-    add(f"boss_lizard_plates_glow{_v}", (_box[0] - 40, _box[1] - 40, _box[2] + 40, _box[3] + 20), lz_plates(_v[1:] or "front", True))
+add("boss_lizard_belly", (-130, -460, 130, 10), lz_belly("front"))
+add("boss_lizard_belly_side", (10, -350, 270, 30), lz_belly("side"))
+
+
+def lz_throat(view):
+    """ThroatGlow (fixed colours, on the Neck joint): the throat sac swollen under the jaw, glowing through a web of
+    cracks in the hide. The charge clip scales it in from 0, so it reads as the throat swelling."""
+    cx, cy, rx, ry = (110, 24, 96, 70) if view == "side" else (0, -4, 104, 76)
+    o = glow(rx * 1.5, ry * 1.5, f"tg{view[0]}", cx, cy, GLOW_MID, 0.7)
+    o += P(ell(cx, cy, rx, ry, 28), LZ_OCHRE, 6)
+    o += P(ell(cx, cy + ry * 0.15, rx * 0.72, ry * 0.62, 24), GLOW_EDGE, 0, 'opacity="0.55"')
+    for i in range(9):   # the web of glowing cracks
+        a0 = i * 2 * math.pi / 9 + 0.3 * _hash(i, 5)
+        r0, r1 = 0.15 + 0.2 * _hash(i, 6), 0.8 + 0.15 * _hash(i, 7)
+        p0 = (cx + math.cos(a0) * rx * r0, cy + math.sin(a0) * ry * r0)
+        pm = (cx + math.cos(a0 + 0.25) * rx * (r0 + r1) / 2, cy + math.sin(a0 + 0.25) * ry * (r0 + r1) / 2)
+        p1 = (cx + math.cos(a0 + 0.1) * rx * r1, cy + math.sin(a0 + 0.1) * ry * r1)
+        d = f"M{p0[0]:.0f},{p0[1]:.0f} L{pm[0]:.0f},{pm[1]:.0f} L{p1[0]:.0f},{p1[1]:.0f}"
+        o += line(d, 9, 0.9, GLOW_MID) + line(d, 3.5, 1.0, GLOW_HOT)
+    o += scales(cx - rx * 0.8, cy - ry * 0.7, cx + rx * 0.8, cy + ry * 0.6, 13, 11, 0.35)
+    return o + slab([(cx + rx * 0.1, cy - ry), (cx + rx, cy), (cx + rx * 0.2, cy + ry), (cx + rx * 0.5, cy)], 0.25, False)
+
+
+add("boss_lizard_throat", (-180, -130, 180, 120), lz_throat("front"))
+add("boss_lizard_throat_side", (-60, -110, 280, 140), lz_throat("side"))
 
 
 def scaly_limb(length, w0, w1, seed, bulge=10, spikes=0):
@@ -1126,10 +1167,11 @@ def lz_tail(k):
     o = P(poly, WHITE, 7)
     o += f'<polygon points="{pts(tapered(c, w0 * 0.42, w1 * 0.4)[len(c):] + [(-length, w1 * 0.5), (18, w0 * 0.5)])}" fill="#000" opacity="0.32"/>'
     o += scales(-length, -w0 * 0.38, 10, w0 * 0.3, 12, k, 0.5)
-    for i in range(3 if k < 4 else 2):   # small dark spines continuing the dorsal row along the top of the tail
+    for i in range(3 if k < 4 else 2):   # the dorsal ridge's dark knobbed scutes continue along the top of the tail
         x = -length * (0.2 + 0.3 * i)
         w = (w0 + (w1 - w0) * (-x / length)) / 2
-        o += P([(x + 18, -w + 6), (x - 4, -w - 30 + k * 4), (x - 18, -w + 6)], BASALT, 4)
+        r = max(8.0, 22 - k * 3.5)
+        o += P(ell(x, -w + 2 - r * 0.3, r, r * 0.7, 9), LZ_SCUTE, 3.5)
     return o
 
 
@@ -1192,29 +1234,84 @@ add("boss_lizard_teeth", (-90, -44, 90, 20), lz_teeth("front"))
 add("boss_lizard_teeth_side", (50, -84, 260, -28), lz_teeth("side"))
 
 
+LZ_FRILL_FRONT = [(-60, -60), (-176, -90), (-160, -160), (-200, -220), (-110, -230), (-100, -300), (0, -250), (100, -300), (110, -230), (200, -220),
+                  (160, -160), (176, -90), (60, -60)]
+LZ_FRILL_SIDE = [(-40, -40), (-150, -60), (-120, -110), (-176, -150), (-120, -180), (-160, -240), (-90, -230), (-90, -290), (-30, -230)]
+
+
+def lz_frill(view):
+    """FrillGlow (fixed colours, on the Head joint, behind the skull): the frill flared out wide (1.35x) and lit from
+    within, hot ribs fanning from the jaw. The charge clip scales it in from 0, so it reads as the frill spreading."""
+    side = view == "side"
+    base, root = (LZ_FRILL_SIDE, (-50, -110)) if side else (LZ_FRILL_FRONT, (0, -120))
+    flared = [(root[0] + (x - root[0]) * 1.35, root[1] + (y - root[1]) * 1.35) for x, y in base]
+    o = glow(230 if not side else 170, 190, f"fg{view[0]}", root[0], root[1] - 60, GLOW_MID, 0.6)
+    o += P(jag(flared, 12, 34, 3), GLOW_EDGE, 6)
+    inner = [(root[0] + (x - root[0]) * 0.72, root[1] + (y - root[1]) * 0.72) for x, y in flared]
+    o += P(inner, GLOW_MID, 0)
+    for x, y in flared[1:-1:2] if side else flared[1:-1]:   # hot ribs from the root out to the spines
+        o += line(f"M{root[0]:.0f},{root[1]:.0f} L{x:.0f},{y:.0f}", 7, 0.9, GLOW_HOT) + line(f"M{root[0]:.0f},{root[1]:.0f} L{x:.0f},{y:.0f}", 2.5, 0.6)
+    return o
+
+
+add("boss_lizard_frill", (-320, -420, 320, 0), lz_frill("front"))
+add("boss_lizard_frill_back", (-320, -420, 320, 0), lz_frill("front"))
+add("boss_lizard_frill_side", (-260, -370, 130, 30), lz_frill("side"))
+
+
 def lz_breath():
-    # The searing breath: a cone of fire from the mouth (0,0) along +x, 980 art units long at full size (stored at
-    # FX_SCALE; EnemyLook scales it to the 10-unit cone), ragged ink edges, a white-hot core, embers and smoke at its
-    # far end. Fixed colours. Unity draws it ~2x its full art size (10 units), so its strokes are half the bodies'.
-    L = 980
-    outer = [(0, -26)] + [(L * t, -(26 + 380 * t) * (0.86 + 0.14 * _hash(i, 3))) for i, t in enumerate([0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0])]
-    lower = [(L * t, (26 + 380 * t) * (0.86 + 0.14 * _hash(i, 4))) for i, t in enumerate([1.0, 0.9, 0.75, 0.6, 0.45, 0.3, 0.15])] + [(0, 26)]
-    o = f'<polygon points="{pts(jag(outer + lower, 26, 60, 2))}" fill="{GLOW_EDGE}" stroke="{INK}" stroke-width="3.5" stroke-linejoin="miter"/>'
-    mid = [(0, -16)] + [(L * t, -(16 + 270 * t)) for t in (0.3, 0.6, 0.85, 0.95)] + [(L * t, 16 + 270 * t) for t in (0.95, 0.85, 0.6, 0.3)] + [(0, 16)]
-    o += f'<polygon points="{pts(jag(mid, 18, 50, 5))}" fill="{GLOW_MID}"/>'
-    core = [(0, -8)] + [(L * t, -(8 + 120 * t)) for t in (0.3, 0.6, 0.8)] + [(L * 0.86, 0)] + [(L * t, 8 + 120 * t) for t in (0.8, 0.6, 0.3)] + [(0, 8)]
-    o += f'<polygon points="{pts(core)}" fill="{GLOW_HOT}"/>'
-    for i in range(12):   # licking tongues of flame and embers
-        t = 0.2 + 0.065 * i
-        y = (1 if i % 2 else -1) * (60 + 240 * t) * (0.5 + 0.4 * _hash(i, 8))
-        o += line(f"M{L * t:.0f},{y * 0.6:.0f} Q{L * t + 40:.0f},{y:.0f} {L * t + 90:.0f},{y * 1.05:.0f}", 2.5, 0.85, GLOW_HOT if i % 3 else INK)
-        o += f'<rect x="{L * (t + 0.05):.0f}" y="{y * 1.2:.0f}" width="9" height="9" fill="{GLOW_HOT}" stroke="{INK}" stroke-width="1" transform="rotate(30 {L * (t + 0.05):.0f} {y * 1.2:.0f})"/>'
-    for i, y in enumerate((-300, -150, 40, 220, 330)):   # smoke at the far end
-        o += P(ell(L * 0.93 - 20 * i, y, 40, 26, 9), "#3a3430", 2, 'opacity="0.75"')
+    # The heavy attack (LEV-71 D3): a spray of burning sap spat in a fan, not a beam. Globs leave the mouth (0,0) along
+    # +x, spread across the 50-degree fan (+-25 deg, as BossDef.coneAngle) and swell as they fly, each a molten blob
+    # with an ink edge, a hot core and a short streak back toward the mouth; spatter and smoke at the far end. 980 art
+    # units long at full size (stored at FX_SCALE; EnemyLook.PlaceBreath stretches it from the mouth to the cone's far
+    # ground edge). Fixed colours. Its strokes are half the bodies' (Unity draws it ~2x its full art size).
+    L, half_ang = 980, math.radians(25)
+    o = f'<polygon points="0,-14 {L * 0.32:.0f},{-L * 0.32 * math.tan(half_ang) * 0.5:.0f} {L * 0.32:.0f},{L * 0.32 * math.tan(half_ang) * 0.5:.0f} 0,14" fill="{GLOW_MID}" opacity="0.35"/>'
+    for i in range(30):
+        t = 0.08 + 0.86 * (i + 0.5 * _hash(i, 11)) / 30
+        side = (_hash(i, 12) * 2 - 1) * 0.92
+        x = L * t * math.cos(side * half_ang)
+        y = L * t * math.sin(side * half_ang)
+        r = 12 + 34 * t * (0.7 + 0.5 * _hash(i, 13))
+        sx, sy = x / (L * t) * r * 2.2, y / (L * t) * r * 2.2                      # streak back toward the mouth
+        o += line(f"M{x - sx:.0f},{y - sy:.0f} L{x:.0f},{y:.0f}", r * 0.7, 0.55, GLOW_EDGE)
+        blob = [(x + math.cos(a) * r * (0.85 + 0.3 * _hash(i * 5 + j, 14)), y + math.sin(a) * r * (0.85 + 0.3 * _hash(i * 5 + j, 15)))
+                for j, a in enumerate(k * 2 * math.pi / 9 for k in range(9))]
+        o += f'<polygon points="{pts(blob)}" fill="{GLOW_EDGE}" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>'
+        o += P(ell(x - r * 0.1, y - r * 0.1, r * 0.6, r * 0.5, 10), GLOW_MID, 0)
+        o += P(ell(x - r * 0.2, y - r * 0.2, r * 0.28, r * 0.22, 8), GLOW_HOT, 0)
+    for i in range(14):   # spatter drops
+        t = 0.55 + 0.45 * _hash(i, 16)
+        side = (_hash(i, 17) * 2 - 1)
+        x, y = L * t * math.cos(side * half_ang), L * t * math.sin(side * half_ang)
+        o += P(ell(x, y, 7, 6, 6), GLOW_HOT, 2)
+    for i, s in enumerate((-0.8, -0.35, 0.15, 0.6, 0.9)):   # smoke at the far end
+        o += P(ell(L * 0.92 - 18 * i, L * 0.92 * math.sin(s * half_ang), 40, 26, 9), "#3a3430", 2, 'opacity="0.7"')
     return o
 
 
 add("boss_lizard_breath", *half((-24, -440, 1000, 440), lz_breath()))
+
+
+def lz_scorch():
+    # The ground the spray lands on (LEV-71 D4): a charred 50-degree wedge from the feet (0,0) along +x, 980 art units
+    # long at full size like the breath (EnemyLook.PlaceScorch lays it on the cone the game draws, foreshortened for the
+    # view), its far edge ragged, burning splashes and embers on it. Fixed colours; a ground decal under the body.
+    L, half_ang = 980, math.radians(25)
+    edge = [(L * math.cos(a), L * math.sin(a)) for a in (half_ang * (k / 8 - 1) * 2 + half_ang for k in range(9))]
+    wedge = [(0, 0)] + edge
+    o = f'<polygon points="{pts(wedge)}" fill="#1e1410" opacity="0.55" stroke="{INK}" stroke-width="3" stroke-opacity="0.5"/>'
+    o += f'<polygon points="{pts([(0, 0)] + [(x * 0.94, y * 0.94) for x, y in edge])}" fill="{GLOW_EDGE}" opacity="0.14"/>'
+    for i in range(16):   # burning splashes
+        t = 0.2 + 0.72 * _hash(i, 21)
+        side = (_hash(i, 22) * 2 - 1) * 0.9
+        x, y = L * t * math.cos(side * half_ang), L * t * math.sin(side * half_ang)
+        r = 14 + 26 * t
+        o += P(ell(x, y, r * 1.4, r, 10), GLOW_EDGE, 2.5, 'opacity="0.85"') + P(ell(x, y, r * 0.6, r * 0.42, 8), GLOW_HOT, 0)
+    return o
+
+
+add("boss_lizard_scorch", *half((-24, -440, 1000, 440), lz_scorch()))
 
 BOSS_LIZARD_LAYOUT = {
     "Hips": (0, -500), "Torso": (0, 0), "Neck": (0, -480), "Head": (0, -40),
@@ -1223,11 +1320,13 @@ BOSS_LIZARD_LAYOUT = {
     "Thigh_R": (112, 0), "Shin_R": (0, 230), "Foot_R": (0, 252),
     "Thigh_L": (-112, 0), "Shin_L": (0, 230), "Foot_L": (0, 252),
     "TailRoot": (-50, -60), "Tail_1": (0, 0), "Tail_2": (-LIZARD_TAIL[0][0], 0), "Tail_3": (-LIZARD_TAIL[1][0], 0), "Tail_4": (-LIZARD_TAIL[2][0], 0),
-    "PlatesGlow": (0, 0), "Breath": (0, -60), "Impact": (0, 0),
+    "ThroatGlow": (0, 0), "FrillGlow": (0, 0), "Breath": (0, -60), "Impact": (0, 0), "Scorch": (0, 0),
     "limbScale": 1.0, "limbWidth": 1.0, "headScale": 1.0, "torso": "boss_lizard_torso",
 }
-# In profile the lizard leans forward: the neck and head reach ahead of the shoulders, the breath leaves the snout tip.
-BOSS_LIZARD_SIDE = {"Neck": (120, -440), "Head": (40, -16), "Breath": (250, -70)}
+# In profile the lizard carries its body low and long (LEV-71 D3): the neck leaves the front of the chest and the head
+# reaches out well ahead of the hips; the arms hang from the forward chest; the breath leaves the snout tip. The neck
+# stays high enough for the 6.5-unit height in profile (feet to frill top ~6.05, the test's floor is 5.85).
+BOSS_LIZARD_SIDE = {"Neck": (210, -410), "Head": (60, -10), "Breath": (250, -70), "UpperArm_R": (160, -300), "UpperArm_L": (150, -300)}
 
 LAYOUTS = {
     "boss_beast": BOSS_BEAST_LAYOUT, "boss_worm": BOSS_WORM_LAYOUT,

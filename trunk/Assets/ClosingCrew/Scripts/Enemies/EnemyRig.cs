@@ -7,8 +7,9 @@ namespace ClosingCrew
     /// mirroring, 8-way direction and walk-swing damping as crew members) dressed by <see cref="EnemyLook"/> from an
     /// <see cref="EnemyAppearance"/> instead of the crew's CharacterLook. Tentacle beasts add 8 x 3 tentacle bones; giant
     /// worms add a 6-ring segment chain with a head and two jaws, a tail hump and an earth mound. Bosses (LEV-61) are the
-    /// same rig on their own layouts: the Colossal Worm's chain has 9 rings, the Titan Lizard adds a tail, its dorsal
-    /// plates' glow and its breath, and every boss has a ground Impact bone (EnemyLook.Boss.cs).
+    /// same rig on their own layouts: the Colossal Worm's chain has 9 rings, the Titan Lizard adds a tail, its throat and
+    /// frill glow, its breath and a ground scorch, and every boss has a ground Impact bone and a stun cue
+    /// (EnemyLook.Boss.cs).
     /// </summary>
     public class EnemyRig : CharacterRig
     {
@@ -110,6 +111,15 @@ namespace ClosingCrew
                 e.z = Mathf.DeltaAngle(0f, e.z) * k;
                 b.localEulerAngles = e;
             }
+        }
+
+        /// <summary>Titan Lizard: re-aims its spray from the mouth to the far ground edge of its cone for the current pose
+        /// (call after the pose is evaluated and damped; LEV-71 D4: the head moves in the clips, the cone does not). Other
+        /// enemies: nothing.</summary>
+        public void AimBreath()
+        {
+            if (look == null || !look.IsBoss || look.type != EnemyType.Lizard) return;
+            EnemyLook.PlaceBreath(this, Direction);
         }
 
         float footLine = float.NaN;

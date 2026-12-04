@@ -64,7 +64,7 @@ namespace ClosingCrew
             Hex("#b4b2ac"), Hex("#6c6e72"), Hex("#505258"), Hex("#94502c"),                   // beast: light gray, dark gray, charcoal, rust (eval D1)
             Hex("#c8a46a"), Hex("#a8342a"), Hex("#80508a"),                                   // giant worm flesh: sand, blood red, bruise purple
             Hex("#8e9aa8"), Hex("#5e656e"), Hex("#c8d0da"),                                   // robot plating: steel, gunmetal, chrome
-            Hex("#6e665e"), Hex("#7a5230"), Hex("#58763e"),                                   // bosses: werewolf fur, Bigfoot fur, lizard hide
+            Hex("#6e665e"), Hex("#7a5230"), Hex("#626238"),                                   // bosses: werewolf fur, Bigfoot fur, lizard hide (mossy green-brown, LEV-71 D3)
         };
 
         Dictionary<string, Sprite> cache;

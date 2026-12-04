@@ -1968,54 +1968,6 @@
    "width": 480
   },
   {
-   "file": "boss_lizard_plates.png",
-   "height": 760,
-   "name": "boss_lizard_plates",
-   "pivotX": 0.5,
-   "pivotY": -1.0,
-   "width": 1120
-  },
-  {
-   "file": "boss_lizard_plates_back.png",
-   "height": 1240,
-   "name": "boss_lizard_plates_back",
-   "pivotX": 0.5,
-   "pivotY": -0.06452,
-   "width": 480
-  },
-  {
-   "file": "boss_lizard_plates_glow.png",
-   "height": 880,
-   "name": "boss_lizard_plates_glow",
-   "pivotX": 0.5,
-   "pivotY": -0.81818,
-   "width": 1280
-  },
-  {
-   "file": "boss_lizard_plates_glow_back.png",
-   "height": 1360,
-   "name": "boss_lizard_plates_glow_back",
-   "pivotX": 0.5,
-   "pivotY": -0.02941,
-   "width": 640
-  },
-  {
-   "file": "boss_lizard_plates_glow_side.png",
-   "height": 1480,
-   "name": "boss_lizard_plates_glow_side",
-   "pivotX": 0.68085,
-   "pivotY": 0.0,
-   "width": 940
-  },
-  {
-   "file": "boss_lizard_plates_side.png",
-   "height": 1360,
-   "name": "boss_lizard_plates_side",
-   "pivotX": 0.71795,
-   "pivotY": -0.02941,
-   "width": 780
-  },
-  {
    "file": "boss_lizard_shin.png",
    "height": 640,
    "name": "boss_lizard_shin",

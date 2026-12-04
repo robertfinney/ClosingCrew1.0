@@ -388,7 +388,11 @@ namespace ClosingCrew
         void LateUpdate()
         {
             if (rig == null || animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
-            if (IsBoss) rig.DampLean(LeanFor(enemyType, size, State, rig.Direction));
+            if (IsBoss)
+            {
+                rig.DampLean(LeanFor(enemyType, size, State, rig.Direction));
+                rig.AimBreath(); // LEV-71 D4: the lizard's spray ends on its cone's far edge whatever the head does
+            }
             if (enemyType == EnemyType.Robot)
             {
                 // Each frame lifts only what that frame's pose needs (LEV-56 merge): holding the largest lift of the
