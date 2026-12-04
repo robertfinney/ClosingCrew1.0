@@ -45,6 +45,10 @@ namespace ClosingCrew
             public string notes;
             /// <summary>The helmet covers the whole face (visor, gas mask, closed helm): the rig hides the eyes and facial hair.</summary>
             public bool hidesFace;
+            /// <summary>Gear Revision D6: torso armor whose shoulder pads sit over the crew's own sleeves (Football Gear).
+            /// Its "sleeve" piece dresses the Sleeve slots although the armor does not cover the arms, so the pads take
+            /// the sleeves' per-view layering instead of drawing under them. Visual only: ArmorDef.covers is unchanged.</summary>
+            public bool shoulderPads;
         }
 
         const string MeleeDrop = "Enemy loot drop (any enemy except Alien Shock Trooper)";
@@ -106,7 +110,7 @@ namespace ClosingCrew
             W(GameConfig.RocketLauncher, "Olive shoulder tube, warhead in the muzzle (rockets)", -75f),
             W(GameConfig.Flamethrower, "Fuel tank and nozzle with a pilot flame (fuel)", -75f),
             W(GameConfig.Crossbow, "Wooden stock, bow across, bolt loaded (bolts)", -80f),
-            W(GameConfig.CompositeBow, "Recurve bow with horn tips (arrows)", -10f),
+            W(GameConfig.CompositeBow, "Recurve bow with horn tips (arrows)", 180f),   // Gear Revision D1: carried upright at the side, limbs clear of the body
             W(GameConfig.ThrowingKnives, "A fanned bundle of throwing knives", -30f),
             W(GameConfig.RottenAvocados, "A bruised, oozing avocado (bursts on impact)", -40f),
             W(GameConfig.SharpenedFireAxe, "The fire axe with a bright honed edge", -30f),
@@ -156,7 +160,7 @@ namespace ClosingCrew
             A(GameConfig.MotorcycleHelmet, "Full-face motorcycle helmet with a dark visor", true),
             A(GameConfig.BulletproofVest, "Olive soft-armour vest with a plate panel", false),
             A(GameConfig.MotorcycleLeatherSuit, "Black biker leathers with shoulder and knee armour, gloves", false),
-            A(GameConfig.FootballGear, "Shoulder pads (no jersey) and a helmet with a facemask", false),
+            A(GameConfig.FootballGear, "Shoulder pads (no jersey) and a helmet with a facemask", false, true),
             A(GameConfig.Breastplate, "Polished steel cuirass", false),
             A(GameConfig.RoadWarrior, "Asymmetric leather: one spiked pauldron, straps and scrap plates", false),
             A(GameConfig.TacticalBodyArmor, "Plate carrier, arm and leg guards, gas mask and combat helmet", true),
@@ -165,9 +169,9 @@ namespace ClosingCrew
             A(GameConfig.HazmatSuit, "Yellow hazmat suit, hood and visor, black gloves and boots", true),
         };
 
-        static ArmorEntry A(ArmorDef a, string notes, bool hidesFace)
+        static ArmorEntry A(ArmorDef a, string notes, bool hidesFace, bool shoulderPads = false)
         {
-            return new ArmorEntry { id = a.id, def = a, notes = notes, hidesFace = hidesFace, howObtained = Obtained(a.tier, a.price, false) };
+            return new ArmorEntry { id = a.id, def = a, notes = notes, hidesFace = hidesFace, shoulderPads = shoulderPads, howObtained = Obtained(a.tier, a.price, false) };
         }
 
         /// <summary>

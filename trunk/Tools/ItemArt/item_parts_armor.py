@@ -189,7 +189,9 @@ BV, BV_L, BV_D = "#334033", "#4a5a44", "#232c23"
 def bv_vest(back=False):
     v = [(-37, 2), (37, 2), (39, -40), (43, -100), (34, -120), (17, -116), (12, -100), (0, -96), (-12, -100), (-17, -116), (-34, -120), (-43, -100), (-39, -40)]
     if back:
-        v = [(-37, 2), (37, 2), (39, -40), (43, -100), (34, -120), (17, -118), (0, -114), (-17, -118), (-34, -120), (-43, -100), (-39, -40)]
+        # Gear Revision D10: narrower at the shoulders from behind, so the far sleeve (behind the torso there) shows as
+        # much as on the bare crew instead of disappearing under the vest.
+        v = [(-36, 2), (36, 2), (37, -40), (38, -100), (31, -120), (17, -118), (0, -114), (-17, -118), (-31, -120), (-38, -100), (-37, -40)]
     o = P(v, BV)
     o += bar(-40, -32, 40, -14, BV_D, 4)                                                       # cummerbund
     if back:
@@ -226,7 +228,7 @@ def bp_plate(back=False):
     o += quad((-40, -2), (40, -2), (40, -12), (-40, -12), shade(BP, 0.85), 4)
     o += P([(-28, -126), (-16, -128), (-12, -108), (-24, -106)], STRAP, 4) + P([(28, -126), (16, -128), (12, -108), (24, -106)], STRAP, 4)
     if back:
-        plate = [(-36, -10), (36, -10), (40, -50), (44, -100), (30, -118), (0, -114), (-30, -118), (-44, -100), (-40, -50)]
+        plate = [(-36, -10), (36, -10), (38, -50), (39, -100), (28, -118), (0, -114), (-28, -118), (-39, -100), (-38, -50)]   # D10: narrower
     else:
         plate = [(-36, -10), (36, -10), (40, -50), (44, -100), (30, -114), (12, -108), (0, -102), (-12, -108), (-30, -114), (-44, -100), (-40, -50)]
     o += P(plate, BP)
@@ -256,18 +258,34 @@ def breastplate_back():
 
 # ================================================================== MotorcycleHelmet (Head; full face, dark visor)
 MH, MH_L, VISOR = "#262633", "#454560", "#0e0e16"
+# Gear Revision D5: the navy shell (GameConfig colour) sits within 40 of the ink, so the helmet read as a black head on
+# the night lot (10 % colour against the 15 % floor). It keeps the shell and adds a bold red racing stripe with white
+# pinstripes, a lighter crown panel on the lit side and a lit visor rim.
+MH_STRIPE, MH_PIN, MH_RIM = "#c8321e", "#e8e4dc", "#8a96b0"
 MH_FRONT = [(-34, -48), (-32, -72), (-21, -89), (0, -95), (21, -89), (32, -72), (34, -48), (33, -18), (27, -2), (12, 6), (-12, 6), (-27, -2), (-33, -18)]
 MH_SIDE = [(-35, -48), (-31, -74), (-15, -91), (8, -94), (26, -84), (35, -64), (37, -36), (39, -12), (32, 2), (10, 7), (-14, 5), (-28, -8), (-35, -28)]
 MH_BACK = [(-34, -48), (-32, -72), (-21, -89), (0, -95), (21, -89), (32, -72), (34, -48), (33, -16), (24, -2), (0, 4), (-24, -2), (-33, -16)]
 
 
+def mh_stripe(x0, x1, y0, y1, xb0=None, xb1=None):
+    """The red racing stripe from y0 down to y1 with a white pinstripe down each edge (xb0 / xb1: bottom edges)."""
+    xb0 = x0 if xb0 is None else xb0
+    xb1 = x1 if xb1 is None else xb1
+    o = P([(x0, y0), (x1, y0), (xb1, y1), (xb0, y1)], MH_STRIPE, 3.5)
+    o += line(f"M{x0 + 3},{y0 + 3} L{xb0 + 3},{y1 - 2} M{x1 - 3},{y0 + 3} L{xb1 - 3},{y1 - 2}", 2, 0.95, MH_PIN)
+    return o
+
+
 def mh_front():
     o = P(MH_FRONT, MH)
-    o += P([(-4, -94), (4, -94), (5, -64), (-5, -64)], MH_L, 3.5)                             # racing stripe
-    o += P([(-27, -62), (27, -62), (29, -38), (21, -30), (-21, -30), (-29, -38)], VISOR, 5)
-    o += flat([(-22, -58), (-8, -58), (-18, -36), (-24, -40)], "#5a6a8a", 0.7)                # visor glare
+    o += flat([(-31, -70), (-20, -86), (-8, -91), (-10, -68), (-26, -62)], MH_L)               # lit crown panel
+    o += mh_stripe(-12, 12, -94, -64)                                                         # racing stripe
+    o += P([(-25, -24), (25, -24), (26, -8), (12, 1), (-12, 1), (-26, -8)], MH_L, 3.5)         # chin guard
+    o += P([(-30, -65), (30, -65), (32, -37), (23, -27), (-23, -27), (-32, -37)], MH_RIM, 3.5)  # lit visor rim
+    o += P([(-27, -62), (27, -62), (29, -38), (21, -30), (-21, -30), (-29, -38)], VISOR, 4)
+    o += flat([(-22, -58), (-8, -58), (-18, -36), (-24, -40)], "#5a6a8a", 0.8)                # visor glare
     o += line("M-20,-56 L-12,-56", 2, 0.9, "#ffffff")
-    o += line("M-12,-18 L12,-18 M-10,-11 L10,-11", 3, 0.8, "#6a6a80")                         # chin vents
+    o += line("M-12,-18 L12,-18 M-10,-11 L10,-11", 3, 0.9, MH_RIM)                            # chin vents
     o += slab([(6, -94), (21, -89), (32, -72), (34, -48), (33, -18), (27, -2), (12, 6), (16, -26), (22, -62), (14, -88)], 0.4)
     o += rim("M-31,-70 L-32,-48 L-31,-20", COLD, 3.5, 0.9)
     return o
@@ -286,11 +304,15 @@ def motorcyclehelmet_head():
 @piece("MotorcycleHelmet", "head_side")
 def motorcyclehelmet_side():
     o = P(MH_SIDE, MH)
-    o += P([(-10, -92), (8, -94), (26, -84), (24, -78), (6, -86), (-10, -86)], MH_L, 3.5)        # stripe over the crown
-    o += P([(12, -64), (35, -62), (37, -36), (14, -32)], VISOR, 5)                            # visor
-    o += flat([(18, -60), (26, -60), (20, -38), (16, -40)], "#5a6a8a", 0.7)
-    o += ell(6, -48, 5, 5, MH_L, 3)                                                           # visor pivot
-    o += line("M20,-18 L34,-16 M18,-10 L32,-8", 3, 0.8, "#6a6a80")
+    o += flat([(-30, -72), (-14, -88), (-4, -84), (-12, -62), (-28, -52)], MH_L)               # lit crown panel
+    o += P([(-14, -93), (8, -95), (28, -85), (21, -73), (6, -81), (-14, -79)], MH_STRIPE, 3.5)   # stripe over the crown
+    o += line("M-12,-90 L8,-92 L25,-83", 2, 0.95, MH_PIN)
+    o += P([(9, -67), (37, -65), (40, -33), (11, -29)], MH_RIM, 3.5)                          # lit visor rim
+    o += P([(12, -64), (35, -62), (37, -36), (14, -32)], VISOR, 4)                            # visor
+    o += flat([(18, -60), (26, -60), (20, -38), (16, -40)], "#5a6a8a", 0.8)
+    o += ell(4, -48, 6, 6, MH_RIM, 3)                                                         # visor pivot
+    o += P([(12, -24), (38, -22), (37, -6), (28, 1), (10, 3)], MH_L, 3.5)                     # chin guard
+    o += line("M20,-18 L34,-16 M18,-10 L32,-8", 3, 0.9, MH_RIM)
     o += slab([(-15, -91), (-31, -74), (-35, -48), (-35, -28), (-28, -8), (-14, 5), (-18, -30), (-20, -66)], 0.4)
     o += rim("M-4,-90 L14,-88", COLD, 3, 0.9)
     return o
@@ -299,8 +321,10 @@ def motorcyclehelmet_side():
 @piece("MotorcycleHelmet", "head_back")
 def motorcyclehelmet_back():
     o = P(MH_BACK, MH)
-    o += P([(-4, -94), (4, -94), (5, -30), (-5, -30)], MH_L, 3.5)
-    o += P([(-20, -30), (20, -30), (24, -20), (-24, -20)], shade(MH, 0.7), 3.5)               # rear vent / spoiler
+    o += flat([(-31, -70), (-20, -86), (-8, -91), (-10, -60), (-28, -50)], MH_L)               # lit crown panel
+    o += mh_stripe(-10, 10, -94, -32, -9, 9)
+    o += P([(-24, -32), (24, -32), (28, -18), (-28, -18)], MH_RIM, 3.5)                         # rear vent / spoiler
+    o += line("M-16,-25 L16,-25", 3, 0.9, INK)
     o += slab([(6, -94), (21, -89), (32, -72), (34, -48), (33, -16), (24, -2), (6, 2), (14, -30), (18, -70)], 0.4)
     o += rim("M-31,-70 L-32,-48 L-31,-20", COLD, 3.5, 0.9)
     return o
@@ -311,10 +335,12 @@ FB, FB_L, FB_D, NAVY, MASK = "#d9d9cc", "#f0f0e6", "#a8a89a", "#2a3a6a", "#8a8e9
 
 
 def fb_pads(back=False):
+    """The chest / back plate. Gear Revision D6: the domed shoulder caps moved to the "sleeve" piece (fb_pad), which
+    ArmorDress puts on the Sleeve slots (ArmorEntry.shoulderPads), so the crew's sleeves no longer draw over them."""
     o = ""
-    # straps under the arms, over the shirt
-    o += P([(-42, -78), (-24, -70), (-24, -62), (-44, -70)], "#1e1e1e", 3.5) + P([(42, -78), (24, -70), (24, -62), (44, -70)], "#1e1e1e", 3.5)
-    o += rivets([(-26, -66), (26, -66)], "#b8bcc4", 2.2)
+    if not back:   # straps under the arms, over the shirt (seen from behind they hid under the arms and floated, D6)
+        o += P([(-42, -78), (-24, -70), (-24, -62), (-44, -70)], "#1e1e1e", 3.5) + P([(42, -78), (24, -70), (24, -62), (44, -70)], "#1e1e1e", 3.5)
+        o += rivets([(-26, -66), (26, -66)], "#b8bcc4", 2.2)
     if back:
         plate = [(-44, -82), (-42, -116), (-18, -126), (0, -120), (18, -126), (42, -116), (44, -82), (24, -74), (0, -72), (-24, -74)]
     else:
@@ -323,15 +349,26 @@ def fb_pads(back=False):
     if not back:
         o += line("M0,-110 L0,-78", 3, 0.6) + rivets([(-6, -100), (6, -100)], "#b8bcc4", 2)     # laced front
     o += line("M-36,-90 L36,-90", 2.5, 0.5)
-    for s in (-1, 1):                                                                          # domed shoulder caps
-        cap = [(s * 20, -128), (s * 46, -138), (s * 64, -122), (s * 66, -100), (s * 52, -92), (s * 30, -104)]
-        o += P(cap, FB)
-        o += P([(s * 50, -134), (s * 56, -133), (s * 62, -102), (s * 56, -96)], NAVY, 3.5)     # stripe
-        o += P([(s * 32, -102), (s * 52, -92), (s * 56, -84), (s * 34, -92)], FB_D, 3.5)       # epaulet flap
-    o += slab([(30, -104), (20, -128), (46, -138), (64, -122), (66, -100), (52, -92)], 0.38)
     o += slab([(14, -120), (42, -116), (44, -82), (24, -72), (18, -96)], 0.32)
-    o += rim("M-60,-120 L-62,-102", g.RIM, 3.5, 0.85) + rim("M-40,-112 L-42,-86", g.RIM, 3, 0.8)
-    o += line("M-42,-128 L-26,-126", 2.5, 0.9, "#ffffff")
+    o += rim("M-40,-112 L-42,-86", g.RIM, 3, 0.8)
+    o += line("M-34,-118 L-20,-122", 2.5, 0.9, "#ffffff")
+    return o
+
+
+def fb_pad(shirt=True):
+    """One domed shoulder pad in the crew sleeve's frame (shoulder joint at 0,0), symmetric so the same piece fits both
+    shoulders in every view, with the epaulet flap tucked under its rim. shirt: the crew's red short sleeve under it
+    (the rig piece replaces the sleeve; the item display leaves it out, so the set shows no jersey)."""
+    o = ""
+    if shirt:
+        o += P([(-17, -9), (15, -11), (20, 33), (-16, 37)], SHIRT) + slab([(2, -10), (15, -11), (20, 33), (6, 35)], 0.45)
+        o += line("M-15,31 L19,27", 4)
+    cap = [(-26, 6), (-25, -18), (-12, -31), (12, -31), (25, -18), (26, 6), (14, 14), (-14, 14)]
+    o += P([(-20, 4), (20, 4), (17, 20), (-17, 20)], FB_D, 3.5)                                # epaulet flap under the rim
+    o += P(cap, FB)
+    o += P([(-4, -31), (4, -31), (4, 14), (-4, 14)], NAVY, 3.5)                                # stripe
+    o += slab([(8, -31), (12, -31), (25, -18), (26, 6), (14, 14), (10, 14)], 0.38)
+    o += rim("M-22,-14 L-23,4", g.RIM, 3.5, 0.85) + line("M-18,-24 L-8,-28", 2.5, 0.9, "#ffffff")
     return o
 
 
@@ -343,6 +380,11 @@ def footballgear():
 @piece("FootballGear", "back")
 def footballgear_back():
     return fb_pads(True)
+
+
+@piece("FootballGear", "sleeve")
+def footballgear_pad():
+    return fb_pad()
 
 
 def fb_mask_bar(d):
@@ -387,7 +429,9 @@ def footballgear_back_head():
 
 @g.display("FootballGear")
 def footballgear_display():
-    return kit([(TORSO["FootballGear"], 0, 0, 1, 0), (PIECE[("FootballGear", "head")], -2, -112, 1.0, -8)])
+    pad = lambda: fb_pad(False)  # noqa: E731
+    return kit([(TORSO["FootballGear"], 0, 0, 1, 0), (pad, -40, -102, 1, -8), (pad, 40, -102, 1, 8),
+                (PIECE[("FootballGear", "head")], -2, -112, 1.0, -8)])
 
 
 # ================================================================== RoadWarrior (Torso + Arms + Legs, asymmetric)
@@ -406,9 +450,12 @@ def rw_torso(back=False):
     o = P(TB, RW)
     o += P([(-37, 6), (37, 6), (37, -4), (-37, -4)], RW_D, 4)                                  # belt line
     if back:
+        # Gear Revision D2: seen from behind the body's sides swap screen sides, so the bandolier and the shoulder plate
+        # are mirrored: both stay on the pauldron's shoulder (which ArmorDress moves to the other rig slot from behind).
         o += line("M0,-118 L0,-6", 3, 0.6)
-        o += P([(-46, -112), (-34, -118), (36, -14), (24, -8)], RW_D, 3.5)                     # bandolier, back run
-        o += scrap([(8, -100), (34, -104), (36, -72), (12, -68)])
+        o += scrap([(-36, -100), (-10, -104), (-8, -72), (-32, -68)])
+        o += P([(46, -112), (34, -118), (-36, -14), (-24, -8)], RW_D, 3.5)                     # bandolier, back run
+        o += P([(49, -116), (30, -122), (26, -104), (45, -100)], SCRAP, 4)                    # shoulder plate
     else:
         o += line("M2,-118 L-2,-8", 3.5, 0.8)                                                 # lacing seam
         o += line("M-4,-108 L4,-100 M-4,-92 L4,-84 M-4,-76 L4,-68", 2.5, 0.8, "#c8a070")
@@ -419,7 +466,7 @@ def rw_torso(back=False):
             x, y = -24 + i * 13, -96 + i * 18
             o += P([(x - 3, y - 6), (x + 3, y - 6), (x + 3, y + 6), (x - 3, y + 6)], "#b8281e", 2.5)
         o += P([(-12, -2), (2, -2), (2, 10), (-12, 10)], BUCKLE, 3)
-    o += P([(-49, -116), (-30, -122), (-26, -104), (-45, -100)], SCRAP, 4)                    # left shoulder plate
+        o += P([(-49, -116), (-30, -122), (-26, -104), (-45, -100)], SCRAP, 4)                # pauldron-side shoulder plate
     o += slab(TB_SLAB, 0.38) + rim(TB_RIM, g.RIM, 3.5, 0.85)
     return o
 
@@ -477,7 +524,10 @@ def roadwarrior_forearm():
 def roadwarrior_hips():
     o = P([(-34, -10), (34, -10), (37, 22), (-37, 22)], RW_D)
     o += bar(-35, -18, 35, -6, "#1e140c", 4) + P([(-7, -19), (7, -19), (7, -5), (-7, -5)], BUCKLE, 3)
-    o += scrap([(18, -8), (40, -8), (42, 30), (22, 26)], RUST)                                 # tasset on the right hip
+    # Gear Revision D2: a tasset on each hip. The hips piece has no back view, so a one-sided tasset swapped sides
+    # whenever the crew turned around; the asymmetry stays in the pauldron, thigh plate and knee guard.
+    o += scrap([(-40, -8), (-18, -8), (-22, 26), (-42, 30)], RUST)
+    o += scrap([(18, -8), (40, -8), (42, 30), (22, 26)], RUST)
     o += slab([(8, -10), (34, -10), (37, 22), (12, 22)], 0.4)
     return o
 
@@ -690,9 +740,10 @@ def trenchcoat_forearm():
 
 @piece("KevlarTrenchCoat", "hips")
 def trenchcoat_hips():
-    o = P([(-38, -12), (38, -12), (46, 44), (-46, 44)], KC)                                   # coat skirt top
-    o += line("M2,-8 L4,42", 3, 0.8)
-    o += slab([(10, -12), (38, -12), (46, 44), (16, 44)], 0.4) + rim("M-36,-8 L-43,40", g.RIM, 3, 0.85)
+    # Gear Revision D8: the skirt flared to 46 and covered the far hand hanging beside the hip; it now falls straight.
+    o = P([(-38, -12), (38, -12), (39, 44), (-39, 44)], KC)                                   # coat skirt top
+    o += line("M2,-8 L3,42", 3, 0.8)
+    o += slab([(10, -12), (38, -12), (39, 44), (14, 44)], 0.4) + rim("M-36,-8 L-37,40", g.RIM, 3, 0.85)
     return o
 
 

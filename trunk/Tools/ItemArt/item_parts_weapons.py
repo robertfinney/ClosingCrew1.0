@@ -112,7 +112,8 @@ def pistol9mm():
     o += _r(-26, -60, -18, -55, "#0c0c0e", 2.5)                                              # muzzle
     o += _r(-34, -52, -30, -47, "#2a2a30", 2.5)                                              # front sight
     o += g.slab([(-19, -58), (-13, -58), (-13, 2), (-19, 2)], 0.35, False)
-    o += _rim(-27, -52, -2, COLD)
+    o += g.flat([(-28, -54), (-23, -54), (-23, -2), (-28, -2)], "#b4bed2")                  # D3: light top edge of the slide
+    o += _rim(-27, -52, -2, g.WHITE, 2)
     return o, g.GEAR_BBOX["Pistol9mm"]
 
 @g.item("SubmachineGun", "Weapon", icon_angle=42, world_angle=80)
@@ -425,12 +426,13 @@ def sharpenedfireaxe():
 
 @g.item("SharpenedCrowbar", "Weapon", icon_angle=40, world_angle=82)
 def sharpenedcrowbar():
+    # Gear Revision D7a: it read as a red blade, not a Crowbar. It keeps the Crowbar's grey shaft, red grip and J-hook
+    # and shows the upgrade as bright ground bevels on the hook's tip and on the flat end, like the SharpenedFireAxe.
     o, _ = g.crowbar()
-    o += _r(-5.5, -116, 5.5, -16, COL["SharpenedCrowbar"], 3.5)                                       # red paint
-    o += g.slab([(2.5, -116), (5.5, -116), (5.5, -16), (2.5, -16)], 0.35, False) + _rim(-3, -110, -22)
-    o += g.P([(-8, -146), (-20, -144), (-30, -152), (-18, -136), (-8, -138)], BRIGHT, 3.5)            # ground claw
-    o += g.line("M-10,-142 L-26,-149", 1.6, 1, "#ffffff")
-    o += _glint(-26, -146, 5)
+    o += g.P([(-4, -131), (-8.5, -147), (-21, -145.5), (-28, -151), (-19.5, -140.5), (-10, -142), (-7, -131)], BRIGHT, 3)   # ground bevel up the hook
+    o += g.line("M-8,-144 L-24,-148", 1.6, 1, "#9aa8b8")
+    o += g.P([(-5.5, 3), (5.5, 3), (4, 8), (-4, 8)], BRIGHT, 2.5)                                    # ground flat end
+    o += _glint(-24, -147, 6) + _glint(-1, 5, 3.5)
     return o, g.GEAR_BBOX["SharpenedCrowbar"]
 
 @g.item("RazorBat", "Weapon", icon_angle=40, world_angle=82)

@@ -190,6 +190,58 @@ namespace ClosingCrew.Tests
             }
         }
 
+        /// <summary>Gear Revision D5: the Motorcycle Helmet's navy shell sits within 40 of the ink, so the helmet read as a
+        /// black head (10 % colour). Its stripe, crown panel, chin guard and visor rim keep every view above the 15 % floor:
+        /// the world sprite, the gear sprite and the head pieces the rig shows from the front, side and back.</summary>
+        [Test]
+        public void MotorcycleHelmet_ReadsThroughItsInk_InEveryView()
+        {
+            foreach (string name in new[] { "world_MotorcycleHelmet", "gear_MotorcycleHelmet", "gear_MotorcycleHelmet_head", "gear_MotorcycleHelmet_head_side", "gear_MotorcycleHelmet_head_back" })
+            {
+                float share = ColourShare(name);
+                Assert.GreaterOrEqual(share, 0.15f, name + ": only " + share.ToString("P0") + " of it is colour, the rest ink");
+            }
+        }
+
+        /// <summary>Share of a sprite's opaque pixels in a strong red (paint or grip, not rust or the warm rim line).</summary>
+        static float RedShare(string name)
+        {
+            int opaque = 0, red = 0;
+            foreach (Color32 c in Pixels(name))
+            {
+                if (c.a < 230) continue;
+                opaque++;
+                if (c.r >= 120 && c.g <= 70 && c.b <= 70) red++;
+            }
+            Assert.Greater(opaque, 0, name + " is empty");
+            return (float)red / opaque;
+        }
+
+        /// <summary>Gear Revision D7a: the Sharpened Crowbar is the Crowbar with a ground hook. Its shaft had turned solid
+        /// red, so it no longer read as a Crowbar: it keeps the grey shaft (no more red than the Crowbar's grip).</summary>
+        [Test]
+        public void SharpenedCrowbar_KeepsTheCrowbarsGreyShaft()
+        {
+            foreach (string view in new[] { "world_", "gear_", "icon_" })
+            {
+                float up = RedShare(view + "SharpenedCrowbar"), b = RedShare(view + "Crowbar");
+                Assert.LessOrEqual(up, b * 1.3f + 0.01f, view + "SharpenedCrowbar is " + up.ToString("P0") + " red, the Crowbar " + b.ToString("P0"));
+            }
+        }
+
+        /// <summary>Gear Revision D7b / D17: misreads fixed by shape. The Tote Bag (read as a padlock) is a slouched bag
+        /// wider than it is tall; the Whetstone (read as a black book) and Cloth Strips (read as paper) are lying shapes,
+        /// clearly wider than tall.</summary>
+        [Test]
+        public void ToteBagWhetstoneAndClothStrips_AreWiderThanTall()
+        {
+            foreach (string name in new[] { "world_ToteBag", "world_Whetstone", "world_ClothStrips" })
+            {
+                Vector2Int s = Size(name);
+                Assert.Greater(s.x, s.y, name + " is " + s.x + " x " + s.y);
+            }
+        }
+
         /// <summary>LEV-65: the flipbooks play on one card, so every frame of a flipbook has the same canvas (pivot at its
         /// centre) and the frames differ.</summary>
         [Test]

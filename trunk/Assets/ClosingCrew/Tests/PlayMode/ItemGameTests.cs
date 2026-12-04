@@ -370,11 +370,200 @@ namespace ClosingCrew.Tests
             Assert.AreNotSame(c.Body.PartSprite("Sleeve_L"), c.Body.PartSprite("Sleeve_R"), "Road Warrior is asymmetric (one pauldron)");
             Assert.AreEqual("", PieceOn(c.Body, "HairFront", "RoadWarrior") ?? "", "Road Warrior leaves the head bare");
 
+            // Gear Revision D2: the one-sided pieces stay on the same side of the body when the crew turns around. On the
+            // rig (facing screen-right; screen-left is its mirror image) the character's right side is the one nearest
+            // the camera in every view, front and back: so the pauldron and knee guard ("_L" in the front view) are always
+            // on the near side and the thigh plate ("_R") on the far side, and from behind the pauldron draws over the
+            // torso armor instead of under it.
+            rig.Facing = 1;
+            foreach (CharacterDirection d in new[] { CharacterDirection.Down, CharacterDirection.DownRight, CharacterDirection.Right, CharacterDirection.UpRight, CharacterDirection.Up })
+            {
+                rig.Direction = d;
+                string near = CharacterLook.NearSide(d), far = near == "_L" ? "_R" : "_L";
+                Assert.AreEqual("sleeve_L", PieceOn(c.Body, "Sleeve" + near, "RoadWarrior"), d + ": the pauldron left its shoulder");
+                Assert.AreEqual("sleeve", PieceOn(c.Body, "Sleeve" + far, "RoadWarrior"), d + ": a pauldron on both shoulders");
+                Assert.AreEqual("shin_L", PieceOn(c.Body, "Shin" + near, "RoadWarrior"), d + ": the knee guard changed legs");
+                Assert.AreEqual("thigh_R", PieceOn(c.Body, "Thigh" + far, "RoadWarrior"), d + ": the thigh plate changed legs");
+                Assert.Greater(rig.Part("Sleeve" + near).sortingOrder, rig.Part("Armor").sortingOrder, d + ": the torso armor draws over the pauldron");
+            }
+
+            // Gear Revision D6: Football Gear's shoulder pads ride the Sleeve slots (it covers Torso and Head only, so the
+            // crew's own sleeves used to draw over the pads): the near pad over the chest plate, the arms bare.
+            c.armor = GameConfig.FootballGear;
+            c.SendMessage("RefreshEquipmentVisuals");
+            yield return null;
+            foreach (CharacterDirection d in new[] { CharacterDirection.Down, CharacterDirection.DownRight, CharacterDirection.Right, CharacterDirection.UpRight, CharacterDirection.Up })
+            {
+                rig.Direction = d;
+                string near = CharacterLook.NearSide(d);
+                Assert.AreEqual("sleeve", PieceOn(c.Body, "Sleeve_L", "FootballGear"), d + ": no shoulder pad on Sleeve_L");
+                Assert.AreEqual("sleeve", PieceOn(c.Body, "Sleeve_R", "FootballGear"), d + ": no shoulder pad on Sleeve_R");
+                Assert.Greater(rig.Part("Sleeve" + near).sortingOrder, rig.Part("Armor").sortingOrder, d + ": the chest plate draws over the near pad");
+                Assert.AreEqual("", PieceOn(c.Body, "UpperArm" + near, "FootballGear"), d + ": Football Gear does not cover the arms");
+                Assert.IsNotNull(c.Body.ArmorSprite, d + ": the chest plate is not worn");
+            }
+            rig.Direction = CharacterDirection.Down;
+
             // Off: the crew's own parts come back.
             c.armor = null;
             c.SendMessage("RefreshEquipmentVisuals");
             yield return null;
             foreach (string slot in limbs) Assert.AreEqual("", PieceOn(c.Body, slot, "RoadWarrior") ?? "", slot + " keeps the armor after it came off");
+        }
+
+#if UNITY_EDITOR
+        /// <summary>A sprite's pixels read from its PNG (the imported textures are not readable).</summary>
+        class SpritePixels
+        {
+            public Color32[] px;
+            public int w, h;
+            public float k, ppu;
+            public Rect rect;
+            public Vector2 pivot;
+
+            /// <summary>Alpha at x, y in the sprite's rect pixels (0 outside it).</summary>
+            public byte Alpha(float x, float y)
+            {
+                if (x < 0f || y < 0f || x >= rect.width || y >= rect.height) return 0;
+                int ix = Mathf.Clamp((int)((rect.x + x) * k), 0, w - 1), iy = Mathf.Clamp((int)((rect.y + y) * k), 0, h - 1);
+                return px[iy * w + ix].a;
+            }
+        }
+
+        static readonly Dictionary<Sprite, SpritePixels> spritePixels = new Dictionary<Sprite, SpritePixels>();
+
+        static SpritePixels PixelsOf(Sprite s)
+        {
+            SpritePixels p;
+            if (spritePixels.TryGetValue(s, out p)) return p;
+            string path = UnityEditor.AssetDatabase.GetAssetPath(s);
+            Assert.IsTrue(path.EndsWith(".png"), s.name + " is not a PNG sprite (" + path + ")");
+            Texture2D imported = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            Texture2D t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                Assert.IsTrue(t.LoadImage(System.IO.File.ReadAllBytes(path)), path + " is not a PNG");
+                p = new SpritePixels { px = t.GetPixels32(), w = t.width, h = t.height, k = imported != null ? (float)t.width / imported.width : 1f,
+                                       rect = s.rect, pivot = s.pivot, ppu = s.pixelsPerUnit };
+            }
+            finally { Object.DestroyImmediate(t); }
+            spritePixels[s] = p;
+            return p;
+        }
+
+        /// <summary>The share of a gear sprite's opaque pixels that no body part drawn over it (a higher sorting order in
+        /// the rig) covers: what of the weapon the camera sees. Every second pixel is sampled.</summary>
+        static float VisibleShare(CharacterRig rig, SpriteRenderer gear)
+        {
+            SpritePixels gp = PixelsOf(gear.sprite);
+            var over = new List<KeyValuePair<Matrix4x4, SpriteRenderer>>();
+            foreach (CharacterLook.SlotDef slot in CharacterLook.Slots)
+            {
+                SpriteRenderer r = rig.Part(slot.slot);
+                if (r == null || r == gear || !r.enabled || !r.gameObject.activeInHierarchy || r.sprite == null || r.color.a < 0.5f) continue;
+                if (r.sortingOrder > gear.sortingOrder) over.Add(new KeyValuePair<Matrix4x4, SpriteRenderer>(r.transform.worldToLocalMatrix, r));
+            }
+            Matrix4x4 toWorld = gear.transform.localToWorldMatrix;
+            int opaque = 0, shown = 0;
+            for (int y = 0; y < gp.rect.height; y += 2)
+                for (int x = 0; x < gp.rect.width; x += 2)
+                {
+                    if (gp.Alpha(x, y) < 128) continue;
+                    opaque++;
+                    Vector3 world = toWorld.MultiplyPoint3x4(new Vector3((x - gp.pivot.x) / gp.ppu * (gear.flipX ? -1f : 1f), (y - gp.pivot.y) / gp.ppu, 0f));
+                    bool hidden = false;
+                    foreach (KeyValuePair<Matrix4x4, SpriteRenderer> o in over)
+                    {
+                        SpritePixels op = PixelsOf(o.Value.sprite);
+                        Vector3 l = o.Key.MultiplyPoint3x4(world);
+                        if (o.Value.flipX) l.x = -l.x;
+                        if (op.Alpha(l.x * op.ppu + op.pivot.x, l.y * op.ppu + op.pivot.y) >= 128) { hidden = true; break; }
+                    }
+                    if (!hidden) shown++;
+                }
+            Assert.Greater(opaque, 0, gear.sprite.name + " is empty");
+            return (float)shown / opaque;
+        }
+
+        /// <summary>Gear Revision D1 / D3: every weapon shows outside the crew's body. The Weapon slot is in the far hand,
+        /// so in front views it draws behind the torso and legs: the Composite Bow (held upright beside the hip) vanished
+        /// completely and the 9 mm pistol showed only a floating slide. At least 35 % of each weapon's pixels must be
+        /// uncovered in the front view (the review captures' view; the Box Cutter is the lowest at about 45 %), 70 % of the
+        /// pistol's (was about 61 %), and 15 % in the 3/4, profile and back views (screen-left is their mirror image).</summary>
+        [Test]
+        public void Weapons_ShowOutsideTheCrewSilhouette_InEveryView()
+        {
+            Library();
+            CrewMember c = Crew;
+            Assert.IsNotNull(c.Body, "no crew sprite body (CrewPrefabSet)");
+            CharacterRig rig = c.Body.rig;
+            SpriteRenderer weapon = rig.Part("Weapon");
+            Assert.IsNotNull(weapon, "the rig has no Weapon slot");
+            var failures = new List<string>();
+            try
+            {
+                rig.Facing = 1;
+                foreach (ItemCatalog.WeaponEntry e in ItemCatalog.Weapons)
+                {
+                    ItemDefinition d = Item(e.id);
+                    GearMount m = d.Mount;
+                    Sprite s = m != null ? m.gearSprite : d.gearSprite;
+                    Assert.IsNotNull(s, e.id + " has no gear sprite");
+                    foreach (CharacterDirection v in new[] { CharacterDirection.Down, CharacterDirection.DownRight, CharacterDirection.Right, CharacterDirection.UpRight, CharacterDirection.Up })
+                    {
+                        rig.Direction = v;
+                        rig.SetGear("Weapon", s, m != null ? m.holdAngle : d.gearAngle);
+                        float share = VisibleShare(rig, weapon);
+                        float min = v != CharacterDirection.Down ? 0.15f : e.id == "Pistol9mm" ? 0.7f : 0.35f;
+                        if (share < min) failures.Add(e.id + " facing " + v + ": " + share.ToString("P0") + " shows (needs " + min.ToString("P0") + ")");
+                    }
+                }
+            }
+            finally
+            {
+                rig.Direction = CharacterDirection.Down;
+                c.SendMessage("RefreshEquipmentVisuals");
+            }
+            Assert.IsEmpty(failures, "weapons hidden behind the crew's body: " + string.Join("; ", failures));
+        }
+#endif
+
+        /// <summary>Gear Revision D19: a rocket's smoke puffs reuse parked cards instead of building a GameObject,
+        /// SpriteRenderer, ItemCard and frames array every 0.05 s.</summary>
+        [UnityTest]
+        public IEnumerator RocketSmoke_ReusesItsCards()
+        {
+            Library();
+            Assert.IsNotNull(ItemSprites.Smoke, "no fx_smoke in the ItemLibrary");
+            FlamePuff.ClearSmokePool();
+            GameObject root = new GameObject("SmokeRoot");
+            try
+            {
+                Vector3 at = new Vector3(300f, 1f, 300f);
+                for (int i = 0; i < 3; i++) FlamePuff.Smoke(root.transform, at);
+                FlamePuff[] first = root.GetComponentsInChildren<FlamePuff>();
+                Assert.AreEqual(3, first.Length, "three puffs");
+                float end = Time.time + 0.8f;
+                while (Time.time < end) yield return null;
+                Assert.AreEqual(3, FlamePuff.PooledSmoke, "finished puffs are parked for reuse");
+                foreach (FlamePuff p in first) Assert.IsTrue(p != null && !p.gameObject.activeSelf, "a finished puff was destroyed instead of parked");
+
+                for (int i = 0; i < 3; i++) FlamePuff.Smoke(root.transform, at + Vector3.right);
+                Assert.AreEqual(0, FlamePuff.PooledSmoke, "the next puffs take the parked cards");
+                Assert.AreEqual(3, root.GetComponentsInChildren<FlamePuff>(true).Length, "new cards were built while parked ones waited");
+                foreach (FlamePuff p in first)
+                {
+                    Assert.IsTrue(p.gameObject.activeSelf, "a parked card did not come back");
+                    SpriteRenderer card = p.GetComponentInChildren<SpriteRenderer>();
+                    Assert.AreSame(ItemSprites.Smoke, card.sprite);
+                    Assert.AreEqual(1f, card.color.a, 1e-3f, "a reused card starts faded out");
+                }
+            }
+            finally
+            {
+                FlamePuff.ClearSmokePool();
+                Object.Destroy(root);
+            }
         }
 
         /// <summary>LEV-65: ammo loot, projectiles, the flamethrower and explosion effects, the u-boat cart and the merchant
