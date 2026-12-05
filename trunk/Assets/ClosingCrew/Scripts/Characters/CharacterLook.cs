@@ -64,6 +64,11 @@ namespace ClosingCrew
         public const float HeadScale = 1.18f;
         public const float HandScale = 1.2f;
 
+        /// <summary>Side-view x scale of the front-view armor and hips sprites over the profile torso (Juice2 A7): the
+        /// armor stays a little wider than the ~70-unit torso so it still covers it, the hips match the waist.</summary>
+        public const float ProfileArmorX = 0.74f;
+        public const float ProfileHipsX = 0.8f;
+
         /// <summary>Back-to-front draw order inside the character's SortingGroup for the default (Down, facing the
         /// camera, feet to the right) view: the far (rig "_R") arm and shoulder behind the torso, the near arm and both legs
         /// in front of the torso and hips. Other directions re-layer the
@@ -239,7 +244,8 @@ namespace ClosingCrew
             rig.SetPart("Eye_R", v == HeadView.Back ? null : lib.Get("iris"), eye);
             Transform eyeR = rig.PartTransform("Eye_R");
             if (eyeR != null) eyeR.localPosition = v == HeadView.Side ? (Vector3)lib.eyeSide : (Vector3)lib.eyeRight;
-            Sprite torsoSprite = v == HeadView.Back ? lib.Get(torso + "_back") : null;
+            Sprite torsoSprite = v == HeadView.Back ? lib.Get(torso + "_back") : v == HeadView.Side ? lib.Get(torso + "_side") : null;
+            bool profileTorso = v == HeadView.Side && torsoSprite != null; // Juice2 A7: real profile art, not a squashed front
             rig.SetPart("Torso", torsoSprite != null ? torsoSprite : lib.Get(torso), Color.white);
 
             // Layering + far-limb shading.
@@ -258,14 +264,21 @@ namespace ClosingCrew
                 rig.SetPart(s.slot, r.sprite, c);
             }
 
-            // Body width: a profile is narrow (shoulders and hips stack), a 3/4 diagonal is slightly narrower.
-            float bodyX = v == HeadView.Side ? 0.62f : farSide ? 0.9f : 1f;
-            float shoulderX = v == HeadView.Side ? 0.2f : farSide ? 0.85f : 1f;
-            float hipX = v == HeadView.Side ? 0.35f : farSide ? 0.9f : 1f;
+            // Body width: a profile is narrow (shoulders and hips stack), a 3/4 diagonal is slightly narrower. With the
+            // profile torso art (torso_m_side / torso_f_side, ~70 art units deep) the torso is drawn at full width and
+            // the arms and legs sit inside it, so a side-on crew member keeps >= 75 % of the front view's width (A7).
+            // Libraries built before the profile art fall back to the old squashed front torso.
+            float bodyX = profileTorso ? 1f : v == HeadView.Side ? 0.62f : farSide ? 0.9f : 1f;
+            float shoulderX = profileTorso ? 0.45f : v == HeadView.Side ? 0.2f : farSide ? 0.85f : 1f;
+            float hipX = profileTorso ? 0.5f : v == HeadView.Side ? 0.35f : farSide ? 0.9f : 1f;
             foreach (string part in new[] { "Torso", "Armor", "Hips" })
             {
                 Transform t = rig.PartTransform(part);
-                if (t != null) t.localScale = new Vector3(part == "Hips" ? Mathf.Max(bodyX, 0.7f) : bodyX, 1f, 1f);
+                if (t == null) continue;
+                // In profile the front-view armor and hips are squeezed to the profile torso's depth (~70 of ~100 units).
+                float x = !profileTorso ? (part == "Hips" ? Mathf.Max(bodyX, 0.7f) : bodyX)
+                    : part == "Armor" ? ProfileArmorX : part == "Hips" ? ProfileHipsX : 1f;
+                t.localScale = new Vector3(x, 1f, 1f);
             }
             if (layout != null)
             {
@@ -281,6 +294,9 @@ namespace ClosingCrew
 
             // LEV-65: the worn armor over every body part it covers (head, arms, legs), for this direction.
             ArmorDress.Apply(rig, d);
+
+            // Juice2 A45: the player's colour ring under a crew member's feet (only on crew, not customers or enemies).
+            CrewFootRing.Ensure(rig);
         }
 
         public static void Apply(ICharacterPartView view, CharacterAppearance a, CharacterPartLibrary lib)

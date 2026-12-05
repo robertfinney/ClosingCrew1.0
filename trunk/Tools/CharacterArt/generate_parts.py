@@ -20,10 +20,17 @@ SCALE = 2            # px per art unit; the figure is ~400 art units tall -> 800
 PPU = 400            # Unity pixels per unit -> figure is ~2 world units tall
 INK = "#15110c"
 SW = 7               # heavy ink outline (art units); revised up from 5 so lines survive gameplay zoom (eval D1)
+OUTER_SW = 12        # silhouette-only outer contour (Juice2 A18): the part's outside edge reads as a 12-unit stroke
+                     # (>=3 px at ortho 7), inner lines stay SW. Drawn by the #outer filter in render().
+PAD = 4              # art units added round every bbox in render() so the thicker outer contour is never clipped
+HATCH, HATCH_W, HATCH_OP = 9, 2.4, 0.7   # hatch spacing / line width / opacity (A18: was 4.5 / 1.1 / 0.55, grey at play zoom)
+SLAB_LIFT, SLAB_MAX = 0.12, 0.58         # A18: every shadow slab is 0.12 darker (0.38 -> 0.5), capped
 
 # fixed uniform colours (deep red short-sleeved shirt, khakis, dark shoes)
 SHIRT, SHIRT_D, KHAKI, KHAKI_D, SHOE, BELT, TAG = "#8a1a14", "#5e1210", "#a89068", "#7a6446", "#2a1c12", "#1a120c", "#c8b890"
 WHITE, GREY = "#f4f2ee", "#000"
+RIM, RIM_W = "#e07a4a", 5    # warm rim light on the shirt: fully opaque and 5 units wide so the red shirt holds its edge
+                             # against the red neon (Juice2 A45; was 4 units at 0.75)
 
 def pts(p):
     return " ".join(f"{x:.1f},{y:.1f}" for x, y in p)
@@ -32,7 +39,8 @@ def P(p, fill, sw=SW, extra=""):
     return f'<polygon points="{pts(p)}" fill="{fill}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="miter" stroke-miterlimit="3" {extra}/>'
 
 def slab(p, op=0.38, hatch=True):
-    o = f'<polygon points="{pts(p)}" fill="#000" opacity="{op}"/>'
+    op = op if op >= SLAB_MAX else min(SLAB_MAX, op + SLAB_LIFT)
+    o = f'<polygon points="{pts(p)}" fill="#000" opacity="{op:.2f}"/>'
     if hatch:
         o += f'<polygon points="{pts(p)}" fill="url(#hatch)"/>'
     return o
@@ -109,11 +117,31 @@ def torso(shw, wst, chest=False, back=False):
         o += line("M0,-116 L-2,-80", 3.5)                                                               # placket
         o += f'<rect x="8" y="-106" width="16" height="9" fill="{TAG}" stroke="{INK}" stroke-width="2.5"/>'
         o += line(f"M{-wst + 6},-70 L{-wst + 22},-70 L{-wst + 22},-56", 3, 0.8)                         # pocket
-    o += line(f"M{-shw + 2},-112 L{-wst - 1},-44 L{-wst + 1},0", 4, 0.75, "#e07a4a")                    # warm rim
+    o += line(f"M{-shw + 2},-112 L{-wst - 1},-44 L{-wst + 1},0", RIM_W, 1.0, RIM)                       # warm rim (A45)
     o += line("M-12,-60 L-6,-20 M14,-80 L20,-40", 3, 0.6)
     if chest and not back:
         o += line(f"M{-wst + 4},-78 Q-8,-66 0,-74 Q8,-66 {wst - 4},-78", 3, 0.7)
     o += line(f"M{-wst},2 L{wst},2", 4)
+    return o
+
+def torso_side(back, front, chest=False):
+    """The shirt in profile, facing +x (Juice2 A7): about 70 units deep instead of the front torso squashed to a sliver.
+    back / front: x of the shoulder blade and the chest. Lit from the front like head_side, so the slab sits on the back."""
+    body = [(-back + 4, 4), (front - 6, 4), (front - 3, -40), (front, -78 if not chest else -70), (front - 4, -104),
+            (front - 18, -122), (6, -126), (-10, -124), (-back + 6, -116), (-back, -98), (-back + 3, -40)]
+    if chest:
+        body[3:3] = [(front + 6, -78), (front + 4, -92)]
+    o = P(body, SHIRT)
+    o += slab([(-back + 4, 4), (-6, 4), (-10, -50), (-12, -100), (-10, -124), (-back + 6, -116), (-back, -98), (-back + 3, -40)], 0.45)
+    o += P([(-10, -124), (6, -126), (front - 18, -122), (front - 24, -114), (2, -116), (-8, -116)], SHIRT_D, 3.5)  # collar
+    o += f'<rect x="{front - 20}" y="-106" width="13" height="9" fill="{TAG}" stroke="{INK}" stroke-width="2.5"/>'   # name tag
+    o += line("M-2,-112 L0,-4", 3, 0.6)                                                                     # side seam
+    o += line(f"M{-back + 8},-96 L{-back + 10},-60", 3, 0.5)                                                # shoulder blade
+    o += line(f"M{front - 3},-100 L{front},-74 L{front - 3},-40 L{front - 6},0", RIM_W, 1.0, RIM)           # warm rim
+    o += line(f"M10,-70 L16,-30 M{front - 14},-60 L{front - 10},-24", 3, 0.6)                               # folds
+    if chest:
+        o += line(f"M{front - 14},-84 Q{front - 2},-70 {front - 10},-64", 3, 0.7)
+    o += line(f"M{-back + 4},2 L{front - 6},2", 4)
     return o
 
 @part("torso_m", (-54, -134, 54, 10))
@@ -132,10 +160,18 @@ def _():
 def _():
     return torso(40, 28, chest=True, back=True)
 
+@part("torso_m_side", (-42, -134, 46, 10))
+def _():
+    return torso_side(34, 38)
+
+@part("torso_f_side", (-38, -134, 46, 10))
+def _():
+    return torso_side(30, 32, chest=True)
+
 @part("sleeve", (-24, -16, 26, 44))
 def _():
     return (P([(-17, -9), (15, -11), (20, 33), (-16, 37)], SHIRT) + slab([(2, -10), (15, -11), (20, 33), (6, 35)], 0.45)
-            + line("M-15,31 L19,27", 4) + line("M-15,-4 L-14,30", 3.5, 0.75, "#e07a4a"))
+            + line("M-15,31 L19,27", 4) + line("M-15,-4 L-14,30", RIM_W, 1.0, RIM))
 
 # ------------------------------------------------------------------ skin parts (white base, tinted in Unity)
 @part("upperarm", (-16, -10, 16, 70))
@@ -564,18 +600,34 @@ DEFS = f"""<defs>
 <filter id="jag" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
   <feTurbulence type="turbulence" baseFrequency="0.12" numOctaves="1" seed="2" result="n"/>
   <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
-<pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-  <line x1="0" y1="0" x2="0" y2="4.5" stroke="{INK}" stroke-width="1.1" opacity="0.55"/></pattern>
+<pattern id="hatch" width="{HATCH}" height="{HATCH}" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+  <line x1="0" y1="0" x2="0" y2="{HATCH}" stroke="{INK}" stroke-width="{HATCH_W}" opacity="{HATCH_OP}"/></pattern>
 <pattern id="stip" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
   <rect width="4" height="4" fill="{WHITE}" opacity="0.0"/><rect x="0.6" y="0.6" width="1.8" height="1.8" fill="{WHITE}" stroke="{INK}" stroke-width="0.6"/></pattern>
+<filter id="outer" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+  <feComponentTransfer in="SourceAlpha" result="solid"><feFuncA type="discrete" tableValues="0 0 1 1"/></feComponentTransfer>
+  <feMorphology in="solid" operator="dilate" radius="{(OUTER_SW - SW) / 2}" result="grown"/>
+  <feFlood flood-color="{INK}"/><feComposite in2="grown" operator="in" result="ink"/>
+  <feMerge><feMergeNode in="ink"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>"""
 
+# Parts that keep only the SW line: the contact shadow, stipple / see-through hair whose gaps the dilation would fill
+# with ink, the small interior face features (eyes, facial hair) and the flat UI / preview icons.
+NO_OUTER = {"shadow", "iris", "eye_preview", "iris_preview", "ui_lock", "backlight"}  # backlight: the enemy halo (A13, T4)
+
+def outer_contour(name):
+    """True when render() draws the A18 silhouette contour round this part (enemy/VFX generators may extend NO_OUTER)."""
+    return not (name in NO_OUTER or name.startswith(("facial_", "hair_shaved", "hair_mohawk")))
+
 def render(name, body, bbox, outdir):
-    minx, miny, maxx, maxy = bbox
+    minx, miny, maxx, maxy = bbox[0] - PAD, bbox[1] - PAD, bbox[2] + PAD, bbox[3] + PAD
     w, h = maxx - minx, maxy - miny
     pw, ph = int(round(w * SCALE)), int(round(h * SCALE))
+    g = f'<g filter="url(#jag)">{body}</g>'
+    if body and outer_contour(name):
+        g = f'<g filter="url(#outer)">{g}</g>'
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{pw}" height="{ph}" viewBox="{minx} {miny} {w} {h}">'
-           f'{DEFS}<g filter="url(#jag)">{body}</g></svg>')
+           f'{DEFS}{g}</svg>')
     html = os.path.join(outdir, "_" + name + ".html")
     with open(html, "w", encoding="utf-8") as f:
         f.write('<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}</style></head><body>' + svg + "</body></html>")

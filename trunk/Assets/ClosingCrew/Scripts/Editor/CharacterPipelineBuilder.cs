@@ -269,12 +269,14 @@ namespace ClosingCrew.EditorTools
 
         static AnimatorController BuildAnimations()
         {
+            // Juice2 A43: a visible breath. 1.6 s loop, the body sinks 0.028 (>= 2 px at the widest zoom, ortho 7), the
+            // torso sways 3 degrees and swells 3 % on the in-breath; head and arms follow so the pose stays loose.
             AnimationClip idle = Clip("Idle", true, c => c
-                .PosY("Bob", 0f, 0f, 1f, -0.008f, 2f, 0f)
-                .Rot("Torso", 0f, 0f, 1f, 1.2f, 2f, 0f).ScaleY("Torso", 0f, 1f, 1f, 1.015f, 2f, 1f)
-                .Rot("Head", 0f, 0f, 1f, -2f, 2f, 0f)
-                .Rot("UpperArm_R", 0f, 4f, 1f, 7f, 2f, 4f).Rot("UpperArm_L", 0f, -3f, 1f, -6f, 2f, -3f)
-                .Rot("Forearm_R", 0f, 8f, 2f, 8f).Rot("Forearm_L", 0f, 6f, 2f, 6f));
+                .PosY("Bob", 0f, 0f, 0.8f, -0.028f, 1.6f, 0f)
+                .Rot("Torso", 0f, 0f, 0.8f, 3f, 1.6f, 0f).ScaleY("Torso", 0f, 1f, 0.8f, 1.03f, 1.6f, 1f)
+                .Rot("Head", 0f, 0f, 0.8f, -3.5f, 1.6f, 0f)
+                .Rot("UpperArm_R", 0f, 4f, 0.8f, 9f, 1.6f, 4f).Rot("UpperArm_L", 0f, -3f, 0.8f, -8f, 1.6f, -3f)
+                .Rot("Forearm_R", 0f, 8f, 0.8f, 11f, 1.6f, 8f).Rot("Forearm_L", 0f, 6f, 0.8f, 9f, 1.6f, 6f));
 
             AnimationClip walk = Clip("Walk", true, c => c
                 .Rot("Thigh_R", 0f, 26f, 0.2f, 0f, 0.4f, -24f, 0.6f, 0f, 0.8f, 26f)
