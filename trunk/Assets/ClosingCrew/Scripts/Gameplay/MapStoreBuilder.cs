@@ -79,6 +79,17 @@ namespace ClosingCrew
         public const int MaxUBoatCarts = 3;
 
         /// <summary>
+        /// Back-room-local cart spots: along the north wall (+z, half depth 5.5) from the west wall (-x, half width 11.5).
+        /// Each cart turns its 1.6 m length to run along z, so it ends about 0.5 m short of the wall.
+        /// </summary>
+        public static readonly Vector3[] UBoatCornerSpots =
+        {
+            new Vector3(-10.4f, 0f, 4.2f),
+            new Vector3(-8.9f, 0f, 4.2f),
+            new Vector3(-7.4f, 0f, 4.2f),
+        };
+
+        /// <summary>
         /// The back room's decorative pallet boxes (the map's "Pallet" props) give way to u-boat carts of grocery stock:
         /// storage and crafting (<see cref="UBoatCart"/>). Up to <see cref="MaxUBoatCarts"/> of them become carts and the
         /// rest are cleared too, so the back room has no boxes or pallets you can't use. A back room without the props
@@ -98,11 +109,16 @@ namespace ClosingCrew
                     // and with its colliders off the NavMesh bake (later) treats its floor as open.
                     foreach (Renderer r in p.GetComponentsInChildren<Renderer>()) r.enabled = false;
                     foreach (Collider c in p.GetComponentsInChildren<Collider>()) c.enabled = false;
-                    if (n >= MaxUBoatCarts) continue;
-                    Vector3 at = p.position;
-                    at.y = 0f;
-                    UBoatCart.Build(root, at, p.eulerAngles.y, n++);
                 }
+                // The carts stand in a row against the back wall's far-left end (the room's top-left corner on screen; the
+                // camera looks north-east), deep in the room and clear of the sales-floor door and the loading dock door.
+                if (props.Count > 0)
+                    for (int i = 0; i < UBoatCornerSpots.Length && n < MaxUBoatCarts; i++)
+                    {
+                        Vector3 at = back.transform.TransformPoint(UBoatCornerSpots[i]);
+                        at.y = 0f;
+                        UBoatCart.Build(root, at, back.transform.eulerAngles.y + 90f, n++);
+                    }
                 if (n == 0)
                 {
                     Vector3 mid = back.WorldBounds.center;
