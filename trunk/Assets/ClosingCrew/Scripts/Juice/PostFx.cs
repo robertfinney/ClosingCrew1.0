@@ -19,6 +19,8 @@ namespace ClosingCrew
     ///  - <see cref="Ensure"/> creates it and turns post-processing on for the (runtime-created) game camera.
     ///  - <see cref="SetMood"/> blends the grade per day phase and mist over <see cref="MoodBlendSeconds"/>.
     ///  - <see cref="Pulse"/> is a short tinted vignette and chromatic kick for hits, damage and explosions.
+    ///  - On the Mobile quality level (Juice pass 2, A42) it uses a cheaper setup: quarter-resolution 3-pass bloom, FXAA
+    ///    instead of SMAA, no resting chromatic aberration, and deeper blob shadows to stand in for the PC tier's SSAO.
     /// Uses unscaled time (keeps working through hit-stop and pause) and allocates nothing per frame; when no blend
     /// or pulse is running it writes nothing.
     /// </summary>
@@ -57,6 +59,11 @@ namespace ClosingCrew
         /// </summary>
         public float Danger { get; private set; }
         public const float LowHealthFraction = 0.25f;
+        /// <summary>True while the Mobile quality level's cheaper setup is applied.</summary>
+        public bool MobileTier { get; private set; }
+        /// <summary>Extra blob-shadow strength on the Mobile tier (shared material 0.82 -> 0.98), standing in for SSAO.</summary>
+        public const float MobileBlobBoost = 0.2f;
+        static readonly int BlobBoostId = Shader.PropertyToID("_ClosingCrewBlobBoost");
         /// <summary>The graded values applied this frame (before the pulse).</summary>
         public PostFxMoodValues Applied { get { return current; } }
 
@@ -68,6 +75,7 @@ namespace ClosingCrew
         ChromaticAberration chroma;
 
         PostFxMoodValues from, to, current;
+        float restingChromatic = PostFxProfileFactory.BaseChromatic;
         float blendStart = -100f;
         float blendSeconds = MoodBlendSeconds;
         Color pulseTint = Color.red;
@@ -137,7 +145,17 @@ namespace ClosingCrew
         {
             if (cam == null) cam = Camera.main;
             Cam = cam;
+            ApplyTier();
             ApplyEnabled();
+        }
+
+        /// <summary>Picks the PC or Mobile setup for the running quality level (A42).</summary>
+        void ApplyTier()
+        {
+            MobileTier = PostFxProfileFactory.IsMobileTier;
+            if (Profile != null) restingChromatic = PostFxProfileFactory.ApplyTier(Profile, MobileTier);
+            Shader.SetGlobalFloat(BlobBoostId, MobileTier ? MobileBlobBoost : 0f);
+            dirty = true;
         }
 
         void ApplyEnabled()
@@ -149,8 +167,10 @@ namespace ClosingCrew
             if (data == null) return;
             data.renderPostProcessing = on;
             data.volumeLayerMask |= 1 << gameObject.layer;
-            // SMAA Low is about 0.1 ms at 1080p and, unlike FXAA, leaves the sprite and voxel texels crisp.
-            data.antialiasing = on ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.None;
+            // SMAA Low is about 0.1 ms at 1080p and, unlike FXAA, leaves the sprite and voxel texels crisp. Mobile GPUs
+            // pay more for SMAA's three passes, so that tier uses single-pass FXAA (A42).
+            AntialiasingMode aa = MobileTier ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            data.antialiasing = on ? aa : AntialiasingMode.None;
             data.antialiasingQuality = AntialiasingQuality.Low;
             data.dithering = on; // hides banding in the dark fog gradients; free
         }
@@ -269,7 +289,7 @@ namespace ClosingCrew
                 Color baseTint = Color.Lerp(current.vignetteColor, new Color(0.35f, 0f, 0f), Mathf.Clamp01(Danger * 6f));
                 vignette.color.value = Color.Lerp(baseTint, pulseTint * 0.7f, Mathf.Clamp01(p * 1.4f));
             }
-            if (chroma != null) chroma.intensity.value = Mathf.Clamp01(PostFxProfileFactory.BaseChromatic + 0.55f * p);
+            if (chroma != null) chroma.intensity.value = Mathf.Clamp01(restingChromatic + 0.55f * p);
         }
 
         void OnDestroy()

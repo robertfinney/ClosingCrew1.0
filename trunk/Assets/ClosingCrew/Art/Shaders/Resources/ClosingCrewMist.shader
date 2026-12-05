@@ -12,8 +12,8 @@ Shader "ClosingCrew/Mist"
 {
     Properties
     {
-        _Color ("Color", Color) = (0.62, 0.68, 0.7, 1)
-        _LightGain ("Light gain", Range(0, 2)) = 0.55
+        _Color ("Color", Color) = (0.55, 0.54, 0.5, 1) // #8C8A80 warm grey (Juice pass 2, A4): was cold #9EADB3
+        _LightGain ("Light gain", Range(0, 2)) = 0.9 // A4: 0.55 -> 0.9, so sodium lamps make amber halos in the fog
         _AmbientGain ("Ambient gain", Range(0, 6)) = 2.4
         _MoonGain ("Main light gain", Range(0, 4)) = 1.6
         _MistFloor ("Scatter floor", Range(0, 0.5)) = 0.14
