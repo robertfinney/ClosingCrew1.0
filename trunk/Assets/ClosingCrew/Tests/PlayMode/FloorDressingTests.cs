@@ -21,7 +21,11 @@ namespace ClosingCrew.Tests
         {
             Time.timeScale = 1f;
             Random.InitState(777);
+#if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            yield return SceneManager.LoadSceneAsync(System.IO.Path.GetFileNameWithoutExtension(ScenePath), LoadSceneMode.Single);
+#endif
             yield return null;
             yield return null;
             Gm.GoToHuddle();
