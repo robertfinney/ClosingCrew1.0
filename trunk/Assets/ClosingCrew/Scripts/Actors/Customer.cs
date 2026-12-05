@@ -216,12 +216,20 @@ namespace ClosingCrew
         /// <summary>The look drawn from the customer's seed (identical on the host and LAN clients).</summary>
         public EnemyAppearance Look { get; private set; }
 
-        /// <summary>Clean, bright shirt colours that set customers apart from the dark, ragged mob (Style Guide item e).</summary>
+        /// <summary>Clean, light shirt colours that set customers apart from the dark, ragged mob (Style Guide item e) and
+        /// from the crew: every one is at least 40 degrees of hue from the crew red #8A1A14, so none darkens toward it
+        /// (Juice2 A11: sand, wheat, sage, teal, lavender, bone, sky, straw).</summary>
         public static readonly Color[] CleanShirts =
         {
-            new Color(0.58f, 0.8f, 0.95f), new Color(0.62f, 0.88f, 0.66f), new Color(1f, 0.87f, 0.55f), new Color(0.98f, 0.64f, 0.56f),
-            new Color(0.8f, 0.72f, 0.98f), new Color(0.96f, 0.95f, 0.9f), new Color(0.55f, 0.88f, 0.86f), new Color(0.98f, 0.7f, 0.85f),
+            Hex(0xC9B98A), Hex(0xD9C27A), Hex(0xA8B07A), Hex(0x7FA3A8),
+            Hex(0x9C8FB0), Hex(0xE2DCC4), Hex(0x8FB0C8), Hex(0xB8AC7A),
         };
+
+        static Color Hex(int rgb) { return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f); }
+
+        /// <summary>Per-customer build (Juice2 A44): height and width multipliers on the sprite body, drawn from the
+        /// look's seed so the host and LAN clients agree.</summary>
+        public const float HeightMin = 0.92f, HeightMax = 1.08f, WidthMin = 0.9f, WidthMax = 1.15f;
 
         /// <summary>
         /// A friendly customer (Style Guide Agent item e): a random human on the crew rig, with a random body, skin, eyes,
@@ -311,6 +319,13 @@ namespace ClosingCrew
             look = FriendlyLook(rng);
             body.rig.ApplyLook(look);
             DressClean(body.rig, look, CleanShirts[rng.Next(CleanShirts.Length)]);
+            // A44: a build of their own, drawn after the shirt so every earlier draw (and so the look) is unchanged. The
+            // seed is the host's shirt/skin pair, so every PC rolls the same build. CharacterRig.Facing keeps |x|.
+            float height = Mathf.Lerp(HeightMin, HeightMax, (float)rng.NextDouble());
+            float width = Mathf.Lerp(WidthMin, WidthMax, (float)rng.NextDouble());
+            Transform card = body.rig.transform;
+            Vector3 s = card.localScale;
+            card.localScale = new Vector3(s.x * width, s.y * height, s.z);
             return body;
         }
 
