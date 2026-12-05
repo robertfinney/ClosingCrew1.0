@@ -65,6 +65,7 @@ namespace ClosingCrew
                 Teleport(gm.Crew[0], new Vector3(-14f, 0f, -36f));
                 yield return new WaitForSeconds(1f);
                 yield return Shot("04c_CarLotDay");
+                yield return DayExtras(gm, gm.Crew[0]);
                 Teleport(gm.Crew[0], new Vector3(0f, 0f, -4f));
             }
 
@@ -97,6 +98,7 @@ namespace ClosingCrew
                     if (gm.Director.active.Count < 3 && !gm.Director.active.Contains(e) && e != NightEvent.Mist) gm.Director.Trigger(e);
             yield return new WaitForSeconds(0.6f);
             yield return Shot("05d_ThreeEvents");
+            if (gm.Crew.Count > 0 && gm.Crew[0] != null) yield return NightExtras(gm, gm.Crew[0]);
             // Out to the parking lot (the mist is thin indoors) for the mist shots.
             if (gm.Crew.Count > 0 && gm.Crew[0] != null) Teleport(gm.Crew[0], NearStreetLight(gm, new Vector3(6f, 0f, -30f)));
             yield return new WaitForSeconds(0.3f);
@@ -184,6 +186,73 @@ namespace ClosingCrew
                 if (sl != null && (best == null || Vector3.Distance(sl.transform.position, p) < Vector3.Distance(best.transform.position, p))) best = sl;
             if (best == null) return p;
             return best.transform.position + best.transform.forward * -3f + best.transform.right * 2f;
+        }
+
+        // ------------------------------------------------------------------ juice pass 2 audit capture gaps (LEV-79 section 4)
+
+        /// <summary>Day: a parked car close up (10), the delivery truck (11), the back room with its u-boat carts (12, 13), and
+        /// loot on the floor with a melee weapon and then a gun in hand (17, 17b).</summary>
+        IEnumerator DayExtras(GameManager gm, CrewMember c)
+        {
+            c.health.invulnerable = true;
+            Transform car = Nearest(gm, "Parked Car", c.transform.position);
+            if (car != null) { Teleport(c, car.position + new Vector3(-2.2f, 0f, -2.2f)); yield return new WaitForSeconds(1f); yield return Shot("10_VehiclesCloseDay"); }
+            Transform truck = Truck.All.Count > 0 && Truck.All[0] != null ? Truck.All[0].transform : null; // the freight truck (the parked one is removed by MapStoreBuilder)
+            if (truck != null) { Teleport(c, truck.position + new Vector3(-3f, 0f, -5f)); yield return new WaitForSeconds(1f); yield return Shot("11_DeliveryTruck"); }
+            MapRoom back = null;
+            foreach (MapRoom r in FindObjectsByType<MapRoom>(FindObjectsSortMode.None)) if (r.kind == MapRoomKind.BackRoom) { back = r; break; }
+            if (back != null) { Teleport(c, back.transform.position + new Vector3(2f, 0f, -2f)); yield return new WaitForSeconds(1f); yield return Shot("12_BackRoom"); }
+            if (UBoatCart.All.Count > 0 && UBoatCart.All[0] != null)
+            {
+                Teleport(c, UBoatCart.All[0].transform.position + new Vector3(1.6f, 0f, -1.8f));
+                yield return new WaitForSeconds(1f);
+                yield return Shot("13_UBoatCarts");
+            }
+            // Loot on the floor around the crew member, holding a melee weapon, then a gun.
+            Teleport(c, new Vector3(-6f, 0f, -20f));
+            yield return new WaitForSeconds(0.5f);
+            Vector3 c0 = c.transform.position;
+            WeaponDef[] ws = { GameConfig.Katana, GameConfig.Pistol9mm, GameConfig.FireAxe, GameConfig.ShockRifle };
+            for (int i = 0; i < ws.Length; i++)
+                LootDrop.Spawn(gm.WorldRoot, c0 + Quaternion.Euler(0f, 30f + i * 60f, 0f) * Vector3.forward * 2.2f, LootKind.Weapon, ws[i], null, null);
+            LootDrop.Spawn(gm.WorldRoot, c0 + Quaternion.Euler(0f, 270f, 0f) * Vector3.forward * 2.2f, LootKind.Armor, null, GameConfig.RiotArmor, null);
+            if (GameConfig.AllProducts.Length > 0) LootDrop.Spawn(gm.WorldRoot, c0 + Quaternion.Euler(0f, 330f, 0f) * Vector3.forward * 2.2f, LootKind.Product, null, null, GameConfig.AllProducts[0], 1);
+            c.EquipForReview(GameConfig.FireAxe, c.armor);
+            yield return new WaitForSeconds(0.8f);
+            yield return Shot("17_LootAndHeldWeapons");
+            c.EquipForReview(GameConfig.Pistol9mm, c.armor);
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("17b_HeldGun");
+            c.EquipForReview(GameConfig.BoxCutter, c.armor);
+        }
+
+        /// <summary>Night: a parked car (10b), regular enemies of three types around the crew on the lot (14), and a boss
+        /// close by (15).</summary>
+        IEnumerator NightExtras(GameManager gm, CrewMember c)
+        {
+            c.health.invulnerable = true;
+            Transform car = Nearest(gm, "Parked Car", new Vector3(0f, 0f, -30f));
+            if (car != null) { Teleport(c, car.position + new Vector3(-2.2f, 0f, -2.2f)); yield return new WaitForSeconds(1f); yield return Shot("10b_VehiclesCloseNight"); }
+            Teleport(c, NearStreetLight(gm, new Vector3(-10f, 0f, -26f)));
+            yield return new WaitForSeconds(0.5f);
+            Vector3 c0 = c.transform.position;
+            EnemyDef[] kinds = { GameConfig.Zombie, GameConfig.Protester, GameConfig.AlienTrooper, GameConfig.Demon };
+            for (int i = 0; i < 12; i++)
+                Enemy.Spawn(gm.WorldRoot, c0 + Quaternion.Euler(0f, i * 30f, 0f) * Vector3.forward * (3.5f + (i % 3) * 1.2f), kinds[i % kinds.Length], false);
+            yield return new WaitForSeconds(0.9f);
+            yield return Shot("14_EnemiesInPlay");
+            Enemy.Spawn(gm.WorldRoot, c0 + new Vector3(4f, 0f, 3f), GameConfig.BossWerewolf, false);
+            yield return new WaitForSeconds(1.5f);
+            yield return Shot("15_BossInPlay");
+        }
+
+        /// <summary>The world object with this name nearest to p, or null.</summary>
+        static Transform Nearest(GameManager gm, string name, Vector3 p)
+        {
+            Transform best = null;
+            foreach (Transform t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                if (t.name == name && (best == null || (t.position - p).sqrMagnitude < (best.position - p).sqrMagnitude)) best = t;
+            return best;
         }
 
         IEnumerator Shot(string name)
