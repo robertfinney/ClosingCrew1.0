@@ -60,6 +60,7 @@ namespace ClosingCrew
             punch = 0.15f;
             FeelHit(damage);
             if (Damaged != null) Damaged(this, damage);
+            HitFx(current <= 0f);
             Sfx.Play(SfxId.Hit, 0.5f);
             if (current <= 0f)
             {
@@ -85,7 +86,87 @@ namespace ClosingCrew
                 punch = 0.15f;
                 FeelHit(lost); // LAN clients feel their own crew's hits too (evaluation D2)
                 if (Damaged != null) Damaged(this, lost);
+                HitFx(cur <= 0f);
             }
+        }
+
+        /// <summary>A12: how far past a melee weapon's reach a swing still counts as the one that landed (LAN snapshots trail).</summary>
+        public const float MeleeReachSlack = 0.6f;
+        /// <summary>A12: an enemy this close (plus its hit radius) is taken to be the one that hurt a crew member.</summary>
+        public const float EnemyReach = 2.4f;
+
+        /// <summary>
+        /// A12: the feedback of a landed hit, run from the damage itself so the host and every LAN client play the
+        /// same thing (clients only see the health drop, never the swing's hit test):
+        /// - an enemy hurt while a crew member swings a melee weapon at it: an inked hit spark between them, the
+        ///   attacker's own hit-stop (40 ms, 70 ms on a kill) and, on the attacker's PC, a 0.12 shake;
+        /// - a crew member (or customer) hurt with an enemy at arm's length: a hit spark at the body.
+        /// Shots throw their own spark at the projectile (Projectile), so a ranged hit is not doubled here.
+        /// Hit-stop is per Animator, never Time.timeScale (LAN- and WebGL-safe).
+        /// </summary>
+        void HitFx(bool killed)
+        {
+            if (team == Team.Neutral) return;
+            GameManager gm = GameManager.Instance;
+            if (gm == null) return;
+            Transform world = gm.WorldRoot != null ? gm.WorldRoot : transform.parent;
+            Vector3 at = transform.position + Vector3.up * 0.9f;
+            if (team == Team.Enemy)
+            {
+                CrewMember striker = MeleeStriker(gm);
+                if (striker == null) return;
+                Vector3 to = striker.transform.position - transform.position;
+                to.y = 0f;
+                if (to.sqrMagnitude > 1e-4f) at += to.normalized * Mathf.Min(hitRadius, to.magnitude) * 0.6f;
+                Vfx.HitSpark(world, at, true);
+                if (striker.Body != null && striker.Body.rig != null)
+                    striker.Body.rig.HitStop(killed ? CharacterRig.KillHitStopTime : CharacterRig.AttackerHitStopTime);
+                if (Net.IsLocalSlot(striker.slot)) ScreenShake.Add(ScreenShake.MeleeHit);
+                return;
+            }
+            Enemy near = NearestEnemy();
+            if (near == null) return;
+            Vector3 from = near.transform.position - transform.position;
+            from.y = 0f;
+            if (from.sqrMagnitude > 1e-4f) at += from.normalized * hitRadius * 0.6f;
+            Vfx.HitSpark(world, at, true);
+        }
+
+        /// <summary>A12: the crew member whose melee swing just landed on this body, or null (a shot, a fire, a trap).
+        /// LAN clients get IsSwinging in the same snapshot as the health drop.</summary>
+        CrewMember MeleeStriker(GameManager gm)
+        {
+            CrewMember best = null;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < gm.Crew.Count; i++)
+            {
+                CrewMember c = gm.Crew[i];
+                if (c == null || !c.IsAlive || !c.IsSwinging) continue;
+                WeaponDef w = c.CurrentWeapon;
+                if (w == null || w.ranged || w.cls == WeaponClass.Flame) continue;
+                float d = Art.FlatDistance(c.transform.position, transform.position);
+                if (d > w.range + hitRadius + MeleeReachSlack || d >= bestD) continue;
+                bestD = d;
+                best = c;
+            }
+            return best;
+        }
+
+        Enemy NearestEnemy()
+        {
+            Enemy best = null;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < Enemy.All.Count; i++)
+            {
+                Enemy e = Enemy.All[i];
+                if (e == null || !e.IsAlive) continue;
+                Health eh = e.GetComponent<Health>();
+                float d = Art.FlatDistance(e.transform.position, transform.position);
+                if (d > EnemyReach + hitRadius + (eh != null ? eh.hitRadius : 0.5f) || d >= bestD) continue;
+                bestD = d;
+                best = e;
+            }
+            return best;
         }
 
         /// <summary>The red pulse and screen shake when a crew member played on this PC is hurt (host or LAN client).</summary>

@@ -26,15 +26,41 @@ namespace ClosingCrew
             GameManager gm = GameManager.Instance;
             if (parent == null || !parent.gameObject.activeInHierarchy || gm == null || gm.WorldRoot == null) return;
             if (gm.State != GameState.Playing) return;
-            if (Style == ProjectileStyle.Rocket || Style == ProjectileStyle.Avocado) FlamePuff.Blast(parent, transform.position, Style == ProjectileStyle.Rocket ? 3.5f : 2.2f, Style == ProjectileStyle.Rocket ? new Color(1f, 0.55f, 0.15f) : new Color(0.45f, 0.55f, 0.15f));
+            bool hit = NearATarget();
+            if (Style == ProjectileStyle.Rocket || Style == ProjectileStyle.Avocado)
+            {
+                FlamePuff.Blast(parent, transform.position, Style == ProjectileStyle.Rocket ? 3.5f : 2.2f, Style == ProjectileStyle.Rocket ? new Color(1f, 0.55f, 0.15f) : new Color(0.45f, 0.55f, 0.15f));
+                ScreenShake.Add(BlastShake(Style)); // A30: the blast shakes every PC's view, as on the host
+            }
             else if (Style == ProjectileStyle.Shock) Vfx.ShockImpact(parent, transform.position);
-            if (firedHere == 1 && NearATarget()) FeelHit(); // our own bolt despawned on a target: it hit
+            else if (hit && SparksOnHit(Style)) Vfx.HitSpark(parent, transform.position, true); // A12, as on the host
+            if (firedHere == 1 && hit) FeelHit(Style); // our own shot despawned on a target: it hit
         }
 
         /// <summary>The weak green pulse when a bolt fired by a crew member played on this PC hits (LEV-22).</summary>
         public static readonly Color HitPulse = new Color(0.3f, 1f, 0.4f);
+        /// <summary>A5 / A12: the warm pulse when any other shot fired on this PC hits (green is the shock rifle's alone).</summary>
+        public static readonly Color HitPulseWarm = new Color(1f, 0.66f, 0.3f);
 
-        static void FeelHit() { PostFx.Hit(HitPulse, 0.15f, 0.3f); }
+        /// <summary>A12: the shooter's feel of a landed shot: a short pulse and a small shake (a full shotgun spread sums to a firm kick).</summary>
+        static void FeelHit(ProjectileStyle style)
+        {
+            PostFx.Hit(style == ProjectileStyle.Shock ? HitPulse : HitPulseWarm, 0.15f, 0.3f);
+            if (style != ProjectileStyle.Shock) ScreenShake.Add(ScreenShake.ShotHit);
+        }
+
+        /// <summary>A12: styles whose landed hit throws the inked hit spark (the shock bolt has its own burst, blasts their flash).</summary>
+        public static bool SparksOnHit(ProjectileStyle style)
+        {
+            return style == ProjectileStyle.Bullet || style == ProjectileStyle.Pellet || style == ProjectileStyle.Arrow
+                || style == ProjectileStyle.Bolt || style == ProjectileStyle.Knife;
+        }
+
+        /// <summary>A30: screen-shake trauma of a blast: a rocket 0.8 (about 0.22 units), a rotten avocado 0.25.</summary>
+        public static float BlastShake(ProjectileStyle style)
+        {
+            return style == ProjectileStyle.Rocket ? ScreenShake.Rocket : style == ProjectileStyle.Avocado ? ScreenShake.Avocado : 0f;
+        }
 
         // LAN client: 1 when the bolt appeared at a crew member played on this PC, -1 when not, 0 not checked yet.
         int firedHere;
@@ -103,7 +129,7 @@ namespace ClosingCrew
             p.Style = style;
             if (style == ProjectileStyle.Shock) Vfx.BuildShockBolt(go.transform); // Style Guide item p: green electrical energy particles
             else p.look = BuildLook(go.transform, style, dir);
-            if (parent != null && style != ProjectileStyle.Knife && style != ProjectileStyle.Avocado && style != ProjectileStyle.Arrow && style != ProjectileStyle.Bolt) Vfx.MuzzleFlash(parent, origin);
+            if (parent != null) Vfx.MuzzleFlash(parent, origin, style); // A5: green for the shock rifle only, warm for every other gun, none for bows and throws
             p.direction = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
             if (speed > 0f) p.speed = speed;
             p.damage = damage;
@@ -151,7 +177,7 @@ namespace ClosingCrew
             bool rocket = Style == ProjectileStyle.Rocket;
             FlamePuff.Blast(transform.parent, at, explodeRadius, rocket ? new Color(1f, 0.55f, 0.15f) : new Color(0.45f, 0.55f, 0.15f));
             Sfx.Play(rocket ? SfxId.Explosion : SfxId.Splat, rocket ? 0.9f : 0.7f);
-            if (rocket) ScreenShake.Add(0.5f);
+            ScreenShake.Add(BlastShake(Style)); // A30 (a rocket was 0.5: about 0.09 units, too weak)
         }
 
         void Update()
@@ -174,7 +200,8 @@ namespace ClosingCrew
                     h.ReceiveHit(damage, team, owner);
                     if (explodeRadius > 0f) Explode();
                     else if (Style == ProjectileStyle.Shock) Vfx.ShockImpact(transform.parent, transform.position);
-                    if (owner != null && Net.IsLocalSlot(owner.slot)) FeelHit();
+                    else if (SparksOnHit(Style)) Vfx.HitSpark(transform.parent, transform.position, true); // A12
+                    if (owner != null && Net.IsLocalSlot(owner.slot)) FeelHit(Style);
                     if (Style == ProjectileStyle.Shock) Vfx.ReleaseShockBolt(transform); // the orb / arcs / light go back to the VFX pool
                     Destroy(gameObject);
                     return;

@@ -7,6 +7,8 @@ namespace ClosingCrew
     /// explosion flash (swelling to the blast radius, then fading) for rockets and rotten avocados, and a rocket's smoke
     /// puffs. LEV-65: drawn as the Item Generator Pipeline's flipbooks (fx_flame_*, fx_blast_*, fx_smoke) on camera-facing
     /// cards; the flat ink-style spheres stay as the fallback when the ItemLibrary has no frames.
+    /// Juice pass 2 (LEV-85, A31): four puffs a shot that swell to 0.9 over 0.4 s, and pooled flame cards. An enemy
+    /// death's smoke (A19) uses the pooled smoke cards.
     /// </summary>
     public class FlamePuff : MonoBehaviour
     {
@@ -29,24 +31,72 @@ namespace ClosingCrew
         static readonly System.Collections.Generic.Stack<FlamePuff> smokePool = new System.Collections.Generic.Stack<FlamePuff>();
         static Sprite[] smokeFrames;
         bool pooledSmoke;
+        // A31: the flamethrower's flame cards are parked and reused the same way (a held trigger fires 4 puffs a shot).
+        const int FlamePoolMax = 48;
+        static readonly System.Collections.Generic.Stack<FlamePuff> flamePool = new System.Collections.Generic.Stack<FlamePuff>();
+        bool pooledFlame;
 
         /// <summary>Smoke cards parked for reuse (tests).</summary>
         public static int PooledSmoke { get { return smokePool.Count; } }
+        /// <summary>Flamethrower flame cards parked for reuse (tests).</summary>
+        public static int PooledFlames { get { return flamePool.Count; } }
 
-        /// <summary>Drops every parked smoke card from the pool (tests; the cards themselves stay where they are).</summary>
-        public static void ClearSmokePool() { smokePool.Clear(); }
+        /// <summary>Drops every parked smoke and flame card from the pools (tests; the cards themselves stay where they are).</summary>
+        public static void ClearSmokePool() { smokePool.Clear(); flamePool.Clear(); }
 
-        /// <summary>One flamethrower shot: three puffs along the facing, reaching about <paramref name="range"/>.</summary>
+        /// <summary>A31: puffs per flamethrower shot, their life and end size (were 3, 0.35 s and 0.7: a thin stream).</summary>
+        public const int BurstPuffs = 4;
+        public const float BurstLife = 0.4f, BurstEndSize = 0.9f;
+
+        /// <summary>One flamethrower shot: four puffs along the facing, reaching about <paramref name="range"/>.</summary>
         public static void Burst(Transform parent, Vector3 origin, Vector3 facing, float range)
         {
             if (parent == null) return;
             Vector3 dir = facing.sqrMagnitude > 1e-4f ? facing.normalized : Vector3.forward;
             Sprite[] flame = ItemSprites.FlameFrames;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < BurstPuffs; i++)
             {
-                Vector3 d = Quaternion.Euler(0f, Random.Range(-15f, 15f), 0f) * dir;
-                Spawn(parent, origin + d * 0.2f, d * (range / 0.35f) * Random.Range(0.8f, 1.05f), 0.35f, 0.15f, 0.7f, FlameColors[i % FlameColors.Length], flame);
+                // fanned evenly across the cone (with jitter), so the four puffs fill it instead of bunching
+                float spread = Mathf.Lerp(-15f, 15f, (i + Random.Range(0.15f, 0.85f)) / BurstPuffs);
+                Vector3 d = Quaternion.Euler(0f, spread, 0f) * dir;
+                Vector3 v = d * (range / BurstLife) * Random.Range(0.8f, 1.05f);
+                Color c = FlameColors[i % FlameColors.Length];
+                if (flame == null || flame.Length == 0) { Spawn(parent, origin + d * 0.2f, v, BurstLife, 0.15f, BurstEndSize, c, null); continue; }
+                FlamePuff p = null;
+                while (p == null && flamePool.Count > 0) p = flamePool.Pop();
+                if (p == null)
+                {
+                    p = Spawn(parent, origin + d * 0.2f, v, BurstLife, 0.15f, BurstEndSize, c, flame);
+                    p.pooledFlame = true;
+                    continue;
+                }
+                p.Reuse(parent, origin + d * 0.2f, v, BurstLife, 0.15f, BurstEndSize, c, flame);
             }
+        }
+
+        /// <summary>Puts a parked card back in play with new motion, size, tint and frames.</summary>
+        void Reuse(Transform parent, Vector3 at, Vector3 v, float lifeTime, float size0, float size1, Color c, Sprite[] f)
+        {
+            Transform t = transform;
+            if (t.parent != parent) t.SetParent(parent, false);
+            t.position = at;
+            velocity = v;
+            age = 0f;
+            life = lifeTime;
+            startSize = size0;
+            endSize = size1;
+            tint = c;
+            if (frames != f)
+            {
+                frames = f;
+                float w = 0f;
+                foreach (Sprite s in f) if (s != null) w = Mathf.Max(w, s.bounds.size.x);
+                frameWidth = w > 0f ? w : 1f;
+            }
+            card.sprite = f[0];
+            card.color = c;
+            cardPlace.size = size0 / frameWidth;
+            gameObject.SetActive(true);
         }
 
         /// <summary>An explosion flash that swells to the blast radius.</summary>
@@ -156,6 +206,11 @@ namespace ClosingCrew
             {
                 gameObject.SetActive(false);
                 smokePool.Push(this);
+            }
+            else if (pooledFlame && flamePool.Count < FlamePoolMax)
+            {
+                gameObject.SetActive(false);
+                flamePool.Push(this);
             }
             else Destroy(gameObject);
         }

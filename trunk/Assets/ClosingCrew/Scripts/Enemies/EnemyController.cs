@@ -114,6 +114,13 @@ namespace ClosingCrew
         public static readonly int DodgeParam = Animator.StringToHash("Dodge");
         public static readonly int DeadParam = Animator.StringToHash("Dead");
         public const float HitFlashTime = 0.18f;
+        /// <summary>A19: a corpse holds this long before it fades out...</summary>
+        public const float CorpseHold = 4f;
+        /// <summary>...over this long (alpha 1 to 0).</summary>
+        public const float CorpseFadeTime = 0.6f;
+        /// <summary>A19: in the game an Enemy removes its body this long after death (Enemy.OnDied, host; LAN clients
+        /// lose it with the host's despawn), so the fade has to finish by then.</summary>
+        public const float GameCorpseLinger = 1.5f;
 
         [Header("Control")]
         public ControlMode mode = ControlMode.AI;
@@ -157,6 +164,9 @@ namespace ClosingCrew
         Vector3 dodgeDir;
         float attackCooldownTimer, attackLock, pendingHitTimer;
         float hitFlash, retargetTimer, deadTimer;
+        bool deathFxPlayed;
+        Enemy gameEnemy;
+        bool gameEnemyChecked;
         // Crew attackers per Health: the sprite crew (CrewMemberInput) or the prototype game's CrewMember.
         readonly System.Collections.Generic.Dictionary<Health, Component> crewCache = new System.Collections.Generic.Dictionary<Health, Component>();
         readonly System.Collections.Generic.HashSet<Component> swingsSeen = new System.Collections.Generic.HashSet<Component>();
@@ -289,7 +299,13 @@ namespace ClosingCrew
                 Move(Vector3.zero);
                 State = EnemyState.Dead;
                 UpdateAnimator(0f);
-                if (despawnDelay > 0f && (deadTimer += dt) >= despawnDelay) Destroy(gameObject);
+                if (!deathFxPlayed) PlayDeathFx();
+                if (despawnDelay > 0f)
+                {
+                    deadTimer += dt;
+                    UpdateCorpseFade();
+                    if (deadTimer >= despawnDelay) Destroy(gameObject);
+                }
                 return;
             }
 
@@ -598,13 +614,67 @@ namespace ClosingCrew
             }
         }
 
-        /// <summary>White-then-red hit flash and a 50 ms hit-stop on this enemy's rig (LAN clients via Health.SetReplicated).</summary>
+        /// <summary>White-then-cream hit flash (A29) and a hit-stop on this enemy's rig: 50 ms for a light hit, 80 ms
+        /// for a heavy one (LAN clients via Health.SetReplicated, which reports the same amount).</summary>
         void OnDamaged(Health h, float amount)
         {
             hitFlash = HitFlashTime;
             if (rig == null) return;
             rig.Flash(1f);
-            rig.HitStop();
+            rig.HitStop(IsHeavyHit(amount, h != null ? h.max : stats.maxHealth) ? CharacterRig.HeavyHitStopTime : CharacterRig.HitStopTime);
+        }
+
+        /// <summary>A29: a heavy hit takes a quarter of the body's health, or 2 or more.</summary>
+        public static bool IsHeavyHit(float amount, float maxHealth)
+        {
+            return amount >= Mathf.Min(2f, Mathf.Max(0.01f, maxHealth * 0.25f));
+        }
+
+        // ---------------------------------------------------------------- death (A19)
+
+        /// <summary>
+        /// A19: the death puff, played once when the body goes down: three smoke puffs (FlamePuff.Smoke, pooled,
+        /// size 0.15 to 0.45 over 0.6 s), a 0.3 s ink ring on the floor and an ink splat under the corpse (#3E0806,
+        /// zombies #2A3A1C). Triggered by the health reaching 0, which LAN clients get in the snapshot, so every PC
+        /// plays it at the same place; the random bits (puff drift, splat frame) are cosmetic only.
+        /// </summary>
+        void PlayDeathFx()
+        {
+            deathFxPlayed = true;
+            Transform world = transform.parent;
+            if (world == null) return;
+            float scale = IsBoss ? 2.5f : 1f;
+            Vector3 p = transform.position;
+            Vector3 floor = new Vector3(p.x, p.y + 0.03f, p.z);
+            Vfx.InkSplat(world, floor, enemyType == EnemyType.Zombie ? Vfx.SplatZombie : Vfx.SplatBlood, scale);
+            Vfx.InkRing(world, floor + Vector3.up * 0.02f, scale);
+            for (int i = 0; i < 3; i++)
+            {
+                float a = i * 2.1f + Random.Range(-0.4f, 0.4f);
+                FlamePuff.Smoke(world, p + new Vector3(Mathf.Cos(a) * 0.25f * scale, 0.5f, Mathf.Sin(a) * 0.25f * scale));
+            }
+        }
+
+        /// <summary>
+        /// A19: the corpse holds, then fades out over <see cref="CorpseFadeTime"/> and is gone by the time it is
+        /// removed: after <see cref="CorpseHold"/> on its own (despawnDelay), or by <see cref="GameCorpseLinger"/> in
+        /// the game. Driven by each PC's own death timer, which starts at the replicated health reaching 0, so it
+        /// looks the same on every LAN client; nothing extra goes over the network.
+        /// </summary>
+        void UpdateCorpseFade()
+        {
+            if (rig == null) return;
+            float end = CorpseEnd();
+            float start = Mathf.Max(0f, Mathf.Min(CorpseHold, end - CorpseFadeTime));
+            rig.SetFade(1f - Mathf.Clamp01((deadTimer - start) / Mathf.Max(0.01f, end - start)));
+        }
+
+        /// <summary>A19: when the corpse is removed (seconds after death).</summary>
+        public float CorpseEnd()
+        {
+            if (!gameEnemyChecked) { gameEnemy = GetComponent<Enemy>(); gameEnemyChecked = true; }
+            float end = Mathf.Min(despawnDelay, CorpseHold + CorpseFadeTime);
+            return gameEnemy != null ? Mathf.Min(end, GameCorpseLinger) : end;
         }
 
         void UpdateHitFlash(float dt)
@@ -640,6 +710,8 @@ namespace ClosingCrew
             pendingHitTimer = 0f;
             hitFlash = 0f;
             deadTimer = 0f;
+            deathFxPlayed = false;
+            if (rig != null) rig.SetFade(1f);
             retargetTimer = 0f;
             verticalVelocity = 0f;
             chainSwing = -1f;

@@ -22,6 +22,18 @@ Sheets (frames run left to right, top to bottom; every frame is the same size an
                                                     of angular ink hatching, densest at the centre and clear at the
                                                     edge. Black ink on transparent (the alpha carries the shape), so
                                                     alpha blending darkens the floor like a multiply. Pivot centre.
+Juice pass 2 (LEV-85, audit A3 / A5 / A12 / A19), all alpha-blended so their ink survives bloom:
+  muzzle_warm.png      2 x 2 frames, 128 x 128 px  A5: the muzzle flash of every gun but the shock rifle - an inked
+                                                    4-point star, #FFF8E0 core, #FFA83A ring, heavy #15110C edge.
+                                                    Also the 60 ms star flash of a landed hit (A12).
+  hit_spark.png        4 x 1 frames,  64 x  64 px  A12: inked impact shards (#FFE27A core, ink edge), drawn pointing
+                                                    right so a stretched billboard streaks them along their flight.
+  shock_ring.png       2 x 1 frames, 128 x 128 px  A3: the dark-green (#0A3A1C) jagged edge ring drawn under the
+                                                    additive shock orb and impact, so the shock effects keep an ink edge.
+  ink_ring.png         2 x 1 frames, 128 x 128 px  A19: the 0.3 s ink shock-ring of an enemy death.
+  ink_splat.png        2 x 2 frames, 256 x 256 px  A19: the splat left under a corpse, seen from above. Bone-white
+                                                    fill (tinted at runtime: #3E0806, zombies #2A3A1C) under a heavy
+                                                    ink edge that the tint keeps dark. Pivot centre.
 vfx.json records columns, rows, frame size, frame count, the Unity pivot (0..1, origin bottom-left) and the
 suggested blend: "alpha" for fire, the scorch decal and the shadow, "additive" for electric. The electric art keeps its dark-green ink thin and
 only at the stroke edges, so it adds almost nothing under additive blending; the fire keeps the full heavy ink.
@@ -47,6 +59,7 @@ FIRE_OUT, FIRE_OUT_D, FIRE_MID, FIRE_MID_L, FIRE_CORE, FIRE_HOT = "#c8361a", "#5
 ZAP_CORE, ZAP_HI, ZAP_LO, ZAP_INK = "#E8FFF0", "#3CFF7A", "#12B84A", "#0a3a1c"
 # scorch palette: soot-black char, burnt brown edge, a translucent vodka spill (warm grey-amber wet stain), grey ash
 CHAR, CHAR_D, BURNT, SPILL, ASH = "#2a1a10", "#120a06", "#4a2a16", "#3a2c1a", "#8a8072"
+GOLD_RULE = "#8A6A3A"       # the aged-gold rule of the palette (death ring's inner line)
 
 # Extra defs on top of gp.DEFS: a soft glow blur for the electric strokes and an alpha-falloff halo for the orb.
 EXTRA_DEFS = f"""<defs>
@@ -247,12 +260,15 @@ def bolt(r, a, b, depth, rough):
     return p
 
 
+ZAP_INK_W = 6.0             # A3: the dark-green edge ink under every lightning stroke (was 4.6)
+
+
 def zap(strokes, w=1.0):
     """Layer a set of lightning polylines: blurred green glow, thin dark-green edge ink, saturated green, mint core.
     strokes: [(points, weight)]; weight scales the stroke widths (main bolt 1, branches thinner)."""
     glow = "".join(path(p, ZAP_LO, 7 * s * w, 0.55) for p, s in strokes)
     o = f'<g filter="url(#glow)">{glow}</g>'
-    o += "".join(path(p, ZAP_INK, 4.6 * s * w, 0.9) for p, s in strokes)
+    o += "".join(path(p, ZAP_INK, ZAP_INK_W * s * w, 0.9) for p, s in strokes)
     o += "".join(path(p, ZAP_HI, 3.2 * s * w) for p, s in strokes)
     o += "".join(path(p, ZAP_CORE, 1.5 * s * w) for p, s in strokes)
     return o
@@ -291,7 +307,7 @@ def arc_frame(i):
 def orb_frame(i):
     r = random.Random(600 + i * 31)
     c = 32
-    o = f'<circle cx="{c}" cy="{c}" r="31" fill="url(#halo)"/>'
+    o = f'<circle cx="{c}" cy="{c}" r="31" fill="url(#halo)" opacity="{ORB_HALO}"/>'
     for k, (rad, op) in enumerate(((26, 0.32), (20, 0.5))):     # soft jagged glow rings
         ring = [(c + math.cos(a) * rad * r.uniform(0.94, 1.06), c + math.sin(a) * rad * r.uniform(0.94, 1.06))
                 for a in (j * TAU / 18 + r.uniform(0, 0.2) for j in range(18))]
@@ -310,11 +326,17 @@ def orb_frame(i):
     o += zap(strokes)
     ball = [(c + math.cos(a) * 11.5 * r.uniform(0.86, 1.12), c + math.sin(a) * 11.5 * r.uniform(0.86, 1.12))
             for a in (j * TAU / 14 + rot for j in range(14))]
-    o += poly(ball, ZAP_HI, 1, ZAP_INK, 1.4)
-    o += poly([(c + (x - c) * 0.66, c + (y - c) * 0.66) for x, y in ball], "#b8ffd0", 1)
-    o += poly(star(c, c, 7.5, 4.4, 6, rot), ZAP_CORE, 1)
-    o += f'<circle cx="{c}" cy="{c}" r="3.6" fill="#ffffff"/>'
+    # A3: a heavier ink rim, a saturated green body and a small mint core (the old near-white #b8ffd0 body and
+    # 7.5-unit star blew out to a white disc under additive blending and bloom)
+    o += poly(ball, ZAP_HI, 1, ZAP_INK, 2.6)
+    o += poly([(c + (x - c) * 0.66, c + (y - c) * 0.66) for x, y in ball], ZAP_MID, 1)
+    o += poly(star(c, c, 5.4, 3.0, 6, rot), ZAP_CORE, 1)
+    o += f'<circle cx="{c}" cy="{c}" r="2.2" fill="#ffffff"/>'
     return o
+
+
+ORB_HALO = 0.5              # A3: the orb's radial halo at half opacity
+ZAP_MID = "#7dffa6"         # A3: the orb body between ZAP_HI and the core
 
 
 def spark_frame(i):
@@ -336,6 +358,106 @@ def spark_frame(i):
     if i == 3:
         for dx, dy in ((-7, 4), (6, -6), (9, 8)):
             o += poly(diamond(c + dx, c + dy, 1.2, 2, r.uniform(0, 3)), ZAP_CORE, 1, ZAP_INK, 0.5)
+    return o
+
+
+# ------------------------------------------------------------------ juice pass 2 (LEV-85): alpha-blended, inked
+INK_RING_W = 7.0            # the ink-ring stroke at 64 art units per frame (about 14 px of a 128 px frame)
+
+
+def muzzle_frame(i):
+    """A5: the warm muzzle flash (64 art units). An inked 4-point star: #FFA83A body ring round a #FFF8E0 core,
+    a heavy ink edge, a shorter diagonal star behind it and a few inked flecks thrown forward. Every frame turns the
+    star a little so the random-frame flash never repeats exactly."""
+    r = random.Random(1000 + i * 7)
+    c = 32
+    rot = (i * 0.21 + r.uniform(-0.06, 0.06)) + math.pi / 4 * (i % 2)
+    o = poly(star(c, c, 17, 5, 4, rot + math.pi / 4), FIRE_OUT, 1, INK, 4.2)          # the short diagonal star behind
+    o += poly(star(c, c, 29, 7.5, 4, rot), FIRE_MID_L, 1, INK, 5.0)                    # #FFA83A ring, heavy edge
+    o += poly(star(c, c, 18, 4.6, 4, rot), FIRE_CORE, 1)                               # yellow between ring and core
+    o += poly(star(c, c, 11, 3.2, 4, rot), FIRE_HOT, 1)                                # #FFF8E0 core
+    for k in range(3):                                                                 # flecks off the long arms
+        a = rot + r.choice((0, 1, 2, 3)) * math.pi / 2 + r.uniform(-0.35, 0.35)
+        d = r.uniform(19, 25)
+        o += poly(diamond(c + math.cos(a) * d, c + math.sin(a) * d, 1.6, 2.6, a), FIRE_CORE, 1, INK, 1.2)
+    return o
+
+
+def hit_spark_frame(i):
+    """A12: one impact shard (32 art units), pointing right (+x) so a stretched billboard streaks it along its
+    velocity: a long inked sliver with a #FFE27A core and a hot tip. Four shapes: straight, kinked, forked, chip."""
+    r = random.Random(1100 + i * 11)
+    c = 16
+    if i == 0:      # long straight sliver
+        o = poly([(3, c), (12, c - 2.6), (29, c), (12, c + 2.6)], FIRE_MID_L, 1, INK, 1.6)
+        o += poly([(9, c), (14, c - 1.1), (26, c), (14, c + 1.1)], FIRE_CORE, 1)
+    elif i == 1:    # kinked sliver
+        o = poly([(3, c + 2), (11, c - 1.5), (17, c + 0.5), (29, c - 2), (17, c + 3), (11, c + 1.8)], FIRE_MID_L, 1, INK, 1.6)
+        o += poly([(10, c + 0.6), (17, c + 1.4), (25, c - 1.4), (17, c + 2.2)], FIRE_CORE, 1)
+    elif i == 2:    # forked: a short Y
+        o = poly([(3, c), (14, c - 2), (28, c - 6), (17, c), (28, c + 6), (14, c + 2)], FIRE_MID_L, 1, INK, 1.6)
+        o += poly([(9, c), (15, c - 0.8), (22, c - 2.8), (16, c)], FIRE_CORE, 1)
+    else:           # chunky chip with a short tail
+        o = poly([(5, c + 1), (13, c - 4), (25, c - 2.5), (28, c + 1), (20, c + 4.5), (11, c + 3.5)], FIRE_MID, 1, INK, 1.8)
+        o += poly(diamond(19, c + 0.3, 4.2, 2.2, r.uniform(-0.2, 0.2)), FIRE_CORE, 1)
+    return o + poly(diamond(26.5 if i != 3 else 24, c, 1.6, 1.1), FIRE_HOT, 1)
+
+
+def jag_ring(r, c, rad, n, jitter):
+    return [(c + math.cos(a) * rad * r.uniform(1 - jitter, 1 + jitter), c + math.sin(a) * rad * r.uniform(1 - jitter, 1 + jitter))
+            for a in (k * TAU / n + r.uniform(-0.08, 0.08) for k in range(n))]
+
+
+def shock_ring_frame(i):
+    """A3: the shock effects' ink edge (64 art units): a jagged dark-green ring with a thin saturated inner line,
+    drawn alpha-blended under the additive orb so the edge stays dark under bloom. Frame 1 is the broken (later) ring."""
+    r = random.Random(1200 + i * 5)
+    c = 32
+    ring = jag_ring(r, c, 24, 20, 0.07)
+    dash = '' if i == 0 else f'stroke-dasharray="{r.uniform(16, 22):.1f} {r.uniform(4, 7):.1f}"'
+    o = poly(ring, "none", 1, ZAP_INK, INK_RING_W, dash)
+    o += poly(shrink(ring, c, c, 0.86), "none", 0.9, ZAP_LO, 1.6, dash)
+    return o
+
+
+def ink_ring_frame(i):
+    """A19: a death's ink shock-ring (64 art units): a jagged ink ring (frame 0) that breaks up into arcs (frame 1),
+    with a thin aged-gold inner rule so it reads on the dark night floor too."""
+    r = random.Random(1300 + i * 3)
+    c = 32
+    ring = jag_ring(r, c, 24, 22, 0.06)
+    dash = '' if i == 0 else f'stroke-dasharray="{r.uniform(12, 18):.1f} {r.uniform(5, 9):.1f}"'
+    o = poly(ring, "none", 1, INK, INK_RING_W, dash)
+    o += poly(shrink(ring, c, c, 0.84), "none", 0.85, GOLD_RULE, 1.3, dash)
+    return o
+
+
+SPLAT = 128
+SPLAT_FILL = "#E8DBBD"      # bone: tinted at runtime (#3E0806 blood, #2A3A1C zombie ichor); the ink edge stays dark
+
+
+def ink_splat_frame(i):
+    """A19: the splat under a corpse, seen from above (128 art units): a bone-white blob with flung droplets, a
+    hatched shadow slab and a heavy ink edge. Runtime colour multiplies the fill to blood red or zombie green."""
+    r = random.Random(1400 + i * 17)
+    c = SPLAT / 2
+    rad = (34, 28, 38, 30)[i]
+    o = ""
+    for _ in range(r.choice((5, 6, 7))):                                 # droplets flung outwards
+        a, d = r.uniform(0, TAU), rad * r.uniform(1.05, 1.5)
+        d = min(d, 54)
+        o += poly(blob(r, c + math.cos(a) * d, c + math.sin(a) * d, r.uniform(2, 4.5), 7, 0.3), SPLAT_FILL, 1, INK, 1.6)
+    for _ in range(r.choice((2, 3))):                                    # lobes splashed out of the main pool
+        a = r.uniform(0, TAU)
+        d = rad * r.uniform(0.55, 0.8)
+        o += poly(blob(r, c + math.cos(a) * d, c + math.sin(a) * d, r.uniform(10, 15), 10, 0.3), SPLAT_FILL, 1, INK, 2.6)
+    outer = blob(r, c, c, rad, 20, 0.2)
+    o += poly(outer, SPLAT_FILL, 1)
+    ang = r.uniform(0, TAU)
+    slab = [(c + math.cos(ang + da) * rad * k, c + math.sin(ang + da) * rad * k) for da, k in ((-1.1, 0.2), (-0.7, 1.1), (0.5, 1.1), (0.9, 0.3))]
+    o += f'<clipPath id="spclip{i}">{poly(outer, "#fff")}</clipPath>'
+    o += f'<g clip-path="url(#spclip{i})">{poly(slab, "#8a7e68", 0.55)}{poly(slab, "url(#hatch)", 0.8)}</g>'
+    o += poly(outer, "none", 1, INK, 3.6)
     return o
 
 
@@ -464,6 +586,11 @@ SHEETS = [
     ("electric_sparks", 4, 1, 32, 32, spark_frame, (0.5, 0.5), "additive"),
     ("scorch_decal", 2, 2, SCORCH, SCORCH, scorch_frame, (0.5, 0.5), "alpha"),
     ("shadow_hatch", 1, 1, SHADOW_W, SHADOW_H, shadow_frame, (0.5, 0.5), "alpha"),
+    ("muzzle_warm", 2, 2, 64, 64, muzzle_frame, (0.5, 0.5), "alpha"),
+    ("hit_spark", 4, 1, 32, 32, hit_spark_frame, (0.5, 0.5), "alpha"),
+    ("shock_ring", 2, 1, 64, 64, shock_ring_frame, (0.5, 0.5), "alpha"),
+    ("ink_ring", 2, 1, 64, 64, ink_ring_frame, (0.5, 0.5), "alpha"),
+    ("ink_splat", 2, 2, SPLAT, SPLAT, ink_splat_frame, (0.5, 0.5), "alpha"),
 ]
 
 

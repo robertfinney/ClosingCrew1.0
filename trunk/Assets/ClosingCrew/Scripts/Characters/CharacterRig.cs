@@ -31,20 +31,27 @@ namespace ClosingCrew
 
         /// <summary>Shader property of the additive white hit flash (ClosingCrewSpriteFlash / SpriteRecolor).</summary>
         public static readonly int FlashId = Shader.PropertyToID("_Flash");
-        /// <summary>Share of the hit flash drawn white before it fades through the red tint (LEV-22).</summary>
-        public const float WhiteShare = 0.4f;
+        /// <summary>Share of the 180 ms hit flash drawn white before it fades through the cream tint: about 66 ms, two
+        /// frames at 30 fps (A29; was 0.4).</summary>
+        public const float WhiteShare = 0.37f;
         /// <summary>How long a hit freezes the hit actor's own animation. Local and visual only: never Time.timeScale,
-        /// which would desync LAN (LEV-22, improvement 11).</summary>
+        /// which would desync LAN (LEV-22, improvement 11). A light hit.</summary>
         public const float HitStopTime = 0.05f;
+        /// <summary>A29: a heavy hit (a quarter of the victim's health, or 2+ damage) freezes the victim longer.</summary>
+        public const float HeavyHitStopTime = 0.08f;
+        /// <summary>A12: the attacker's own hit-stop when its melee swing lands, and when it kills.</summary>
+        public const float AttackerHitStopTime = 0.04f, KillHitStopTime = 0.07f;
 
-        static readonly Color HitTint = new Color(1f, 0.25f, 0.18f);
+        /// <summary>A29: the tint the flash fades through after the white, cream #FFE6C0. The old red (1, 0.25, 0.18)
+        /// vanished on red enemies and red shirts.</summary>
+        public static readonly Color HitTint = new Color(1f, 0.902f, 0.753f);
         static MaterialPropertyBlock flashBlock;
         static Material flashMaterial;
         static Shader plainSprite;
 
         // While flashing, plain sprite parts borrow the shared flash material; this keeps each part's own material
         // (null = not swapped) so it goes back when the flash ends. Parts whose shader already has _Flash (a
-        // customer's recoloured shirt) only get the property block; any other shader just gets the red tint.
+        // customer's recoloured shirt) only get the property block; any other shader just gets the cream tint.
         Material[] ownMaterials;
         bool whiteOn;
         float whiteNow;
@@ -167,7 +174,7 @@ namespace ClosingCrew
         }
 
         /// <summary>Hit flash (amount 1 at the hit, down to 0). For the first <see cref="WhiteShare"/> of it every part
-        /// is lit pure white (an additive term, so it reads on dark floors too), then it fades through the red tint.
+        /// is lit pure white (an additive term, so it reads on dark floors too), then it fades through the cream tint (A29).
         /// 0 restores the real colours and materials.</summary>
         public void Flash(float amount)
         {
@@ -182,7 +189,7 @@ namespace ClosingCrew
                 Color c;
                 if (!baseColors.TryGetValue(r, out c)) { c = r.color; baseColors[r] = c; }
                 Color f = Color.Lerp(c, HitTint, red);
-                f.a = c.a; // translucent parts (an enemy's aura) stay translucent while flashing
+                f.a = c.a * fade; // translucent parts (an enemy's aura) stay translucent while flashing
                 r.color = f;
             }
             SetWhite(amount > 1f - WhiteShare ? 1f : 0f, amount > 0f);
@@ -278,6 +285,32 @@ namespace ClosingCrew
         }
 
         public bool IsFlashing { get { return flash > 0f; } }
+
+        float fade = 1f;
+
+        /// <summary>The body's opacity now (1 = solid).</summary>
+        public float Fade { get { return fade; } }
+
+        /// <summary>
+        /// A19: fades the whole body (every part's own alpha times <paramref name="alpha"/>), for a corpse that goes
+        /// out instead of popping. 1 gives the parts their own colours back.
+        /// </summary>
+        public void SetFade(float alpha)
+        {
+            alpha = Mathf.Clamp01(alpha);
+            if (alpha == fade) return;
+            fade = alpha;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                SpriteRenderer r = parts[i].renderer;
+                if (r == null) continue;
+                Color c;
+                if (!baseColors.TryGetValue(r, out c)) { c = r.color; baseColors[r] = c; }
+                Color now = r.color;
+                now.a = c.a * alpha;
+                r.color = now;
+            }
+        }
 
         /// <summary>Applies eye/skin/hair/facial hair/body. The red shirt and khakis never change.</summary>
         public virtual void ApplyAppearance(CharacterAppearance a)

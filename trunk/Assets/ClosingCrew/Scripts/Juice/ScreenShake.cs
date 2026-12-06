@@ -52,7 +52,12 @@ namespace ClosingCrew
             return s;
         }
 
-        /// <summary>Static shortcut: 0.15 a melee hit, 0.3 taking damage, 0.6 a car or wall breaking, 1 an explosion.</summary>
+        /// <summary>Juice pass 2 (LEV-85) trauma presets. The visible shake is trauma squared times
+        /// <see cref="MaxOffset"/>: 0.12 gives 0.005 units, 0.25 gives 0.02, 0.8 gives 0.22 (MaxOffset stays 0.35).</summary>
+        public const float MeleeHit = 0.12f, ShotHit = 0.05f, Avocado = 0.25f, Rocket = 0.8f;
+
+        /// <summary>Static shortcut: <see cref="MeleeHit"/> a landed melee hit (on the attacker's PC), 0.2-0.5 taking
+        /// damage, 0.6 a car or wall breaking, <see cref="Rocket"/> a rocket blast, 1 the biggest explosions.</summary>
         public static void Add(float trauma)
         {
             if (Instance != null) Instance.Shake(trauma);
