@@ -244,7 +244,8 @@ namespace ClosingCrew
             int ki = skinIndex >= 0 ? skinIndex & 255 : Random.Range(0, 256);
             System.Random rng = new System.Random(si * 256 + ki + 911);
             EnemyAppearance look;
-            EnemyController body = SpawnBody(parent, position, rng, out look);
+            float width;
+            EnemyController body = SpawnBody(parent, position, rng, out look, out width);
             GameObject go;
             Transform visual = null;
             if (body != null)
@@ -301,13 +302,14 @@ namespace ClosingCrew
             c.exitPoint = exit;
             c.shelvesToVisit = Random.Range(ShelvesMin, ShelvesMax + 1);
             c.ChooseShelf();
-            BlobShadow.Attach(c.transform, 1.0f); // Style Guide item t: soft contact shadow
+            BlobShadow.Attach(c.transform, 1.0f * width); // Style Guide item t: soft contact shadow, as wide as the build (A44)
             return c;
         }
 
-        static EnemyController SpawnBody(Transform parent, Vector3 position, System.Random rng, out EnemyAppearance look)
+        static EnemyController SpawnBody(Transform parent, Vector3 position, System.Random rng, out EnemyAppearance look, out float width)
         {
             look = null;
+            width = 1f;
             EnemyPrefabSet set = EnemyPrefabSet.Load();
             GameObject[] options = set != null ? set.mob : null;
             if (options == null || options.Length == 0) return null;
@@ -322,7 +324,7 @@ namespace ClosingCrew
             // A44: a build of their own, drawn after the shirt so every earlier draw (and so the look) is unchanged. The
             // seed is the host's shirt/skin pair, so every PC rolls the same build. CharacterRig.Facing keeps |x|.
             float height = Mathf.Lerp(HeightMin, HeightMax, (float)rng.NextDouble());
-            float width = Mathf.Lerp(WidthMin, WidthMax, (float)rng.NextDouble());
+            width = Mathf.Lerp(WidthMin, WidthMax, (float)rng.NextDouble());
             Transform card = body.rig.transform;
             Vector3 s = card.localScale;
             card.localScale = new Vector3(s.x * width, s.y * height, s.z);

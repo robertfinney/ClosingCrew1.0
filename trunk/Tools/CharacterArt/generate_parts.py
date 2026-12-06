@@ -22,8 +22,12 @@ INK = "#15110c"
 SW = 7               # heavy ink outline (art units); revised up from 5 so lines survive gameplay zoom (eval D1)
 OUTER_SW = 12        # silhouette-only outer contour (Juice2 A18): the part's outside edge reads as a 12-unit stroke
                      # (>=3 px at ortho 7), inner lines stay SW. Drawn by the #outer filter in render().
-PAD = 4              # art units added round every bbox in render() so the thicker outer contour is never clipped
+OUTER_GROW = OUTER_SW - SW   # R5 / A18: the visible edge band is SW/2 inside + SW/2 outside the path + the dilation, so
+                             # a 12-unit band needs a 5-unit dilation (it was (OUTER_SW - SW) / 2 = 2.5: a 9.5-unit band)
+PAD = 10             # art units added round every bbox in render() so the outer contour (SW/2 + OUTER_GROW = 8.5 units
+                     # outside the path) and the #jag wobble are never clipped (R5: was 4, sized for the 2.5 dilation)
 HATCH, HATCH_W, HATCH_OP = 9, 2.4, 0.7   # hatch spacing / line width / opacity (A18: was 4.5 / 1.1 / 0.55, grey at play zoom)
+                                         # D20: the line sits mid-tile (x = HATCH/2), not on the tile edge where half of it was clipped
 SLAB_LIFT, SLAB_MAX = 0.12, 0.58         # A18: every shadow slab is 0.12 darker (0.38 -> 0.5), capped
 
 # fixed uniform colours (deep red short-sleeved shirt, khakis, dark shoes)
@@ -553,6 +557,37 @@ def _():
             + P([(-30, -110), (30, -110), (28, -64), (-28, -64)], "#4c4e56", 4) + P([(-28, -58), (28, -58), (26, -10), (-26, -10)], "#4c4e56", 4)
             + slab([(10, -122), (46, -110), (40, -60), (36, -4), (14, -4), (18, -60)], 0.45) + line("M-20,-96 L20,-96 M-18,-40 L18,-40", 3, 0.7, "#8a8e98"))
 
+# Profile armor (Juice2 A7 / R5): drawn over torso_m_side (back 34, chest 38, facing +x) instead of the front sprite
+# squashed to 0.74. CharacterLook.FitProfileArmor puts "<armor sprite>_side" on the Armor slot in the side views.
+@part("armor_vest_side", (-44, -134, 50, 10))
+def _():
+    v = [(-36, -6), (40, -6), (42, -40), (44, -100), (34, -118), (20, -112), (14, -60), (-6, -60), (-14, -114), (-30, -118), (-40, -100), (-38, -40)]
+    return (P(v, "#b8541c") + slab([(-36, -6), (-14, -6), (-18, -60), (-14, -114), (-30, -118), (-40, -100), (-38, -40)], 0.4)
+            + f'<rect x="-38" y="-44" width="82" height="9" fill="#c8c0a8" stroke="{INK}" stroke-width="2.5"/>'
+            + f'<rect x="-38" y="-24" width="80" height="9" fill="#c8c0a8" stroke="{INK}" stroke-width="2.5"/>')
+
+@part("armor_riot_side", (-46, -136, 52, 10))
+def _():
+    return (P([(-38, -4), (42, -4), (44, -60), (46, -104), (30, -124), (-22, -124), (-40, -106), (-40, -60)], "#3a3c42")
+            + P([(4, -110), (38, -110), (38, -64), (4, -64)], "#4c4e56", 4) + P([(4, -58), (38, -58), (36, -10), (4, -10)], "#4c4e56", 4)
+            + slab([(-38, -4), (-10, -4), (-14, -60), (-12, -122), (-22, -124), (-40, -106), (-40, -60)], 0.45)
+            + line("M8,-96 L34,-96 M8,-40 L32,-40", 3, 0.7, "#8a8e98"))
+
+# Crew slot patch (Juice2 A45 / Q1, the user's pick 2026-12-06): a small patch on each shoulder in the player's HUD colour.
+# Drawn in the sleeve's frame (shoulder joint at 0,0) so CrewSlotPatch can put it straight on the Sleeve part. Two sprites:
+# the rim stays bone-on-ink whatever the slot, so P1's red still reads on the red shirt; the fill is white and is tinted
+# with Art.SlotColors in Unity.
+PATCH = [(-12, 1), (12, -1), (15, 25), (-11, 28)]
+PATCH_IN = [(-7, 6), (7.5, 5), (9.5, 21), (-6.5, 23)]
+
+@part("slot_patch_rim", (-18, -6, 20, 34))
+def _():
+    return P(PATCH, "#e8dcc0", 4)
+
+@part("slot_patch", (-18, -6, 20, 34))
+def _():
+    return f'<polygon points="{pts(PATCH_IN)}" fill="{WHITE}"/>' + line("M-6,21 L9,19", 2.5, 0.35)
+
 @part("item_energydrink", (-12, -24, 12, 24))
 def _():
     return P([(-8, -18), (8, -18), (8, 18), (-8, 18)], "#24365a") + P([(-8, -6), (8, -10), (8, -2), (-8, 2)], "#c8a23c", 3) + f'<rect x="-6" y="-21" width="12" height="4" fill="#8a8e98" stroke="{INK}" stroke-width="2"/>'
@@ -596,28 +631,39 @@ def _():
     return P([(-15, -4), (15, -4), (15, 20), (-15, 20)], "#c9a45a", 4) + f'<path d="M-9,-4 L-9,-14 Q0,-26 9,-14 L9,-4" fill="none" stroke="{INK}" stroke-width="9"/><path d="M-9,-4 L-9,-14 Q0,-26 9,-14 L9,-4" fill="none" stroke="#c9a45a" stroke-width="4"/>'
 
 # ------------------------------------------------------------------ render
+# Filter regions (Juice2 D20). A percentage region is measured on the path geometry without its stroke, so +-10 % cut
+# the SW/2 ink and the dilation off small parts (a 22-unit neck kept 2.2 units of the 8.5 it needs). DEFS keeps a wider
+# +-25 % default for the map, VFX and item sheets that embed it; render() swaps in the part's whole viewBox.
+JAG_REGION = OUTER_REGION = 'x="-25%" y="-25%" width="150%" height="150%"'
 DEFS = f"""<defs>
-<filter id="jag" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+<filter id="jag" {JAG_REGION} color-interpolation-filters="sRGB">
   <feTurbulence type="turbulence" baseFrequency="0.12" numOctaves="1" seed="2" result="n"/>
   <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
 <pattern id="hatch" width="{HATCH}" height="{HATCH}" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-  <line x1="0" y1="0" x2="0" y2="{HATCH}" stroke="{INK}" stroke-width="{HATCH_W}" opacity="{HATCH_OP}"/></pattern>
+  <line x1="{HATCH / 2}" y1="0" x2="{HATCH / 2}" y2="{HATCH}" stroke="{INK}" stroke-width="{HATCH_W}" opacity="{HATCH_OP}"/></pattern>
 <pattern id="stip" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
   <rect width="4" height="4" fill="{WHITE}" opacity="0.0"/><rect x="0.6" y="0.6" width="1.8" height="1.8" fill="{WHITE}" stroke="{INK}" stroke-width="0.6"/></pattern>
-<filter id="outer" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+<filter id="outer" {OUTER_REGION} color-interpolation-filters="sRGB">
   <feComponentTransfer in="SourceAlpha" result="solid"><feFuncA type="discrete" tableValues="0 0 1 1"/></feComponentTransfer>
-  <feMorphology in="solid" operator="dilate" radius="{(OUTER_SW - SW) / 2}" result="grown"/>
+  <feMorphology in="solid" operator="dilate" radius="{OUTER_GROW}" result="grown"/>
   <feFlood flood-color="{INK}"/><feComposite in2="grown" operator="in" result="ink"/>
   <feMerge><feMergeNode in="ink"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>"""
 
 # Parts that keep only the SW line: the contact shadow, stipple / see-through hair whose gaps the dilation would fill
 # with ink, the small interior face features (eyes, facial hair) and the flat UI / preview icons.
-NO_OUTER = {"shadow", "iris", "eye_preview", "iris_preview", "ui_lock", "backlight"}  # backlight: the enemy halo (A13, T4)
+NO_OUTER = {"shadow", "iris", "eye_preview", "iris_preview", "ui_lock", "backlight",  # backlight: the enemy halo (A13, T4)
+            "slot_patch", "slot_patch_rim"}   # R5 Q1: the small sleeve patch keeps its own thin ink, not a 12-unit blob
 
 def outer_contour(name):
     """True when render() draws the A18 silhouette contour round this part (enemy/VFX generators may extend NO_OUTER)."""
     return not (name in NO_OUTER or name.startswith(("facial_", "hair_shaved", "hair_mohawk")))
+
+def defs_for(minx, miny, w, h):
+    """DEFS with the #jag and #outer filter regions set to the whole canvas in user space (D20): nothing inside the
+    sprite is ever clipped by a filter, whatever the part's size."""
+    region = f'filterUnits="userSpaceOnUse" x="{minx}" y="{miny}" width="{w}" height="{h}"'
+    return DEFS.replace(JAG_REGION, region)
 
 def render(name, body, bbox, outdir):
     minx, miny, maxx, maxy = bbox[0] - PAD, bbox[1] - PAD, bbox[2] + PAD, bbox[3] + PAD
@@ -627,7 +673,7 @@ def render(name, body, bbox, outdir):
     if body and outer_contour(name):
         g = f'<g filter="url(#outer)">{g}</g>'
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{pw}" height="{ph}" viewBox="{minx} {miny} {w} {h}">'
-           f'{DEFS}{g}</svg>')
+           f'{defs_for(minx, miny, w, h)}{g}</svg>')
     html = os.path.join(outdir, "_" + name + ".html")
     with open(html, "w", encoding="utf-8") as f:
         f.write('<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}</style></head><body>' + svg + "</body></html>")
