@@ -50,10 +50,21 @@ def glow(rx, ry, gid):
     return stepped_glow(rx, ry)
 
 
+HALO_FILL = 0.38       # the halo band's fill opacity, times the glow's strength (op <= 1)
+HALO_INK = 0.45        # the halo's thin ink ring
+GLOW_CUT = 0.5         # gp's #outer filter: alpha under 0.5 is dropped (feFuncA discrete "0 0 1 1")
+assert HALO_FILL < GLOW_CUT and HALO_INK < GLOW_CUT
+
+
 def stepped_glow(rx, ry, cx=0, cy=0, col="#fff", op=0.9, ink=1.6):
     """A hard-edged, inked two-step glow (Juice2 A13: replaces every radial gradient). The outer band sits below the
-    renderer's 0.5 alpha cut, so the A18 outer contour hugs the core, not the halo; the halo gets its own thin ink ring."""
-    return (f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{col}" fill-opacity="{op * 0.38:.2f}" stroke="{INK}" stroke-width="{ink}" stroke-opacity="0.45"/>'
+    renderer's 0.5 alpha cut, so the A18 outer contour hugs the core, not the halo; the halo gets its own thin ink ring.
+    R6: the halo's ink ring sits just outside its fill (centred at r + ink/2), not on the fill's edge. Where the two
+    overlapped, the alpha was 0.34 + 0.45 x 0.66 = 0.64, over the cut, so the outer contour traced a ring round every
+    halo. Now no pixel of the halo band is over 0.45 (fill <= 0.38, ring 0.45, never stacked)."""
+    op = min(op, 1.0)
+    return (f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{col}" fill-opacity="{op * HALO_FILL:.2f}"/>'
+            f'<ellipse cx="{cx}" cy="{cy}" rx="{rx + ink / 2:.2f}" ry="{ry + ink / 2:.2f}" fill="none" stroke="{INK}" stroke-width="{ink}" stroke-opacity="{HALO_INK}"/>'
             f'<ellipse cx="{cx}" cy="{cy}" rx="{rx * 0.58:.1f}" ry="{ry * 0.58:.1f}" fill="{col}" fill-opacity="{op * 0.85:.2f}" stroke="{INK}" stroke-width="{ink}"/>')
 
 
@@ -952,20 +963,8 @@ def _():
     return f'<polygon points="{pts([(-100, -6), (-56, -20), (52, -20), (104, -4), (58, 18), (-56, 18)])}" fill="#000" opacity="0.6"/>'
 
 
-GROUND_RX, GROUND_RY = 110, 35   # the ground mark: 1.1 x 0.35 units (Juice2 A13)
-GROUND_RIM = 6                   # the hue rim's width inside the ink contour (~2 px at ortho 5.5-7, 1080p)
-
-
-@part("backlight", (-GROUND_RX - 4, -GROUND_RY - 4, GROUND_RX + 4, GROUND_RY + 4))
-def _():
-    # Juice2 A13: the airbrushed radial halo is gone. In its place, a hard ink-edged ground shadow under the feet: a
-    # #15110C ellipse at 0.6, a white rim just inside its ink contour that Unity tints with the type's hue
-    # (EnemyLook.Aura), and the solid ink contour itself. The tint multiplies the ink too, which stays ink. Pivot = the
-    # feet (the ellipse's centre). Kept in gp.NO_OUTER: its contour is drawn here at SW, not dilated.
-    rx, ry = GROUND_RX, GROUND_RY
-    return (f'<ellipse cx="0" cy="0" rx="{rx}" ry="{ry}" fill="{INK}" opacity="0.6"/>'
-            f'<ellipse cx="0" cy="0" rx="{rx - SW / 2 - GROUND_RIM / 2:.1f}" ry="{ry - SW / 2 - GROUND_RIM / 2:.1f}" fill="none" stroke="{WHITE}" stroke-width="{GROUND_RIM}"/>'
-            f'<ellipse cx="0" cy="0" rx="{rx}" ry="{ry}" fill="none" stroke="{INK}" stroke-width="{SW}"/>')
+# No ground mark under any enemy or boss: the user removed the rings (2026-12-06). R6 deleted the Juice2 A13 inked
+# ground mark ("backlight") here and its sizing code in EnemyLook; the blob shadow (BlobShadow) still grounds every body.
 
 
 # ------------------------------------------------------------------ giant worm (LEV-50)
@@ -1639,6 +1638,10 @@ def main():
     PARTS.update(boss_parts.PARTS)
     LAYOUTS.update(boss_parts.LAYOUTS)
     EYES.update(boss_parts.EYES)
+    # Juice2 A13 / Q4 (R6): no soft gradient glow on any enemy or boss, the Titan Lizard included.
+    soft = [k for k, (body, _) in PARTS.items() if "Gradient" in body]
+    if soft:
+        sys.exit("soft gradients (use stepped_glow): " + ", ".join(sorted(soft)))
     outdir = os.path.abspath(sys.argv[1])
     only = sys.argv[2:]
     os.makedirs(outdir, exist_ok=True)

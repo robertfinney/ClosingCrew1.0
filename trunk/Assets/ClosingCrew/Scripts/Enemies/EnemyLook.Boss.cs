@@ -194,7 +194,7 @@ namespace ClosingCrew
             bool back = CharacterLook.ViewOf(d) == HeadView.Back;
             switch (slot)
             {
-                case "Impact": return -4;                                    // a ground decal, behind the aura
+                case "Impact": return -4;                                    // a ground decal, behind everything
                 case "Belly": return 29;                                     // over the torso (28), under the arms
                 case "ThroatGlow": return 31;                                // the swollen throat: over the neck and chest, under the jaw (32)
                 case "FrillGlow": return back ? 33 : 31;                     // the flared frill: behind the skull, over the back of the head from behind
@@ -507,23 +507,5 @@ namespace ClosingCrew
 
         /// <summary>Ring art size of the Colossal Worm's segment k: thick at the base, thinner toward the neck.</summary>
         public static string BossWormSegSize(int k) { return k <= 3 ? "a" : k <= 6 ? "b" : "c"; }
-
-        /// <summary>Boss ground marks (Juice2 A13: the inked ground shadow with the hue rim, 1.1 x 0.35 units at scale 1),
-        /// sized to the footprint and centred under the feet. Uniform scale, so the ink and the rim thicken with the body
-        /// like the boss's own line weight (the beast's 0.12-unit ink matches its danger zone's rim).</summary>
-        static void PlaceBossAura(Transform aura, EnemyType t)
-        {
-            float w;
-            switch (t)
-            {
-                case EnemyType.TentacleBeast: w = 3.6f; break;
-                case EnemyType.GiantWorm: w = 2.6f; break;
-                case EnemyType.Werewolf: w = 2.3f; break;
-                case EnemyType.Bigfoot: w = 2.5f; break;
-                default: w = 3.4f; break;   // the Titan Lizard: long and low
-            }
-            aura.localScale = new Vector3(w, w, 1f);
-            aura.localPosition = Vector3.zero;
-        }
     }
 }

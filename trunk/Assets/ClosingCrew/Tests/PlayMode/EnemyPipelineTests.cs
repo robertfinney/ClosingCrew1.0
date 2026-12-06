@@ -28,6 +28,72 @@ namespace ClosingCrew.Tests
 
         static GameObject Prefab(int i) { return AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "Enemy" + i + ".prefab"); }
 
+        /// <summary>R6 / D23: the on-screen eye colours as literal hex, so a wrong WarmEye target fails (comparing WarmEye
+        /// with itself could not). Juice2 A46 takes 30 % of the saturation off purple (#8A3AC0) and cyan (#46C8FF);
+        /// every other eye keeps the library colour.</summary>
+        static readonly Dictionary<EnemyEyeColor, string> ExpectedEyeHex = new Dictionary<EnemyEyeColor, string>
+        {
+            { EnemyEyeColor.Purple, "#9A62C0" }, { EnemyEyeColor.Cyan, "#7ED8FF" },
+            { EnemyEyeColor.Red, "#D8221A" }, { EnemyEyeColor.Orange, "#E8801C" }, { EnemyEyeColor.Yellow, "#ECD02A" }, { EnemyEyeColor.Blue, "#3A6AA8" },
+        };
+
+        /// <summary>R6 / D23: the worm flesh as literal hex. Juice2 A46 moves bruise purple (#80508A) to the warm #6E4A6A.</summary>
+        static readonly Dictionary<EnemySkinColor, string> ExpectedWormHex = new Dictionary<EnemySkinColor, string>
+        {
+            { EnemySkinColor.WormSand, "#C8A46A" }, { EnemySkinColor.WormBlood, "#A8342A" }, { EnemySkinColor.WormBruise, "#6E4A6A" },
+        };
+
+        /// <summary>RGB within 1.5/255 of a literal hex (HSV round trips are not bit-exact).</summary>
+        static void AssertHex(string hex, Color actual, string message)
+        {
+            Color want;
+            Assert.IsTrue(ColorUtility.TryParseHtmlString(hex, out want), hex);
+            const float tol = 1.5f / 255f;
+            Assert.AreEqual(want.r, actual.r, tol, message + ": red, want " + hex + ", got #" + ColorUtility.ToHtmlStringRGB(actual));
+            Assert.AreEqual(want.g, actual.g, tol, message + ": green, want " + hex + ", got #" + ColorUtility.ToHtmlStringRGB(actual));
+            Assert.AreEqual(want.b, actual.b, tol, message + ": blue, want " + hex + ", got #" + ColorUtility.ToHtmlStringRGB(actual));
+        }
+
+        [Test]
+        public void WarmColours_HitTheirLiteralHex()
+        {
+            // D23: the helpers themselves, independent of the prefabs and of the library asset's serialised colours.
+            EnemyPartLibrary lib = ScriptableObject.CreateInstance<EnemyPartLibrary>();
+            try
+            {
+                EnemyAppearance beast = Array.Find(EnemyAppearance.Presets, x => x.type == EnemyType.TentacleBeast);
+                EnemyAppearance robot = Array.Find(EnemyAppearance.Presets, x => x.type == EnemyType.Robot);
+                Assert.IsNotNull(beast); Assert.IsNotNull(robot);
+                AssertHex("#9A62C0", EnemyLook.WarmEye(lib.EyeColorOf(EnemyEyeColor.Purple), beast), "purple beast eye");
+                AssertHex("#7ED8FF", EnemyLook.WarmEye(lib.EyeColorOf(EnemyEyeColor.Cyan), robot), "cyan robot eye");
+                AssertHex("#E8801C", EnemyLook.WarmEye(lib.EyeColorOf(EnemyEyeColor.Orange), beast), "orange is left alone");
+                AssertHex("#6E4A6A", EnemyLook.WarmSkin(lib.SkinColorOf(EnemySkinColor.WormBruise), EnemySkinColor.WormBruise), "bruise worm");
+                AssertHex("#C8A46A", EnemyLook.WarmSkin(lib.SkinColorOf(EnemySkinColor.WormSand), EnemySkinColor.WormSand), "sand worm is left alone");
+            }
+            finally { Object.DestroyImmediate(lib); }
+        }
+
+        [UnityTest]
+        public IEnumerator BossTelegraph_FreesItsMeshesWhenDestroyed()
+        {
+            // D23: the zone, fill, hatch, rim and stun-ring meshes are built per boss spawn; they leaked before.
+            foreach (BossKind k in BossKinds)
+            {
+                GameObject holder = Track(new GameObject("TelegraphHolder"));
+                BossTelegraph t = BossTelegraph.Create(holder.transform, GameConfig.Boss(k).boss);
+                List<Mesh> built = new List<Mesh>(t.OwnedMeshes);
+                Assert.GreaterOrEqual(built.Count, 5, k + ": zone/fill, hatch, rim, stun ring and its two ink edges");
+                foreach (MeshFilter f in holder.GetComponentsInChildren<MeshFilter>(true))
+                    Assert.Contains(f.sharedMesh, built, k + ": " + f.name + " uses a mesh the telegraph doesn't own");
+                Object.Destroy(t.gameObject);
+                yield return null;
+                yield return null;
+                foreach (Mesh m in built) Assert.IsTrue(m == null, k + ": " + (m != null ? m.name : "a mesh") + " leaked");
+                Object.Destroy(holder);
+                yield return null;
+            }
+        }
+
         T Track<T>(T o) where T : Object { spawned.Add(o); return o; }
 
         [SetUp]
@@ -377,6 +443,7 @@ namespace ClosingCrew.Tests
                 Assert.That(eyes, Is.InRange(4, 8));
                 Assert.That(mouths, Is.InRange(1, 4));
                 Assert.AreEqual(EnemyLook.WarmEye(rig.enemyLibrary.EyeColorOf(rig.look.eyes), rig.look), rig.Part("BeastEye_1").color); // Juice2 A46
+                AssertHex(ExpectedEyeHex[rig.look.eyes], rig.Part("BeastEye_1").color, "Enemy" + i + " beast eye (D23: the literal target)");
             }
         }
 
@@ -391,6 +458,7 @@ namespace ClosingCrew.Tests
                 EnemyAppearance a = rig.look;
                 Assert.AreEqual(EnemyType.GiantWorm, a.type);
                 Color flesh = EnemyLook.WarmSkin(rig.enemyLibrary.SkinColorOf(a.skin), a.skin); // Juice2 A46
+                AssertHex(ExpectedWormHex[a.skin], flesh, "Enemy" + i + " worm flesh (D23: the literal target)");
                 int rings = 0, spines = 0;
                 for (int k = 1; k <= EnemyLook.WormSegments; k++)
                 {
@@ -474,6 +542,7 @@ namespace ClosingCrew.Tests
                 Assert.AreEqual(plate, rig.Part("Head").color);
                 Assert.AreEqual("robot_eye_" + EnemyLook.RobotKey(a.robotHead), SpriteName(rig, "Eye_L"));
                 Assert.AreEqual(glow, rig.Part("Eye_L").color, "eyes glow in the eye colour");
+                AssertHex(ExpectedEyeHex[a.eyes], glow, "Enemy" + i + " robot eye glow (D23: the literal target)");
                 Assert.AreEqual(a.robotHead == RobotHead.SkullFaceplate, SpriteName(rig, "Eye_R") != null, "only the skull faceplate has two eyes");
                 Assert.AreEqual("robot_core", SpriteName(rig, "Core"), "glowing chest core");
                 Assert.AreEqual(glow, rig.Part("Core").color);

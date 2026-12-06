@@ -44,21 +44,21 @@ PARTS = {}            # name -> (svg body, bbox)
 MAX_PX = 2048         # Unity's default max texture size: no boss part may be larger
 
 # ------------------------------------------------------------------ hatched shadow slabs (LEV-71 D12)
-# The shared slab (gp.slab) hatches with the crew's pattern: 4.5 art units = 0.0225 world units between strokes. On a
-# regular enemy that hatch is reviewed at 200 px per world unit (EnemyLineup.png), where it reads as ink strokes 4.5 px
-# apart. A boss is 2.5-3.5x taller and is framed at half that zoom or less (BossLineup.png 100 px/unit, the state
-# sheets 60), so the same world spacing falls to ~2 px and merges into a flat grey plane: the bosses looked smoother
-# and more cartoon-like than the cast. Boss slabs therefore hatch with the same pattern (angle, stroke-to-gap ratio,
-# opacity) at twice the world spacing, so that they show the regular enemies' on-screen stroke spacing at the zoom the
-# bosses are seen at. Spacing is set in world units and converted to art units (1 art unit = gp.SCALE / gp.PPU world).
+# The shared slab (gp.slab) hatches with the crew's pattern (gp.HATCH). LEV-71 D12 gave the bosses a pattern of their
+# own at twice the world spacing, because the shared one was then 4.5 art units and merged into a flat grey plane at
+# the zoom the bosses are framed at (BossLineup.png 100 px/unit, the state sheets 60). Juice2 A18 widened the shared
+# hatch to 9 units, 2.4 wide at 0.7: exactly the spacing D12 chose for bosses, and readable (>= 2 px apart) at boss
+# zoom. So bosses now hatch with the shared spacing, stroke and opacity, one hatch for the whole cast (R6). The boss
+# pattern is kept as its own id so add() can inject it into boss parts unchanged.
+# R6 / D20: the stroke is centred in its tile (x = BOSS_HATCH / 2). At x = 0 it sat on the tile edge and half of it
+# was clipped, so the hatch read as half-width grey lines.
 ART_UNIT = gp.SCALE / gp.PPU                         # 0.005 world units per art unit
-REGULAR_HATCH_WORLD = 4.5 * ART_UNIT                 # the shared #hatch pattern (generate_parts.DEFS): 0.0225 world
-BOSS_HATCH_WORLD = 2.0 * REGULAR_HATCH_WORLD         # 0.045 world units between strokes
-BOSS_HATCH = BOSS_HATCH_WORLD / ART_UNIT             # 9 art units (18 source px)
-BOSS_HATCH_STROKE = BOSS_HATCH * 1.1 / 4.5           # the shared pattern's stroke-to-spacing ratio: 2.2 art units
+BOSS_HATCH = gp.HATCH                                # 9 art units = 0.045 world units between strokes
+BOSS_HATCH_STROKE = gp.HATCH_W                       # 2.4 art units
+BOSS_HATCH_OP = gp.HATCH_OP                          # 0.7
 BOSS_HATCH_DEFS = (f'<defs><pattern id="bhatch" width="{BOSS_HATCH:.2f}" height="{BOSS_HATCH:.2f}" patternUnits="userSpaceOnUse" '
-                   f'patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="{BOSS_HATCH:.2f}" stroke="{INK}" '
-                   f'stroke-width="{BOSS_HATCH_STROKE:.2f}" opacity="0.55"/></pattern></defs>')
+                   f'patternTransform="rotate(35)"><line x1="{BOSS_HATCH / 2:.2f}" y1="0" x2="{BOSS_HATCH / 2:.2f}" y2="{BOSS_HATCH:.2f}" stroke="{INK}" '
+                   f'stroke-width="{BOSS_HATCH_STROKE:.2f}" opacity="{BOSS_HATCH_OP}"/></pattern></defs>')
 
 
 def slab(p, op=0.38, hatch=True):
@@ -163,15 +163,11 @@ def claw(base, tip, w, col=CLAW):
     return P(tapered(c, w, 1.2), col, 3) + f'<polygon points="{pts(tapered(c[:4], w * 0.3, 1))}" fill="{CLAW_H}" opacity="0.8"/>'
 
 
-def glow(rx, ry, gid, cx=0, cy=0, col="#fff", op=0.9, soft=False):
+def glow(rx, ry, gid, cx=0, cy=0, col="#fff", op=0.9):
     """Juice2 A13: a hard-edged, inked two-step glow (no radial gradient), same size, colour and strength as before.
-    soft=True keeps the original radial gradient: only the Titan Lizard's throat and frill use it, because its design is
-    kept untouched apart from the halo (a Studio Director call, see T4_HandOff.md)."""
-    if not soft:
-        return ge.stepped_glow(rx, ry, cx, cy, col, op, ink=2.5)
-    return (f'<defs><radialGradient id="{gid}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{col}" stop-opacity="{op}"/>'
-            f'<stop offset="0.5" stop-color="{col}" stop-opacity="{op * 0.45:.2f}"/><stop offset="1" stop-color="{col}" stop-opacity="0"/></radialGradient></defs>'
-            f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#{gid})"/>')
+    Q4 (R6): the Titan Lizard's eye slits, throat and frill are stepped too; no boss keeps a soft gradient (gid is kept
+    so call sites are unchanged; nothing references it now)."""
+    return ge.stepped_glow(rx, ry, cx, cy, col, op, ink=2.5)
 
 
 def scales(x0, y0, x1, y1, r, seed, op=0.55):
@@ -308,11 +304,11 @@ add("boss_eye_small", (-16, -14, 16, 14),
     glow(15, 13, "bes", op=0.7) + f'<circle cx="0" cy="0" r="6" fill="{WHITE}" stroke="{INK}" stroke-width="2.5"/><circle cx="0.5" cy="0.5" r="2.4" fill="{INK}"/>'
     + '<rect x="-3" y="-4" width="2.4" height="2.4" fill="#fff"/>')
 add("boss_eye_slit", (-30, -20, 30, 20),
-    glow(28, 18, "bsl", soft=True) + P([(-22, 0), (-10, -10), (10, -10), (22, 0), (10, 9), (-10, 9)], WHITE, 3)
+    glow(28, 18, "bsl") + P([(-22, 0), (-10, -10), (10, -10), (22, 0), (10, 9), (-10, 9)], WHITE, 3)
     + f'<polygon points="{pts([(-1.6, -9), (1.6, -9), (2.2, 0), (1.6, 8), (-1.6, 8), (-2.2, 0)])}" fill="{INK}"/>'
     + line("M-24,-6 L-8,-14 L12,-13 L24,-5", 5))                                                   # heavy lid
 add("boss_eye_slit_side", (-22, -18, 22, 18),
-    glow(20, 16, "bsls", soft=True) + P([(-12, 0), (-4, -8), (10, -6), (14, 0), (6, 7), (-8, 6)], WHITE, 3)
+    glow(20, 16, "bsls") + P([(-12, 0), (-4, -8), (10, -6), (14, 0), (6, 7), (-8, 6)], WHITE, 3)
     + f'<polygon points="{pts([(2, -7), (4.6, -7), (5, 6), (2, 6)])}" fill="{INK}"/>' + line("M-14,-5 L-2,-12 L14,-9", 5))
 
 
@@ -1096,7 +1092,7 @@ def lz_throat(view):
     """ThroatGlow (fixed colours, on the Neck joint): the throat sac swollen under the jaw, glowing through a web of
     cracks in the hide. The charge clip scales it in from 0, so it reads as the throat swelling."""
     cx, cy, rx, ry = (110, 24, 96, 70) if view == "side" else (0, -4, 104, 76)
-    o = glow(rx * 1.5, ry * 1.5, f"tg{view[0]}", cx, cy, GLOW_MID, 0.7, soft=True)
+    o = glow(rx * 1.5, ry * 1.5, f"tg{view[0]}", cx, cy, GLOW_MID, 0.7)
     o += P(ell(cx, cy, rx, ry, 28), LZ_OCHRE, 6)
     o += P(ell(cx, cy + ry * 0.15, rx * 0.72, ry * 0.62, 24), GLOW_EDGE, 0, 'opacity="0.55"')
     for i in range(9):   # the web of glowing cracks
@@ -1250,7 +1246,7 @@ def lz_frill(view):
     side = view == "side"
     base, root = (LZ_FRILL_SIDE, (-50, -110)) if side else (LZ_FRILL_FRONT, (0, -120))
     flared = [(root[0] + (x - root[0]) * 1.35, root[1] + (y - root[1]) * 1.35) for x, y in base]
-    o = glow(230 if not side else 170, 190, f"fg{view[0]}", root[0], root[1] - 60, GLOW_MID, 0.6, soft=True)
+    o = glow(230 if not side else 170, 190, f"fg{view[0]}", root[0], root[1] - 60, GLOW_MID, 0.6)
     o += P(jag(flared, 12, 34, 3), GLOW_EDGE, 6)
     inner = [(root[0] + (x - root[0]) * 0.72, root[1] + (y - root[1]) * 0.72) for x, y in flared]
     o += P(inner, GLOW_MID, 0)

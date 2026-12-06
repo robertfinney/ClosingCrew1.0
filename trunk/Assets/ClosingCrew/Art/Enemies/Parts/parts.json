@@ -1668,14 +1668,6 @@
    "width": 304
   },
   {
-   "file": "backlight.png",
-   "height": 172,
-   "name": "backlight",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 472
-  },
-  {
    "file": "beast_body.png",
    "height": 456,
    "name": "beast_body",
