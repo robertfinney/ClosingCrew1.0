@@ -116,6 +116,10 @@ namespace ClosingCrew.EditorTools
 
         /// <summary>Every armor piece name an armor may draw (ArmorDress): the head views, the torso back and each limb
         /// piece, shared and per side ("sleeve", "sleeve_L", "sleeve_R").</summary>
+        /// <summary>A weapon's finger layer (gear_&lt;ID&gt;_fingers, R7 / A25): drawn over the hand, on the Weapon bone's
+        /// transform, so the fingers close over the grip.</summary>
+        public const string FingersPiece = "fingers";
+
         public static List<string> PieceNames()
         {
             List<string> names = new List<string> { ArmorDress.HeadPiece, ArmorDress.HeadSidePiece, ArmorDress.HeadBackPiece, ArmorDress.BackPiece };
@@ -254,6 +258,9 @@ namespace ClosingCrew.EditorTools
                     d.howObtained = e.howObtained;
                     d.notes = e.notes;
                     d.gearAngle = e.gearAngle;
+                    // R7 (A25): the finger layer the generator drew over the grip (gear_<ID>_fingers), for the crew rig.
+                    Sprite fingers = PartSprite(ItemCatalog.PieceSprite(id, FingersPiece));
+                    if (fingers != null) d.pieces = new[] { new ItemDefinition.GearPiece { name = FingersPiece, sprite = fingers } };
                     if (e.def == null) // Vodka Firebomb: the thrown Vodka (WeaponStats.csv row "Vodka (thrown)")
                     {
                         ProductDef p = ItemCatalog.FirebombProduct;
@@ -691,10 +698,12 @@ namespace ClosingCrew.EditorTools
         public const float CardDepthBias = 0.25f;
         const float PickupGlowSwell = ItemVisual.PickupGlowSwell, ShadowHeight = ItemVisual.ShadowHeight, GlowHeight = ItemVisual.GlowHeight;
 
-        /// <summary>Drop shadow width from the item's footprint: 0.9 of its sprite width, 0.3 .. ShadowMax (D3).</summary>
+        /// <summary>Drop shadow width from the item's footprint: 0.9 of its sprite width as drawn on the ground (at
+        /// <see cref="ItemVisual.LootScale"/>; R7: it was the unscaled width, so the rings sat inside the scaled loot),
+        /// 0.3 .. ShadowMax (D3).</summary>
         public static float ShadowWidth(Sprite world)
         {
-            float width = world != null ? world.bounds.size.x : 0.5f;
+            float width = world != null ? world.bounds.size.x * ItemVisual.LootScale(world) : 0.5f;
             return Mathf.Clamp(width * 0.9f, 0.3f, ItemVisual.ShadowMax);
         }
 

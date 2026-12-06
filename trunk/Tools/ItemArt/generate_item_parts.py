@@ -27,6 +27,10 @@ Juice pass 2 (LEV-84, audit A23-A27):
   A25  GEAR_OFFSET fits every hafted weapon's grip to the fist (see grip notes there).
   A26  the alien gear uses the shock greens of the VFX (SHOCK_*), and no other gear carries a cold accent.
   A27  warm(): cold blue-greys on weapons and armour become warm steel, slab shadows a warm umber.
+Round 2 (R7, LEV-104): the loot rim is 6-8 units (about 2 screen px) and the contact shadow reaches past it, the filter
+regions cover the whole canvas and the hatch line is centred (R5's D20), slabs multiply lit steel to STEEL_SHADOW, solid
+dot() / flat() shapes and the knife pommel join the A23 contour, and every held weapon gets a finger layer
+(gear_<ID>_fingers, FINGERS).
 
 The item IDs and variant flavours here mirror Scripts/Items/ItemCatalog.cs (the C# source of truth for stats).
 
@@ -93,13 +97,16 @@ def ell(cx, cy, rx, ry, fill, sw=SW, extra=""):
     return f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{fill}" stroke="{INK}" stroke-width="{sw * K:.2f}" {extra}/>'
 
 def dot(cx, cy, r, fill, op=1.0):
+    # R7 (A23): a solid dot gets the outer ink of a shape drawn at SW (SW / 2 past its edge); glows and see-through dots
+    # stay unlined
     if SIL:
-        return ""
+        return f'<circle cx="{cx}" cy="{cy}" r="{r + SW * K / 2:.2f}" fill="{INK}"/>' if op >= 1 and fill != INK else ""
     return f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill}" opacity="{op}"/>'
 
 def flat(p, fill, op=1.0):
-    if SIL:
-        return ""
+    if SIL:   # R7 (A23): as dot(); shadows, tints and highlights (op < 1) stay unlined
+        return (f'<polygon points="{pts(p)}" fill="{INK}" stroke="{INK}" stroke-width="{SW * K:.2f}" stroke-linejoin="round"/>'
+                if op >= 1 and fill != INK else "")
     return f'<polygon points="{pts(p)}" fill="{fill}" opacity="{op}"/>'
 
 def inked(fn):
@@ -118,8 +125,16 @@ def inked(fn):
 # A27: weapons and armour in warm steel. Every low-saturation blue-grey (hue 180-260, saturation <= 0.25) keeps its
 # lightness and turns to the steel hue of STEEL_LIT; the black of the slab shadows becomes a warm umber. Saturated
 # colours are paint (the harpoon gun's blue, the football gear's navy) and stay.
+# R7: the slabs were #2a1a0e at their 0.3-0.45 opacity, which left lit steel at #827a6e, not the audit's STEEL_SHADOW.
+# They now multiply by STEEL_SHADOW, with the opacity scaled so the usual 0.38 slab turns STEEL_LIT into STEEL_SHADOW
+# (opacity 0.8). A multiply only darkens: dark paint keeps its hue and never lifts toward the umber.
 STEEL_LIT, STEEL_SHADOW = "#b8b4a8", "#5a5048"
-SLAB_WARM = "#2a1a0e"
+SLAB_GAIN = 0.8 / 0.38
+_SLAB = re.compile(r'fill="#000" opacity="([0-9.]+)"')
+
+def _warm_slab(m):
+    return f'fill="{STEEL_SHADOW}" opacity="{min(1.0, float(m.group(1)) * SLAB_GAIN):.2f}" style="mix-blend-mode:multiply"'
+
 COLD_KEEP = {"ShockRifle", "AlienPlating", "MotorcycleHelmet"}   # the alien gear, and the helmet's navy paint (D5)
 _HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
 
@@ -134,7 +149,7 @@ def _warm_hex(m):
 def warm(svg, iid):
     if iid in COLD_KEEP:
         return svg
-    return _HEX.sub(_warm_hex, svg).replace('fill="#000" opacity', f'fill="{SLAB_WARM}" opacity')
+    return _SLAB.sub(_warm_slab, _HEX.sub(_warm_hex, svg))
 
 def rgb(h):
     h = h.lstrip("#")
@@ -170,17 +185,18 @@ def can(cx, r, top, bot, body, lid="#b8bcc4", ry=None):
     o += ell(cx, top, r, ry, lid, SW * 0.8)
     return o
 
-def ground(w, op=0.45):
-    """Contact shadow under a world sprite (drawn outside the halo)."""
-    return flat([(-w * 0.55, 1), (-w * 0.35, -3), (w * 0.4, -3), (w * 0.58, 1), (w * 0.38, 4), (-w * 0.4, 4)], "#000", op)
+def ground(w, op=0.45, depth=4):
+    """Contact shadow under a world sprite (drawn outside the halo), reaching depth units below the base. R7: under a
+    loot rim it reaches past the rim (see build()), which otherwise hid all but its tips."""
+    return flat([(-w * 0.55, 1), (-w * 0.35, -3), (w * 0.4, -3), (w * 0.58, 1), (w * 0.38, depth), (-w * 0.4, depth)], "#000", op)
 
 # ------------------------------------------------------------------ registry
 PARTS = {}   # name -> {"body", "bbox", "halo", "under", "kind", "item"}
 ITEMS = []   # (id, kind, draw, icon angle, world angle, world scale)
 EXTRAS = []  # (name, draw, kind, item, halo, shadow width, scale): sprites drawn as is (pivot 0,0), see sprite()
 
-def add(name, body, bbox, kind, item, halo=None, under=""):
-    PARTS[name] = {"body": body, "bbox": bbox, "halo": halo, "under": under, "kind": kind, "item": item}
+def add(name, body, bbox, kind, item, halo=None, under="", rim=0):
+    PARTS[name] = {"body": body, "bbox": bbox, "halo": halo, "under": under, "kind": kind, "item": item, "rim": rim}
 
 def item(iid, kind, icon_angle=-10, world_angle=0, world_scale=1.0):
     """Registers a drawing: fn() -> (svg body, tight bbox (minx, miny, maxx, maxy)) with the pivot/grip at 0,0.
@@ -244,9 +260,16 @@ BASKET_WIDTH = 120   # the customer's basket is ~0.6 world units wide (about tor
 BASKET_HANDLE = 78   # height of the handle's peak above the basket floor, in basket drawing units (see basket())
 MARGIN = 9   # half the ink + halo + jag, around every tight bbox
 # A24: a bone rim outside the black ink rim of every item world sprite (loot, shelf stock), never on icons or gear.
-# 3 art units are 6 px of the sprite, about 2 screen px on loot at play zoom (ItemVisual.LootScale). None turns it off.
-LOOT_RIM, LOOT_RIM_W = "#e8d8b0", 3
-WORLD_PAD = 5        # extra margin of world sprites: the loot rim plus the A23 silhouette past a thin edge
+# R7: the rim was 3 art units, which measured about 1 screen px. At ortho 12 on a 1080p screen 1 art unit is 0.225 px
+# before ItemVisual.LootScale, so the width is set per kind for about 2 px on screen:
+#   products, ammo and the small items (loot scale about 1.5): 6 units -> 2.0 px
+#   weapons and armour (loot scale 1 for the long ones, up to 1.75 for the Box Cutter): 8 units -> 1.8-3.2 px
+# None turns it off.
+LOOT_RIM = "#e8d8b0"
+LOOT_RIM_W = {"Weapon": 8, "Armor": 8}
+LOOT_RIM_W_DEFAULT = 6
+WORLD_PAD = 10       # extra margin of world sprites: the widest loot rim plus the A23 silhouette past a thin edge
+                     # (MARGIN + WORLD_PAD = 19 art units = ItemVisual.WorldSpriteMargin 0.095)
 GEAR_PAD = 4         # A23: margin round the measured GEAR_BBOX for the silhouette past a thin edge (pivot unchanged)
 
 # Item Revision D9: gear drawn smaller than its world sprite (scaled about the grip at 0,0; the ink stays SW).
@@ -273,6 +296,69 @@ GEAR_OFFSET = {
     "Glaive": (8, -19), "Gladius": (8, -11), "Machete": (7, -6),   # short grips: guard at the fist edge
     "SharpenedFireAxe": (6, 10), "SharpenedCrowbar": (7, 12), "RazorBat": (7, 8), "BarbedWireBat": (7, 8),
 }
+
+# R7 (A25): the finger overlap. CharacterLook draws Hand_R over the Weapon slot, so the fist hid the grip: nothing showed
+# the fingers closing round it. gear_<ID>_fingers is a front layer for the crew rig, drawn in the gear sprite's frame and
+# with its pivot (the fist centre), so it rides the Weapon bone exactly: four curled fingers across the grip, white for
+# the skin tint like the hand part. They reach FINGER_OVERLAP past the grip's ink on both sides (5 sprite px), so the
+# fingertips show wrapping the haft where it leaves the fist. The rig draws it over the hand (see R7_HandOff.md).
+# Per weapon: (cx, cy, rotation, half): the grip axis crosses (cx, cy) in the drawing frame (before GEAR_OFFSET), the
+# rotation turns the finger stack from a haft along y onto the grip axis, and half is half the grip's width to the
+# outer edge of its ink. The hafts and stock wrists were measured on the row through the fist centre (resvg render of
+# gear_<ID>); the pistol grips follow their _pgrip() polygon (fingers_on_pgrip()).
+FINGER_OVERLAP = 2.5
+FINGER_COUNT, FINGER_H = 4, 6.0
+
+def fingers_on_pgrip(iid, x0, top, w, h, rake):
+    """Fingers across a pistol grip hanging toward +x from (x0, top) (see item_parts_weapons._pgrip): centred where its
+    axis passes closest to the fist centre, at least 6 units inside the grip's ends."""
+    dx, dy = GEAR_OFFSET.get(iid, (0, 0))
+    ax, ay = x0, top + h / 2
+    n = math.hypot(w, rake)
+    ux, uy = w / n, rake / n
+    t = min(max((-dx - ax) * ux + (-dy - ay) * uy, 6), n - 6)
+    half = h * w / n / 2 + 4.5   # the grip's own half width plus its outer ink (SW - sw / 2 for sw 5)
+    return (round(ax + ux * t, 1), round(ay + uy * t, 1), round(math.degrees(math.atan2(-ux, uy)), 1), round(half, 1))
+
+FINGERS = {
+    "BoxCutter": (0, -13, 0, 8.5), "BaseballBat": (0, -8, 0, 10), "Crowbar": (0, -12, 0, 10.5), "FireAxe": (0, -10, 0, 7.5),
+    "Katana": (0, 9, 0, 10), "GreatAxe": (0, 1, 0, 11), "Morningstar": (0, -7, 0, 11), "Warhammer": (0, -6, 0, 11),
+    "Axe": (-0.2, -8, 0, 9.3), "Glaive": (0, 19, 0, 8.5), "Gladius": (0, 11, 0, 9.5), "Machete": (0.3, 6, 0, 11.8),
+    "SharpenedFireAxe": (0, -10, 0, 7.5), "SharpenedCrowbar": (0, -12, 0, 10.5), "RazorBat": (0, -8, 0, 11),
+    "BarbedWireBat": (0, -8, 0, 10),
+    # stock wrists and the bow's grip (no GEAR_OFFSET: the fist closes at 0,0)
+    "ScopedRifle": (-4.3, 0, 0, 13.3), "DoubleBarrelShotgun": (-6.8, 0, 0, 15.3), "CombatShotgun": (-6.3, 0, 0, 14.8),
+    "Crossbow": (-4.5, 0, 0, 13), "CompositeBow": (-5, 0, 0, 12.5),
+    # pistol grips
+    "Pistol9mm": fingers_on_pgrip("Pistol9mm", -12, -14, 26, 16, 8),
+    "SubmachineGun": fingers_on_pgrip("SubmachineGun", -8, -12, 22, 15, 7),
+    "Flamethrower": fingers_on_pgrip("Flamethrower", -6, -10, 32, 14, 6),
+    "RocketLauncher": fingers_on_pgrip("RocketLauncher", 4, -12, 20, 16, 6),
+    "HarpoonGun": fingers_on_pgrip("HarpoonGun", 0, -12, 20, 16, 7),
+    "ShockRifle": fingers_on_pgrip("ShockRifle", 10, -14, 18, 16, 6),
+    "NailGun": fingers_on_pgrip("NailGun", -8, -16, 28, 18, 9),
+}
+# Not fingered: the Chainsaw (a loop handle), and the thrown weapons, which the hand holds round rather than across
+# (Throwing Knives, Rotten Avocados, Vodka Firebomb).
+
+def fingers(iid):
+    """The finger layer of a weapon: () -> (svg, tight bbox) in its drawing frame."""
+    cx, cy, rot, half = FINGERS[iid]
+    def draw():
+        x = half + FINGER_OVERLAP
+        y0 = -FINGER_COUNT * FINGER_H / 2
+        y1 = -y0
+        o = path(f"M{-x + 3},{y0} L{x - 3},{y0} Q{x},{y0} {x},{y0 + 3} L{x},{y1 - 3} Q{x},{y1} {x - 3},{y1} "
+                 f"L{-x + 3},{y1} Q{-x},{y1} {-x},{y1 - 3} L{-x},{y0 + 3} Q{-x},{y0} {-x + 3},{y0} Z", WHITE, 5)
+        o += slab([(x * 0.35, y0 + 1), (x - 1, y0 + 1), (x - 1, y1 - 1), (x * 0.35, y1 - 1)], 0.4, False)
+        for i in range(1, FINGER_COUNT):   # the creases between the fingers, curling at the tips
+            y = y0 + i * FINGER_H
+            o += line(f"M{-x + 2},{y} L{x - 4},{y} Q{x - 1},{y} {x - 1},{y - 2}", 2.5, 0.85)
+        o += line(f"M{x - 2.5},{y0 + 2} L{x - 2.5},{y1 - 2}", 2, 0.5)   # knuckle ridge over the tips
+        corners = rotated_box((-x, y0, x, y1), rot, 1)
+        return (f'<g transform="translate({cx},{cy}) rotate({rot})">{o}</g>',
+                (corners[0] + cx, corners[1] + cy, corners[2] + cx, corners[3] + cy))
+    return draw
 
 def grow(b, m=MARGIN):
     return (b[0] - m, b[1] - m, b[2] + m, b[3] + m)
@@ -307,6 +393,12 @@ def build():
                 gbody = f'<g transform="translate({dx},{dy})">{gbody}</g>'
                 gear_bbox = (gear_bbox[0] + dx, gear_bbox[1] + dy, gear_bbox[2] + dx, gear_bbox[3] + dy)
             add("gear_" + iid, gbody, gear_bbox, "gear", iid)
+            if iid in FINGERS and gs == 1.0:   # R7 (A25): the finger layer, with the gear's offset (so the same pivot)
+                fbody, fbox = fingers(iid)()
+                if dx or dy:
+                    fbody = f'<g transform="translate({dx},{dy})">{fbody}</g>'
+                    fbox = (fbox[0] + dx, fbox[1] + dy, fbox[2] + dx, fbox[3] + dy)
+                add("gear_" + iid + "_fingers", fbody, grow(fbox), "piece", iid)
         if iid in DISPLAY:   # world sprite and icon from the set drawing
             fn = gear_draw(DISPLAY[iid], iid)
             body, tight = fn()
@@ -319,8 +411,9 @@ def build():
         # LEV-42 (D5): weapons get no baked contact shadow. On a long weapon it showed as a dark line over the
         # prefab's own Shadow and Glow and rotated with the Swing / Fire / Throw clips. Products keep it: they also
         # stand as bare cards on shelves, with no Shadow node.
-        under = "" if kind == "Weapon" else ground(wbox[2] - wbox[0])
-        add("world_" + iid, wbody, grow(wbox, MARGIN + WORLD_PAD), "world", iid, halo="halol" if LOOT_RIM else "halo", under=under)
+        rim = LOOT_RIM_W.get(kind, LOOT_RIM_W_DEFAULT) if LOOT_RIM else 0
+        under = "" if kind == "Weapon" else ground(wbox[2] - wbox[0], depth=(1.5 + rim + 4) if rim else 4)
+        add("world_" + iid, wbody, grow(wbox, MARGIN + WORLD_PAD), "world", iid, halo="halol" if rim else "halo", under=under, rim=rim)
         k, tr = icon_transform(tight, ia)
         K = max(1.0, ICON_INK / (SW * k))
         ibody, _ = fn()
@@ -368,7 +461,7 @@ CUE = {
     "CandyBar": ("#e8b23a", "#d8321e", "#e8dcc0"),      # caramel gold, peanut red, cream band on the slim dark bar
     "BeefJerky": ("#e2cf9c", "#e8862a", "#c41e16"),     # kraft, teriyaki orange, hot pepper red
     "TeriyakiBowl": ("#e8b02a", "#c8281e", "#4a9a2a"),  # chicken gold, beef red, tofu green (the sleeve band)
-    "Lasagna": ("#3a1a10", "#f0c83a", "#4a9a2a"),       # beef dark brown, cheese yellow, spinach green
+    "Lasagna": ("#6a2410", "#f0c83a", "#4a9a2a"),       # beef brown, cheese yellow, spinach green
     "Vodka": ("#3a6ac8", "#e8c23a", "#c8281e"),         # classic blue, citrus yellow, pepper red (label and cap)
     "Wine": ("#efe3c8", "#f0b83a", "#2c3450"),          # cabernet cream, merlot gold, pinot noir blue-black label
 }
@@ -377,6 +470,9 @@ CUE = {
 # 0.06). The flavour blocks grew instead of the rim shrinking: the Teriyaki Bowl gains a flavour sticker on its dome
 # lid and loses the black brand tab over its sleeve, the Energy Drink's stripe doubles in height (Citrus Volt red-orange,
 # further from Lime Surge), and the Pinot Noir label is blue-black (pure ink black dropped out of the cue colour).
+# R7: the wider rim (6 units) pulled them together again (Lasagna 1/3 0.057, Beer 1/2 0.056). The Lasagna lid takes the
+# flavour colour and its beef panel is a lighter brown (#6a2410, was #3a1a10, which counted as ink), and the Amber's
+# label is red with a gold stripe (it was gold like the Lager can). The lowest pair is now Candy Bar 1/3 at 0.072.
 
 def product(base):
     def deco(fn):
@@ -487,7 +583,7 @@ def energy(v):
 def lasagna(v):
     c = BASE["Lasagna"]
     band = CUE["Lasagna"][v - 1]
-    o = cuboid(-40, 32, -32, 0, 24, c)
+    o = cuboid(-40, 32, -32, 0, 24, c, top=band)   # R7: the lid carries the flavour colour too (see CUE)
     o += P([(-36, -28), (2, -28), (2, -6), (-36, -6)], "#f0e2c0", 4)          # photo frame
     layers = {1: ("#e8c468", "#8a1a10", "#e8c468", "#6a2a14"), 2: ("#e8c468", "#f4e8b0", "#e8c468", "#f0d060"),
               3: ("#e8c468", "#3a7a2a", "#e8c468", "#5a9a3a")}[v]
@@ -573,8 +669,8 @@ def beer(v):
     glass, shape, top = (("#8a4a14", LONGNECK, -80), ("#2a1a10", STUBBY, -70))[v - 2]
     o = P(shape, glass)
     o += P([(-5.5, top + 2), (5.5, top + 2), (5.5, top - 6), (-5.5, top - 6)], "#c8c0b0", 3.5)   # crown cap
-    if v == 2:   # amber: gold label, red stripe, neck label
-        o += P([(-12, -40), (12, -40), (12, -16), (-12, -16)], c, 4) + line("M-12,-28 L12,-28", 4, 1, "#b2231a")
+    if v == 2:   # amber: red label, gold stripe, neck label (R7: the label was gold like the lager can)
+        o += P([(-12, -40), (12, -40), (12, -16), (-12, -16)], "#b2231a", 4) + line("M-12,-28 L12,-28", 4, 1, c)
         o += P([(-4.5, -66), (4.5, -66), (4.5, -58), (-4.5, -58)], c, 2.5)
     else:         # stout: cream label in a gold frame, black harp-ish band
         o += P([(-14, -38), (14, -38), (14, -12), (-14, -12)], "#efe3c8", 4) + line("M-12,-36 L12,-36 L12,-14 L-12,-14 Z", 2, 1, c)
@@ -761,23 +857,32 @@ def load_extensions():
 load_extensions()
 
 # ------------------------------------------------------------------ render
-DEFS = f"""<defs>
-<filter id="jag" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+HATCH = 4.5          # hatch spacing (art units)
+
+def defs_for(bbox, rim=0):
+    """The filters and the hatch of one sprite. R7 (R5's D20 for the shared renderer, which items keep a copy of):
+    every filter region is the whole canvas in user space. A percentage region is measured on the geometry without its
+    stroke, so the old -10 % jag and -15 % halo regions clipped the ink, the halo and the loot rim off short and thin
+    items. The hatch line sits in the middle of its tile (it was on the edge, so half of it was cut off)."""
+    minx, miny, maxx, maxy = bbox
+    reg = f'filterUnits="userSpaceOnUse" x="{minx}" y="{miny}" width="{maxx - minx}" height="{maxy - miny}"'
+    return f"""<defs>
+<filter id="jag" {reg} color-interpolation-filters="sRGB">
   <feTurbulence type="turbulence" baseFrequency="0.12" numOctaves="1" seed="2" result="n"/>
   <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
-<pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-  <line x1="0" y1="0" x2="0" y2="4.5" stroke="{INK}" stroke-width="1.1" opacity="0.55"/></pattern>
-<filter id="halo" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+<pattern id="hatch" width="{HATCH}" height="{HATCH}" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+  <line x1="{HATCH / 2}" y1="0" x2="{HATCH / 2}" y2="{HATCH}" stroke="{INK}" stroke-width="1.1" opacity="0.55"/></pattern>
+<filter id="halo" {reg} color-interpolation-filters="sRGB">
   <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/>
   <feFlood flood-color="{HALO}" flood-opacity="1"/><feComposite in2="d" operator="in" result="h"/>
   <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="halol" x="-40%" y="-60%" width="180%" height="220%" color-interpolation-filters="sRGB">
-  <feMorphology in="SourceAlpha" operator="dilate" radius="{1.5 + LOOT_RIM_W}" result="o"/>
+<filter id="halol" {reg} color-interpolation-filters="sRGB">
+  <feMorphology in="SourceAlpha" operator="dilate" radius="{1.5 + rim}" result="o"/>
   <feFlood flood-color="{LOOT_RIM}" flood-opacity="1"/><feComposite in2="o" operator="in" result="r"/>
   <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/>
   <feFlood flood-color="{HALO}" flood-opacity="1"/><feComposite in2="d" operator="in" result="h"/>
   <feMerge><feMergeNode in="r"/><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="haloi" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+<filter id="haloi" {reg} color-interpolation-filters="sRGB">
   <feMorphology in="SourceAlpha" operator="dilate" radius="1.0" result="d"/>
   <feFlood flood-color="{HALO}" flood-opacity="1"/><feComposite in2="d" operator="in" result="h"/>
   <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -791,7 +896,7 @@ def svg_of(p):
     if p["halo"]:
         inner = f'{p["under"]}<g filter="url(#{p["halo"]})">{inner}</g>'
     return pw, ph, (f'<svg xmlns="http://www.w3.org/2000/svg" width="{pw}" height="{ph}" viewBox="{minx} {miny} {w} {h}">'
-                    f'{DEFS}{inner}</svg>')
+                    f'{defs_for(p["bbox"], p.get("rim", 0))}{inner}</svg>')
 
 def meta(name, p):
     minx, miny, maxx, maxy = p["bbox"]

@@ -272,7 +272,7 @@ def _knife(ang, length=46):
     c = COL["ThrowingKnives"]
     k = g.P([(-4, 8), (4, 8), (4, -12), (-4, -12)], "#24242a", 3.5)                             # cord-wrapped handle
     k += g.line("M-4,-1 L4,-3 M-4,-7 L4,-9", 1.6, 0.8, "#7a7a86")
-    k += f'<circle cx="0" cy="12" r="4.5" fill="none" stroke="{g.INK}" stroke-width="{2.5 * g.K:.2f}"/>'
+    k += g.path("M-5,12 A5,5 0 1 0 5,12 A5,5 0 1 0 -5,12 Z", "none", 4)                      # ring pommel (R7: in the A23 contour)
     k += g.P([(-5, -12), (5, -12), (6, -length + 16), (0, -length), (-5, -length + 18)], c, 4)
     k += g.slab([(1, -12), (5, -12), (6, -length + 16), (0, -length), (1, -length + 8)], 0.3, False)
     k += g.line(f"M-2,-16 L-2,{-length + 18}", 2, 0.9, "#ffffff")
