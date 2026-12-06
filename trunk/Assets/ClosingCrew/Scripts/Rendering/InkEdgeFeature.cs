@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
@@ -17,9 +18,10 @@ namespace ClosingCrew
     ///
     /// Width: <see cref="Settings.pixelsPer540"/> x screen height / 540 (2 px at 1080p on PC), capped by
     /// <see cref="Settings.maxPixels"/>. The pass samples +-half of that, so the line straddles the edge.
-    /// Mobile: depth only (no normals prepass) at a 1 px sample offset. If the Mobile frame budget fails, untick the
-    /// feature on Mobile_Renderer (it is then off on that tier only).
-    /// Perf A/B: launch with <c>-ccInkOff</c> to skip the pass without editing the renderer assets.
+    /// Mobile: depth only (no normals prepass) with <see cref="Settings.onePixel"/>, so the line is 1 px (round 2 R4,
+    /// A1). If the Mobile frame budget fails, untick the feature on Mobile_Renderer (it is then off on that tier only).
+    /// Perf A/B: launch with <c>-ccInkOff</c>, or on WebGL add <c>?ccInkOff</c> to the page URL, to skip the pass without
+    /// editing the renderer assets.
     /// </summary>
     public class InkEdgeFeature : ScriptableRendererFeature
     {
@@ -38,8 +40,12 @@ namespace ClosingCrew
             public float normalThreshold = 0.4f;
             [Tooltip("Depth only: second difference of depth per metre of sample span above this is a crease.")]
             public float creaseThreshold = 0.35f;
+            [Tooltip("Depth only, 16-bit depth buffer: the crease threshold is raised to at least this, so the depth steps don't speckle flat floors.")]
+            public float creaseThreshold16Bit = 0.6f;
             [Tooltip("Off: skip the depth-normals texture and find creases from depth alone (Mobile).")]
             public bool useNormals = true;
+            [Tooltip("1 px line: a 1 px offset, ink on one side of each edge only (Mobile). Ignores the width settings.")]
+            public bool onePixel = false;
         }
 
         public Settings settings = new Settings();
@@ -49,9 +55,25 @@ namespace ClosingCrew
         /// <summary>Resources path (no extension) of the shader.</summary>
         public const string ShaderResource = "ClosingCrewInkEdge";
         public const string OffArgument = "-ccInkOff";
+        /// <summary>WebGL players get no command line, so the page URL's query string is checked for this instead.</summary>
+        public const string OffUrlFlag = "ccInkOff";
 
-        /// <summary>Runtime switch (false skips the pass). Starts false when launched with <see cref="OffArgument"/>.</summary>
-        public static bool RuntimeEnabled = !HasArgument(OffArgument);
+        static bool? runtimeEnabled;
+
+        /// <summary>
+        /// Runtime switch (false skips the pass). Starts false when launched with <see cref="OffArgument"/>, or on WebGL
+        /// with <see cref="OffUrlFlag"/> in the URL query. Read lazily: Application.absoluteURL can't be called while the
+        /// renderer asset deserializes.
+        /// </summary>
+        public static bool RuntimeEnabled
+        {
+            get
+            {
+                if (!runtimeEnabled.HasValue) runtimeEnabled = !HasArgument(OffArgument) && !UrlHasFlag(OffUrlFlag);
+                return runtimeEnabled.Value;
+            }
+            set { runtimeEnabled = value; }
+        }
 
         Material material;
         InkEdgePass pass;
@@ -86,13 +108,24 @@ namespace ClosingCrew
         /// <summary>Line width in pixels for a target <paramref name="height"/> px tall (pure, so tests can check it).</summary>
         public static float LineWidth(Settings s, int height)
         {
+            if (s.onePixel) return 1f;
             return Mathf.Clamp(s.pixelsPer540 * height / 540f, 1f, Mathf.Max(1f, s.maxPixels));
         }
 
-        /// <summary>Sample offset in whole pixels: half the line width, at least 1.</summary>
+        /// <summary>Sample offset in whole pixels: half the line width, at least 1 (always 1 with <see cref="Settings.onePixel"/>).</summary>
         public static int SampleOffset(Settings s, int height)
         {
             return Mathf.Max(1, Mathf.RoundToInt(LineWidth(s, height) * 0.5f));
+        }
+
+        /// <summary>
+        /// Depth-only crease threshold for a depth buffer of <paramref name="depthBits"/> bits (0 = unknown). A 16-bit
+        /// buffer steps about 2.3 mm over the game camera's range, which puts the floor's second difference near 0.35 at
+        /// ortho 7 and above it at ortho 5.5 (D16), so it gets <see cref="Settings.creaseThreshold16Bit"/>.
+        /// </summary>
+        public static float CreaseThreshold(Settings s, int depthBits)
+        {
+            return depthBits > 0 && depthBits <= 16 ? Mathf.Max(s.creaseThreshold, s.creaseThreshold16Bit) : s.creaseThreshold;
         }
 
         static bool HasArgument(string arg)
@@ -102,6 +135,17 @@ namespace ClosingCrew
             return false;
         }
 
+        static bool UrlHasFlag(string flag)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            string url = Application.absoluteURL;
+            int query = string.IsNullOrEmpty(url) ? -1 : url.IndexOf('?');
+            return query >= 0 && url.IndexOf(flag, query, StringComparison.OrdinalIgnoreCase) >= 0;
+#else
+            return false;
+#endif
+        }
+
         class InkEdgePass : ScriptableRenderPass
         {
             static readonly int ColorId = Shader.PropertyToID("_InkColor");
@@ -109,9 +153,11 @@ namespace ClosingCrew
             static readonly int TargetId = Shader.PropertyToID("_InkTarget");
             static readonly int BlitScaleBiasId = Shader.PropertyToID("_BlitScaleBias");
             const string DepthOnlyKeyword = "_INK_DEPTH_ONLY";
+            const string OnePixelKeyword = "_INK_ONE_PX";
 
             Material material;
             Settings settings;
+            bool logged;
             readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
 
             public InkEdgePass() { profilingSampler = new ProfilingSampler("Ink Edge"); }
@@ -135,11 +181,27 @@ namespace ClosingCrew
                 if (!resources.cameraDepthTexture.IsValid()) return;
                 bool normals = settings.useNormals && resources.cameraNormalsTexture.IsValid();
                 CoreUtils.SetKeyword(material, DepthOnlyKeyword, !normals);
+                CoreUtils.SetKeyword(material, OnePixelKeyword, settings.onePixel);
 
                 RenderTextureDescriptor desc = cameraData.cameraTargetDescriptor; // already scaled by the render scale
                 int width = Mathf.Max(1, desc.width), height = Mathf.Max(1, desc.height);
                 Camera cam = cameraData.camera;
                 float viewHeight = cam != null && cam.orthographic ? cam.orthographicSize * 2f : 0f;
+
+                // The depth texture's precision is the lower of its own format and the attachment it was copied from
+                // (URP copies into an R32 colour texture on some platforms, which reports 0 depth bits).
+                int texBits = GraphicsFormatUtility.GetDepthBits(renderGraph.GetTextureDesc(resources.cameraDepthTexture).format);
+                int attBits = GraphicsFormatUtility.GetDepthBits(desc.depthStencilFormat);
+                int depthBits = texBits > 0 && attBits > 0 ? Mathf.Min(texBits, attBits) : Mathf.Max(texBits, attBits);
+                float crease = CreaseThreshold(settings, depthBits);
+
+                if (!logged && cameraData.cameraType == CameraType.Game)
+                {
+                    // One line per renderer, so a perf capture (or the WebGL console) shows which ink setup was measured.
+                    logged = true;
+                    Debug.Log($"[InkEdge] on: {LineWidth(settings, height)} px, {(normals ? "depth + normals" : "depth only")}, " +
+                              $"{depthBits}-bit depth, crease {crease:0.##}, {width}x{height}");
+                }
 
                 using (IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass<PassData>("Ink Edge", out PassData data, profilingSampler))
                 {
@@ -147,7 +209,7 @@ namespace ClosingCrew
                     data.block = block;
                     data.color = settings.color;
                     data.parameters = new Vector4(SampleOffset(settings, height), settings.depthThreshold,
-                        settings.normalThreshold, settings.creaseThreshold);
+                        settings.normalThreshold, crease);
                     // Metres per pixel (orthographic). Perspective views (scene view) fall back to ~1 cm, which is
                     // only used by the depth-only crease test.
                     data.target = new Vector4(width, height, viewHeight > 0f ? viewHeight / height : 0.01f, 0f);

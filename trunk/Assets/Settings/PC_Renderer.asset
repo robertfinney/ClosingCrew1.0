@@ -114,5 +114,7 @@ MonoBehaviour:
     depthThreshold: 0.1
     normalThreshold: 0.4
     creaseThreshold: 0.35
+    creaseThreshold16Bit: 0.6
     useNormals: 1
+    onePixel: 0
   shader: {fileID: 4800000, guid: f43b1127769a4960bd58d298c3463541, type: 3}
