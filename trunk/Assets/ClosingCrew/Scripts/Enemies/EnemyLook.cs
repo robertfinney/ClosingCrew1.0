@@ -330,7 +330,7 @@ namespace ClosingCrew
         {
             switch (slot)
             {
-                case "Backlight": return -2;               // the inked ground mark behind everything (Juice2 A13)
+                case "Backlight": return -2;               // unused since the rings were removed (2026-12-06); kept behind everything
                 case DeathFxBone: return 60;               // the ash / ember heap over the collapsed body (Juice2 A20)
                 case "Spikes": return 31;                  // over armor
                 case "Face": return 37;                    // teeth over facial hair, under the hair line
@@ -631,10 +631,9 @@ namespace ClosingCrew
                 if (a.weapon == EnemyWeapon.Baton) S("Weapon", lib.Get("weapon_baton"), white);
             }
 
-            // ---- the ground mark (Juice2 A13: replaces the airbrushed halo): an inked ground shadow at the feet with a hue
-            // rim in the type's colour, sized to the footprint. EnemyController hides it on death (a living threat).
-            // No ground mark under customers, enemies or bosses: the user removed the rings (2026-12-06). The Backlight
-            // slot is left unset, so the apply pass below hides it; the blob shadow still grounds every body.
+            // ---- no ground mark under customers, enemies or bosses: the user removed the rings (2026-12-06), and R6 deleted
+            // the mark's art and sizing. The Backlight slot is left unset, so the apply pass below hides it; the blob
+            // shadow still grounds every body.
 
             // ---- the family death heap (Juice2 A20): drawn at every rest; the Death clip scales its bone up from 0.
             if (!a.IsBoss && DeathFxSprite(a.type) != null) S(DeathFxBone, lib.Get(DeathFxSprite(a.type)), white);
@@ -821,42 +820,6 @@ namespace ClosingCrew
         /// Robot_Attack and the Robot_Idle pose; asserted by tests). The mirror swaps each pair's offsets from rest, so the
         /// mirrored thrust starts and ends in the same rest pose as the authored one.</summary>
         public static readonly float[] RobotThrustRest = { 4f, -4f, 16f, 16f, 3f, -3f };
-
-        /// <summary>Hue of the ground mark's rim per type (Juice2 A13: was the halo tint at 0.12-0.26 alpha; now opaque,
-        /// and the tint multiplies the mark's ink, which stays ink). Warm and ember for the living and the damned, bile
-        /// for the dead, a small cold accent for aliens only; the purples and steel blues are 30 % less saturated and
-        /// pulled warm (Juice2 A46).</summary>
-        public static Color Aura(EnemyType t)
-        {
-            switch (t)
-            {
-                case EnemyType.Human: return new Color(0.78f, 0.21f, 0.1f);           // fire red #C8361A: a hostile mob
-                case EnemyType.Zombie: return new Color(0.56f, 0.7f, 0.42f);          // bile green
-                case EnemyType.Alien: return new Color(0.5f, 0.85f, 0.95f);           // the one cold accent (aliens)
-                case EnemyType.Demon: return new Color(0.94f, 0.49f, 0.11f);          // ember #F07C1C
-                case EnemyType.TentacleBeast: return new Color(0.68f, 0.5f, 0.72f);   // muted mauve (was violet 0.75/0.45/0.95)
-                case EnemyType.GiantWorm: return new Color(0.95f, 0.72f, 0.42f);      // dusty ochre
-                case EnemyType.Robot: return new Color(0.8f, 0.8f, 0.76f);            // warm steel (was ice blue)
-                case EnemyType.Werewolf: return new Color(0.86f, 0.84f, 0.76f);       // bone moonlight (was cold blue)
-                case EnemyType.Bigfoot: return new Color(0.72f, 0.86f, 0.5f);         // deep-forest green
-                case EnemyType.Lizard: return new Color(1f, 0.62f, 0.22f);            // molten amber, like its glowing throat
-                default: return new Color(0.91f, 0.86f, 0.74f);                       // bone #E8DBBD
-            }
-        }
-
-        /// <summary>Width of the regular ground mark (x 1.1 units) per body: wider under the wide bodies.</summary>
-        public static float GroundMarkWidth(EnemyAppearance a)
-        {
-            switch (a.type)
-            {
-                case EnemyType.Alien: return 0.9f;
-                case EnemyType.Demon: return 1.25f;
-                case EnemyType.TentacleBeast: return 1.45f;
-                case EnemyType.GiantWorm: return 1.35f;
-                case EnemyType.Robot: return a.robotFrame == RobotFrame.Heavy ? 1.25f : 1.05f;
-                default: return 1f;
-            }
-        }
 
         /// <summary>The bone (and slot) of the family death heap.</summary>
         public const string DeathFxBone = "DeathFx";

@@ -368,6 +368,12 @@ namespace ClosingCrew
     {
         Transform zone, fill, hatch, rim, stunRing;
         BossDef boss;
+        /// <summary>D23: the zone's meshes are built per boss, so this telegraph owns them and frees them in
+        /// <see cref="OnDestroy"/> (they leaked on every boss spawn before).</summary>
+        readonly List<Mesh> meshes = new List<Mesh>();
+
+        /// <summary>Tests: the meshes this telegraph built (all destroyed with it).</summary>
+        public IReadOnlyList<Mesh> OwnedMeshes { get { return meshes; } }
 
         public static readonly Color StunGold = new Color(1f, 0.78f, 0.18f);
         /// <summary>The art's ink, #15110C.</summary>
@@ -395,20 +401,26 @@ namespace ClosingCrew
             BossTelegraph t = go.AddComponent<BossTelegraph>();
             t.boss = b;
             float degrees = b.heavyShape == BossHeavyShape.Cone ? b.coneAngle : 360f;
-            Mesh shape = Fan(b.heavyRadius, degrees);
+            Mesh shape = t.Own(Fan(b.heavyRadius, degrees));
             t.zone = Piece("Zone", go.transform, shape, new Color(0.45f, 0.04f, 0.03f), 0.03f);
             t.fill = Piece("Fill", go.transform, shape, new Color(1f, 0.22f, 0.08f), 0.05f);
             if (HatchMaterial != null)
-                t.hatch = Piece("Hatch", go.transform, Fan(b.heavyRadius, degrees, new Color(Ink.r, Ink.g, Ink.b, HatchAlpha)), HatchMaterial, 0.055f);
-            t.rim = Piece("Rim", go.transform, Outline(b.heavyRadius, degrees, RimWidth), InkMaterial, 0.06f);
+                t.hatch = Piece("Hatch", go.transform, t.Own(Fan(b.heavyRadius, degrees, new Color(Ink.r, Ink.g, Ink.b, HatchAlpha))), HatchMaterial, 0.055f);
+            t.rim = Piece("Rim", go.transform, t.Own(Outline(b.heavyRadius, degrees, RimWidth)), InkMaterial, 0.06f);
             t.StunRingRadius = EnemyAppearance.BossRadius(b.kind) + 0.4f;
-            t.stunRing = Piece("StunRing", parent, Ring(t.StunRingRadius, t.StunRingRadius + 0.35f), StunGold, 0.06f);
+            t.stunRing = Piece("StunRing", parent, t.Own(Ring(t.StunRingRadius, t.StunRingRadius + 0.35f)), StunGold, 0.06f);
             // The gold stun ring gets the same ink edge, inside and out (a child, so it pulses and hides with it).
-            Piece("Ink", t.stunRing, Ring(t.StunRingRadius - 0.06f, t.StunRingRadius, Ink), InkMaterial, 0.002f);
-            Piece("InkOuter", t.stunRing, Ring(t.StunRingRadius + 0.35f, t.StunRingRadius + 0.41f, Ink), InkMaterial, 0.002f);
+            Piece("Ink", t.stunRing, t.Own(Ring(t.StunRingRadius - 0.06f, t.StunRingRadius, Ink)), InkMaterial, 0.002f);
+            Piece("InkOuter", t.stunRing, t.Own(Ring(t.StunRingRadius + 0.35f, t.StunRingRadius + 0.41f, Ink)), InkMaterial, 0.002f);
             t.Show(false, Vector3.zero, Vector3.forward, 0f);
             t.ShowStun(false, Vector3.zero);
             return t;
+        }
+
+        Mesh Own(Mesh m)
+        {
+            meshes.Add(m);
+            return m;
         }
 
         static Transform Piece(string name, Transform parent, Mesh mesh, Color c, float y)
@@ -569,6 +581,13 @@ namespace ClosingCrew
         void OnDestroy()
         {
             if (stunRing != null) Destroy(stunRing.gameObject);
+            for (int i = 0; i < meshes.Count; i++)
+            {
+                if (meshes[i] == null) continue;
+                if (Application.isPlaying) Destroy(meshes[i]);
+                else DestroyImmediate(meshes[i]); // the editor capture (EnemyPipelineCapture.Boss) builds zones outside play
+            }
+            meshes.Clear();
         }
 
         public void Show(bool on, Vector3 point, Vector3 dir, float progress)

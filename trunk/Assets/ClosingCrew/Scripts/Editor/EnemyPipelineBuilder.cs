@@ -689,7 +689,8 @@ namespace ClosingCrew.EditorTools
                     // Juice2 A20: servos fail and it folds (0.6 s; was a 0.9 s stiff-plank topple): the head and arm
                     // twitch, then the knees drop it into a kneel, the torso folds forward over the hips and clanks, the
                     // head hangs. Bob drops a little past the kneel; EnemyRig.RestOnGround lifts it back so no plate ends
-                    // below the ground line. The sparks are T6's Vfx.HitSpark (not in this branch yet: see T4_HandOff).
+                    // below the ground line. The sparks are EnemyController.PlayDeathFx's Vfx.HitSpark: one burst from the
+                    // chest as it fails, one as it lands in the kneel (EnemyController.RobotLandSparkTime, 0.45 s).
                     .Rot("Head", 0f, 0f, 0.067f, 18f, 0.13f, -14f, 0.2f, 10f, 0.4f, -20f, 0.5f, -34f, 0.6f, -28f)
                     .Rot("Torso", 0f, 0f, 0.067f, -8f, 0.13f, 6f, 0.2f, 0f, 0.4f, -40f, 0.5f, -58f, 0.6f, -54f)
                     .Rot("Hips", 0f, 0f, 0.6f, 0f)
