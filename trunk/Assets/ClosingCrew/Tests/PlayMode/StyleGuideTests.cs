@@ -331,6 +331,11 @@ namespace ClosingCrew.Tests
             crew.SendMessage("RefreshEquipmentVisuals");
             yield return null;
             yield return null;
+            // CrewBody turns the rig to the crew's own facing every frame (a down diagonal here: x 0.9), so turn it
+            // side-on again right before reading the side view (R5b).
+            rig.Direction = CharacterDirection.Left;
+            rig.Direction = CharacterDirection.Right;
+            Assume.That(rig.View, Is.EqualTo(HeadView.Side), "side view");
             SpriteRenderer armor = rig.Part("Armor");
             if (CharacterLook.ProfileArmorSprite(rig) != null)
             {

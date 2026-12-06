@@ -83,9 +83,9 @@ namespace ClosingCrew
             new SlotDef("UpperArm_R", "UpperArm_R", "upperarm", 1, Tint.Skin, BackShade),
             new SlotDef("Forearm_R", "Forearm_R", "forearm", 1, Tint.Skin, BackShade),
             new SlotDef("Sleeve_R", "UpperArm_R", "sleeve", 2, Tint.None, BackShade),
-            new SlotDef("Weapon", "Hand_R", null, 3, Tint.None),
-            new SlotDef("Item", "Hand_R", null, 4, Tint.None),
-            new SlotDef("Hand_R", "Hand_R", "hand", 5, Tint.Skin, BackShade),
+            new SlotDef("Item", "Hand_R", null, 3, Tint.None),
+            new SlotDef("Hand_R", "Hand_R", "hand", 4, Tint.Skin, BackShade),
+            new SlotDef("Weapon", "Hand_R", null, 5, Tint.None), // far arm: over the fist (R5b), see OrderFor
             new SlotDef("Hips", "Hips", "hips", 8, Tint.None),
             new SlotDef("Thigh_R", "Thigh_R", "thigh", 9, Tint.None),
             new SlotDef("Shin_R", "Shin_R", "shin", 9, Tint.None),
@@ -181,7 +181,9 @@ namespace ClosingCrew
         /// Draw order of a slot when facing direction d:
         ///   0 HairBack | 1-5 far arm (behind torso) | 6-7 far leg (behind hips) | 8 Hips | 9-12 legs in front of the hips
         ///   | 13 Neck, 14 Torso, 15 Armor, 16-19 head | 20-24 / 25-29 arms in front of the torso (near arm on top).
-        /// Inside an arm block: upper arm & forearm, sleeve, weapon, item, hand.
+        /// Inside an arm block: upper arm & forearm, sleeve, weapon, item, hand. In the far arm (behind the body) the
+        /// weapon goes over the fist instead (R5b): with the 12-unit A18 contour the shaded far fist hid most of a small
+        /// weapon facing Down (Box Cutter 20 % shown, 9 mm 58 %). The near fist still wraps the grip.
         /// </summary>
         public static int OrderFor(string slot, CharacterDirection d)
         {
@@ -196,6 +198,12 @@ namespace ClosingCrew
             }
             int arm = behind ? 1 : near ? 25 : 20;
             if (slot.StartsWith("Sleeve")) return arm + 1;
+            if (behind)
+            {
+                if (slot == "Item") return arm + 2;
+                if (slot.StartsWith("Hand")) return arm + 3;
+                if (slot == "Weapon") return arm + 4;
+            }
             if (slot == "Weapon") return arm + 2;
             if (slot == "Item") return arm + 3;
             if (slot.StartsWith("Hand")) return arm + 4;
