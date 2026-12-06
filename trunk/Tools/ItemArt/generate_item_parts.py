@@ -20,6 +20,14 @@ crew's ink, like the characters' outline. It replaced the earlier cream halo (us
 now read on the night lot through their ground glow, not through a light border. Gear sprites get no rim.
 Product world sprites also get a contact shadow under the rim (ground()); weapon world sprites do not (LEV-42, D5).
 
+Juice pass 2 (LEV-84, audit A23-A27):
+  A23  every weapon and armour drawing gets an ink silhouette underlay (inked()): each outer edge reads at the crew's
+       SW 7 however thin its own stroke, while interior lines keep their 2.5-4.
+  A24  item world sprites get a thin LOOT_RIM outside the black ink rim (filter #halol) so they lift off the night lot.
+  A25  GEAR_OFFSET fits every hafted weapon's grip to the fist (see grip notes there).
+  A26  the alien gear uses the shock greens of the VFX (SHOCK_*), and no other gear carries a cold accent.
+  A27  warm(): cold blue-greys on weapons and armour become warm steel, slab shadows a warm umber.
+
 The item IDs and variant flavours here mirror Scripts/Items/ItemCatalog.cs (the C# source of truth for stats).
 
 usage: python generate_item_parts.py <output dir> [name prefixes...]     (needs Microsoft Edge)
@@ -27,7 +35,7 @@ usage: python generate_item_parts.py <output dir> [name prefixes...]     (needs 
        python generate_item_parts.py <output dir> --svg-only [prefixes]   (writes .svg previews, no Edge)
 With prefixes only matching sprites are rendered; their entries are merged into an existing parts.json.
 """
-import json, math, os, subprocess, sys, concurrent.futures as cf
+import colorsys, json, math, os, re, subprocess, sys, concurrent.futures as cf
 
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 SCALE = 2            # px per art unit (same as the crew parts)
@@ -42,33 +50,91 @@ ICON_FILL = 0.8      # share of the icon the item fills
 ICON_INK = 4.6       # target ink width inside the icon (art units of the 128 px canvas) - heavier than world
 
 K = 1.0              # ink multiplier while drawing (1 for world/gear, >1 for icons so lines survive 64 px)
+SIL = False          # True while inked() draws the silhouette underlay: every shape turns into solid ink
 
 def pts(p):
     return " ".join(f"{x:.1f},{y:.1f}" for x, y in p)
 
+def sil_width(sw):
+    """A23: underlay stroke of a shape drawn with stroke sw. Its outer half reaches SW - sw / 2 past the shape, so with
+    the shape's own inner half the visible contour is SW wide whatever sw is."""
+    return max(sw, 2 * SW - sw) * K
+
 def P(p, fill, sw=SW, extra=""):
+    if SIL:
+        return f'<polygon points="{pts(p)}" fill="{INK}" stroke="{INK}" stroke-width="{sil_width(sw):.2f}" stroke-linejoin="round"/>' if sw else ""
     return f'<polygon points="{pts(p)}" fill="{fill}" stroke="{INK}" stroke-width="{sw * K:.2f}" stroke-linejoin="miter" stroke-miterlimit="3" {extra}/>'
 
 def slab(p, op=0.38, hatch=True):
+    if SIL:
+        return ""
     o = f'<polygon points="{pts(p)}" fill="#000" opacity="{op}"/>'
     if hatch:
         o += f'<polygon points="{pts(p)}" fill="url(#hatch)"/>'
     return o
 
 def line(d, w=3, op=1.0, col=INK):
+    if SIL:   # only solid structural strokes (hoses, wire stocks, handles) are part of the silhouette
+        return f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="{max(w, SW) * K:.2f}" stroke-linecap="square"/>' if w >= 4 and op >= 1 else ""
     return f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w * K:.2f}" opacity="{op}" stroke-linecap="square"/>'
 
 def path(d, fill, sw=SW, extra=""):
+    if SIL:
+        if not sw:
+            return ""
+        open_ = fill == "none"   # an open stroke (a stirrup, a loop) gains no fill and only reaches SW
+        return (f'<path d="{d}" fill="{"none" if open_ else INK}" stroke="{INK}" '
+                f'stroke-width="{(max(sw, SW) * K) if open_ else sil_width(sw):.2f}" stroke-linejoin="round"/>')
     return f'<path d="{d}" fill="{fill}" stroke="{INK}" stroke-width="{sw * K:.2f}" stroke-linejoin="miter" stroke-miterlimit="3" {extra}/>'
 
 def ell(cx, cy, rx, ry, fill, sw=SW, extra=""):
+    if SIL:
+        return f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{INK}" stroke="{INK}" stroke-width="{sil_width(sw):.2f}"/>' if sw else ""
     return f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{fill}" stroke="{INK}" stroke-width="{sw * K:.2f}" {extra}/>'
 
 def dot(cx, cy, r, fill, op=1.0):
+    if SIL:
+        return ""
     return f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill}" opacity="{op}"/>'
 
 def flat(p, fill, op=1.0):
+    if SIL:
+        return ""
     return f'<polygon points="{pts(p)}" fill="{fill}" opacity="{op}"/>'
+
+def inked(fn):
+    """A23: fn() -> (svg, bbox) with an ink silhouette drawn under it. Gear outlines were 2.5-5.5 (the katana blade
+    about a third of the arm's weight); the underlay brings every outer edge to the crew's SW 7 and is hidden
+    everywhere inside the drawing, so interior lines keep their weights."""
+    global SIL
+    SIL = True
+    try:
+        under, _ = fn()
+    finally:
+        SIL = False
+    body, tight = fn()
+    return under + body, tight
+
+# A27: weapons and armour in warm steel. Every low-saturation blue-grey (hue 180-260, saturation <= 0.25) keeps its
+# lightness and turns to the steel hue of STEEL_LIT; the black of the slab shadows becomes a warm umber. Saturated
+# colours are paint (the harpoon gun's blue, the football gear's navy) and stay.
+STEEL_LIT, STEEL_SHADOW = "#b8b4a8", "#5a5048"
+SLAB_WARM = "#2a1a0e"
+COLD_KEEP = {"ShockRifle", "AlienPlating", "MotorcycleHelmet"}   # the alien gear, and the helmet's navy paint (D5)
+_HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
+
+def _warm_hex(m):
+    r, g_, b = (int(m.group(1)[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, l, s = colorsys.rgb_to_hls(r, g_, b)
+    if not (b > r + 0.01 and 180 <= h * 360 <= 260 and s <= 0.25):
+        return m.group(0)
+    c = colorsys.hls_to_rgb(45 / 360, l, min(max(s, 0.08), 0.14))
+    return "#" + "".join(f"{int(round(v * 255)):02x}" for v in c)
+
+def warm(svg, iid):
+    if iid in COLD_KEEP:
+        return svg
+    return _HEX.sub(_warm_hex, svg).replace('fill="#000" opacity', f'fill="{SLAB_WARM}" opacity')
 
 def rgb(h):
     h = h.lstrip("#")
@@ -177,6 +243,11 @@ PRODUCT_MAX = 84     # longest side of a product world sprite in art units (0.42
 BASKET_WIDTH = 120   # the customer's basket is ~0.6 world units wide (about torso width, so it reads as carried)
 BASKET_HANDLE = 78   # height of the handle's peak above the basket floor, in basket drawing units (see basket())
 MARGIN = 9   # half the ink + halo + jag, around every tight bbox
+# A24: a bone rim outside the black ink rim of every item world sprite (loot, shelf stock), never on icons or gear.
+# 3 art units are 6 px of the sprite, about 2 screen px on loot at play zoom (ItemVisual.LootScale). None turns it off.
+LOOT_RIM, LOOT_RIM_W = "#e8d8b0", 3
+WORLD_PAD = 5        # extra margin of world sprites: the loot rim plus the A23 silhouette past a thin edge
+GEAR_PAD = 4         # A23: margin round the measured GEAR_BBOX for the silhouette past a thin edge (pivot unchanged)
 
 # Item Revision D9: gear drawn smaller than its world sprite (scaled about the grip at 0,0; the ink stays SW).
 GEAR_SCALE = {"VodkaFirebomb": 0.75}   # the bottle ran from the fist to the shoulder
@@ -184,22 +255,45 @@ GEAR_SCALE = {"VodkaFirebomb": 0.75}   # the bottle ran from the fist to the sho
 # Gear Revision (LEV-73) D3 / D18: gear drawn shifted against its grip, in drawing units (x across, y along the weapon,
 # -y toward the muzzle). It moves the pivot (where the fist closes) without touching the world sprite or icon, which
 # centre on the bbox. A gun at gearAngle -75..-80 turns -y to screen right (away from the body) and +x to screen down.
+#
+# A25 (LEV-84): the fist (the hand part x HandScale 1.2) is about 29 x 42 units round the pivot, and the weapon draws on
+# the far arm, behind the legs. A hafted weapon gripped at its butt therefore showed nothing below the fist and seemed
+# to sprout from the fist's corner. Each one now shows its haft or grip on both sides of the fist: at least 3 units of
+# butt past the fist edge, clear of the leg (+x pushes it away from the leg), and at least 5 units of haft or grip
+# between the fist and the head. The values are the smallest offsets meeting that at the catalog gearAngle.
+# The upgrades share their base weapon's offset. The fist is the front layer: CharacterLook draws Hand_R over Weapon.
 GEAR_OFFSET = {
     "Pistol9mm": (6, -10),       # D3: the grip shows below the fist and the slide clears the hip and torso
     "SubmachineGun": (6, -8),    # D18: the fist closes on the pistol grip, not the rear of the receiver
     "RocketLauncher": (-10, -6), # D18: the tube rests on the fist, which holds the pistol grip under it
+    "ShockRifle": (-8, 0),       # A25: the receiver rides on the fist, the new pistol grip shows below it
+    "Flamethrower": (-4, 0),     # A25: the wand rides on the fist, the longer grip shows below it
+    "BoxCutter": (6, 13), "BaseballBat": (7, 8), "Crowbar": (7, 12), "FireAxe": (6, 10),
+    "Katana": (8, -9), "GreatAxe": (3, -1), "Morningstar": (6, 7), "Warhammer": (3, 6), "Axe": (6, 8),
+    "Glaive": (8, -19), "Gladius": (8, -11), "Machete": (7, -6),   # short grips: guard at the fist edge
+    "SharpenedFireAxe": (6, 10), "SharpenedCrowbar": (7, 12), "RazorBat": (7, 8), "BarbedWireBat": (7, 8),
 }
 
 def grow(b, m=MARGIN):
     return (b[0] - m, b[1] - m, b[2] + m, b[3] + m)
 
+def gear_draw(fn, iid):
+    """A weapon or armour drawing with its A23 silhouette, in A27 warm steel."""
+    def draw():
+        body, tight = inked(fn)
+        return warm(body, iid), tight
+    return draw
+
 def build():
     global K
     for iid, kind, fn, ia, wa, ws in ITEMS:
+        gear = kind in ("Weapon", "Armor")
+        if gear:   # A23 silhouette, A27 warm steel
+            fn = gear_draw(fn, iid)
         K = 1.0
         body, tight = fn()
-        if kind in ("Weapon", "Armor"):
-            gear_bbox = GEAR_BBOX[iid]
+        if gear:
+            gear_bbox = grow(GEAR_BBOX[iid], GEAR_PAD)
             gs = GEAR_SCALE.get(iid, 1.0)
             if gs == 1.0:
                 gbody = body
@@ -214,7 +308,7 @@ def build():
                 gear_bbox = (gear_bbox[0] + dx, gear_bbox[1] + dy, gear_bbox[2] + dx, gear_bbox[3] + dy)
             add("gear_" + iid, gbody, gear_bbox, "gear", iid)
         if iid in DISPLAY:   # world sprite and icon from the set drawing
-            fn = DISPLAY[iid]
+            fn = gear_draw(DISPLAY[iid], iid)
             body, tight = fn()
         if kind in ("Product", "Ammo"):   # products fit the 0.3-0.45 world-unit target; redraw so the ink stays SW after scaling
             ws = min(1.0, PRODUCT_MAX / max(tight[2] - tight[0], tight[3] - tight[1]))
@@ -226,7 +320,7 @@ def build():
         # prefab's own Shadow and Glow and rotated with the Swing / Fire / Throw clips. Products keep it: they also
         # stand as bare cards on shelves, with no Shadow node.
         under = "" if kind == "Weapon" else ground(wbox[2] - wbox[0])
-        add("world_" + iid, wbody, grow(wbox), "world", iid, halo="halo", under=under)
+        add("world_" + iid, wbody, grow(wbox, MARGIN + WORLD_PAD), "world", iid, halo="halol" if LOOT_RIM else "halo", under=under)
         k, tr = icon_transform(tight, ia)
         K = max(1.0, ICON_INK / (SW * k))
         ibody, _ = fn()
@@ -241,6 +335,8 @@ def build():
         wbody, wbox = place_world(body, tight, 0, ws)
         add(name, wbody, grow(wbox), "world", "Basket", halo="halo")   # held in the hand: no contact shadow
     for name, fn, kind, iid, halo, shadow, scale in EXTRAS:
+        if kind == "piece":   # armour on the body parts: the same silhouette and steel as its torso piece
+            fn = gear_draw(fn, iid)
         K = 1.0 / scale
         body, tight = fn()
         K = 1.0
@@ -486,7 +582,7 @@ GEAR_BBOX = {
     "BaseballBat": (-12, -150, 12, 14),       # == weapon_bat
     "Crowbar": (-26, -150, 12, 10),           # == weapon_crowbar
     "FireAxe": (-14, -142, 46, 12),           # == weapon_fireaxe
-    "ShockRifle": (-28, -186, 30, 50),
+    "ShockRifle": (-28, -186, 31, 50),    # A25: + the pistol grip
     "VodkaFirebomb": (-22, -134, 24, 12),   # LEV-43: grip at the base (was -112..34, grip mid-body)
     "SafetyVest": (-50, -134, 50, 10),        # == armor_vest
     "RiotArmor": (-52, -136, 52, 10),         # == armor_riot
@@ -497,14 +593,14 @@ GEAR_BBOX = {
 def boxcutter():
     o = P([(-5, 4), (5, 4), (5, -34), (-5, -34)], "#c8902a") + P([(-4, -34), (4, -34), (2, -54), (-4, -46)], "#9a9a96", 3.5)
     o += slab([(1, 4), (5, 4), (5, -34), (1, -34)], 0.35, False)
-    o += line("M-2,-36 L-2,-46", 1.6, 0.9, "#ffffff") + line("M-3,0 L-3,-30", 2.5, 0.8, RIM) + line("M-5,-14 L5,-14 M-5,-20 L5,-20", 2, 0.6)
+    o += line("M-2,-36 L-2,-46", 1.6, 0.9, "#ffffff") + line("M-3,0 L-3,-30", 4, 0.8, RIM) + line("M-5,-14 L5,-14 M-5,-20 L5,-20", 2, 0.6)
     return o, GEAR_BBOX["BoxCutter"]
 
 @item("BaseballBat", "Weapon", icon_angle=40, world_angle=82)
 def bat():
     o = P([(-4, 10), (4, 10), (9, -110), (9, -140), (0, -146), (-9, -140), (-9, -110)], "#996633")
     o += slab([(1, 10), (4, 10), (9, -110), (9, -140), (2, -144)], 0.4) + P([(-5, 10), (5, 10), (5, -6), (-5, -6)], "#1a120c", 3.5)
-    o += line("M-6,-108 L-6,-136", 3, 0.85, RIM) + line("M-3,-60 L-5,-100", 2.5, 0.6)
+    o += line("M-6,-108 L-6,-136", 4, 0.85, RIM) + line("M-3,-60 L-5,-100", 2.5, 0.6)
     return o, GEAR_BBOX["BaseballBat"]
 
 # LEV-42 (D10, lot half): the shaft was 7 units of #2c2e34 under a 4.5 ink stroke, so at ortho 12 it was almost all
@@ -516,7 +612,7 @@ STEEL = "#7a7f8a"
 def crowbar():
     o = P([(-5.5, 6), (5.5, 6), (5.5, -130), (-5.5, -130)], STEEL, 3.5) + P([(-5.5, -130), (5.5, -130), (-8, -146), (-20, -144), (-18, -138), (-8, -138)], STEEL, 3.5)
     o += slab([(2.5, 6), (5.5, 6), (5.5, -130), (2.5, -130)], 0.35, False)
-    o += line("M-3,0 L-3,-126", 2.5, 0.85, RIM) + P([(-5, 6), (5, 6), (5, -10), (-5, -10)], "#991A1A", 3)
+    o += line("M-3,0 L-3,-126", 4, 0.85, RIM) + P([(-5, 6), (5, 6), (5, -10), (-5, -10)], "#991A1A", 3)
     return o, GEAR_BBOX["Crowbar"]
 
 @item("FireAxe", "Weapon", icon_angle=35, world_angle=80)
@@ -524,28 +620,36 @@ def fireaxe():
     o = P([(-4, 8), (4, 8), (4, -126), (-4, -126)], "#4a2e1a") + P([(4, -136), (36, -142), (42, -110), (4, -112)], "#BF1A0D")
     o += P([(30, -141), (40, -142), (44, -108), (36, -110)], "#8a8680", 3.5) + P([(-4, -132), (-14, -126), (-12, -118), (-4, -118)], "#8a1a12", 4)
     o += slab([(1, 8), (4, 8), (4, -126), (1, -126)], 0.35, False) + slab([(6, -122), (40, -124), (42, -110), (4, -112)], 0.3, False)
-    o += line("M38,-136 L41,-114", 2, 0.9, "#ffffff") + line("M-2,-4 L-2,-120", 2.5, 0.8, RIM)
+    o += line("M38,-136 L41,-114", 2, 0.9, "#ffffff") + line("M-2,-4 L-2,-120", 4, 0.8, RIM)
     return o, GEAR_BBOX["FireAxe"]
 
-TEAL = "#33E699"
+# A26: the alien gear in the shock greens of its own bolt (the VFX palette #E8FFF0 / #3CFF7A / #12B84A / #0A3A1C),
+# on green-black alloy. TEAL keeps its name for the modules that import it.
+SHOCK_HOT, SHOCK_GLOW, SHOCK_MID, SHOCK_DEEP = "#e8fff0", "#3cff7a", "#12b84a", "#0a3a1c"
+TEAL = SHOCK_GLOW
+ALLOY, ALLOY_L, ALLOY_D = "#1e2a20", "#2c3c2e", "#18221a"
 
 @item("ShockRifle", "Weapon", icon_angle=45, world_angle=84)
 def shockrifle():
-    # Alien two-hand rifle: grip at 0,0, stock below, receiver + power cell, three teal coils, forked emitter.
-    o = P([(-6, 6), (8, 6), (14, 44), (-8, 46), (-12, 30)], "#2a3436")                       # stock
+    # Alien two-hand rifle: stock below, receiver + power cell, three glowing coils, forked emitter. A25: a raked pistol
+    # grip hangs under the receiver (+x, screen down at gearAngle -75) and GEAR_OFFSET puts the fist on it.
+    o = P([(-6, 6), (8, 6), (14, 44), (-8, 46), (-12, 30)], ALLOY)                            # stock
     o += slab([(2, 6), (8, 6), (14, 44), (4, 45)], 0.35)
-    o += P([(-12, 8), (12, 6), (15, -66), (-11, -70)], "#3a4a4c")                             # receiver
-    o += P([(-7, -14), (7, -14), (7, -44), (-7, -44)], "#123a30", 4)                          # power cell window
-    o += flat([(-4, -18), (4, -18), (4, -40), (-4, -40)], TEAL, 0.9) + line("M-2,-20 L-2,-38", 2, 1, "#d8fff0")
-    o += P([(-11, -52), (-26, -48), (-26, -38), (-11, -40)], "#2a3436", 4)                    # front grip (second hand)
-    o += P([(-5, -70), (5, -70), (4, -160), (-4, -160)], "#24302f", 5)                        # barrel
+    o += P([(10, -14), (28, -8), (28, 8), (10, 2)], ALLOY_D, 5)                               # pistol grip
+    o += line("M15,-8 L24,-5 M15,-2 L24,1", 2, 0.8, ALLOY_L)
+    o += line("M12,-24 L20,-22 L20,-14", 3, 1)                                                # trigger guard
+    o += P([(-12, 8), (12, 6), (15, -66), (-11, -70)], ALLOY_L)                               # receiver
+    o += P([(-7, -14), (7, -14), (7, -44), (-7, -44)], SHOCK_DEEP, 4)                         # power cell window
+    o += flat([(-4, -18), (4, -18), (4, -40), (-4, -40)], SHOCK_GLOW, 0.9) + line("M-2,-20 L-2,-38", 2, 1, SHOCK_HOT)
+    o += P([(-11, -52), (-26, -48), (-26, -38), (-11, -40)], ALLOY, 4)                        # front grip (second hand)
+    o += P([(-5, -70), (5, -70), (4, -160), (-4, -160)], ALLOY_D, 5)                          # barrel
     for y in (-84, -106, -128):                                                               # coils
-        o += P([(-11, y + 5), (11, y + 3), (11, y - 5), (-11, y - 3)], TEAL, 4)
-        o += line(f"M-8,{y} L8,{y - 2}", 2, 1, "#d8fff0")
-    o += P([(-4, -158), (-11, -166), (-9, -182), (-5, -168), (5, -168), (9, -182), (11, -166), (4, -158)], "#3a4a4c", 4)   # emitter fork
-    o += dot(-9, -181, 3.2, TEAL) + dot(9, -181, 3.2, TEAL) + dot(0, -170, 3.6, "#d8fff0", 0.9)
+        o += P([(-11, y + 5), (11, y + 3), (11, y - 5), (-11, y - 3)], SHOCK_MID, 4)
+        o += line(f"M-8,{y} L8,{y - 2}", 2.5, 1, SHOCK_GLOW)
+    o += P([(-4, -158), (-11, -166), (-9, -182), (-5, -168), (5, -168), (9, -182), (11, -166), (4, -158)], ALLOY_L, 4)   # emitter fork
+    o += dot(-9, -181, 3.2, SHOCK_GLOW) + dot(9, -181, 3.2, SHOCK_GLOW) + dot(0, -170, 3.6, SHOCK_HOT, 0.9)
     o += slab([(4, 6), (12, 6), (15, -66), (5, -68)], 0.38)
-    o += line("M-9,4 L-8,-62", 3, 0.85, RIM)
+    o += line("M-9,4 L-8,-62", 4, 0.85, RIM)
     return o, GEAR_BBOX["ShockRifle"]
 
 @item("VodkaFirebomb", "Weapon", icon_angle=20, world_angle=0)
@@ -583,19 +687,19 @@ def riot():
     o = P([(-36, -4), (36, -4), (40, -60), (46, -110), (16, -124), (-16, -124), (-46, -110), (-40, -60)], "#262633")
     o += P([(-30, -110), (30, -110), (28, -64), (-28, -64)], "#3a3c4a", 4) + P([(-28, -58), (28, -58), (26, -10), (-26, -10)], "#3a3c4a", 4)
     o += slab([(10, -122), (46, -110), (40, -60), (36, -4), (14, -4), (18, -60)], 0.45) + line("M-20,-96 L20,-96 M-18,-40 L18,-40", 3, 0.7, "#8a8e98")
-    o += line("M-42,-106 L-37,-60 L-34,-8", 3.5, 0.85, "#7a86a0")                             # cold rim so the black plate reads
+    o += line("M-42,-106 L-37,-60 L-34,-8", 4, 0.85, RIM)                                     # A27: warm rim (was cold) so the black plate reads
     return o, GEAR_BBOX["RiotArmor"]
 
 @item("AlienPlating", "Armor", icon_angle=-6, world_angle=0, world_scale=0.6)
 def alienplating():
-    a, dark, glow = "#4CCCB2", "#1f3a38", "#b8fff0"
+    a, dark, glow = SHOCK_MID, SHOCK_DEEP, SHOCK_GLOW                                          # A26 (was teal #4CCCB2)
     o = P([(-36, -4), (36, -4), (40, -60), (46, -110), (16, -124), (-16, -124), (-46, -110), (-40, -60)], dark)
     for i, y in enumerate((-110, -88, -66, -44)):                                              # overlapping chevron segments
         w = 40 - i * 3
         o += P([(-w, y), (0, y + 8), (w, y), (w - 2, y + 16), (0, y + 24), (-w + 2, y + 16)], a, 4.5)
         o += line(f"M{-w + 6},{y + 14} L0,{y + 21} L{w - 6},{y + 14}", 2, 0.9, glow)
     o += P([(-24, -24), (24, -24), (22, -8), (-22, -8)], a, 4)                                 # belly plate
-    o += ell(0, -96, 7, 7, glow, 3.5) + dot(0, -96, 3, "#ffffff")                              # core
+    o += ell(0, -96, 7, 7, glow, 3.5) + dot(0, -96, 3, SHOCK_HOT)                              # core
     o += slab([(12, -122), (46, -110), (40, -60), (36, -4), (14, -4), (20, -60)], 0.42)
     o += line("M-42,-106 L-37,-60 L-34,-8", 3.5, 0.85, glow)
     return o, GEAR_BBOX["AlienPlating"]
@@ -660,6 +764,12 @@ DEFS = f"""<defs>
   <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/>
   <feFlood flood-color="{HALO}" flood-opacity="1"/><feComposite in2="d" operator="in" result="h"/>
   <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="halol" x="-40%" y="-60%" width="180%" height="220%" color-interpolation-filters="sRGB">
+  <feMorphology in="SourceAlpha" operator="dilate" radius="{1.5 + LOOT_RIM_W}" result="o"/>
+  <feFlood flood-color="{LOOT_RIM}" flood-opacity="1"/><feComposite in2="o" operator="in" result="r"/>
+  <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/>
+  <feFlood flood-color="{HALO}" flood-opacity="1"/><feComposite in2="d" operator="in" result="h"/>
+  <feMerge><feMergeNode in="r"/><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <filter id="haloi" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
   <feMorphology in="SourceAlpha" operator="dilate" radius="1.0" result="d"/>
   <feFlood flood-color="{HALO}" flood-opacity="1"/><feComposite in2="d" operator="in" result="h"/>

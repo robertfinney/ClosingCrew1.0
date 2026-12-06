@@ -19,8 +19,7 @@ COL = {
 GUNMETAL = "#3c3e46"
 DARKSTEEL = "#4a4e58"
 WOOD = "#5a3a20"
-COLD = "#8a96b0"     # cold rim on the near-black guns, as on the riot armour
-BRIGHT = "#e8eef4"   # honed / ground steel
+BRIGHT = "#f0e8da"   # honed / ground steel (A27: warm, was #e8eef4)
 
 g.GEAR_BBOX.update({   # tight ink bboxes (measured), the upgrades also cover their base
     "Pistol9mm": (-37, -63, 21, 14),
@@ -40,8 +39,8 @@ g.GEAR_BBOX.update({   # tight ink bboxes (measured), the upgrades also cover th
     "Warhammer": (-40, -175, 44, 19),
     "Axe": (-12, -143, 42, 15),
     "Glaive": (-21, -309, 45, 63),
-    "Gladius": (-18, -119, 18, 29),
-    "Machete": (-12, -143, 28, 24),
+    "Gladius": (-18, -119, 18, 37),
+    "Machete": (-12, -143, 28, 32),
     "SharpenedFireAxe": (-17, -151, 55, 13),
     "SharpenedCrowbar": (-33, -155, 12, 10),
     "RazorBat": (-26, -151, 26, 15),
@@ -55,7 +54,7 @@ g.GEAR_BBOX.update({   # tight ink bboxes (measured), the upgrades also cover th
 def _r(x0, y0, x1, y1, fill, sw=g.SW):
     return g.P([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], fill, sw)
 
-def _rim(x, y0, y1, col=g.RIM, w=3):
+def _rim(x, y0, y1, col=g.RIM, w=4):   # A27: the warm rim is 4 units (was 3); the near-black guns lost their cold one
     return g.line(f"M{x},{y0} L{x},{y1}", w, 0.85, col)
 
 def _lit(c, f=1.25):
@@ -131,7 +130,7 @@ def submachinegun():
     o += g.line("M-16,-86 L-16,-74", 2, 0.8)
     o += _r(-20, -96, -12, -90, "#0c0c0e", 2.5)                                              # muzzle
     o += g.slab([(-12, -70), (-2, -70), (-2, 8), (-12, 8)], 0.35, False)
-    o += _rim(-27, -66, 4, COLD)
+    o += _rim(-27, -66, 4)
     return o, g.GEAR_BBOX["SubmachineGun"]
 
 @g.item("ScopedRifle", "Weapon", icon_angle=42, world_angle=82)
@@ -152,15 +151,15 @@ def scopedrifle():
     o += _r(-34, -88, -24, -24, "#2a2c32", 4.5)
     o += g.P([(-36, -104), (-22, -104), (-24, -86), (-34, -86)], "#2a2c32", 4.5)              # objective bell
     o += g.P([(-35, -26), (-23, -26), (-22, -12), (-36, -12)], "#2a2c32", 4.5)                # eyepiece
-    o += _r(-35, -106, -23, -102, "#7ac8e8", 2.5)                                             # lens
+    o += _r(-35, -106, -23, -102, "#c8a86a", 2.5)                                             # lens: a brass glint (A26, was ice blue)
     o += _r(-26, -60, -18, -52, "#2a2c32", 3)                                                 # turret
-    o += g.line("M-31,-84 L-31,-30", 2.5, 0.8, COLD)
+    o += g.line("M-31,-84 L-31,-30", 4, 0.8, g.RIM)
     return o, g.GEAR_BBOX["ScopedRifle"]
 
 @g.item("Flamethrower", "Weapon", icon_angle=40, world_angle=80)
 def flamethrower():
     c = COL["Flamethrower"]
-    o = _pgrip(-6, "#2a2a30", top=-10, w=20, h=14, rake=6)
+    o = _pgrip(-6, "#2a2a30", top=-10, w=32, h=14, rake=6)                                    # A25: long enough to show below the fist
     o += _trigger(-6, -24, 2, -10)
     o += g.line("M24,-6 Q36,10 18,22 Q0,28 -12,18", 7, 1) + g.line("M24,-6 Q36,10 18,22 Q0,28 -12,18", 3, 1, "#3a3a40")   # hose
     o += _r(-18, -100, -6, 20, "#3a3c44", 5.5)                                                 # wand
@@ -177,7 +176,7 @@ def flamethrower():
     o += _r(-24, -128, 0, -121, "#2a2a30", 4)
     o += g.path("M-20,-130 Q-24,-140 -16,-150 Q-14,-142 -10,-144 Q-6,-150 -4,-154 Q0,-142 -4,-130 Z", "#f07a1a", 3)
     o += g.path("M-16,-131 Q-16,-138 -12,-142 Q-10,-136 -8,-131 Z", "#ffd23a", 2)
-    o += g.dot(-12, -131, 2.4, "#6ab8ff")
+    o += g.dot(-12, -131, 2.4, "#ffd23a")                                                       # pilot light (A26, was blue)
     o += _rim(-15, -96, 12)
     return o, g.GEAR_BBOX["Flamethrower"]
 
@@ -189,7 +188,7 @@ def doublebarrelshotgun():
     o += _r(-18, -38, 2, -2, "#6a6c74", 5)                                                     # receiver (light steel)
     o += g.line("M-14,-30 L-2,-14", 2, 0.6)                                                     # engraving
     o += _r(-21, -160, -9, -36, GUNMETAL, 5) + _r(-9, -160, 3, -36, GUNMETAL, 5)               # side-by-side barrels
-    o += g.line("M-17,-150 L-17,-44", 2.5, 0.85, COLD)
+    o += g.line("M-17,-150 L-17,-44", 4, 0.85, g.RIM)
     o += g.P([(-20, -104), (4, -104), (6, -40), (-20, -40)], c)                                 # wooden forend
     o += g.slab([(-4, -104), (4, -104), (6, -40), (-4, -40)], 0.35)
     o += _rim(-16, -98, -46)
@@ -213,7 +212,7 @@ def combatshotgun():
         o += g.line(f"M-20,{y} L4,{y}", 2.5, 0.9)
     o += g.slab([(0, -118), (6, -118), (6, -72), (0, -72)], 0.35, False)
     o += _r(-16, -70, -10, -58, "#3a3c44", 3)                                                   # rail block
-    o += g.line("M-15,-156 L-15,-122 M-19,-112 L-19,-78", 2.5, 0.85, COLD) + _rim(-15, -40, -6, COLD)
+    o += g.line("M-15,-156 L-15,-122 M-19,-112 L-19,-78", 4, 0.85, g.RIM) + _rim(-15, -40, -6)
     return o, g.GEAR_BBOX["CombatShotgun"]
 
 @g.item("RocketLauncher", "Weapon", icon_angle=42, world_angle=82)
@@ -306,11 +305,12 @@ def rottenavocados():
 # ------------------------------------------------------------------ melee (blade edge on +x)
 @g.item("Katana", "Weapon", icon_angle=40, world_angle=80)
 def katana():
-    c = COL["Katana"]
-    o = g.path("M-5,-28 L5,-28 Q10,-110 2,-162 Q-4,-172 -14,-178 Q-10,-160 -12,-110 Q-10,-60 -5,-28 Z", c, 5.5)   # blade
-    o += g.path("M1,-30 L5,-28 Q10,-110 2,-162 Q-2,-168 -6,-172 Q2,-140 1,-30 Z", "#000", 0, 'opacity="0.3"')
+    # A27: warm steel (GameConfig's #CCD1E0 read cold blue-grey), a solid steel-shadow flat, a warm hamon
+    o = g.path("M-5,-28 L5,-28 Q10,-110 2,-162 Q-4,-172 -14,-178 Q-10,-160 -12,-110 Q-10,-60 -5,-28 Z", g.STEEL_LIT, 5.5)   # blade
+    o += g.path("M1,-30 L5,-28 Q10,-110 2,-162 Q-2,-168 -6,-172 Q2,-140 1,-30 Z", g.STEEL_SHADOW, 0, 'opacity="0.9"')
     o += g.line("M-7,-40 Q-6,-100 -8,-150", 2.5, 0.9, "#ffffff")                                  # shine
-    o += g.line("M-2,-36 Q2,-110 -4,-160", 1.6, 0.7, "#8a90a0")                                   # hamon
+    o += g.line("M-2,-36 Q2,-110 -4,-160", 1.6, 0.7, "#8a8070")                                   # hamon
+    o += g.line("M-9,-44 Q-8,-100 -10,-146", 4, 0.85, g.RIM)                                      # warm rim
     o += g.ell(0, -25, 15, 5, "#2a2620", 5) + g.line("M-11,-26 L11,-26", 1.6, 0.8, "#c8a23a")      # tsuba
     o += g.P([(-5, -20), (5, -20), (5, 24), (-5, 24)], "#1e1a2a", 4.5)                             # tsuka
     for y in range(-16, 22, 7):
@@ -398,9 +398,9 @@ def gladius():
     o += g.P([(1, -14), (7, -14), (9, -60), (8, -96), (0, -114), (1, -60)], "#000", 0, 'opacity="0.28"')
     o += g.line("M0,-18 L0,-104", 2, 0.7, "#6a6450") + g.line("M-5,-24 L-6,-90", 2.5, 0.9, "#ffffff")
     o += g.P([(-14, -18), (14, -18), (12, -8), (-12, -8)], c, 5)                                      # guard
-    o += _r(-5, -8, 5, 14, "#4a3424", 4.5)                                                            # ribbed grip
-    o += g.line("M-5,-2 L5,-2 M-5,4 L5,4 M-5,10 L5,10", 2, 0.8)
-    o += g.ell(0, 19, 10, 6, c, 5)                                                                    # pommel
+    o += _r(-5, -8, 5, 22, "#4a3424", 4.5)                                                            # ribbed grip (A25: +8 to show past the fist)
+    o += g.line("M-5,-2 L5,-2 M-5,4 L5,4 M-5,10 L5,10 M-5,16 L5,16", 2, 0.8)
+    o += g.ell(0, 27, 10, 6, c, 5)                                                                    # pommel
     o += g.line("M-12,-16 L-10,-10", 2.5, 0.85, g.RIM)
     return o, g.GEAR_BBOX["Gladius"]
 
@@ -411,8 +411,8 @@ def machete():
     o += g.path("M14,-138 Q24,-130 22,-112 Q14,-60 6,-10 L2,-10 Q10,-60 16,-112 Q18,-126 12,-134 Z", BRIGHT, 3)   # edge bevel
     o += g.slab([(6, -10), (10, -40), (16, -80), (8, -60), (2, -10)], 0.3, False)
     o += g.line("M-3,-16 Q0,-70 6,-122", 2.5, 0.85, g.RIM)
-    o += g.P([(-8, -12), (8, -12), (7, 20), (-6, 20)], "#18181c", 5)                                  # black handle
-    o += g.dot(0, -2, 2, "#8a8e98") + g.dot(0, 10, 2, "#8a8e98")
+    o += g.P([(-8, -12), (8, -12), (7, 28), (-6, 28)], "#18181c", 5)                                  # black handle (A25: +8 to show past the fist)
+    o += g.dot(0, 0, 2, "#8a8e98") + g.dot(0, 16, 2, "#8a8e98")
     return o, g.GEAR_BBOX["Machete"]
 
 # ------------------------------------------------------------------ crafted upgrades (over the base drawings)
