@@ -775,6 +775,10 @@ def trenchcoat_display():
 
 # ================================================================== TacticalBodyArmor (all four)
 TA, TA_SH, TA_L, TA_D, PAD, BOOT_T, BALA = "#404733", "#2a2d24", "#59614a", "#262a1e", "#1c1e1a", "#5a4a36", "#24261f"
+# LEV-89 (audit D11): at 128 px the set's dark fills sit under its icon ink and the icon read 6.7 % colour (floor 7 %).
+# The straps, pouch flaps and pads' webbing are a light coyote (WEB) and the mag pouches a lighter olive (TA_P), so
+# the carrier front and the limb guards keep colour through the heavy icon ink.
+WEB, TA_P = "#8a7f5a", "#76805c"
 
 
 def ta_torso(back=False):
@@ -789,12 +793,12 @@ def ta_torso(back=False):
         o += P([(-10, -112), (10, -112), (8, -100), (-8, -100)], PAD, 3.5)
     else:
         for y in (-84, -72):
-            o += line(f"M-30,{y} L30,{y}", 2.5, 0.85, TA_D)                                     # MOLLE
-        o += P([(-20, -94), (-4, -94), (-4, -80), (-20, -80)], PAD, 2.5)                       # patch
+            o += line(f"M-30,{y} L30,{y}", 3, 0.9, WEB)                                         # MOLLE
+        o += P([(-20, -94), (-4, -94), (-4, -80), (-20, -80)], WEB, 2.5)                       # patch (LEV-89: was PAD)
         for x in (-26, -8, 10):                                                                 # mag pouches
-            o += P([(x, -44), (x + 16, -44), (x + 16, -14), (x, -14)], TA_L, 4)
-            o += P([(x - 1, -48), (x + 17, -48), (x + 17, -38), (x - 1, -38)], TA_D, 3)
-    o += bar(-39, -36, 39, -30, TA_D, 3)
+            o += P([(x, -44), (x + 16, -44), (x + 16, -14), (x, -14)], TA_P, 4)
+            o += P([(x - 1, -48), (x + 17, -48), (x + 17, -38), (x - 1, -38)], WEB, 3)
+    o += bar(-39, -36, 39, -30, WEB, 3)
     o += slab([(14, -112), (32, -118), (40, -98), (38, -40), (36, -2), (16, -2), (22, -60), (18, -96)], 0.42)
     o += rim("M-41,-96 L-37,-40 L-35,-6", "#a8b890", 3.5, 0.8)
     return o
@@ -862,7 +866,7 @@ def tactical_back_head():
 def tactical_sleeve():
     o = P([(-18, -10), (16, -12), (20, 34), (-17, 38)], TA_SH)
     o += P([(-21, -16), (0, -22), (19, -16), (21, 18), (-20, 20)], TA)                          # shoulder guard
-    o += P([(-12, -6), (8, -8), (8, 6), (-12, 8)], PAD, 2.5)                                   # flag patch
+    o += P([(-12, -6), (8, -8), (8, 6), (-12, 8)], WEB, 2.5)                                   # flag patch (LEV-89: was PAD)
     o += slab([(4, -20), (19, -16), (21, 18), (8, 19)], 0.42) + rim("M-17,-10 L-17,14", "#a8b890", 3, 0.8)
     return o
 
@@ -905,7 +909,7 @@ def tactical_thigh():
     o = limb(20, 15, -6, 95, "#3c4232", 0.4, None, bl=14)
     o += line("M-6,10 L-3,60", 3, 0.6)
     o += P([(-15, 20), (14, 20), (12, 66), (-13, 66)], TA, 4.5)                                 # leg guard
-    o += bar(-19, 30, 19, 35, PAD, 2.5) + bar(-17, 56, 17, 61, PAD, 2.5)
+    o += bar(-19, 30, 19, 35, WEB, 2.5) + bar(-17, 56, 17, 61, WEB, 2.5)        # LEV-89: webbing straps (were PAD)
     o += slab([(5, 20), (14, 20), (12, 66), (5, 66)], 0.38) + rim("M-12,24 L-10,62", "#a8b890", 3, 0.8)
     return o
 

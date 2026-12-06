@@ -370,8 +370,13 @@ CUE = {
     "TeriyakiBowl": ("#e8b02a", "#c8281e", "#4a9a2a"),  # chicken gold, beef red, tofu green (the sleeve band)
     "Lasagna": ("#3a1a10", "#f0c83a", "#4a9a2a"),       # beef dark brown, cheese yellow, spinach green
     "Vodka": ("#3a6ac8", "#e8c23a", "#c8281e"),         # classic blue, citrus yellow, pepper red (label and cap)
-    "Wine": ("#efe3c8", "#f0b83a", "#1e1a18"),          # cabernet cream, merlot gold, pinot noir black label
+    "Wine": ("#efe3c8", "#f0b83a", "#2c3450"),          # cabernet cream, merlot gold, pinot noir blue-black label
 }
+# LEV-89: the A24 loot rim (LOOT_RIM) is the same bone in every variant and is 30-60 % of a product's cue pixels, so
+# it pulled the three variants' mean colours together (Teriyaki Bowl 0.049, Energy Drink 0.044, Wine 0.051; I7 floor
+# 0.06). The flavour blocks grew instead of the rim shrinking: the Teriyaki Bowl gains a flavour sticker on its dome
+# lid and loses the black brand tab over its sleeve, the Energy Drink's stripe doubles in height (Citrus Volt red-orange,
+# further from Lime Surge), and the Pinot Noir label is blue-black (pure ink black dropped out of the cue colour).
 
 def product(base):
     def deco(fn):
@@ -437,7 +442,7 @@ def bowl(v):
     sleeve = CUE["TeriyakiBowl"][v - 1]
     o = P([(-40, -28), (40, -28), (30, 0), (-30, 0)], "#221c1a")                # black bowl
     o += P([(-38.5, -22), (38.5, -22), (32, -3), (-32, -3)], sleeve, 4)          # I7: the sleeve wraps the whole bowl
-    o += P([(-7, -18), (7, -18), (6, -6), (-6, -6)], "#221c1a", 3)               # black brand tab
+    o += line("M-6,-9 L6,-9", 3, 0.9)                                            # brand mark (LEV-89: was a black tab)
     o += slab([(14, -28), (40, -28), (30, 0), (12, 0)], 0.35)
     o += ell(0, -28, 41, 10, "#f4f0e4", SW * 0.8)                                 # rice
     if v == 1:   # chicken: glazed chunks + green onion
@@ -454,7 +459,9 @@ def bowl(v):
             o += P([(x - 4, y + 3), (x - 4, y - 3), (x + 4, y - 3), (x + 4, y + 3)], "#efe3c0", 2.5)
         o += ell(20, -31, 6, 4, "#3a8a2a", 2.5) + ell(-2, -26, 5, 3, "#3a8a2a", 2.5)
     o += path("M-41,-28 Q-38,-56 0,-60 Q38,-56 41,-28", "#dfeaf0", SW * 0.7, 'fill-opacity="0.28"')   # dome lid
-    o += line("M-28,-44 Q-18,-54 -4,-56", 3, 0.9, "#ffffff")
+    o += ell(6, -45, 17, 8.5, sleeve, 3.5)                                       # LEV-89: flavour sticker on the lid
+    o += line("M-2,-45 L14,-45", 2.5, 0.85, shade(sleeve, 0.55))
+    o += line("M-28,-44 Q-18,-54 -14,-55", 3, 0.9, "#ffffff")
     o += line("M-38,-26 L-29,-3", 3, 0.85, RIM)
     return o, (-46, -64, 46, 1)
 
@@ -462,9 +469,9 @@ def bowl(v):
 @product("EnergyDrink")
 def energy(v):
     c = BASE["EnergyDrink"]
-    acc = ("#d8e83a", "#7a2a8c", "#f08a1a")[v - 1]
+    acc = ("#d8e83a", "#7a2a8c", "#f05a1a")[v - 1]
     o = can(0, 16, -80, 0, c)
-    o += path("M-16,-34 L16,-52 L16,-38 L-16,-20 Z", acc, 3.5)                  # flavour stripe
+    o += path("M-16,-34 L16,-52 L16,-24 L-16,-6 Z", acc, 3.5)                   # flavour stripe (LEV-89: 28 tall, was 14)
     if v == 1:   # lime wedge
         o += path("M-10,-62 A10,10 0 0 0 10,-62 Z", "#9ad03a", 3) + line("M0,-62 L-5,-55 M0,-62 L5,-55", 2, 0.9, "#f4f8d0")
     elif v == 2:  # berries

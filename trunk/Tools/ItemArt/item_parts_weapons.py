@@ -439,12 +439,14 @@ def sharpenedcrowbar():
 def razorbat():
     o, _ = g.bat()
     for y, s in ((-130, 1), (-118, -1), (-100, 1), (-88, -1), (-70, 1)):   # blades sticking out of the barrel
-        x = 9 * s
-        o += g.P([(x - 4 * s, y + 6), (x + 12 * s, y + 3), (x + 14 * s, y - 2), (x - 4 * s, y - 4)], "#c8ccd4", 3)
+        x = 9 * s   # LEV-89: blades 14 x 17 (were 10 x 14) so the icon keeps margin over its 7 % colour floor
+        o += g.P([(x - 4 * s, y + 8), (x + 14 * s, y + 4), (x + 16 * s, y - 3), (x - 4 * s, y - 6)], "#c8ccd4", 3)
         o += g.line(f"M{x + 2 * s},{y + 4} L{x + 12 * s},{y + 2}", 1.4, 0.9, "#ffffff")
-    for y in (-124, -94, -64):                                                                        # grey tape bands
-        o += g.P([(-10, y + 7), (10, y + 4), (10, y - 4), (-10, y - 1)], "#9a9a96", 4)
+    for y in (-124, -94, -64):                                                  # grey tape bands (LEV-89: 14 wide, were 8-11)
+        o += g.P([(-10, y + 10), (10, y + 7), (10, y - 7), (-10, y - 4)], "#a8a8a2", 4)
         o += g.line(f"M-8,{y + 2} L8,{y - 1}", 1.6, 0.6, "#d8d8d0")
+    o += g.P([(-6, 11), (6, 11), (6, -8), (-6, -8)], "#9a9a96", 3.5)                                 # LEV-89: taped grip
+    o += g.line("M-6,5 L6,2 M-6,-1 L6,-4", 1.6, 0.6)
     return o, g.GEAR_BBOX["RazorBat"]
 
 @g.item("BarbedWireBat", "Weapon", icon_angle=40, world_angle=82)
