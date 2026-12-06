@@ -155,10 +155,14 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 060e08668af1a044a94af52a0774e0b1, type: 3}
   - name: torso_f_back
     sprite: {fileID: 21300000, guid: c8838a6f79c4f9d499053383e1294762, type: 3}
+  - name: torso_f_side
+    sprite: {fileID: 21300000, guid: 3fcdaccd9a08ac1458e2331c7075ceda, type: 3}
   - name: torso_m
     sprite: {fileID: 21300000, guid: 3ee5fe3741da4c648bb288ba5e60bda3, type: 3}
   - name: torso_m_back
     sprite: {fileID: 21300000, guid: f5dacb11efc6ec442add6374fb1a8c5a, type: 3}
+  - name: torso_m_side
+    sprite: {fileID: 21300000, guid: abbb0deeeb8dacc4dbbe2dab638be2dd, type: 3}
   - name: ui_lock
     sprite: {fileID: 21300000, guid: 02078fc90001b564e9e24898d2432a39, type: 3}
   - name: upperarm
@@ -173,61 +177,61 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 1eaae51ab5605594da1b1403b126b2db, type: 3}
   spriteTops:
   - name: armor_riot
-    topInset: 0.051369864
+    topInset: 0.058441557
   - name: armor_vest
-    topInset: 0.07986111
+    topInset: 0.08552632
   - name: cart
-    topInset: 0.031746034
+    topInset: 0.04477612
   - name: eye_preview
-    topInset: 0.014705882
+    topInset: 0.065789476
   - name: facial_english
-    topInset: 0.2777778
+    topInset: 0.34615386
   - name: facial_english_side
-    topInset: 0.1875
+    topInset: 0.29166666
   - name: facial_goatee
-    topInset: 0.0875
+    topInset: 0.15625
   - name: facial_goatee_side
-    topInset: 0.07954545
+    topInset: 0.14423077
   - name: facial_handlebar
-    topInset: 0.18333334
-  - name: facial_handlebar_side
-    topInset: 0.17857143
-  - name: facial_hungarian
-    topInset: 0.14583333
-  - name: facial_hungarian_side
-    topInset: 0.1590909
-  - name: facial_imperial
-    topInset: 0.10576923
-  - name: facial_imperial_side
-    topInset: 0.094827585
-  - name: facial_longbeard
-    topInset: 0.05625
-  - name: facial_longbeard_side
-    topInset: 0.036585364
-  - name: facial_mustache
-    topInset: 0.2
-  - name: facial_mustache_side
     topInset: 0.25
+  - name: facial_handlebar_side
+    topInset: 0.25
+  - name: facial_hungarian
+    topInset: 0.234375
+  - name: facial_hungarian_side
+    topInset: 0.25
+  - name: facial_imperial
+    topInset: 0.15833333
+  - name: facial_imperial_side
+    topInset: 0.14393939
+  - name: facial_longbeard
+    topInset: 0.09659091
+  - name: facial_longbeard_side
+    topInset: 0.07777778
+  - name: facial_mustache
+    topInset: 0.2857143
+  - name: facial_mustache_side
+    topInset: 0.32142857
   - name: facial_shaved
     topInset: 1
   - name: facial_shaved_side
     topInset: 1
   - name: facial_shortbeard
-    topInset: 0.09615385
+    topInset: 0.15
   - name: facial_shortbeard_side
-    topInset: 0.057692308
+    topInset: 0.11666667
   - name: facial_stubble
-    topInset: 0.14
+    topInset: 0.18965517
   - name: facial_stubble_side
-    topInset: 0.12
+    topInset: 0.1724138
   - name: forearm
-    topInset: 0.034722224
+    topInset: 0.05
   - name: hair_afro
-    topInset: 0.048076924
+    topInset: 0.09166667
   - name: hair_afro_back
-    topInset: 0.00862069
+    topInset: 0.024193548
   - name: hair_afro_side
-    topInset: 0.03448276
+    topInset: 0.07575758
   - name: hair_bald
     topInset: 1
   - name: hair_bald_back
@@ -235,99 +239,103 @@ MonoBehaviour:
   - name: hair_bald_side
     topInset: 1
   - name: hair_cornrows
-    topInset: 0.12
+    topInset: 0.13793103
   - name: hair_cornrows_back
-    topInset: 0.078947365
+    topInset: 0.0952381
   - name: hair_cornrows_side
-    topInset: 0.10714286
-  - name: hair_crewcut
-    topInset: 0.097826086
-  - name: hair_crewcut_back
-    topInset: 0.05625
-  - name: hair_crewcut_side
-    topInset: 0.060344826
-  - name: hair_long
-    topInset: 0.04017857
-  - name: hair_long_back
-    topInset: 0.03214286
-  - name: hair_long_side
-    topInset: 0.06818182
-  - name: hair_mohawk
-    topInset: 0.053030305
-  - name: hair_mohawk_back
-    topInset: 0.035714287
-  - name: hair_mohawk_side
-    topInset: 0.04375
-  - name: hair_receding
-    topInset: 0.020833334
-  - name: hair_receding_back
-    topInset: 0.10294118
-  - name: hair_receding_side
-    topInset: 0.086538464
-  - name: hair_shaved
-    topInset: 0.18181819
-  - name: hair_shaved_back
-    topInset: 0.09210526
-  - name: hair_shaved_side
-    topInset: 0.12962963
-  - name: hairback_afro
-    topInset: 0.00862069
-  - name: hairback_afro_side
-    topInset: 0.00862069
-  - name: hairback_long
-    topInset: 0.0745614
-  - name: hairback_long_side
-    topInset: 0.05
-  - name: hand
-    topInset: 0.05
-  - name: head
-    topInset: 0.069148935
-  - name: head_back
-    topInset: 0.069148935
-  - name: head_side
-    topInset: 0.057291668
-  - name: hips
-    topInset: 0.08
-  - name: iris
-    topInset: 0.17857143
-  - name: iris_preview
-    topInset: 0.0875
-  - name: item_candybar
     topInset: 0.125
+  - name: hair_crewcut
+    topInset: 0.1574074
+  - name: hair_crewcut_back
+    topInset: 0.07386363
+  - name: hair_crewcut_side
+    topInset: 0.09848485
+  - name: hair_long
+    topInset: 0.054166667
+  - name: hair_long_back
+    topInset: 0.04391892
+  - name: hair_long_side
+    topInset: 0.0945946
+  - name: hair_mohawk
+    topInset: 0.10135135
+  - name: hair_mohawk_back
+    topInset: 0.070754714
+  - name: hair_mohawk_side
+    topInset: 0.08522727
+  - name: hair_receding
+    topInset: 0.071428575
+  - name: hair_receding_back
+    topInset: 0.1118421
+  - name: hair_receding_side
+    topInset: 0.13333334
+  - name: hair_shaved
+    topInset: 0.23076923
+  - name: hair_shaved_back
+    topInset: 0.13095239
+  - name: hair_shaved_side
+    topInset: 0.17741935
+  - name: hairback_afro
+    topInset: 0.024193548
+  - name: hairback_afro_side
+    topInset: 0.02016129
+  - name: hairback_long
+    topInset: 0.08196721
+  - name: hairback_long_side
+    topInset: 0.05859375
+  - name: hand
+    topInset: 0.125
+  - name: head
+    topInset: 0.078431375
+  - name: head_back
+    topInset: 0.078431375
+  - name: head_side
+    topInset: 0.067307696
+  - name: hips
+    topInset: 0.10344828
+  - name: iris
+    topInset: 0.29545453
+  - name: iris_preview
+    topInset: 0.15625
+  - name: item_candybar
+    topInset: 0.23214285
   - name: item_energydrink
-    topInset: 0.052083332
+    topInset: 0.071428575
   - name: item_jerky
-    topInset: 0
+    topInset: 0.071428575
   - name: neck
-    topInset: 0.1
+    topInset: 0.18421052
   - name: shadow
-    topInset: 0.11111111
+    topInset: 0.18181819
   - name: shin
-    topInset: 0.014423077
+    topInset: 0.026785715
   - name: shoe
-    topInset: 0.027777778
+    topInset: 0.11363637
   - name: sleeve
-    topInset: 0.025
+    topInset: 0.05882353
   - name: thigh
-    topInset: 0.018181818
+    topInset: 0.029661017
   - name: torso_f
-    topInset: 0.024305556
+    topInset: 0.032894738
   - name: torso_f_back
-    topInset: 0.045138888
+    topInset: 0.05263158
+  - name: torso_f_side
+    topInset: 0.04276316
   - name: torso_m
-    topInset: 0.024305556
+    topInset: 0.032894738
   - name: torso_m_back
-    topInset: 0.045138888
+    topInset: 0.05592105
+  - name: torso_m_side
+    topInset: 0.04276316
   - name: ui_lock
-    topInset: 0.041666668
+    topInset: 0.10714286
   - name: upperarm
-    topInset: 0.03125
+    topInset: 0.045454547
   - name: weapon_bat
-    topInset: 0
+    topInset: 0.011627907
   - name: weapon_boxcutter
-    topInset: 0.021428572
+    topInset: 0.051282052
   - name: weapon_crowbar
-    topInset: 0.0125
+    topInset: 0.020833334
   - name: weapon_fireaxe
     topInset: 0
   bodies:

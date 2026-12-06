@@ -198,635 +198,651 @@
  "sprites": [
   {
    "file": "armor_riot.png",
-   "height": 292,
+   "height": 308,
    "name": "armor_riot",
    "pivotX": 0.5,
-   "pivotY": 0.06849,
-   "width": 208
+   "pivotY": 0.09091,
+   "width": 224
   },
   {
    "file": "armor_vest.png",
-   "height": 288,
+   "height": 304,
    "name": "armor_vest",
    "pivotX": 0.5,
-   "pivotY": 0.06944,
-   "width": 200
+   "pivotY": 0.09211,
+   "width": 216
   },
   {
    "file": "cart.png",
-   "height": 252,
+   "height": 268,
    "name": "cart",
-   "pivotX": 0.45455,
-   "pivotY": 0.04762,
-   "width": 308
+   "pivotX": 0.45679,
+   "pivotY": 0.07463,
+   "width": 324
   },
   {
    "file": "eye_preview.png",
-   "height": 136,
+   "height": 152,
    "name": "eye_preview",
    "pivotX": 0.5,
    "pivotY": 0.5,
-   "width": 240
+   "width": 256
   },
   {
    "file": "facial_english.png",
-   "height": 36,
+   "height": 52,
    "name": "facial_english",
    "pivotX": 0.5,
-   "pivotY": -0.66667,
-   "width": 144
+   "pivotY": -0.30769,
+   "width": 160
   },
   {
    "file": "facial_english_side.png",
-   "height": 32,
+   "height": 48,
    "name": "facial_english_side",
-   "pivotX": -0.2,
-   "pivotY": -1.0,
-   "width": 80
+   "pivotX": -0.08333,
+   "pivotY": -0.5,
+   "width": 96
   },
   {
    "file": "facial_goatee.png",
-   "height": 80,
+   "height": 96,
    "name": "facial_goatee",
    "pivotX": 0.5,
-   "pivotY": 0.25,
-   "width": 72
-  },
-  {
-   "file": "facial_goatee_side.png",
-   "height": 88,
-   "name": "facial_goatee_side",
-   "pivotX": -0.23077,
-   "pivotY": 0.22727,
-   "width": 52
-  },
-  {
-   "file": "facial_handlebar.png",
-   "height": 60,
-   "name": "facial_handlebar",
-   "pivotX": 0.5,
-   "pivotY": -0.33333,
-   "width": 128
-  },
-  {
-   "file": "facial_handlebar_side.png",
-   "height": 56,
-   "name": "facial_handlebar_side",
-   "pivotX": -0.22222,
-   "pivotY": -0.5,
-   "width": 72
-  },
-  {
-   "file": "facial_hungarian.png",
-   "height": 48,
-   "name": "facial_hungarian",
-   "pivotX": 0.5,
-   "pivotY": -0.33333,
-   "width": 120
-  },
-  {
-   "file": "facial_hungarian_side.png",
-   "height": 44,
-   "name": "facial_hungarian_side",
-   "pivotX": -0.23529,
-   "pivotY": -0.54545,
-   "width": 68
-  },
-  {
-   "file": "facial_imperial.png",
-   "height": 104,
-   "name": "facial_imperial",
-   "pivotX": 0.5,
-   "pivotY": 0.23077,
-   "width": 112
-  },
-  {
-   "file": "facial_imperial_side.png",
-   "height": 116,
-   "name": "facial_imperial_side",
-   "pivotX": -0.25,
-   "pivotY": 0.24138,
-   "width": 64
-  },
-  {
-   "file": "facial_longbeard.png",
-   "height": 160,
-   "name": "facial_longbeard",
-   "pivotX": 0.5,
-   "pivotY": 0.45,
-   "width": 128
-  },
-  {
-   "file": "facial_longbeard_side.png",
-   "height": 164,
-   "name": "facial_longbeard_side",
-   "pivotX": 0.29167,
-   "pivotY": 0.46341,
-   "width": 96
-  },
-  {
-   "file": "facial_mustache.png",
-   "height": 40,
-   "name": "facial_mustache",
-   "pivotX": 0.5,
-   "pivotY": -0.5,
-   "width": 80
-  },
-  {
-   "file": "facial_mustache_side.png",
-   "height": 40,
-   "name": "facial_mustache_side",
-   "pivotX": -0.30769,
-   "pivotY": -0.7,
-   "width": 52
-  },
-  {
-   "file": "facial_shaved.png",
-   "height": 16,
-   "name": "facial_shaved",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 16
-  },
-  {
-   "file": "facial_shaved_side.png",
-   "height": 16,
-   "name": "facial_shaved_side",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 16
-  },
-  {
-   "file": "facial_shortbeard.png",
-   "height": 104,
-   "name": "facial_shortbeard",
-   "pivotX": 0.5,
-   "pivotY": 0.15385,
-   "width": 128
-  },
-  {
-   "file": "facial_shortbeard_side.png",
-   "height": 104,
-   "name": "facial_shortbeard_side",
-   "pivotX": 0.29167,
-   "pivotY": 0.15385,
-   "width": 96
-  },
-  {
-   "file": "facial_stubble.png",
-   "height": 100,
-   "name": "facial_stubble",
-   "pivotX": 0.5,
-   "pivotY": 0.12,
-   "width": 120
-  },
-  {
-   "file": "facial_stubble_side.png",
-   "height": 100,
-   "name": "facial_stubble_side",
-   "pivotX": 0.30435,
-   "pivotY": 0.12,
-   "width": 92
-  },
-  {
-   "file": "forearm.png",
-   "height": 144,
-   "name": "forearm",
-   "pivotX": 0.5,
-   "pivotY": 0.88889,
-   "width": 60
-  },
-  {
-   "file": "hair_afro.png",
-   "height": 104,
-   "name": "hair_afro",
-   "pivotX": 0.5,
-   "pivotY": -0.88462,
-   "width": 144
-  },
-  {
-   "file": "hair_afro_back.png",
-   "height": 232,
-   "name": "hair_afro_back",
-   "pivotX": 0.5,
-   "pivotY": -0.03448,
-   "width": 232
-  },
-  {
-   "file": "hair_afro_side.png",
-   "height": 116,
-   "name": "hair_afro_side",
-   "pivotX": 0.51429,
-   "pivotY": -0.68966,
-   "width": 140
-  },
-  {
-   "file": "hair_bald.png",
-   "height": 16,
-   "name": "hair_bald",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 16
-  },
-  {
-   "file": "hair_bald_back.png",
-   "height": 16,
-   "name": "hair_bald_back",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 16
-  },
-  {
-   "file": "hair_bald_side.png",
-   "height": 16,
-   "name": "hair_bald_side",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 16
-  },
-  {
-   "file": "hair_cornrows.png",
-   "height": 100,
-   "name": "hair_cornrows",
-   "pivotX": 0.5,
-   "pivotY": -0.8,
-   "width": 136
-  },
-  {
-   "file": "hair_cornrows_back.png",
-   "height": 152,
-   "name": "hair_cornrows_back",
-   "pivotX": 0.5,
-   "pivotY": -0.18421,
-   "width": 136
-  },
-  {
-   "file": "hair_cornrows_side.png",
-   "height": 112,
-   "name": "hair_cornrows_side",
-   "pivotX": 0.52941,
-   "pivotY": -0.60714,
-   "width": 136
-  },
-  {
-   "file": "hair_crewcut.png",
-   "height": 92,
-   "name": "hair_crewcut",
-   "pivotX": 0.5,
-   "pivotY": -1.0,
-   "width": 136
-  },
-  {
-   "file": "hair_crewcut_back.png",
-   "height": 160,
-   "name": "hair_crewcut_back",
-   "pivotX": 0.5,
-   "pivotY": -0.175,
-   "width": 144
-  },
-  {
-   "file": "hair_crewcut_side.png",
-   "height": 116,
-   "name": "hair_crewcut_side",
-   "pivotX": 0.52778,
-   "pivotY": -0.58621,
-   "width": 144
-  },
-  {
-   "file": "hair_long.png",
-   "height": 224,
-   "name": "hair_long",
-   "pivotX": 0.48649,
-   "pivotY": 0.16071,
-   "width": 148
-  },
-  {
-   "file": "hair_long_back.png",
-   "height": 280,
-   "name": "hair_long_back",
-   "pivotX": 0.5,
-   "pivotY": 0.31429,
-   "width": 168
-  },
-  {
-   "file": "hair_long_side.png",
-   "height": 132,
-   "name": "hair_long_side",
-   "pivotX": 0.52778,
-   "pivotY": -0.45455,
-   "width": 144
-  },
-  {
-   "file": "hair_mohawk.png",
-   "height": 132,
-   "name": "hair_mohawk",
-   "pivotX": 0.5,
-   "pivotY": -0.69697,
-   "width": 128
-  },
-  {
-   "file": "hair_mohawk_back.png",
-   "height": 196,
-   "name": "hair_mohawk_back",
-   "pivotX": 0.5,
-   "pivotY": -0.14286,
-   "width": 136
-  },
-  {
-   "file": "hair_mohawk_side.png",
-   "height": 160,
-   "name": "hair_mohawk_side",
-   "pivotX": 0.55556,
-   "pivotY": -0.45,
-   "width": 144
-  },
-  {
-   "file": "hair_receding.png",
-   "height": 96,
-   "name": "hair_receding",
-   "pivotX": 0.5,
-   "pivotY": -0.79167,
-   "width": 136
-  },
-  {
-   "file": "hair_receding_back.png",
-   "height": 136,
-   "name": "hair_receding_back",
-   "pivotX": 0.5,
-   "pivotY": -0.20588,
-   "width": 144
-  },
-  {
-   "file": "hair_receding_side.png",
-   "height": 104,
-   "name": "hair_receding_side",
-   "pivotX": 0.78261,
-   "pivotY": -0.65385,
-   "width": 92
-  },
-  {
-   "file": "hair_shaved.png",
-   "height": 88,
-   "name": "hair_shaved",
-   "pivotX": 0.5,
-   "pivotY": -1.04545,
-   "width": 128
-  },
-  {
-   "file": "hair_shaved_back.png",
-   "height": 152,
-   "name": "hair_shaved_back",
-   "pivotX": 0.5,
-   "pivotY": -0.18421,
-   "width": 136
-  },
-  {
-   "file": "hair_shaved_side.png",
-   "height": 108,
-   "name": "hair_shaved_side",
-   "pivotX": 0.52941,
-   "pivotY": -0.66667,
-   "width": 136
-  },
-  {
-   "file": "hairback_afro.png",
-   "height": 232,
-   "name": "hairback_afro",
-   "pivotX": 0.5,
-   "pivotY": -0.03448,
-   "width": 232
-  },
-  {
-   "file": "hairback_afro_side.png",
-   "height": 232,
-   "name": "hairback_afro_side",
-   "pivotX": 0.63636,
-   "pivotY": -0.03448,
-   "width": 220
-  },
-  {
-   "file": "hairback_long.png",
-   "height": 228,
-   "name": "hairback_long",
-   "pivotX": 0.5,
-   "pivotY": 0.35088,
-   "width": 160
-  },
-  {
-   "file": "hairback_long_side.png",
-   "height": 240,
-   "name": "hairback_long_side",
-   "pivotX": 0.92,
-   "pivotY": 0.33333,
-   "width": 100
-  },
-  {
-   "file": "hand.png",
-   "height": 80,
-   "name": "hand",
-   "pivotX": 0.48571,
-   "pivotY": 0.75,
-   "width": 70
-  },
-  {
-   "file": "head.png",
-   "height": 188,
-   "name": "head",
-   "pivotX": 0.5,
-   "pivotY": 0.06383,
-   "width": 136
-  },
-  {
-   "file": "head_back.png",
-   "height": 188,
-   "name": "head_back",
-   "pivotX": 0.5,
-   "pivotY": 0.06383,
-   "width": 136
-  },
-  {
-   "file": "head_side.png",
-   "height": 192,
-   "name": "head_side",
-   "pivotX": 0.47368,
-   "pivotY": 0.08333,
-   "width": 152
-  },
-  {
-   "file": "hips.png",
-   "height": 100,
-   "name": "hips",
-   "pivotX": 0.5,
-   "pivotY": 0.52,
-   "width": 160
-  },
-  {
-   "file": "iris.png",
-   "height": 28,
-   "name": "iris",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 28
-  },
-  {
-   "file": "iris_preview.png",
-   "height": 80,
-   "name": "iris_preview",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 80
-  },
-  {
-   "file": "item_candybar.png",
-   "height": 40,
-   "name": "item_candybar",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
+   "pivotY": 0.29167,
    "width": 88
   },
   {
-   "file": "item_energydrink.png",
-   "height": 96,
-   "name": "item_energydrink",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 48
+   "file": "facial_goatee_side.png",
+   "height": 104,
+   "name": "facial_goatee_side",
+   "pivotX": -0.05882,
+   "pivotY": 0.26923,
+   "width": 68
   },
   {
-   "file": "item_jerky.png",
-   "height": 68,
-   "name": "item_jerky",
+   "file": "facial_handlebar.png",
+   "height": 76,
+   "name": "facial_handlebar",
    "pivotX": 0.5,
-   "pivotY": 0.52941,
-   "width": 72
+   "pivotY": -0.15789,
+   "width": 144
   },
   {
-   "file": "neck.png",
+   "file": "facial_handlebar_side.png",
+   "height": 72,
+   "name": "facial_handlebar_side",
+   "pivotX": -0.09091,
+   "pivotY": -0.27778,
+   "width": 88
+  },
+  {
+   "file": "facial_hungarian.png",
+   "height": 64,
+   "name": "facial_hungarian",
+   "pivotX": 0.5,
+   "pivotY": -0.125,
+   "width": 136
+  },
+  {
+   "file": "facial_hungarian_side.png",
    "height": 60,
-   "name": "neck",
-   "pivotX": 0.5,
-   "pivotY": 0.33333,
-   "width": 64
+   "name": "facial_hungarian_side",
+   "pivotX": -0.09524,
+   "pivotY": -0.26667,
+   "width": 84
   },
   {
-   "file": "shadow.png",
-   "height": 72,
-   "name": "shadow",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 240
-  },
-  {
-   "file": "shin.png",
-   "height": 208,
-   "name": "shin",
-   "pivotX": 0.5,
-   "pivotY": 0.92308,
-   "width": 72
-  },
-  {
-   "file": "shoe.png",
-   "height": 72,
-   "name": "shoe",
-   "pivotX": 0.35484,
-   "pivotY": 0.66667,
-   "width": 124
-  },
-  {
-   "file": "sleeve.png",
+   "file": "facial_imperial.png",
    "height": 120,
-   "name": "sleeve",
-   "pivotX": 0.48,
-   "pivotY": 0.73333,
-   "width": 100
+   "name": "facial_imperial",
+   "pivotX": 0.5,
+   "pivotY": 0.26667,
+   "width": 128
   },
   {
-   "file": "thigh.png",
-   "height": 220,
-   "name": "thigh",
-   "pivotX": 0.5,
-   "pivotY": 0.90909,
-   "width": 96
-  },
-  {
-   "file": "torso_f.png",
-   "height": 288,
-   "name": "torso_f",
-   "pivotX": 0.5,
-   "pivotY": 0.06944,
-   "width": 192
-  },
-  {
-   "file": "torso_f_back.png",
-   "height": 288,
-   "name": "torso_f_back",
-   "pivotX": 0.5,
-   "pivotY": 0.06944,
-   "width": 192
-  },
-  {
-   "file": "torso_m.png",
-   "height": 288,
-   "name": "torso_m",
-   "pivotX": 0.5,
-   "pivotY": 0.06944,
-   "width": 216
-  },
-  {
-   "file": "torso_m_back.png",
-   "height": 288,
-   "name": "torso_m_back",
-   "pivotX": 0.5,
-   "pivotY": 0.06944,
-   "width": 216
-  },
-  {
-   "file": "ui_lock.png",
-   "height": 96,
-   "name": "ui_lock",
-   "pivotX": 0.5,
-   "pivotY": 0.45833,
+   "file": "facial_imperial_side.png",
+   "height": 132,
+   "name": "facial_imperial_side",
+   "pivotX": -0.1,
+   "pivotY": 0.27273,
    "width": 80
   },
   {
-   "file": "upperarm.png",
+   "file": "facial_longbeard.png",
+   "height": 176,
+   "name": "facial_longbeard",
+   "pivotX": 0.5,
+   "pivotY": 0.45455,
+   "width": 144
+  },
+  {
+   "file": "facial_longbeard_side.png",
+   "height": 180,
+   "name": "facial_longbeard_side",
+   "pivotX": 0.32143,
+   "pivotY": 0.46667,
+   "width": 112
+  },
+  {
+   "file": "facial_mustache.png",
+   "height": 56,
+   "name": "facial_mustache",
+   "pivotX": 0.5,
+   "pivotY": -0.21429,
+   "width": 96
+  },
+  {
+   "file": "facial_mustache_side.png",
+   "height": 56,
+   "name": "facial_mustache_side",
+   "pivotX": -0.11765,
+   "pivotY": -0.35714,
+   "width": 68
+  },
+  {
+   "file": "facial_shaved.png",
+   "height": 32,
+   "name": "facial_shaved",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 32
+  },
+  {
+   "file": "facial_shaved_side.png",
+   "height": 32,
+   "name": "facial_shaved_side",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 32
+  },
+  {
+   "file": "facial_shortbeard.png",
+   "height": 120,
+   "name": "facial_shortbeard",
+   "pivotX": 0.5,
+   "pivotY": 0.2,
+   "width": 144
+  },
+  {
+   "file": "facial_shortbeard_side.png",
+   "height": 120,
+   "name": "facial_shortbeard_side",
+   "pivotX": 0.32143,
+   "pivotY": 0.2,
+   "width": 112
+  },
+  {
+   "file": "facial_stubble.png",
+   "height": 116,
+   "name": "facial_stubble",
+   "pivotX": 0.5,
+   "pivotY": 0.17241,
+   "width": 136
+  },
+  {
+   "file": "facial_stubble_side.png",
+   "height": 116,
+   "name": "facial_stubble_side",
+   "pivotX": 0.33333,
+   "pivotY": 0.17241,
+   "width": 108
+  },
+  {
+   "file": "forearm.png",
    "height": 160,
-   "name": "upperarm",
+   "name": "forearm",
    "pivotX": 0.5,
-   "pivotY": 0.875,
-   "width": 64
-  },
-  {
-   "file": "weapon_bat.png",
-   "height": 328,
-   "name": "weapon_bat",
-   "pivotX": 0.5,
-   "pivotY": 0.08537,
-   "width": 48
-  },
-  {
-   "file": "weapon_boxcutter.png",
-   "height": 140,
-   "name": "weapon_boxcutter",
-   "pivotX": 0.45455,
-   "pivotY": 0.14286,
-   "width": 44
-  },
-  {
-   "file": "weapon_crowbar.png",
-   "height": 320,
-   "name": "weapon_crowbar",
-   "pivotX": 0.68421,
-   "pivotY": 0.0625,
+   "pivotY": 0.85,
    "width": 76
   },
   {
+   "file": "hair_afro.png",
+   "height": 120,
+   "name": "hair_afro",
+   "pivotX": 0.5,
+   "pivotY": -0.7,
+   "width": 160
+  },
+  {
+   "file": "hair_afro_back.png",
+   "height": 248,
+   "name": "hair_afro_back",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "width": 248
+  },
+  {
+   "file": "hair_afro_side.png",
+   "height": 132,
+   "name": "hair_afro_side",
+   "pivotX": 0.51282,
+   "pivotY": -0.54545,
+   "width": 156
+  },
+  {
+   "file": "hair_bald.png",
+   "height": 32,
+   "name": "hair_bald",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 32
+  },
+  {
+   "file": "hair_bald_back.png",
+   "height": 32,
+   "name": "hair_bald_back",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 32
+  },
+  {
+   "file": "hair_bald_side.png",
+   "height": 32,
+   "name": "hair_bald_side",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 32
+  },
+  {
+   "file": "hair_cornrows.png",
+   "height": 116,
+   "name": "hair_cornrows",
+   "pivotX": 0.5,
+   "pivotY": -0.62069,
+   "width": 152
+  },
+  {
+   "file": "hair_cornrows_back.png",
+   "height": 168,
+   "name": "hair_cornrows_back",
+   "pivotX": 0.5,
+   "pivotY": -0.11905,
+   "width": 152
+  },
+  {
+   "file": "hair_cornrows_side.png",
+   "height": 128,
+   "name": "hair_cornrows_side",
+   "pivotX": 0.52632,
+   "pivotY": -0.46875,
+   "width": 152
+  },
+  {
+   "file": "hair_crewcut.png",
+   "height": 108,
+   "name": "hair_crewcut",
+   "pivotX": 0.5,
+   "pivotY": -0.77778,
+   "width": 152
+  },
+  {
+   "file": "hair_crewcut_back.png",
+   "height": 176,
+   "name": "hair_crewcut_back",
+   "pivotX": 0.5,
+   "pivotY": -0.11364,
+   "width": 160
+  },
+  {
+   "file": "hair_crewcut_side.png",
+   "height": 132,
+   "name": "hair_crewcut_side",
+   "pivotX": 0.525,
+   "pivotY": -0.45455,
+   "width": 160
+  },
+  {
+   "file": "hair_long.png",
+   "height": 240,
+   "name": "hair_long",
+   "pivotX": 0.4878,
+   "pivotY": 0.18333,
+   "width": 164
+  },
+  {
+   "file": "hair_long_back.png",
+   "height": 296,
+   "name": "hair_long_back",
+   "pivotX": 0.5,
+   "pivotY": 0.32432,
+   "width": 184
+  },
+  {
+   "file": "hair_long_side.png",
+   "height": 148,
+   "name": "hair_long_side",
+   "pivotX": 0.525,
+   "pivotY": -0.35135,
+   "width": 160
+  },
+  {
+   "file": "hair_mohawk.png",
+   "height": 148,
+   "name": "hair_mohawk",
+   "pivotX": 0.5,
+   "pivotY": -0.56757,
+   "width": 144
+  },
+  {
+   "file": "hair_mohawk_back.png",
+   "height": 212,
+   "name": "hair_mohawk_back",
+   "pivotX": 0.5,
+   "pivotY": -0.09434,
+   "width": 152
+  },
+  {
+   "file": "hair_mohawk_side.png",
+   "height": 176,
+   "name": "hair_mohawk_side",
+   "pivotX": 0.55,
+   "pivotY": -0.36364,
+   "width": 160
+  },
+  {
+   "file": "hair_receding.png",
+   "height": 112,
+   "name": "hair_receding",
+   "pivotX": 0.5,
+   "pivotY": -0.60714,
+   "width": 152
+  },
+  {
+   "file": "hair_receding_back.png",
+   "height": 152,
+   "name": "hair_receding_back",
+   "pivotX": 0.5,
+   "pivotY": -0.13158,
+   "width": 160
+  },
+  {
+   "file": "hair_receding_side.png",
+   "height": 120,
+   "name": "hair_receding_side",
+   "pivotX": 0.74074,
+   "pivotY": -0.5,
+   "width": 108
+  },
+  {
+   "file": "hair_shaved.png",
+   "height": 104,
+   "name": "hair_shaved",
+   "pivotX": 0.5,
+   "pivotY": -0.80769,
+   "width": 144
+  },
+  {
+   "file": "hair_shaved_back.png",
+   "height": 168,
+   "name": "hair_shaved_back",
+   "pivotX": 0.5,
+   "pivotY": -0.11905,
+   "width": 152
+  },
+  {
+   "file": "hair_shaved_side.png",
+   "height": 124,
+   "name": "hair_shaved_side",
+   "pivotX": 0.52632,
+   "pivotY": -0.51613,
+   "width": 152
+  },
+  {
+   "file": "hairback_afro.png",
+   "height": 248,
+   "name": "hairback_afro",
+   "pivotX": 0.5,
+   "pivotY": 0.0,
+   "width": 248
+  },
+  {
+   "file": "hairback_afro_side.png",
+   "height": 248,
+   "name": "hairback_afro_side",
+   "pivotX": 0.62712,
+   "pivotY": 0.0,
+   "width": 236
+  },
+  {
+   "file": "hairback_long.png",
+   "height": 244,
+   "name": "hairback_long",
+   "pivotX": 0.5,
+   "pivotY": 0.36066,
+   "width": 176
+  },
+  {
+   "file": "hairback_long_side.png",
+   "height": 256,
+   "name": "hairback_long_side",
+   "pivotX": 0.86207,
+   "pivotY": 0.34375,
+   "width": 116
+  },
+  {
+   "file": "hand.png",
+   "height": 96,
+   "name": "hand",
+   "pivotX": 0.48837,
+   "pivotY": 0.70833,
+   "width": 86
+  },
+  {
+   "file": "head.png",
+   "height": 204,
+   "name": "head",
+   "pivotX": 0.5,
+   "pivotY": 0.09804,
+   "width": 152
+  },
+  {
+   "file": "head_back.png",
+   "height": 204,
+   "name": "head_back",
+   "pivotX": 0.5,
+   "pivotY": 0.09804,
+   "width": 152
+  },
+  {
+   "file": "head_side.png",
+   "height": 208,
+   "name": "head_side",
+   "pivotX": 0.47619,
+   "pivotY": 0.11538,
+   "width": 168
+  },
+  {
+   "file": "hips.png",
+   "height": 116,
+   "name": "hips",
+   "pivotX": 0.5,
+   "pivotY": 0.51724,
+   "width": 176
+  },
+  {
+   "file": "iris.png",
+   "height": 44,
+   "name": "iris",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 44
+  },
+  {
+   "file": "iris_preview.png",
+   "height": 96,
+   "name": "iris_preview",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 96
+  },
+  {
+   "file": "item_candybar.png",
+   "height": 56,
+   "name": "item_candybar",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 104
+  },
+  {
+   "file": "item_energydrink.png",
+   "height": 112,
+   "name": "item_energydrink",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 64
+  },
+  {
+   "file": "item_jerky.png",
+   "height": 84,
+   "name": "item_jerky",
+   "pivotX": 0.5,
+   "pivotY": 0.52381,
+   "width": 88
+  },
+  {
+   "file": "neck.png",
+   "height": 76,
+   "name": "neck",
+   "pivotX": 0.5,
+   "pivotY": 0.36842,
+   "width": 80
+  },
+  {
+   "file": "shadow.png",
+   "height": 88,
+   "name": "shadow",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 256
+  },
+  {
+   "file": "shin.png",
+   "height": 224,
+   "name": "shin",
+   "pivotX": 0.5,
+   "pivotY": 0.89286,
+   "width": 88
+  },
+  {
+   "file": "shoe.png",
+   "height": 88,
+   "name": "shoe",
+   "pivotX": 0.37143,
+   "pivotY": 0.63636,
+   "width": 140
+  },
+  {
+   "file": "sleeve.png",
+   "height": 136,
+   "name": "sleeve",
+   "pivotX": 0.48276,
+   "pivotY": 0.70588,
+   "width": 116
+  },
+  {
+   "file": "thigh.png",
+   "height": 236,
+   "name": "thigh",
+   "pivotX": 0.5,
+   "pivotY": 0.88136,
+   "width": 112
+  },
+  {
+   "file": "torso_f.png",
+   "height": 304,
+   "name": "torso_f",
+   "pivotX": 0.5,
+   "pivotY": 0.09211,
+   "width": 208
+  },
+  {
+   "file": "torso_f_back.png",
+   "height": 304,
+   "name": "torso_f_back",
+   "pivotX": 0.5,
+   "pivotY": 0.09211,
+   "width": 208
+  },
+  {
+   "file": "torso_f_side.png",
+   "height": 304,
+   "name": "torso_f_side",
+   "pivotX": 0.45652,
+   "pivotY": 0.09211,
+   "width": 184
+  },
+  {
+   "file": "torso_m.png",
+   "height": 304,
+   "name": "torso_m",
+   "pivotX": 0.5,
+   "pivotY": 0.09211,
+   "width": 232
+  },
+  {
+   "file": "torso_m_back.png",
+   "height": 304,
+   "name": "torso_m_back",
+   "pivotX": 0.5,
+   "pivotY": 0.09211,
+   "width": 232
+  },
+  {
+   "file": "torso_m_side.png",
+   "height": 304,
+   "name": "torso_m_side",
+   "pivotX": 0.47917,
+   "pivotY": 0.09211,
+   "width": 192
+  },
+  {
+   "file": "ui_lock.png",
+   "height": 112,
+   "name": "ui_lock",
+   "pivotX": 0.5,
+   "pivotY": 0.46429,
+   "width": 96
+  },
+  {
+   "file": "upperarm.png",
+   "height": 176,
+   "name": "upperarm",
+   "pivotX": 0.5,
+   "pivotY": 0.84091,
+   "width": 80
+  },
+  {
+   "file": "weapon_bat.png",
+   "height": 344,
+   "name": "weapon_bat",
+   "pivotX": 0.5,
+   "pivotY": 0.10465,
+   "width": 64
+  },
+  {
+   "file": "weapon_boxcutter.png",
+   "height": 156,
+   "name": "weapon_boxcutter",
+   "pivotX": 0.46667,
+   "pivotY": 0.17949,
+   "width": 60
+  },
+  {
+   "file": "weapon_crowbar.png",
+   "height": 336,
+   "name": "weapon_crowbar",
+   "pivotX": 0.65217,
+   "pivotY": 0.08333,
+   "width": 92
+  },
+  {
    "file": "weapon_fireaxe.png",
-   "height": 308,
+   "height": 324,
    "name": "weapon_fireaxe",
-   "pivotX": 0.23333,
-   "pivotY": 0.07792,
-   "width": 120
+   "pivotX": 0.26471,
+   "pivotY": 0.09877,
+   "width": 136
   }
  ]
 }
