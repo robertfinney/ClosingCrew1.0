@@ -16,6 +16,9 @@ item and character art). Usage, from the repo root:
 
     python trunk/Tools/UiArt/generate_title_logo.py [out.png]
 
+On Linux or macOS set CC_BROWSER to a Chromium-family binary (Chrome, chrome-headless-shell). The drip layout is
+seeded (default 1956, the shipped logo); CC_LOGO_SEED=<n> tries another layout without changing the default.
+
 Default output: trunk/Assets/ClosingCrew/Art/UI/Resources/UiArt/TitleLogo.png
 """
 import os
@@ -24,7 +27,8 @@ import sys
 import tempfile
 import time
 
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+# Headless Edge on Windows; set CC_BROWSER to any Chromium-family binary (Chrome, chrome-headless-shell) elsewhere.
+EDGE = os.environ.get("CC_BROWSER") or r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 HERE = os.path.dirname(os.path.abspath(__file__))
 TRUNK = os.path.normpath(os.path.join(HERE, "..", ".."))
 FONT = os.path.join(HERE, "fonts", "Lobster-Regular.ttf")              # SIL OFL 1.1 (fonts/OFL-lobster.txt)
@@ -40,7 +44,7 @@ canvas { display: block; }
 </style></head><body><canvas id="c" width="WIDTH" height="HEIGHT"></canvas><script>
 const W = WIDTH, H = HEIGHT;
 const INK = '#15110c', RED = '#c8321f', RED_DARK = '#7e1a12', CREAM = '#f4e7c6', CARAMEL = '#e2bd7c', GREEN = '#4f8f34', GREEN_DARK = '#2f5c1f';
-let seed = 1955;
+let seed = SEED;
 function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
 
 // ------------------------------------------------------------------ mask helpers (every shape is an alpha mask)
@@ -105,11 +109,48 @@ async function draw() {
   await document.fonts.load('200px Script'); await document.fonts.load('48px Slab');
   const ctx = document.getElementById('c').getContext('2d');
 
+  // ---- the name's masks and drip plan come first, so the sign's drips can keep clear of the name's
+  const text = 'Closing Crew', tx = W / 2, ty = 392;
+  let size = 250; ctx.font = size + 'px Script';
+  size = Math.round(size * 1180 / ctx.measureText(text).width);
+  const font = size + 'px Script';
+  ctx.font = font; const tw = ctx.measureText(text).width, left = tx - tw / 2, right = tx + tw / 2;
+  const letters = shape(x => { x.font = font; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(text, tx, ty); });
+  // the tail: leaves the bottom of the "C", sweeps under the word and tapers to a point past the "w"
+  const swash = shape(x => {
+    const y0 = ty + 26;
+    x.beginPath(); x.moveTo(left + 40, y0 - 22);
+    x.bezierCurveTo(left + 160, y0 + 44, right - 380, y0 + 24, right + 20, y0 - 30);
+    x.arc(right + 22, y0 - 22, 8, -Math.PI / 2, Math.PI / 2);
+    x.bezierCurveTo(right - 380, y0 + 52, left + 170, y0 + 74, left + 40, y0 - 22);
+    x.closePath(); x.fill();
+  });
+  const word = union(letters, swash);
+  // Name drips in an irregular rhythm (no picket fence): uneven gaps, half short, a quarter medium, a quarter long,
+  // the long ones fatter and some shedding a droplet. Each hangs from the lowest ink in its column: the swash where it
+  // runs under the word, else a letter that reaches the baseline.
+  const namePlan = [];
+  for (let px = left + 36 + rnd() * 30; px < right - 30;) {
+    const yL = lowestIn(letters, px, ty + 20), yS = lowestIn(swash, px, H - 1);
+    const yLow = Math.max(yS, yL > ty - 26 ? yL : -1);
+    if (yLow < 0) { px += 6; continue; }
+    const r = rnd(), kind = r < 0.5 ? 0 : r < 0.75 ? 1 : 2;
+    const len = kind === 0 ? 40 + rnd() * 50 : kind === 1 ? 100 + rnd() * 60 : 180 + rnd() * 80;
+    const w = kind === 0 ? 16 + rnd() * 8 : kind === 1 ? 20 + rnd() * 10 : 28 + rnd() * 10;
+    namePlan.push({ px, y: yLow - 22, w, len, drop: kind === 2 && rnd() < 0.6 && yLow + len < 700 });
+    px += 90 + rnd() * 120;
+  }
+
   // ---- sign + its melting bottom edge, merged into one shape
   const plate = shape(x => { signPath(x, 0); x.fill(); });
+  // sign drips stay at least 30 px (plus both half-widths) from every name drip, so no cream bulb lands on a red root
+  const clear = (px, w) => namePlan.every(d => Math.abs(d.px - px) >= 30 + (w + d.w) / 2);
   const plateDrips = shape(x => {
-    for (let px = S.x0 + 70 + rnd() * 40; px < S.x1 - 70; px += 60 + rnd() * 150) {
-      const big = rnd() < 0.35; drip(x, px, S.yBot - 24, big ? 42 + rnd() * 16 : 22 + rnd() * 14, big ? 140 + rnd() * 70 : 50 + rnd() * 70);
+    for (let px = S.x0 + 70 + rnd() * 40; px < S.x1 - 70;) {
+      const big = rnd() < 0.35, w = big ? 42 + rnd() * 16 : 22 + rnd() * 14, len = big ? 140 + rnd() * 70 : 50 + rnd() * 70;
+      if (!clear(px, w)) { px += 8; continue; }
+      drip(x, px, S.yBot - 24, w, len);
+      px += 60 + rnd() * 150;
     }
   });
   const signAll = union(plate, goo(union(plate, plateDrips), 7, 110));
@@ -132,33 +173,10 @@ async function draw() {
   ctx.fillStyle = CREAM; star(ctx, 206, 270, 22); star(ctx, 1594, 470, 22);
 
   // ---- the name: retro script with a baseball-tail swash, lettering + swash + drips as ONE shape
-  const text = 'Closing Crew', tx = W / 2, ty = 392;
-  let size = 250; ctx.font = size + 'px Script';
-  size = Math.round(size * 1180 / ctx.measureText(text).width);
-  const font = size + 'px Script';
-  ctx.font = font; const tw = ctx.measureText(text).width, left = tx - tw / 2, right = tx + tw / 2;
-  const letters = shape(x => { x.font = font; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(text, tx, ty); });
-  // the tail: leaves the bottom of the "C", sweeps under the word and tapers to a point past the "w"
-  const swash = shape(x => {
-    const y0 = ty + 26;
-    x.beginPath(); x.moveTo(left + 40, y0 - 22);
-    x.bezierCurveTo(left + 160, y0 + 44, right - 380, y0 + 24, right + 20, y0 - 30);
-    x.arc(right + 22, y0 - 22, 8, -Math.PI / 2, Math.PI / 2);
-    x.bezierCurveTo(right - 380, y0 + 52, left + 170, y0 + 74, left + 40, y0 - 22);
-    x.closePath(); x.fill();
-  });
-  const word = union(letters, swash);
   const drips = shape(x => {
-    let px = left + 36 + rnd() * 20;
-    while (px < right - 30) {
-      const yL = lowestIn(letters, px, ty + 20), yS = lowestIn(swash, px, H - 1);
-      // hang from the lowest ink in this column: the swash where it runs under the word, else a letter that reaches the baseline
-      const yLow = Math.max(yS, yL > ty - 26 ? yL : -1);
-      if (yLow > 0) {
-        const r = rnd(), w = 18 + rnd() * 16, len = r < 0.35 ? 150 + rnd() * 110 : 60 + rnd() * 70;
-        if (r < 0.85) drip(x, px, yLow - 22, w, len);
-        px += 64 + rnd() * 90;
-      } else px += 6;
+    for (const d of namePlan) {
+      drip(x, d.px, d.y, d.w, d.len);
+      if (d.drop) droplet(x, d.px + (rnd() - 0.5) * 4, d.y + d.len + 26 + rnd() * 18, d.w * 0.3);
     }
   });
   const nameAll = union(word, goo(union(word, drips), 5, 115));
@@ -194,9 +212,11 @@ async function draw() {
   ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(W / 2, ry - 26, rx + rw, ry); ctx.lineTo(rx + rw, ry + rh); ctx.quadraticCurveTo(W / 2, ry + rh - 26, rx, ry + rh); ctx.closePath();
   ctx.lineWidth = 12; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = GREEN; ctx.fill();
   ctx.font = '40px Slab'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  const tag = '\u2605 FRESH TILL THE END \u2605';
-  ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.strokeText(tag, W / 2, ry + rh / 2 - 6);
-  ctx.fillStyle = CREAM; ctx.fillText(tag, W / 2, ry + rh / 2 - 6);
+  const tag = 'FRESH TILL THE END', tagY = ry + rh / 2 - 6, sx = ctx.measureText(tag).width / 2 + 34;
+  ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.strokeText(tag, W / 2, tagY);
+  ctx.fillStyle = CREAM; ctx.fillText(tag, W / 2, tagY);
+  // the flanking stars are drawn, not typed: the slab font has no star glyph, so a fallback font varied by OS
+  for (const d of [-1, 1]) { ctx.fillStyle = INK; star(ctx, W / 2 + d * sx, tagY + 1, 21); ctx.fillStyle = CREAM; star(ctx, W / 2 + d * sx, tagY + 1, 14); }
   document.title = 'done';
 }
 draw();
@@ -206,7 +226,7 @@ draw();
 def render(out):
     page = (PAGE.replace("FONT_URL", "file:///" + FONT.replace("\\", "/"))
             .replace("FONT_BOLD_URL", "file:///" + FONT_BOLD.replace("\\", "/"))
-            .replace("WIDTH", str(W)).replace("HEIGHT", str(H)))
+            .replace("SEED", os.environ.get("CC_LOGO_SEED", "1956")).replace("WIDTH", str(W)).replace("HEIGHT", str(H)))
     work = tempfile.mkdtemp(prefix="cc_logo_")
     html = os.path.join(work, "logo.html")
     with open(html, "w", encoding="utf-8") as f:
@@ -229,7 +249,10 @@ def render(out):
             break
         time.sleep(0.5)
     if proc.poll() is None:
-        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            proc.kill()
     if not os.path.exists(png):
         raise SystemExit("Edge wrote no screenshot")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
