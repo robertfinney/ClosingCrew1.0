@@ -1081,7 +1081,7 @@ namespace ClosingCrew
             for (int i = 0; i < GameConfig.MaxPlayers; i++)
             {
                 CrewMember c = CrewInSlot(gm, i);
-                sig = sig * 31 + (c != null ? c.GetInstanceID() + c.TagName.GetHashCode() : 0);
+                sig = sig * 31 + (c != null ? c.GetHashCode() + c.TagName.GetHashCode() : 0);
                 if (client) sig = sig * 31 + (c != null ? c.money * 2 + (Net.IsLocalSlot(c.slot) ? 1 : 0) : 0);
                 else if (i < gm.JoinedInputs.Count)
                 {

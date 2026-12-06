@@ -149,6 +149,26 @@ namespace ClosingCrew.Tests
             Assert.AreEqual(3.048f, MistVolume.RevealRadius, 1e-3f, "10 feet");
         }
 
+        /// <summary>Juice2 round 2 R2 / D3 (LEV-98): a dead enemy's corpse holds, fades, then is removed.</summary>
+        [UnityTest]
+        public IEnumerator GameEnemyCorpseHoldsThenFadesBeforeItIsRemoved()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            Enemy e = Enemy.Spawn(gm.WorldRoot, gm.Crew[0].transform.position + Vector3.forward * 8f, GameConfig.Zombie, false);
+            yield return null;
+            Assert.IsNotNull(e.Body, "sprite body");
+            Assert.AreEqual(EnemyController.ControlMode.Puppet, e.Body.mode);
+            CharacterRig rig = e.Body.rig;
+            e.GetComponent<Health>().TakeDamage(9999f, null);
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(1f, rig.Fade, 1e-3f, "the corpse holds for about 0.9 s");
+            yield return new WaitForSeconds(0.6f);
+            Assert.That(rig.Fade, Is.InRange(0.05f, 0.9f), "then fades");
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(e == null, "and is removed at about 1.5 s");
+        }
+
         IEnumerator StartNight(GameManager gm)
         {
             gm.GoToHuddle();
@@ -339,8 +359,9 @@ namespace ClosingCrew.Tests
             Assert.IsNotNull(trail, "a spark trail follows the bolt");
             Assert.IsTrue(trail.GetComponent<ParticleSystem>().isPlaying, "sparks playing");
             Light l = p.GetComponentInChildren<Light>();
-            Assert.IsNotNull(l, "the bolt lights its surroundings");
-            Assert.Greater(l.color.g, l.color.r + 0.4f, "green");
+            if (Vfx.Mobile) Assert.IsNull(l, "no bolt light on the Mobile tier (Juice2 A47)");
+            else Assert.IsNotNull(l, "the bolt lights its surroundings");
+            if (l != null) Assert.Greater(l.color.g, l.color.r + 0.4f, "green");
             Assert.IsNull(p.transform.Find("Bolt"), "no primitive sphere");
             int before = Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Length;
             Object.Destroy(p.gameObject);

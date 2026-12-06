@@ -148,7 +148,8 @@ namespace ClosingCrew.Tests
             Assert.IsNotNull(portal.transform.Find("Scorch"), "scorch decal");
             Assert.IsNotNull(portal.transform.Find("Flames"), "fire flames");
             Assert.IsNotNull(portal.transform.Find("Embers"), "fire embers");
-            Assert.IsNotNull(portal.GetComponentInChildren<Light>(), "fire glow");
+            if (Vfx.Mobile) Assert.IsNull(portal.GetComponentInChildren<Light>(), "no portal light on the Mobile tier (Juice2 A47)");
+            else Assert.IsNotNull(portal.GetComponentInChildren<Light>(), "fire glow");
 
             Time.timeScale = 4f;
             HashSet<Enemy> demons = new HashSet<Enemy>();
