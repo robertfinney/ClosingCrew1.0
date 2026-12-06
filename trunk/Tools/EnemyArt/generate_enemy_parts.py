@@ -1473,11 +1473,17 @@ def _():
     return glow(14, 11, "gvs") + f'<polygon points="{pts([(-6, -3), (8, -2), (8, 4), (-5, 4)])}" fill="#fff" stroke="{INK}" stroke-width="1.5"/>'
 
 
-@part("robot_eye_mono", (-32, -14, 32, 14))
+# R6b: the mono eyes keep their own thin ink, not the 12-unit A18 contour, which swelled the slit back into a lamp.
+gp.NO_OUTER.update({"robot_eye_mono", "robot_eye_mono_side"})
+
+
+@part("robot_eye_mono", (-32, -10, 32, 10))
 def _():
     # A horizontal slit with a small lens at its centre: a different shape from the round chest core (eval D4).
-    return (glow(30, 12, "gm") + f'<polygon points="{pts([(-19, -3), (0, -5), (19, -3), (19, 3), (0, 5), (-19, 3)])}" fill="#fff" stroke="{INK}" stroke-width="1.8"/>'
-            f'<ellipse cx="0" cy="0" rx="4.5" ry="2.6" fill="none" stroke="{INK}" stroke-width="1.3" opacity="0.6"/>')
+    # R6b: the canvas is the bbox plus gp.PAD (10) a side, so a (64 x 28) bbox gave a 1.75 sprite (84 x 48) once PAD went
+    # from 4 to 10 in R5; the slit is lower now (64 x 20 -> 84 x 40 = 2.1, test D4 asks > 1.8) and its halo fits the slot.
+    return (glow(30, 8, "gm") + f'<polygon points="{pts([(-21, -2.5), (0, -4), (21, -2.5), (21, 2.5), (0, 4), (-21, 2.5)])}" fill="#fff" stroke="{INK}" stroke-width="1.8"/>'
+            f'<ellipse cx="0" cy="0" rx="4.5" ry="2.2" fill="none" stroke="{INK}" stroke-width="1.3" opacity="0.6"/>')
 
 
 @part("robot_eye_mono_side", (-16, -12, 16, 12))
