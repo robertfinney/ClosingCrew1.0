@@ -129,8 +129,9 @@ namespace ClosingCrew.EditorTools
             return m;
         }
 
-        /// <summary>An unlit atlas material (lit lamp heads glow at full brightness in every renderer).</summary>
-        static Material UnlitAsset(string path, Texture2D atlas)
+        /// <summary>An unlit atlas material (lit lamp heads glow at full brightness in every renderer), multiplied by an
+        /// HDR colour so it can rise above the bloom threshold.</summary>
+        static Material UnlitAsset(string path, Texture2D atlas, Color color)
         {
             Shader sh = Shader.Find("Universal Render Pipeline/Unlit");
             if (sh == null) sh = Shader.Find("Unlit/Texture");
@@ -140,10 +141,15 @@ namespace ClosingCrew.EditorTools
             m.shaderKeywords = new string[0];
             if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", atlas);
             if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", atlas);
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", Color.white);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", color);
             EditorUtility.SetDirty(m);
             return m;
         }
+
+        /// <summary>Lit lamp heads (Juice2 A9): sodium #FFAD5C x 2.4. White topped out at 1.0, under the bloom threshold,
+        /// so the heads read as grey slabs; at 2.4 the lens and the lit cap glow.</summary>
+        public static readonly Color LampOnColor = new Color(2.4f, 1.7f, 0.9f);
 
         /// <summary>Editor-side map assets: materials and baked prop meshes saved under Art/Maps.</summary>
         public class EditorMapAssets : IMapAssets
@@ -157,7 +163,7 @@ namespace ClosingCrew.EditorTools
                 atlas = atlasTexture;
                 Atlas = MaterialAsset(MaterialDir + "/VoxelAtlas.mat", atlas, Color.white, Color.black);
                 LampOff = MaterialAsset(MaterialDir + "/LampOff.mat", atlas, new Color(0.55f, 0.5f, 0.42f), Color.black);
-                LampOn = UnlitAsset(MaterialDir + "/LampOn.mat", atlas); // always full-bright: no emission shader variant to go missing (map eval D12)
+                LampOn = UnlitAsset(MaterialDir + "/LampOn.mat", atlas, LampOnColor); // unlit: no emission shader variant to go missing (map eval D12)
                 Font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }
 

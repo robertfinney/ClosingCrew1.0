@@ -23,16 +23,15 @@ namespace ClosingCrew
         public static Truck Spawn(Transform parent, Vector3 start, Vector3 stop, Vector3 exit, Vector3[] palletPoints)
         {
             GameObject go = Art.Empty("FreightTruck", parent, start);
-            Art.Box("Trailer", go.transform, new Vector3(0f, 1.7f, -1.2f), new Vector3(2.6f, 2.8f, 6f), new Color(0.75f, 0.75f, 0.78f), false);
-            Art.Box("Stripe", go.transform, new Vector3(0f, 1.5f, -1.2f), new Vector3(2.62f, 0.4f, 6.02f), Art.DeepRed, false);
-            Art.Box("Cab", go.transform, new Vector3(0f, 1.3f, 2.8f), new Vector3(2.4f, 2.2f, 2f), Art.DeepBlue, false);
-            for (int i = 0; i < 4; i++)
-            {
-                float x = i % 2 == 0 ? -1.2f : 1.2f;
-                float z = i < 2 ? -3f : 2.6f;
-                GameObject w = Art.Prim(PrimitiveType.Cylinder, "Wheel", go.transform, new Vector3(x, 0.45f, z), new Vector3(0.9f, 0.15f, 0.9f), Art.Black, false);
-                w.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            }
+            // Juice2 A21: the map's voxel "BoxTruck" (MapProps) in the lot props' atlas, not untextured primitives. The
+            // model's front faces -z, so it turns round to drive cab-first along +z; its lamps glow (HDR head and tail
+            // lights, on by day too - it drives with its lights on).
+            GameObject body = LotPropArt.Part("Body", go.transform, Vector3.zero, Model, LotPropArt.AtlasOr(new Color(0.85f, 0.82f, 0.76f)));
+            body.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            NightGlow lamps = body.AddComponent<NightGlow>();
+            lamps.mode = NightGlow.Mode.Always;
+            lamps.spots = MapProps.LampSpots(MapProps.Model("BoxTruck"));
+            lamps.Rebuild();
             Truck t = go.AddComponent<Truck>();
             t.stop = stop;
             t.exit = exit;
@@ -43,6 +42,9 @@ namespace ClosingCrew
             if (dir.sqrMagnitude > 0.01f) go.transform.rotation = Quaternion.LookRotation(dir.normalized);
             return t;
         }
+
+        /// <summary>The voxel truck mesh, built once.</summary>
+        static Mesh Model { get { return LotPropArt.Cached("FreightTruck", () => MapProps.Model("BoxTruck").ToMesh("Freight Truck")); } }
 
         void Update()
         {

@@ -159,7 +159,7 @@ namespace ClosingCrew.Tests
                 {
                     Vector3Int c = ground.LocalToVoxel(probe);
                     VoxelTile t = VoxelPalette.TileOf(ground.Get(c.x, 0, c.z));
-                    Assert.IsTrue(t == VoxelTile.Asphalt || t == VoxelTile.AsphaltStripeX || t == VoxelTile.AsphaltStripeZ || t == VoxelTile.Concrete,
+                    Assert.IsTrue(VoxelPalette.IsAsphalt(t) || t == VoxelTile.Concrete,
                         "Map" + i + ": no lot at " + probe + " (" + t + ")");
                 }
                 Assert.Greater(p.GetComponent<MapInfo>().parkedCars, 20);
@@ -465,7 +465,7 @@ namespace ClosingCrew.Tests
                     Vector3 pos = l.transform.position;
                     Vector3Int c = ground.LocalToVoxel(pos);
                     VoxelTile t = VoxelPalette.TileOf(ground.Get(c.x, 0, c.z));
-                    bool lot = t == VoxelTile.Asphalt || t == VoxelTile.AsphaltStripeX || t == VoxelTile.AsphaltStripeZ; // parking-lot surface
+                    bool lot = VoxelPalette.IsAsphalt(t); // parking-lot surface, any per-cell variant (Juice2 A8)
                     Assert.IsTrue(t == VoxelTile.Concrete || t == VoxelTile.Grass || lot, "Map" + i + " pole on " + t + " at " + pos);
                     foreach (Bounds b in roads) Assert.IsFalse(ContainsXZ(b, pos, -0.3f), "Map" + i + " pole in a road / driveway at " + pos);
                 }
