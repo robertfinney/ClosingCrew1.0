@@ -16,12 +16,12 @@ namespace ClosingCrew
         public event Action Back, Proceed, CreateNew;
         public bool Multiplayer { get; private set; }
 
-        static readonly Color PanelBg = new Color(0.07f, 0.055f, 0.04f, 0.96f);
-        static readonly Color Bone = new Color(0.91f, 0.85f, 0.69f);
-        static readonly Color Gold = new Color(0.79f, 0.64f, 0.35f);
-        static readonly Color Ink = new Color(0.05f, 0.04f, 0.03f, 1f);
-        static readonly Color Red = new Color(0.54f, 0.1f, 0.08f);
-        static readonly Color Frame = new Color(0.12f, 0.09f, 0.07f, 1f);
+        // The UiSkin palette, shared with the IMGUI menus (A22).
+        static readonly Color Bone = UiSkin.Bone;
+        static readonly Color Gold = UiSkin.Gold;
+        static readonly Color Frame = new Color(0.06f, 0.05f, 0.04f, 0.92f);
+        /// <summary>The lacquer of the preview and list panels (UiSkin.Panel's fill).</summary>
+        static readonly Color Lacquer = new Color(UiSkin.PanelColor.r * 1.25f, UiSkin.PanelColor.g * 1.25f, UiSkin.PanelColor.b * 1.25f, 0.97f);
         /// <summary>The selected roster row: a warm dark fill under a bright gold frame (style guide palette).</summary>
         static readonly Color SelectedFill = new Color(0.24f, 0.17f, 0.08f, 0.98f);
 
@@ -66,23 +66,32 @@ namespace ClosingCrew
 
         void Build()
         {
-            Fill(Stretch("Background", transform), PanelBg);
+            // The main menu's store backdrop under a 60 % veil, so the roster sits in the same world as the menu (A22).
+            RectTransform bg = Stretch("Background", transform);
+            RawImage scene = bg.gameObject.AddComponent<RawImage>();
+            scene.texture = MenuBackdrop.Scene;
+            scene.raycastTarget = true; // still blocks clicks to the world behind
+            AspectRatioFitter fitBg = bg.gameObject.AddComponent<AspectRatioFitter>();
+            fitBg.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; // cover the screen, like ScaleAndCrop
+            fitBg.aspectRatio = MenuBackdrop.Scene != null ? MenuBackdrop.Scene.width / (float)MenuBackdrop.Scene.height : 16f / 9f;
+            Image veil = Fill(Stretch("Veil", transform), new Color(0f, 0f, 0f, 0.6f));
+            veil.raycastTarget = false;
             Label(Box("Title", transform, 60, 30, 1100, 70), "CHARACTER ROSTER", 48, Bone, TextAnchor.MiddleLeft);
-            subtitle = Label(Box("Subtitle", transform, 62, 96, 1200, 34), "", 22, Gold, TextAnchor.MiddleLeft, FontStyle.Italic);
+            subtitle = Label(Box("Subtitle", transform, 62, 96, 1200, 34), "", 22, UiSkin.BoneDim, TextAnchor.MiddleLeft, FontStyle.Italic);
 
             // ---- preview (middle)
             previewFrame = Box("PreviewFrame", transform, 680, 150, 560, 700);
-            Fill(previewFrame, Frame);
+            ApplyLacquer(Fill(previewFrame, Frame));
             Outline(previewFrame);
             bigPreview = Instantiate(previewTemplate, previewFrame, false).GetComponent<UICharacterPreview>();
             bigPreview.name = "Preview";
             emptyLabel = Label(Box("Empty", previewFrame, 40, 280, 480, 140), "No crew members yet.\nClick CREATE NEW to make one.", 26, Bone, TextAnchor.MiddleCenter, FontStyle.Normal);
             nameLabel = Label(Box("Name", transform, 680, 862, 560, 44), "", 32, Bone, TextAnchor.MiddleCenter);
-            summaryLabel = Label(Box("Summary", transform, 680, 906, 560, 50), "", 19, Gold, TextAnchor.UpperCenter, FontStyle.Normal);
+            summaryLabel = Label(Box("Summary", transform, 680, 906, 560, 50), "", 19, UiSkin.BoneDim, TextAnchor.UpperCenter, FontStyle.Normal);
 
             // ---- roster (right)
             RectTransform panel = Box("Roster", transform, 1300, 150, 560, 700);
-            Fill(panel, new Color(0.1f, 0.08f, 0.06f, 1f));
+            ApplyLacquer(Fill(panel, Lacquer));
             Outline(panel);
             Label(Box("Header", panel, 24, 12, 300, 44), "ROSTER", 28, Bone, TextAnchor.MiddleLeft);
             countLabel = Label(Box("Count", panel, 300, 12, 236, 44), "", 20, Gold, TextAnchor.MiddleRight, FontStyle.Normal);
@@ -117,7 +126,7 @@ namespace ClosingCrew
             deleteButton.onClick.AddListener(OnDelete);
 
             // ---- bottom
-            proceedButton = MakeButton("Proceed", 760, 966, 400, 80, "PROCEED", 30, Red);
+            proceedButton = MakeButton("Proceed", 760, 966, 400, 80, "PROCEED", 30, UiSkin.Body(UiTone.Red)); // #54140E under a #DB5C3D rule (A22)
             proceedButton.onClick.AddListener(() => { if (CharacterRoster.Count > 0 && Proceed != null) Proceed(); });
             Button back = MakeButton("Back", 60, 970, 260, 70, "BACK", 24, UiSkin.Body(UiTone.Gold));
             back.onClick.AddListener(() => { if (Back != null) Back(); });
@@ -143,8 +152,8 @@ namespace ClosingCrew
             for (int i = 0; i < CharacterRoster.Count; i++) entries.Add(MakeEntry(i, CharacterRoster.Get(i)));
             countLabel.text = CharacterRoster.Count == 1 ? "1 crew member" : CharacterRoster.Count + " crew members";
             DisarmDelete();
-            ShowSelected();
-            UiSkin.ApplyTo(gameObject); // style-guide frames and fonts, also on new entries
+            UiSkin.ApplyTo(gameObject); // style-guide frames, fonts and button feel, also on new entries
+            ShowSelected(); // after ApplyTo, so the selected row and the red / blood buttons keep their own rules
         }
 
         public void Select(int i)
@@ -166,12 +175,12 @@ namespace ClosingCrew
             summaryLabel.text = any ? Summary(look) : "";
             proceedButton.interactable = any;
             deleteButton.interactable = any;
+            UiSkin.StyleButton(proceedButton, UiSkin.Body(UiTone.Red), UiSkin.Rule(UiTone.Red));
+            UiSkin.StyleButton(deleteButton, UiSkin.Body(UiTone.Blood), UiSkin.Rule(UiTone.Blood));
             for (int i = 0; i < entries.Count; i++)
             {
                 bool on = i == sel;
-                Image img = entries[i].targetGraphic as Image;
-                if (img != null) img.color = on ? SelectedFill : UiSkin.Body(UiTone.Gold);
-                UiSkin.Decorate((RectTransform)entries[i].transform, UiButtonSet.Menu, on ? UiSkin.GoldBright : UiSkin.Gold);
+                UiSkin.StyleButton(entries[i], on ? SelectedFill : UiSkin.Body(UiTone.Gold), on ? UiSkin.GoldBright : UiSkin.GoldRule, UiButtonSet.Menu);
                 Text t = entries[i].transform.Find("Name").GetComponent<Text>();
                 t.color = on ? UiSkin.GoldBright : Bone;
             }
@@ -219,13 +228,9 @@ namespace ClosingCrew
             RectTransform rt = new GameObject("Crew_" + index, typeof(RectTransform)).GetComponent<RectTransform>();
             rt.SetParent(listContent, false);
             rt.gameObject.AddComponent<LayoutElement>().preferredHeight = 110f;
-            Image bg = Fill(rt, UiSkin.Body(UiTone.Gold));
+            Image bg = Fill(rt, Color.white);
             Button b = rt.gameObject.AddComponent<Button>();
             b.targetGraphic = bg;
-            ColorBlock cb = b.colors;
-            cb.highlightedColor = new Color(1.15f, 1.1f, 1f);
-            cb.pressedColor = new Color(0.8f, 0.75f, 0.7f);
-            b.colors = cb;
             b.onClick.AddListener(() => Select(index));
             Outline(rt);
 
@@ -236,6 +241,8 @@ namespace ClosingCrew
 
             Text name = Label(Box("Name", rt, 122, 0, 380, 110), CharacterRoster.DisplayName(look), 28, Bone, TextAnchor.MiddleLeft);
             name.name = "Name";
+            // Hover blends toward the rule (a white image under the tint, so hover can brighten the dark body).
+            UiSkin.StyleButton(b, UiSkin.Body(UiTone.Gold), UiSkin.GoldRule, UiButtonSet.Menu);
             return b;
         }
 
@@ -328,6 +335,13 @@ namespace ClosingCrew
             return img;
         }
 
+        /// <summary>The aged-lacquer grain of UiSkin panels on a uGUI panel.</summary>
+        static void ApplyLacquer(Image img)
+        {
+            img.sprite = UiSkin.PanelSprite;
+            img.type = Image.Type.Simple;
+        }
+
         static void Outline(RectTransform rt)
         {
             Outline o = rt.gameObject.AddComponent<Outline>();
@@ -347,17 +361,13 @@ namespace ClosingCrew
         Button MakeButton(string name, float x, float y, float w, float h, string text, int size, Color bg)
         {
             RectTransform rt = Box(name, transform, x, y, w, h);
-            Image img = Fill(rt, bg);
+            Image img = Fill(rt, Color.white);
             Button b = rt.gameObject.AddComponent<Button>();
             b.targetGraphic = img;
-            ColorBlock cb = b.colors;
-            cb.highlightedColor = new Color(1.15f, 1.1f, 1f);
-            cb.pressedColor = new Color(0.8f, 0.75f, 0.7f);
-            cb.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.6f);
-            b.colors = cb;
             Outline(rt);
             RectTransform lt = Stretch("Label", rt);
-            Label(lt, text, size, bg.grayscale > 0.4f ? Ink : Bone, TextAnchor.MiddleCenter);
+            Label(lt, text, size, Bone, TextAnchor.MiddleCenter);
+            UiSkin.StyleButton(b, bg, UiSkin.GoldRule); // the IMGUI button's tint, ease, press and focus (A16, A22)
             return b;
         }
     }
