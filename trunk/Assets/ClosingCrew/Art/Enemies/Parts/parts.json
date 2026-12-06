@@ -3013,7 +3013,7 @@
   },
   {
    "file": "robot_eye_mono.png",
-   "height": 96,
+   "height": 80,
    "name": "robot_eye_mono",
    "pivotX": 0.5,
    "pivotY": 0.5,

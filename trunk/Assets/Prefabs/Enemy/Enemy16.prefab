@@ -1948,12 +1948,12 @@ MonoBehaviour:
     renderer: {fileID: 8710499188089426436}
   - slot: Sleeve_R
     renderer: {fileID: 5710183399414119621}
-  - slot: Weapon
-    renderer: {fileID: 5292307418541721318}
   - slot: Item
     renderer: {fileID: 6690679879049642521}
   - slot: Hand_R
     renderer: {fileID: 4908169148988822936}
+  - slot: Weapon
+    renderer: {fileID: 5292307418541721318}
   - slot: Hips
     renderer: {fileID: 1903281562880087804}
   - slot: Thigh_R
@@ -2644,7 +2644,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 8
+  m_SortingOrder: 6
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -3018,7 +3018,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 10
+  m_SortingOrder: 8
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
   m_Color: {r: 0.72, g: 0.72, b: 0.72, a: 1}
@@ -4418,7 +4418,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 6
+  m_SortingOrder: 10
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -5964,9 +5964,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 680621881310011861}
   - {fileID: 7083178542029067458}
   - {fileID: 4763644962048050378}
+  - {fileID: 680621881310011861}
   m_Father: {fileID: 2770543929122874444}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8922880416767237863

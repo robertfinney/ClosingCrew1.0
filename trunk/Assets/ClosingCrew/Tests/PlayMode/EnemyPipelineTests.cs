@@ -66,7 +66,8 @@ namespace ClosingCrew.Tests
                 Assert.IsNotNull(beast); Assert.IsNotNull(robot);
                 AssertHex("#9A62C0", EnemyLook.WarmEye(lib.EyeColorOf(EnemyEyeColor.Purple), beast), "purple beast eye");
                 AssertHex("#7ED8FF", EnemyLook.WarmEye(lib.EyeColorOf(EnemyEyeColor.Cyan), robot), "cyan robot eye");
-                AssertHex("#E8801C", EnemyLook.WarmEye(lib.EyeColorOf(EnemyEyeColor.Orange), beast), "orange is left alone");
+                EnemyAppearance orangeEyed = new EnemyAppearance { type = EnemyType.TentacleBeast, eyes = EnemyEyeColor.Orange };
+                AssertHex("#E8801C", EnemyLook.WarmEye(lib.EyeColorOf(EnemyEyeColor.Orange), orangeEyed), "orange is left alone");
                 AssertHex("#6E4A6A", EnemyLook.WarmSkin(lib.SkinColorOf(EnemySkinColor.WormBruise), EnemySkinColor.WormBruise), "bruise worm");
                 AssertHex("#C8A46A", EnemyLook.WarmSkin(lib.SkinColorOf(EnemySkinColor.WormSand), EnemySkinColor.WormSand), "sand worm is left alone");
             }
