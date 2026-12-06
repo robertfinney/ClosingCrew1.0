@@ -110,6 +110,7 @@ namespace ClosingCrew.Tests
         [UnityTest]
         public IEnumerator DragSlotOntoSlot_SwapsTheProducts()
         {
+            if (Application.isBatchMode) Assert.Ignore("Needs the HUD's OnGUI: run HotbarDragTests in a visible editor (no -batchmode).");
             CrewMember c = Crew;
             ClearItems(c);
             ProductDef first = GameConfig.AllProducts[0], second = GameConfig.AllProducts[1];
@@ -135,6 +136,7 @@ namespace ClosingCrew.Tests
         [UnityTest]
         public IEnumerator TouchDragSlotOntoSlot_SwapsTheProducts()
         {
+            if (Application.isBatchMode) Assert.Ignore("Needs the HUD's OnGUI: run HotbarDragTests in a visible editor (no -batchmode).");
             CrewMember c = Crew;
             ClearItems(c);
             ProductDef first = GameConfig.AllProducts[0], second = GameConfig.AllProducts[1];
@@ -163,6 +165,7 @@ namespace ClosingCrew.Tests
         [UnityTest]
         public IEnumerator DragOffTheHotbar_KeepsTheSlots()
         {
+            if (Application.isBatchMode) Assert.Ignore("Needs the HUD's OnGUI: run HotbarDragTests in a visible editor (no -batchmode).");
             CrewMember c = Crew;
             ClearItems(c);
             ProductDef first = GameConfig.AllProducts[0];
