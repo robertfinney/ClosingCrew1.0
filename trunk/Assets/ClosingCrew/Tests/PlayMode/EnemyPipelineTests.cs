@@ -218,10 +218,11 @@ namespace ClosingCrew.Tests
             return r != null && r.enabled && r.sprite != null ? r.sprite.name : null;
         }
 
-        /// <summary>Ground decals (earth, the breaching hump, a boss's shockwave, the lizard's scorch), the aura and a boss's
+        /// <summary>Ground decals (earth, the breaching hump, a boss's shockwave, the lizard's scorch), the ground mark, the
+        /// alien / demon death heap (Juice2 A20) and a boss's
         /// effects (the lizard's spray, throat and frill glow; the stun stars and dazed eyes, LEV-71): not part of the body's
         /// silhouette.</summary>
-        static readonly string[] GroundSlots = { "Backlight", "WormMound", "WormMoundBack", "WormTail", "WormTailDirt", "Impact", "Breath", "Scorch", "ThroatGlow", "FrillGlow" };
+        static readonly string[] GroundSlots = { "Backlight", "DeathFx", "WormMound", "WormMoundBack", "WormTail", "WormTailDirt", "Impact", "Breath", "Scorch", "ThroatGlow", "FrillGlow" };
 
         static bool IsGroundOrEffect(string slot)
         {
@@ -375,7 +376,7 @@ namespace ClosingCrew.Tests
                 Assert.AreEqual(rig.look.mouthCount, mouths);
                 Assert.That(eyes, Is.InRange(4, 8));
                 Assert.That(mouths, Is.InRange(1, 4));
-                Assert.AreEqual(rig.enemyLibrary.EyeColorOf(rig.look.eyes), rig.Part("BeastEye_1").color);
+                Assert.AreEqual(EnemyLook.WarmEye(rig.enemyLibrary.EyeColorOf(rig.look.eyes), rig.look), rig.Part("BeastEye_1").color); // Juice2 A46
             }
         }
 
@@ -389,7 +390,7 @@ namespace ClosingCrew.Tests
                 yield return null;
                 EnemyAppearance a = rig.look;
                 Assert.AreEqual(EnemyType.GiantWorm, a.type);
-                Color flesh = rig.enemyLibrary.SkinColorOf(a.skin);
+                Color flesh = EnemyLook.WarmSkin(rig.enemyLibrary.SkinColorOf(a.skin), a.skin); // Juice2 A46
                 int rings = 0, spines = 0;
                 for (int k = 1; k <= EnemyLook.WormSegments; k++)
                 {
@@ -466,7 +467,7 @@ namespace ClosingCrew.Tests
                 EnemyAppearance a = rig.look;
                 EnemyPartLibrary lib = rig.enemyLibrary;
                 Assert.AreEqual(EnemyType.Robot, a.type);
-                Color plate = lib.SkinColorOf(a.skin), glow = lib.EyeColorOf(a.eyes);
+                Color plate = lib.SkinColorOf(a.skin), glow = EnemyLook.WarmEye(lib.EyeColorOf(a.eyes), a); // Juice2 A46
                 StringAssert.StartsWith("robot_torso", SpriteName(rig, "Torso"));
                 Assert.AreEqual(plate, rig.Part("Torso").color, "plating is tinted steel / gunmetal / chrome");
                 Assert.AreEqual("robot_head_" + EnemyLook.RobotKey(a.robotHead), SpriteName(rig, "Head"));
@@ -850,7 +851,7 @@ namespace ClosingCrew.Tests
         }
 
         [Test]
-        public void D1_EveryEnemyBody_ContrastsWithTheGameGround_AndHasAnAura()
+        public void D1_EveryEnemyBody_ContrastsWithTheGameGround_AndHasAGroundMark()
         {
             Color ground = new Color(0.12f, 0.13f, 0.12f); // StoreBuilder outdoor ground
             for (int i = 1; i <= Count; i++)
@@ -860,10 +861,13 @@ namespace ClosingCrew.Tests
                 Color body = rig.enemyLibrary.SkinColorOf(a.skin);
                 if (a.top == EnemyTop.AgentSuit || a.top == EnemyTop.ObsidianArmor) continue; // clothes, not skin, fill the body
                 Assert.GreaterOrEqual(Contrast(body, ground), 1.5f, "Enemy" + i + " " + a.skin + " body sinks into the ground");
+                // Juice2 A13: the faint airbrushed halo became an opaque inked ground mark with a per-type hue rim.
                 SpriteRenderer aura = rig.Part("Backlight");
-                Assert.IsNotNull(aura.sprite, "Enemy" + i + " has no aura");
-                Assert.That(aura.color.a, Is.InRange(0.05f, 0.4f), "aura must stay faint");
-                Assert.Less(aura.sortingOrder, rig.Part("HairBack").sortingOrder, "aura draws behind the whole enemy");
+                Assert.IsNotNull(aura.sprite, "Enemy" + i + " has no ground mark");
+                Assert.AreEqual(1f, aura.color.a, 0.001f, "Enemy" + i + " ground mark is opaque ink, not a faint glow");
+                Assert.AreEqual(EnemyLook.Aura(a.type), aura.color, "Enemy" + i + " ground mark rim has its type's hue");
+                Assert.Less(aura.sortingOrder, rig.Part("HairBack").sortingOrder, "the ground mark draws behind the whole enemy");
+                Assert.AreEqual(0f, aura.transform.localPosition.y, 0.001f, "Enemy" + i + " ground mark sits under the feet");
             }
             foreach (EnemySkinColor s in EnemyAppearance.DemonSkins)
                 Assert.GreaterOrEqual(Contrast(Prefab(1).GetComponentInChildren<EnemyRig>().enemyLibrary.SkinColorOf(s), ground), 1.5f, "demon " + s);
@@ -1102,7 +1106,7 @@ namespace ClosingCrew.Tests
             }
             foreach (EnemyController e in robots) e.health.TakeDamage(999f, null);
             yield return WaitForState(robots[0].animator, "Death");
-            float end = Time.time + 1.2f; // Death is 0.9 s, then it holds the last pose
+            float end = Time.time + 1.2f; // Death is 0.6 s (Juice2 A20 fold), then it holds the last pose
             while (Time.time < end)
             {
                 for (int r = 0; r < robots.Count; r++)
@@ -1722,7 +1726,7 @@ namespace ClosingCrew.Tests
                 Assert.AreEqual(cc.height, e.navHeight, 0.001f, "Boss_" + kind + " NavMeshAgent height");
                 Transform shadow = e.transform.Find("Shadow");
                 Assert.Greater(shadow.GetComponent<SpriteRenderer>().bounds.size.x, 2f, "Boss_" + kind + " shadow is sized with the body");
-                Assert.Greater(e.rig.Part("Backlight").bounds.size.y, want * 0.6f, "Boss_" + kind + " aura is sized with the body");
+                Assert.Greater(e.rig.Part("Backlight").bounds.size.x, 2f, "Boss_" + kind + " ground mark is sized with the body");
             }
         }
 

@@ -638,8 +638,8 @@ namespace ClosingCrew
             if (aura != null && a.IsBoss) PlaceBossAura(aura, a.type);
             else if (aura != null)
             {
-                float w = GroundMarkWidth(a);
-                aura.localScale = new Vector3(w, w, 1f);
+                float markWidth = GroundMarkWidth(a);
+                aura.localScale = new Vector3(markWidth, markWidth, 1f);
                 aura.localPosition = Vector3.zero;
             }
 
