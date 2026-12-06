@@ -3,9 +3,12 @@
 // onto a bright, clean tint in three tones: the cloth sits at 70-100 % of the tint whatever its base darkness (Juice2
 // A11: it was tint x lum x gain, so a dark base gave about half the tint and shoppers read as the mob), the shadow
 // slabs land in between, and the black ink lines and hatching stay near ink. Unlit like URP's Sprite-Unlit-Default,
-// which the rest of the rig uses. With _Amount 0 it is a plain unlit sprite (CrewFootRing uses it that way). _Flash
-// adds the white hit flash (LEV-22, same term as ClosingCrewSpriteFlash), set per renderer by CharacterRig through a
-// MaterialPropertyBlock.
+// which the rest of the rig uses. With _Amount 0 it is a plain unlit sprite. _Flash adds the white hit flash (LEV-22,
+// same term as ClosingCrewSpriteFlash), set per renderer by CharacterRig through a MaterialPropertyBlock.
+// Juice2 D22: the project renders in linear colour space, so the sampled texel and _Tint arrive linear. The thresholds
+// below are sRGB values (as in the T3 preview), so the luminance and the tone ramp are worked out in sRGB and the
+// result is converted back. Measured in linear, the navy tee (#2C3C5C) has luminance 0.046, under _InkLum, so the
+// whole shirt took the 0.12 ink tone and shoppers wore dark navy, olive and teal in play.
 Shader "ClosingCrew/SpriteRecolor"
 {
     Properties
@@ -35,6 +38,7 @@ Shader "ClosingCrew/SpriteRecolor"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
@@ -64,10 +68,20 @@ Shader "ClosingCrew/SpriteRecolor"
             half4 frag(Varyings i) : SV_Target
             {
                 half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
-                half lum = dot(c.rgb, half3(0.299, 0.587, 0.114));
+            #if defined(UNITY_COLORSPACE_GAMMA)
+                half3 texel = c.rgb;
+                half3 tint = _Tint.rgb;
+            #else
+                half3 texel = LinearToSRGB(c.rgb);                                     // D22: judge the cloth in sRGB
+                half3 tint = LinearToSRGB(_Tint.rgb);
+            #endif
+                half lum = dot(texel, half3(0.299, 0.587, 0.114));
                 half cloth = lerp(_Floor, 1.0, saturate(lum * _Gain));                  // base cloth: 70-100 % of the tint
                 half tone = lerp(_InkTone, cloth, smoothstep(_InkLum, _ClothLum, lum)); // ink and slabs stay darker
-                half3 clean = _Tint.rgb * tone;
+                half3 clean = tint * tone;
+            #if !defined(UNITY_COLORSPACE_GAMMA)
+                clean = SRGBToLinear(clean);
+            #endif
                 c.rgb = lerp(c.rgb, clean, _Amount);
                 c *= i.color;
                 c.rgb = saturate(c.rgb + _Flash * _FlashColor.rgb);

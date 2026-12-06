@@ -69,6 +69,10 @@ namespace ClosingCrew
         public const float ProfileArmorX = 0.74f;
         public const float ProfileHipsX = 0.8f;
 
+        /// <summary>Armor piece name of the profile torso art (R5 / A7): an ItemDefinition piece "side", or the character
+        /// library's "&lt;torso armor sprite&gt;_side" (armor_vest_side, armor_riot_side). Drawn in torso_m_side's frame.</summary>
+        public const string ArmorSidePiece = "side";
+
         /// <summary>Back-to-front draw order inside the character's SortingGroup for the default (Down, facing the
         /// camera, feet to the right) view: the far (rig "_R") arm and shoulder behind the torso, the near arm and both legs
         /// in front of the torso and hips. Other directions re-layer the
@@ -294,8 +298,41 @@ namespace ClosingCrew
 
             // LEV-65: the worn armor over every body part it covers (head, arms, legs), for this direction.
             ArmorDress.Apply(rig, d);
+            // Juice2 A7 (R5): real profile armor art over the profile torso instead of the front sprite at 0.74.
+            FitProfileArmor(rig);
 
-            // No ground ring under crew or staff: the user removed it (2026-12-06), so CrewFootRing is not added.
+            // No ground ring under crew or staff: the user removed it (2026-12-06). Crew are told apart by a slot-coloured
+            // shoulder patch instead (Q1, R5); CrewSlotPatch adds it to rigs that belong to a CrewMember only.
+            CrewSlotPatch.Ensure(rig);
+        }
+
+        /// <summary>The worn armor's profile torso sprite (R5 / A7), or null when it has none: the catalog item's
+        /// <see cref="ArmorSidePiece"/> piece first, then the character library's "&lt;front sprite&gt;_side".</summary>
+        public static Sprite ProfileArmorSprite(CharacterRig rig)
+        {
+            Sprite front = rig != null ? rig.ArmorTorsoSprite : null;
+            if (front == null) return null;
+            Sprite s = rig.ArmorDefinition != null ? rig.ArmorDefinition.Piece(ArmorSidePiece) : null;
+            if (s == null && rig.library != null) s = rig.library.Get(front.name + "_side");
+            return s;
+        }
+
+        /// <summary>
+        /// In the side views with the profile torso, puts the armor's profile art on the Armor slot at full width, or
+        /// squeezes the front art to <see cref="ProfileArmorX"/> when there is none (R5 / A7). Other views are left as
+        /// ApplyDirection and ArmorDress set them. Safe to call again after the gear is re-dressed: ArmorDress puts the
+        /// front sprite back, and CrewSlotPatch calls this when it sees the Armor sprite change.
+        /// </summary>
+        public static void FitProfileArmor(CharacterRig rig)
+        {
+            SpriteRenderer armor = rig != null ? rig.Part("Armor") : null;
+            if (armor == null || !armor.enabled) return;
+            SpriteRenderer torso = rig.Part("Torso");
+            bool profileTorso = rig.View == HeadView.Side && torso != null && torso.sprite != null && torso.sprite.name.EndsWith("_side");
+            if (!profileTorso) return;
+            Sprite side = ProfileArmorSprite(rig);
+            if (side != null && armor.sprite != side) rig.SetPart("Armor", side, Color.white);
+            armor.transform.localScale = new Vector3(side != null ? 1f : ProfileArmorX, 1f, 1f);
         }
 
         public static void Apply(ICharacterPartView view, CharacterAppearance a, CharacterPartLibrary lib)
