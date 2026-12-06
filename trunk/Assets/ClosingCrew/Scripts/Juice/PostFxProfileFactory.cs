@@ -34,15 +34,29 @@ namespace ClosingCrew
         /// <summary>Index of the Mobile quality level in ProjectSettings/QualitySettings.asset (Android, iPhone and WebGL default to it).</summary>
         public const int MobileQualityLevel = 0;
 
-        /// <summary>True when the running quality level is the Mobile tier.</summary>
+        static int tierLevel = int.MinValue;
+        static bool tierMobile;
+
+        /// <summary>
+        /// True when the running quality level is the Mobile tier. Read on every hit, spark and splat (Vfx.Mobile), so
+        /// the answer is cached per quality level: QualitySettings.names allocates a new array on each call (D17).
+        /// </summary>
         public static bool IsMobileTier
         {
             get
             {
                 int level = QualitySettings.GetQualityLevel();
-                if (level == MobileQualityLevel) return true;
-                string[] names = QualitySettings.names;
-                return level >= 0 && level < names.Length && names[level] == "Mobile";
+                if (level != tierLevel)
+                {
+                    tierLevel = level;
+                    tierMobile = level == MobileQualityLevel;
+                    if (!tierMobile)
+                    {
+                        string[] names = QualitySettings.names;
+                        tierMobile = level >= 0 && level < names.Length && names[level] == "Mobile";
+                    }
+                }
+                return tierMobile;
             }
         }
 

@@ -67,9 +67,11 @@ MonoBehaviour:
   settings:
     color: {r: 0.08235294, g: 0.06666667, b: 0.047058824, a: 1}
     pixelsPer540: 1
-    maxPixels: 2
+    maxPixels: 1
     depthThreshold: 0.1
     normalThreshold: 0.4
     creaseThreshold: 0.35
+    creaseThreshold16Bit: 0.6
     useNormals: 0
+    onePixel: 1
   shader: {fileID: 4800000, guid: f43b1127769a4960bd58d298c3463541, type: 3}
