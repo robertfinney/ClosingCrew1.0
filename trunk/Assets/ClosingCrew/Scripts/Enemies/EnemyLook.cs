@@ -633,15 +633,8 @@ namespace ClosingCrew
 
             // ---- the ground mark (Juice2 A13: replaces the airbrushed halo): an inked ground shadow at the feet with a hue
             // rim in the type's colour, sized to the footprint. EnemyController hides it on death (a living threat).
-            S("Backlight", lib.Get("backlight"), Aura(a.type));
-            Transform aura = rig.PartTransform("Backlight");
-            if (aura != null && a.IsBoss) PlaceBossAura(aura, a.type);
-            else if (aura != null)
-            {
-                float markWidth = GroundMarkWidth(a);
-                aura.localScale = new Vector3(markWidth, markWidth, 1f);
-                aura.localPosition = Vector3.zero;
-            }
+            // No ground mark under customers, enemies or bosses: the user removed the rings (2026-12-06). The Backlight
+            // slot is left unset, so the apply pass below hides it; the blob shadow still grounds every body.
 
             // ---- the family death heap (Juice2 A20): drawn at every rest; the Death clip scales its bone up from 0.
             if (!a.IsBoss && DeathFxSprite(a.type) != null) S(DeathFxBone, lib.Get(DeathFxSprite(a.type)), white);

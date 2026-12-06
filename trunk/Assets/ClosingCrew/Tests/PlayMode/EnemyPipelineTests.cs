@@ -851,7 +851,7 @@ namespace ClosingCrew.Tests
         }
 
         [Test]
-        public void D1_EveryEnemyBody_ContrastsWithTheGameGround_AndHasAGroundMark()
+        public void D1_EveryEnemyBody_ContrastsWithTheGameGround_AndHasNoGroundRing()
         {
             Color ground = new Color(0.12f, 0.13f, 0.12f); // StoreBuilder outdoor ground
             for (int i = 1; i <= Count; i++)
@@ -861,13 +861,9 @@ namespace ClosingCrew.Tests
                 Color body = rig.enemyLibrary.SkinColorOf(a.skin);
                 if (a.top == EnemyTop.AgentSuit || a.top == EnemyTop.ObsidianArmor) continue; // clothes, not skin, fill the body
                 Assert.GreaterOrEqual(Contrast(body, ground), 1.5f, "Enemy" + i + " " + a.skin + " body sinks into the ground");
-                // Juice2 A13: the faint airbrushed halo became an opaque inked ground mark with a per-type hue rim.
+                // The user removed the ground rings (2026-12-06): no ground mark is drawn under any enemy.
                 SpriteRenderer aura = rig.Part("Backlight");
-                Assert.IsNotNull(aura.sprite, "Enemy" + i + " has no ground mark");
-                Assert.AreEqual(1f, aura.color.a, 0.001f, "Enemy" + i + " ground mark is opaque ink, not a faint glow");
-                Assert.AreEqual(EnemyLook.Aura(a.type), aura.color, "Enemy" + i + " ground mark rim has its type's hue");
-                Assert.Less(aura.sortingOrder, rig.Part("HairBack").sortingOrder, "the ground mark draws behind the whole enemy");
-                Assert.AreEqual(0f, aura.transform.localPosition.y, 0.001f, "Enemy" + i + " ground mark sits under the feet");
+                Assert.IsTrue(aura == null || aura.sprite == null || !aura.enabled || !aura.gameObject.activeSelf, "Enemy" + i + " still draws a ground ring");
             }
             foreach (EnemySkinColor s in EnemyAppearance.DemonSkins)
                 Assert.GreaterOrEqual(Contrast(Prefab(1).GetComponentInChildren<EnemyRig>().enemyLibrary.SkinColorOf(s), ground), 1.5f, "demon " + s);
@@ -1726,7 +1722,8 @@ namespace ClosingCrew.Tests
                 Assert.AreEqual(cc.height, e.navHeight, 0.001f, "Boss_" + kind + " NavMeshAgent height");
                 Transform shadow = e.transform.Find("Shadow");
                 Assert.Greater(shadow.GetComponent<SpriteRenderer>().bounds.size.x, 2f, "Boss_" + kind + " shadow is sized with the body");
-                Assert.Greater(e.rig.Part("Backlight").bounds.size.x, 2f, "Boss_" + kind + " ground mark is sized with the body");
+                SpriteRenderer ring = e.rig.Part("Backlight");
+                Assert.IsTrue(ring == null || ring.sprite == null || !ring.enabled || !ring.gameObject.activeSelf, "Boss_" + kind + " still draws a ground ring");
             }
         }
 

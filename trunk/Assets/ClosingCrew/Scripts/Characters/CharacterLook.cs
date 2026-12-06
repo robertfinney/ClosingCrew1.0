@@ -295,8 +295,7 @@ namespace ClosingCrew
             // LEV-65: the worn armor over every body part it covers (head, arms, legs), for this direction.
             ArmorDress.Apply(rig, d);
 
-            // Juice2 A45: the player's colour ring under a crew member's feet (only on crew, not customers or enemies).
-            CrewFootRing.Ensure(rig);
+            // No ground ring under crew or staff: the user removed it (2026-12-06), so CrewFootRing is not added.
         }
 
         public static void Apply(ICharacterPartView view, CharacterAppearance a, CharacterPartLibrary lib)
