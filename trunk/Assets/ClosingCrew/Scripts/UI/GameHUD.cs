@@ -19,7 +19,7 @@ namespace ClosingCrew
 
         GUIStyle title, gameOver, h1, h2, body, small, center, centerSmall, bigCenter, field, caps, quote, right, rightSmall;
         GUIStyle capsCenter, footStyle, nameStyle, crewName, tiny, capsSmall, moneyStyle, timerStyle;
-        GUIStyle leftSmall, keyCapStyle, hotkeyStyle;
+        GUIStyle leftSmall, keyCapStyle, hotkeyStyle, capsRight, tinyWrap;
         float scale = 1f;
         float vw, vh;
 
@@ -70,6 +70,9 @@ namespace ClosingCrew
             keyCapStyle = new GUIStyle(small) { font = boldFont, fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
             hotkeyStyle = new GUIStyle(keyCapStyle) { fontSize = 18 };
             capsSmall = new GUIStyle(caps) { fontSize = 19 };
+            capsRight = new GUIStyle(capsSmall) { alignment = TextAnchor.MiddleRight };
+            // Two-line item names in the u-boat cart panel, never under 14 px (D11).
+            tinyWrap = new GUIStyle(tiny) { wordWrap = true, alignment = TextAnchor.MiddleCenter };
             moneyStyle = new GUIStyle(right) { fontSize = 34, alignment = TextAnchor.MiddleCenter };
             field = new GUIStyle(GUI.skin.textField) { font = bodyFont, fontSize = 26, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(14, 14, 4, 4) };
             Texture2D fieldBg = new Texture2D(1, 1) { hideFlags = HideFlags.DontSave };
@@ -219,7 +222,7 @@ namespace ClosingCrew
         /// <summary>
         /// When a world point is off the screen (or behind the camera), queues an arrow along the screen edge pointing
         /// toward it and returns true; returns false while the point is on screen. Queued arrows are drawn together by
-        /// <see cref="DrawEdgeArrows"/>: near ones of the same colour merge, and none sits over a HUD panel (A15).
+        /// <see cref="DrawEdgeArrows"/>: near ones of the same colour merge here, and again across colours once placed (A15, D2).
         /// </summary>
         bool EdgeArrowIfOffscreen(Vector3 world, float size, Color color)
         {
@@ -248,29 +251,154 @@ namespace ClosingCrew
             return true;
         }
 
+        /// <summary>Furthest an edge arrow steps in from its rail to find a free spot (D2): it stays on the screen edge.</summary>
+        const float EdgeArrowMaxInset = 48f;
+        /// <summary>Furthest an edge arrow walks along its rail, either way, to find a free spot (D2).</summary>
+        const float EdgeArrowMaxSlide = 420f;
+
+        readonly List<EdgeArrow> arrowsPlaced = new List<EdgeArrow>();
+
         /// <summary>
-        /// Draws the queued edge arrows (enemy arrows first, so task arrows sit on top). An arrow that would sit over a
-        /// HUD panel, the dial, the ribbon or the log slides in along its own direction until it is clear, so it still
-        /// points the right way. A merged arrow carries a count badge.
+        /// A point on the rail: the screen's edge rectangle inset by <paramref name="inset"/>, walked clockwise from its
+        /// top-left corner by the distance <paramref name="s"/> (wrapping round).
+        /// </summary>
+        Vector2 RailPoint(float s, float inset)
+        {
+            float w = vw - 2f * inset, h = vh - 2f * inset;
+            s = Mathf.Repeat(s, 2f * (w + h));
+            if (s < w) return new Vector2(inset + s, inset);
+            s -= w;
+            if (s < h) return new Vector2(vw - inset, inset + s);
+            s -= h;
+            if (s < w) return new Vector2(vw - inset - s, vh - inset);
+            s -= w;
+            return new Vector2(inset, vh - inset - s);
+        }
+
+        /// <summary>The rail distance (see <see cref="RailPoint"/>) of the rail point nearest <paramref name="p"/>.</summary>
+        float RailDistance(Vector2 p, float inset)
+        {
+            float w = vw - 2f * inset, h = vh - 2f * inset;
+            float top = Mathf.Abs(p.y - inset), right = Mathf.Abs(vw - inset - p.x), bottom = Mathf.Abs(vh - inset - p.y), left = Mathf.Abs(p.x - inset);
+            float m = Mathf.Min(Mathf.Min(top, right), Mathf.Min(bottom, left));
+            if (m == top) return Mathf.Clamp(p.x - inset, 0f, w);
+            if (m == right) return w + Mathf.Clamp(p.y - inset, 0f, h);
+            if (m == bottom) return w + h + Mathf.Clamp(vw - inset - p.x, 0f, w);
+            return 2f * w + h + Mathf.Clamp(vh - inset - p.y, 0f, h);
+        }
+
+        static Rect ArrowRect(Vector2 pos, float size)
+        {
+            float half = size * 0.5f + 4f;
+            return new Rect(pos.x - half, pos.y - half, half * 2f, half * 2f);
+        }
+
+        /// <summary>Where a merged arrow's count badge sits: just inside the arrow, toward the screen centre.</summary>
+        static Rect BadgeRect(EdgeArrow a, Vector2 pos)
+        {
+            Vector2 d = a.dir.sqrMagnitude > 1e-6f ? a.dir.normalized : Vector2.up;
+            Vector2 b = pos - d * (a.size * 0.55f);
+            return new Rect(b.x - 13f, b.y - 13f, 26f, 26f);
+        }
+
+        /// <summary>Folds <paramref name="b"/> into <paramref name="a"/>: counts add up, red (an enemy) wins over a task colour (D2).</summary>
+        static EdgeArrow MergeArrow(EdgeArrow a, EdgeArrow b)
+        {
+            a.dir = (a.dir.normalized * a.count + b.dir.normalized * b.count) / (a.count + b.count);
+            a.count += b.count;
+            if (b.color == EnemyArrowColor) a.color = EnemyArrowColor;
+            a.size = Mathf.Max(a.size, b.size);
+            return a;
+        }
+
+        /// <summary>Merges arrows closer than <see cref="EdgeArrowMerge"/>, whatever their colour (D2).</summary>
+        static void MergeClose(List<EdgeArrow> list)
+        {
+            for (int i = 0; i < list.Count; i++)
+                for (int j = list.Count - 1; j > i; j--)
+                {
+                    if ((list[i].pos - list[j].pos).sqrMagnitude > EdgeArrowMerge * EdgeArrowMerge) continue;
+                    list[i] = MergeArrow(list[i], list[j]);
+                    list.RemoveAt(j);
+                }
+        }
+
+        /// <summary>True when an arrow (and its badge) at <paramref name="pos"/> is clear of every HUD panel and the safe zone.</summary>
+        bool ArrowFits(EdgeArrow a, Vector2 pos)
+        {
+            Rect r = ArrowRect(pos, a.size);
+            Rect safe = SafeZone;
+            if (Blocked(r) || r.Overlaps(safe)) return false;
+            if (a.count > 1)
+            {
+                Rect badge = BadgeRect(a, pos);
+                if (Blocked(badge) || badge.Overlaps(safe)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Draws the queued edge arrows (D2). Every arrow stays on the screen-edge rail: when its spot is under a HUD
+        /// panel it walks along the rail (up to <see cref="EdgeArrowMaxSlide"/> either way, nearest first) and steps in
+        /// at most <see cref="EdgeArrowMaxInset"/>, so it never drifts into the play area or the player-safe zone. An
+        /// arrow that finds no free spot joins the nearest placed arrow. Arrows that end up close merge again, across
+        /// colours (red wins, the badge shows the total); a badge is tested against the panels as well.
         /// </summary>
         void DrawEdgeArrows()
         {
-            Vector2 c = new Vector2(vw * 0.5f, vh * 0.5f);
+            if (Event.current.type != EventType.Repaint) { edgeArrows.Clear(); return; } // they only draw; place them once a frame
             for (int i = 0; i < edgeArrows.Count; i++)
             {
                 EdgeArrow a = edgeArrows[i];
-                Vector2 d = a.dir.sqrMagnitude > 1e-6f ? a.dir.normalized : Vector2.up;
-                float hx = vw * 0.5f - EdgeArrowInset, hy = vh * 0.5f - EdgeArrowInset;
-                float reach = Mathf.Min(hx / Mathf.Max(Mathf.Abs(d.x), 1e-4f), hy / Mathf.Max(Mathf.Abs(d.y), 1e-4f));
-                float half = a.size * 0.5f + 4f;
-                Vector2 pos = c + d * reach;
-                for (float r = reach; r > 120f; r -= 8f)
+                a.dir = a.dir.sqrMagnitude > 1e-6f ? a.dir.normalized : Vector2.up;
+                a.pos = RailPoint(RailDistance(a.pos, EdgeArrowInset), EdgeArrowInset);
+                edgeArrows[i] = a;
+            }
+            MergeClose(edgeArrows);
+
+            arrowsPlaced.Clear();
+            for (int i = 0; i < edgeArrows.Count; i++)
+            {
+                EdgeArrow a = edgeArrows[i];
+                bool placed = false;
+                for (float inset = EdgeArrowInset; inset <= EdgeArrowInset + EdgeArrowMaxInset + 0.1f && !placed; inset += 24f)
                 {
-                    pos = c + d * r;
-                    if (!Blocked(new Rect(pos.x - half, pos.y - half, half * 2f, half * 2f))) break;
+                    float s0 = RailDistance(a.pos, inset);
+                    for (float slide = 0f; slide <= EdgeArrowMaxSlide && !placed; slide += 8f)
+                        for (int sign = 1; sign >= -1 && !placed; sign -= 2)
+                        {
+                            if (slide == 0f && sign < 0) continue;
+                            Vector2 p = RailPoint(s0 + sign * slide, inset);
+                            if (!ArrowFits(a, p)) continue;
+                            a.pos = p;
+                            placed = true;
+                        }
                 }
-                UiSkin.Arrow(pos, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, a.size, a.color);
-                if (a.count > 1) UiSkin.CountBadge(pos - d * (a.size * 0.55f), a.count, 24f);
+                if (placed) { arrowsPlaced.Add(a); continue; }
+                // Nowhere free nearby: it joins the nearest arrow already placed (or waits until the edge clears).
+                int nearest = -1;
+                float best = float.MaxValue;
+                for (int j = 0; j < arrowsPlaced.Count; j++)
+                {
+                    float d = (arrowsPlaced[j].pos - a.pos).sqrMagnitude;
+                    if (d < best) { best = d; nearest = j; }
+                }
+                if (nearest >= 0) arrowsPlaced[nearest] = MergeArrow(arrowsPlaced[nearest], a);
+            }
+            MergeClose(arrowsPlaced);
+
+            for (int i = 0; i < arrowsPlaced.Count; i++)
+            {
+                EdgeArrow a = arrowsPlaced[i];
+                Vector2 d = a.dir.sqrMagnitude > 1e-6f ? a.dir.normalized : Vector2.up;
+                UiSkin.Arrow(a.pos, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, a.size, a.color);
+                if (a.count < 2) continue;
+                // The badge sits inside the arrow; if a panel is there, beside it along the rail instead.
+                Rect badge = BadgeRect(a, a.pos);
+                Vector2 side = new Vector2(-d.y, d.x) * (a.size * 0.5f + 14f);
+                if (Blocked(badge)) badge.center = a.pos + side;
+                if (Blocked(badge)) badge.center = a.pos - side;
+                UiSkin.CountBadge(badge.center, a.count, 24f);
             }
             edgeArrows.Clear();
         }
@@ -353,24 +481,33 @@ namespace ClosingCrew
             return kv;
         }
 
+        /// <summary>Nearest a world prompt's plate comes to the screen edge (D10).</summary>
+        const float PlateMargin = 12f;
+
+        /// <summary>The plate the last <see cref="WorldLabel"/> drew, so its progress bar or icon sits on it.</summary>
+        Rect lastPlate;
+
         /// <summary>
         /// A world-space prompt on a framed HUD plate, with the interact key as a gold key cap on its left when the
-        /// text names one ("[E]"). Skipped when it would sit over a HUD panel, the log or the ribbon, or over a nearer prompt.
+        /// text names one ("[E]"). The whole 34 px plate is kept inside a 12 px screen margin and tested against the HUD
+        /// panels, the log and the ribbon (D10); a plate that would sit on one, or over a nearer prompt, is not drawn.
         /// </summary>
         bool WorldLabel(Rect r, string text, Color color)
         {
-            r.x = Mathf.Clamp(r.x, 6f, Mathf.Max(6f, vw - r.width - 6f));
-            if (Blocked(r)) return false;
             KeyValuePair<string, string> kv = SplitKey(text);
             string key = kv.Key, prompt = kv.Value;
             float capW = key != null ? Mathf.Max(KeyCap, UiSkin.Width(key, keyCapStyle, 16) + 8f) : 0f;
-            float textMax = r.width - 24f - (key != null ? capW + 8f : 0f);
+            float textMax = Mathf.Min(r.width, vw - 2f * PlateMargin) - 24f - (key != null ? capW + 8f : 0f);
             int size = UiSkin.FitSize(prompt, centerSmall, new Rect(0, 0, textMax, r.height), centerSmall.fontSize, MinWorldLabel);
             string shown = UiSkin.Ellipsize(prompt, centerSmall, size, textMax);
             float tw = Mathf.Min(textMax, UiSkin.Width(shown, centerSmall, size));
             float plateW = tw + 24f + (key != null ? capW + 8f : 0f);
             Rect plate = new Rect(r.center.x - plateW * 0.5f, r.center.y - PromptPlate * 0.5f, plateW, PromptPlate);
-            if (OverlapsPlacedLabel(new Rect(plate.x, r.y, plate.width, r.height), plate.width - 8f)) return false;
+            plate.x = Mathf.Clamp(plate.x, PlateMargin, Mathf.Max(PlateMargin, vw - plateW - PlateMargin));
+            plate.y = Mathf.Clamp(plate.y, PlateMargin, vh - PromptPlate - PlateMargin);
+            if (Blocked(plate)) return false;
+            if (OverlapsPlacedLabel(plate, plate.width - 8f)) return false;
+            lastPlate = plate;
             UiSkin.HudPanel(plate, UiSkin.GoldRule, 0.88f);
             float x = plate.x + 12f;
             if (key != null)
@@ -383,6 +520,19 @@ namespace ClosingCrew
             }
             UiSkin.Text(new Rect(x, plate.y, tw + 4f, plate.height), shown, leftSmall, color, size, true);
             return true;
+        }
+
+        /// <summary>
+        /// A line of text on a 60 % ink plate sized to the text, so it never floats unbacked over the world (D9). The
+        /// plate is a blocker for the world prompts.
+        /// </summary>
+        void PlatedText(Rect r, string text, GUIStyle style, Color color)
+        {
+            int size = UiSkin.FitSize(text, style, r, style.fontSize, UiSkin.MinTextSize);
+            float tw = Mathf.Min(r.width, UiSkin.Width(text, style, size));
+            Rect plate = Block(new Rect(r.center.x - tw * 0.5f - 18f, r.y - 3f, tw + 36f, r.height + 6f));
+            Fill(plate, new Color(UiSkin.InkLine.r, UiSkin.InkLine.g, UiSkin.InkLine.b, 0.6f));
+            UiSkin.Text(r, text, style, color, style.fontSize, true);
         }
 
         void Shadowed(Rect r, string text, GUIStyle style, Color color)
@@ -916,6 +1066,51 @@ namespace ClosingCrew
             return null;
         }
 
+        // The huddle's strings, rebuilt only when what they show changes (D17: no strings per OnGUI event).
+        int huddleSig = int.MinValue;
+        string huddleTitle, huddleGoal, huddleClient;
+        readonly string[] huddleName = new string[GameConfig.MaxPlayers], huddleLine = new string[GameConfig.MaxPlayers], huddleOpen = new string[GameConfig.MaxPlayers];
+
+        void HuddleStrings(GameManager gm, NetSession ns, bool client)
+        {
+            int sig = gm.WorkDay;
+            sig = sig * 31 + gm.SalesGoal;
+            sig = sig * 31 + (int)gm.Mutator;
+            sig = sig * 31 + (client ? 1 : 0) + (ns != null && ns.IsOnline ? 2 : 0);
+            if (client) sig = sig * 31 + (Net.LocalSlots.Count > 0 ? Net.LocalSlots[0] + 1 : 0) + (ns != null && ns.HostAddress != null ? ns.HostAddress.GetHashCode() : 0);
+            for (int i = 0; i < GameConfig.MaxPlayers; i++)
+            {
+                CrewMember c = CrewInSlot(gm, i);
+                sig = sig * 31 + (c != null ? c.GetInstanceID() + c.TagName.GetHashCode() : 0);
+                if (client) sig = sig * 31 + (c != null ? c.money * 2 + (Net.IsLocalSlot(c.slot) ? 1 : 0) : 0);
+                else if (i < gm.JoinedInputs.Count)
+                {
+                    PlayerInputSource input = gm.JoinedInputs[i];
+                    sig = sig * 31 + input.GetHashCode() + (input.remote ? input.remoteMoney : SaveData.LoadMoney(i));
+                }
+            }
+            if (sig == huddleSig && huddleTitle != null) return;
+            huddleSig = sig;
+            huddleTitle = "TEAM HUDDLE  ·  WORK DAY " + gm.WorkDay + " / " + GameConfig.WorkDayCount;
+            huddleGoal = "Today's sales goal: $" + gm.SalesGoal + "   ·   Work day length: " + Clock(Difficulty.WorkDayLength(gm.WorkDay))
+                + (gm.Mutator != Mutator.None ? "   ·   TODAY: " + Difficulty.MutatorName(gm.Mutator) + " - " + Difficulty.MutatorText(gm.Mutator) : "");
+            huddleClient = client ? (ns != null && ns.IsOnline ? "Online game" : "LAN game at " + (ns != null ? ns.HostAddress : "?"))
+                + "   ·   You are P" + (Net.LocalSlots.Count > 0 ? Net.LocalSlots[0] + 1 : 0) + "   ·   Waiting for the host to start the work day..." : null;
+            for (int i = 0; i < GameConfig.MaxPlayers; i++)
+            {
+                CrewMember c = CrewInSlot(gm, i);
+                huddleOpen[i] = client ? "P" + (i + 1) + "  ·  open" : "P" + (i + 1) + "  ·  Press A to join";
+                huddleName[i] = "P" + (i + 1) + "  " + (c != null ? c.TagName.ToUpperInvariant() : "");
+                if (client) huddleLine[i] = c != null ? (Net.IsLocalSlot(c.slot) ? "you  ·  $" : "$") + c.money : "";
+                else if (i < gm.JoinedInputs.Count)
+                {
+                    PlayerInputSource input = gm.JoinedInputs[i];
+                    huddleLine[i] = input.Description + "  ·  $" + (input.remote ? input.remoteMoney : SaveData.LoadMoney(i));
+                }
+                else huddleLine[i] = "";
+            }
+        }
+
         /// <summary>
         /// The team huddle (A17): a compact panel at the top (title, the day's goal, then the four player slots as
         /// cards side by side, empty slots dimmed "Press A to join"), so the crew standing in the middle of the
@@ -926,17 +1121,15 @@ namespace ClosingCrew
             float cx = vw * 0.5f;
             NetSession ns = NetSession.Instance;
             bool client = Net.IsClient;
+            HuddleStrings(gm, ns, client);
             const float cardW = 244f, cardH = 64f, cardGap = 10f;
             float headerH = client ? 132f : 104f;
             Rect panel = Block(new Rect(cx - 520, 20, 1040, headerH + cardH + 18f));
             UiSkin.Panel(panel);
-            Shadowed(new Rect(cx - 500, panel.y + 6, 1000, 54), "TEAM HUDDLE  ·  WORK DAY " + gm.WorkDay + " / " + GameConfig.WorkDayCount, h1, UiSkin.Bone);
+            Shadowed(new Rect(cx - 500, panel.y + 6, 1000, 54), huddleTitle, h1, UiSkin.Bone);
             Fill(new Rect(cx - 160, panel.y + 62, 320, 2), UiSkin.Gold);
-            Label(new Rect(cx - 500, panel.y + 68, 1000, 30), "Today's sales goal: $" + gm.SalesGoal + "   ·   Work day length: " + Clock(Difficulty.WorkDayLength(gm.WorkDay))
-                  + (gm.Mutator != Mutator.None ? "   ·   TODAY: " + Difficulty.MutatorName(gm.Mutator) + " - " + Difficulty.MutatorText(gm.Mutator) : ""), center, UiSkin.GoldBright);
-            if (client)
-                Label(new Rect(cx - 500, panel.y + 98, 1000, 30), (ns != null && ns.IsOnline ? "Online game" : "LAN game at " + (ns != null ? ns.HostAddress : "?"))
-                      + "   ·   You are P" + (Net.LocalSlots.Count > 0 ? Net.LocalSlots[0] + 1 : 0) + "   ·   Waiting for the host to start the work day...", centerSmall, UiSkin.Bone);
+            Label(new Rect(cx - 500, panel.y + 68, 1000, 30), huddleGoal, center, UiSkin.GoldBright);
+            if (client) Label(new Rect(cx - 500, panel.y + 98, 1000, 30), huddleClient, centerSmall, UiSkin.Bone);
 
             // Four player cards, side by side.
             float x0 = cx - (GameConfig.MaxPlayers * cardW + (GameConfig.MaxPlayers - 1) * cardGap) * 0.5f;
@@ -948,7 +1141,7 @@ namespace ClosingCrew
                 if (!filled)
                 {
                     UiSkin.HudPanel(card, UiSkin.Rule(UiTone.Grey), 0.5f);
-                    Label(new Rect(card.x + 8, card.y + 6, card.width - 16, card.height - 12), client ? "P" + (i + 1) + "  ·  open" : "P" + (i + 1) + "  ·  Press A to join", centerSmall, UiSkin.BoneDim);
+                    Label(new Rect(card.x + 8, card.y + 6, card.width - 16, card.height - 12), huddleOpen[i], centerSmall, UiSkin.BoneDim);
                     continue;
                 }
                 UiSkin.HudPanel(card, UiSkin.GoldRule);
@@ -961,16 +1154,8 @@ namespace ClosingCrew
                 }
                 Fill(new Rect(pic.x, pic.yMax - 5, pic.width, 5), Art.SlotColors[i % Art.SlotColors.Length]); // the slot colour
                 float tx = pic.xMax + 10, tw = card.xMax - 8 - tx;
-                string who = c != null ? c.TagName.ToUpperInvariant() : "P" + (i + 1);
-                Label(new Rect(tx, card.y + 6, tw, 26), "P" + (i + 1) + "  " + (c != null ? who : ""), crewName, UiSkin.Bone);
-                string line;
-                if (client) line = (Net.IsLocalSlot(c.slot) ? "you  ·  $" : "$") + c.money;
-                else
-                {
-                    PlayerInputSource input = gm.JoinedInputs[i];
-                    line = input.Description + "  ·  $" + (input.remote ? input.remoteMoney : SaveData.LoadMoney(i));
-                }
-                Label(new Rect(tx, card.y + 34, tw, 24), line, small, UiSkin.BoneDim);
+                Label(new Rect(tx, card.y + 6, tw, 26), huddleName[i], crewName, UiSkin.Bone);
+                Label(new Rect(tx, card.y + 34, tw, 24), huddleLine[i], small, UiSkin.BoneDim);
             }
 
             // Bottom: the host's join details, the key hints, then the button.
@@ -983,11 +1168,11 @@ namespace ClosingCrew
                     : NetAddress.Describe(ns.LocalAddresses);
                 Label(new Rect(cx - 500, hp.y + 34, 1000, 30), reach, centerSmall, UiSkin.GoldBright);
                 if (ns.IsOnline && Application.platform == RuntimePlatform.WebGLPlayer)
-                    Shadowed(new Rect(cx - 500, hp.y - 34, 1000, 30), "Keep this browser tab in front while hosting: a hidden tab pauses the game for everyone.", centerSmall, new Color(1f, 0.7f, 0.3f));
+                    PlatedText(new Rect(cx - 500, hp.y - 38, 1000, 30), "Keep this browser tab in front while hosting: a hidden tab pauses the game for everyone.", centerSmall, new Color(1f, 0.7f, 0.3f));
             }
             string hint = client ? "Gamepad: press A to play with it (Enter: keyboard + mouse).  Esc: leave the game."
                 : "Gamepads: press A to join (up to 4).  Enter / Start: begin the work day.  Esc: back.";
-            Shadowed(new Rect(cx - 500, vh - 172, 1000, 30), hint, centerSmall, UiSkin.BoneDim);
+            PlatedText(new Rect(cx - 500, vh - 174, 1000, 30), hint, centerSmall, UiSkin.Bone); // on an ink plate, not over the world (D9)
             if (client)
             {
                 if (Btn(new Rect(cx - 220, vh - 130, 440, 80), "LEAVE", UiTone.Blood)) gm.OpenMainMenu();
@@ -1042,6 +1227,8 @@ namespace ClosingCrew
             }
             else
             {
+                // A soft ink band behind the headline block, so the boss and crew don't show between the letters (D14).
+                UiSkin.SoftBand(new Rect(0, 190, vw, 260), new Color(UiSkin.InkLine.r, UiSkin.InkLine.g, UiSkin.InkLine.b, 0.7f), 44f);
                 UiSkin.Glow(new Rect(cx - 800, 120, 1600, 380), new Color(0.8f, 0.05f, 0.03f, 0.16f));
                 // Blood red with a 3 px ink outline, so it holds its shape on the dark veil (A38).
                 UiSkin.OutlinedText(new Rect(cx - 900, 210, 1800, 170), "Game Over", gameOver, gameOver.normal.textColor, gameOver.fontSize, 3f);
@@ -1143,43 +1330,46 @@ namespace ClosingCrew
             if (me == null || !me.IsAlive || gm.Paused) return;
             UBoatCart cart = UBoatCart.Near(me.transform.position);
             if (cart == null) return;
-            Rect p = Block(new Rect(20, vh * 0.5f - 300, 560, 600));
+            // 60 px taller than before for two-line names at 14 px or more (D11), and never into the player-safe zone.
+            float pw = Mathf.Min(560f, SafeZone.x - 12f - 20f);
+            Rect p = Block(new Rect(20, vh * 0.5f - 330, pw, 660));
             HotbarZone.Block(p, scale);
             UiSkin.Panel(p);
             Label(new Rect(p.x + 16, p.y + 8, p.width - 32, 30), "U-BOAT CART " + (cart.index + 1) + "  -  click to take, store or craft", capsCenter, UiSkin.GoldBright);
 
-            // Stock: 12 cells, 6 x 2.
-            Label(new Rect(p.x + 16, p.y + 42, 200, 22), "STOCK (" + cart.items.Count + "/" + GameConfig.UBoatCapacity + ")", small, UiSkin.BoneDim);
-            float cell = 84f;
+            // Stock: 12 cells, 6 x 2, each with its icon over a two-line name.
+            Label(new Rect(p.x + 16, p.y + 42, 300, 22), "STOCK (" + cart.items.Count + "/" + GameConfig.UBoatCapacity + ")", small, UiSkin.BoneDim);
+            float cell = Mathf.Floor((p.width - 32f - 5 * 4f) / 6f), cellH = 100f;
             for (int i = 0; i < GameConfig.UBoatCapacity; i++)
             {
-                Rect r = new Rect(p.x + 16 + (i % 6) * (cell + 4), p.y + 66 + (i / 6) * (cell + 4), cell, cell);
+                Rect r = new Rect(p.x + 16 + (i % 6) * (cell + 4), p.y + 66 + (i / 6) * (cellH + 4), cell, cellH);
                 UiSkin.HudPanel(r, UiSkin.Gold);
                 if (i >= cart.items.Count) continue;
                 StoredItem s = cart.items[i];
-                DrawStoredIcon(new Rect(r.x + 14, r.y + 6, r.width - 28, r.height - 30), s);
-                Label(new Rect(r.x + 2, r.y + r.height - 22, r.width - 4, 20), Abbrev(s.Name, 11), tiny, UiSkin.Bone);
+                DrawStoredIcon(new Rect(r.x + 16, r.y + 6, r.width - 32, r.height - 50), s);
+                UiSkin.Text(new Rect(r.x + 3, r.yMax - 42, r.width - 6, 38), s.Name, tinyWrap, UiSkin.Bone, 15);
                 if (PressedIn(r)) CartDo(gm, me, cart, CartAction.Take, i);
             }
 
             // Store from yourself.
-            float sy = p.y + 66 + 2 * (cell + 4) + 6;
+            float sy = p.y + 66 + 2 * (cellH + 4) + 6;
             Label(new Rect(p.x + 16, sy, 300, 22), "STORE FROM YOU", small, UiSkin.BoneDim);
             string[] names =
             {
                 me.items[0] != null ? me.items[0].name : "(item 1)", me.items[1] != null ? me.items[1].name : "(item 2)", me.items[2] != null ? me.items[2].name : "(item 3)",
                 me.CurrentWeapon != GameConfig.BoxCutter ? me.CurrentWeapon.name : "(weapon)", me.armor != null ? me.armor.name : "(armor)",
             };
+            float bw = Mathf.Floor((p.width - 32f - 4 * 4f) / 5f);
             for (int i = 0; i < 5; i++)
             {
-                Rect r = new Rect(p.x + 16 + i * 106, sy + 24, 102, 40);
+                Rect r = new Rect(p.x + 16 + i * (bw + 4), sy + 24, bw, 46);
                 UiSkin.HudPanel(r, UiSkin.Gold);
-                Label(new Rect(r.x + 4, r.y + 8, r.width - 8, 24), Abbrev(names[i], 13), tiny, names[i].StartsWith("(") ? UiSkin.BoneDim : UiSkin.Bone);
+                UiSkin.Text(new Rect(r.x + 4, r.y + 3, r.width - 8, r.height - 6), names[i], tinyWrap, names[i].StartsWith("(") ? UiSkin.BoneDim : UiSkin.Bone, 15);
                 if (PressedIn(r)) CartDo(gm, me, cart, CartAction.Store, i);
             }
 
             // Recipes.
-            float ry = sy + 74;
+            float ry = sy + 80;
             Label(new Rect(p.x + 16, ry, 300, 22), me.CraftProgress > 0f ? "CRAFTING..." : "CRAFT", small, UiSkin.BoneDim);
             if (me.CraftProgress > 0f) Fill(new Rect(p.x + 120, ry + 8, 200 * me.CraftProgress, 8), UiSkin.GoldBright);
             for (int i = 0; i < Recipe.All.Length; i++)
@@ -1189,8 +1379,8 @@ namespace ClosingCrew
                 string missing = rc.Missing(me, cart);
                 bool ok = missing.Length == 0;
                 UiSkin.HudPanel(r, ok ? UiSkin.GoldBright : UiSkin.Gold);
-                Label(new Rect(r.x + 8, r.y + 4, r.width - 170, 22), rc.label, tiny, ok ? UiSkin.Bone : UiSkin.BoneDim);
-                Label(new Rect(r.xMax - 160, r.y + 4, 152, 22), ok ? "CRAFT (" + rc.seconds + " s)" : missing, tiny, ok ? UiSkin.GoldBright : new Color(1f, 0.55f, 0.45f));
+                Label(new Rect(r.x + 8, r.y + 3, r.width - 178, 24), rc.label, tiny, ok ? UiSkin.Bone : UiSkin.BoneDim);
+                Label(new Rect(r.xMax - 166, r.y + 3, 158, 24), ok ? "CRAFT (" + rc.seconds + " s)" : missing, tiny, ok ? UiSkin.GoldBright : new Color(1f, 0.55f, 0.45f));
                 if (ok && PressedIn(r)) CartDo(gm, me, cart, CartAction.Craft, i);
             }
         }
@@ -1262,82 +1452,198 @@ namespace ClosingCrew
             Label(new Rect(x + 190, p.y + 140, w - 190, 28), "Surplus $" + gm.SurplusFunds + "  ·  Funds $" + gm.StoreFunds, rightSmall, UiSkin.BoneDim);
         }
 
+        // ------------------------------------------------------------------ player-safe zone (evaluation round 1, D1)
+
+        /// <summary>Half the width of the player-safe zone around the screen centre, where the camera holds the crew.</summary>
+        public const float SafeHalfWidth = 220f;
+        /// <summary>How far the safe zone reaches above the screen centre (head, name tag and health bar) and below it (feet, stamina bar).</summary>
+        public const float SafeAbove = 300f, SafeBelow = 80f;
+
         /// <summary>
-        /// Top centre: the time-of-day dial (item j) and, under it, the event ribbon (item h). The ribbon keeps one
-        /// size; each running event is a line, and the text shrinks to fit however many there are.
+        /// The player-safe zone (D1): no HUD panel, ribbon, bar, popup or edge arrow is drawn here, so the player and
+        /// whatever is fighting them stay in view. At 1080p: x 740-1180, y 240-620.
+        /// </summary>
+        public Rect SafeZone { get { return new Rect(vw * 0.5f - SafeHalfWidth, vh * 0.5f - SafeAbove, SafeHalfWidth * 2f, SafeAbove + SafeBelow); } }
+
+        const float StorePanelWidth = 440f, ChecklistMaxWidth = 520f, ChecklistMinWidth = 400f;
+        /// <summary>The dial's full size, and the smallest it gives way to while events or a boss need the room (D1).</summary>
+        const float DialMax = 172f, DialMin = 112f;
+        /// <summary>Height of the boss bar: name and state on one line over the health bar (D1: the state line is inside).</summary>
+        const float BossBarHeight = 60f;
+        /// <summary>The smallest row pitch inside the ribbon: 18 px type (A32).</summary>
+        const float RibbonMinRow = 20f;
+
+        /// <summary>
+        /// Half the width the top-centre cluster (ribbon and boss bar) may use: clear of the store panel on the left and
+        /// a checklist of at least its minimum width on the right, so nothing overlaps at 4:3 (D21).
+        /// </summary>
+        float TopHalfWidth
+        {
+            get
+            {
+                float cx = vw * 0.5f;
+                return Mathf.Max(120f, Mathf.Min(320f, Mathf.Min(cx - (24f + StorePanelWidth + 16f), vw - 24f - ChecklistMinWidth - 16f - cx)));
+            }
+        }
+
+        /// <summary>The checklist's width: 520, narrowed (to 400 at the least) where the top-centre cluster needs the room (D21).</summary>
+        float ChecklistWidth { get { return Mathf.Clamp(vw - 24f - (vw * 0.5f + TopHalfWidth + 16f), ChecklistMinWidth, ChecklistMaxWidth); } }
+
+        float dialSize = DialMax;
+
+        static Enemy LiveBoss()
+        {
+            Enemy boss = Enemy.CurrentBoss;
+            return boss != null && boss.IsAlive && boss.GetComponent<Health>() != null ? boss : null;
+        }
+
+        /// <summary>
+        /// Top centre: the time-of-day dial (item j), the day plate and the mutator beside it, then the event ribbon
+        /// (item h) and the boss bar under it. The whole cluster ends above the player-safe zone (D1): the dial gives
+        /// way first (172 down to 112 px, eased), then the ribbon's rows tighten (never under 18 px type), and rows that
+        /// still don't fit fold into a "+N" chip. While a boss is alive the ribbon is one row and the other events are
+        /// the chip (user decision Q2, 2026-12-06), and the boss bar sits under it.
         /// </summary>
         void DrawClockAndEvents(GameManager gm)
         {
             float cx = vw * 0.5f;
-            Rect dial = new Rect(cx - 86, 14, 172, 172);
+            float half = TopHalfWidth;
+            Enemy boss = LiveBoss();
+            List<NightEvent> active = gm.Director != null ? gm.Director.active : null;
+            List<string> lines = active != null && active.Count > 0 ? BannerLines(active) : null;
+            int events = lines != null ? lines.Count : 0;
+
+            // Vertical budget: from the top margin to just above the safe zone.
+            const float top = 12f, gap = 4f;
+            float bottom = SafeZone.y - 6f;
+            float bossH = boss != null ? BossBarHeight : 0f;
+            int rows = events == 0 ? 0 : boss != null ? 1 : events;
+            float natural = rows == 0 ? 0f : 40f + 30f * rows; // the ribbon's own size (A32)
+            float room = bottom - top - (rows > 0 ? gap : 0f) - (boss != null ? gap : 0f) - bossH;
+            float dialTarget = Mathf.Clamp(room - natural, DialMin, DialMax);
+            // It shrinks at once (the stack must never reach the player) and eases back up when the room returns.
+            if (dialTarget < dialSize || Mathf.Abs(dialSize - dialTarget) < 0.5f) dialSize = dialTarget;
+            else if (Event.current.type == EventType.Repaint) dialSize = Mathf.Lerp(dialSize, dialTarget, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
+
+            // The dial and its labels scale together (the labels were laid out for the 172 px dial).
+            float k = dialSize / DialMax;
+            Rect dial = new Rect(cx - dialSize * 0.5f, top, dialSize, dialSize);
             float dayF = GameConfig.DaytimeLength / Difficulty.WorkDayLength(gm.WorkDay);
             float nightF = (Difficulty.ClosingStart(gm.WorkDay) - GameConfig.DaytimeLength) / Difficulty.WorkDayLength(gm.WorkDay);
             UiSkin.Dial(dial, dayF, nightF, gm.DayElapsed / Difficulty.WorkDayLength(gm.WorkDay));
             string phase = gm.Phase == DayPhase.Daytime ? "DAY" : gm.Phase == DayPhase.Nighttime ? "NIGHT" : "CLOSING";
-            Shadowed(new Rect(cx - 40, dial.y + 50, 80, 24), phase, capsCenter, UiSkin.Bone);
+            Shadowed(new Rect(cx - 40 * k - 6, dial.y + 50 * k, 80 * k + 12, Mathf.Max(20f, 24 * k)), phase, capsCenter, UiSkin.Bone);
             // The dial counts down the current phase under its name (D13); the checklist keeps "Survive to close".
-            Shadowed(new Rect(cx - 46, dial.y + 72, 92, 44), Clock(PhaseTimeLeft(gm)), timerStyle, UiSkin.GoldBright);
+            Shadowed(new Rect(cx - 46 * k - 4, dial.y + 72 * k, 92 * k + 8, 44 * k), Clock(PhaseTimeLeft(gm)), timerStyle, UiSkin.GoldBright);
             Block(dial);
-            // The day count sits on its own plate under the dial, clear of the face's gold ring and the moon (A14).
-            Rect dayPlate = Block(new Rect(cx - 58, dial.yMax + 2, 116, 26));
+
+            // The day count on its own plate left of the dial, clear of the face's gold ring and the moon (A14), and the
+            // day's mutator right of it: beside the dial, so neither pushes the stack down toward the player (D1).
+            Rect dayPlate = Block(new Rect(dial.x - 10 - 116, dial.center.y - 13, 116, 26));
             UiSkin.HudPanel(dayPlate, UiSkin.GoldRule, 0.92f);
             UiSkin.Tracked(new Rect(dayPlate.x + 6, dayPlate.y + 2, dayPlate.width - 12, dayPlate.height - 4), dayLabel.Get(gm.WorkDay), capsCenter, UiSkin.Bone, 15, 0.16f);
-            float below = dayPlate.yMax + 2;
             if (gm.Mutator != Mutator.None)
             {
-                Shadowed(Block(new Rect(cx - 110, below, 220, 24)), Difficulty.MutatorName(gm.Mutator), capsCenter, new Color(1f, 0.6f, 0.3f));
-                below += 24;
+                float mw = Mathf.Clamp(vw - 24f - ChecklistWidth - 16f - (dial.xMax + 10f), 120f, 220f);
+                Rect mp = Block(new Rect(dial.xMax + 10, dial.center.y - 13, mw, 26));
+                UiSkin.HudPanel(mp, UiSkin.Rule(UiTone.Red), 0.92f);
+                UiSkin.Text(new Rect(mp.x + 6, mp.y + 1, mp.width - 12, mp.height - 2), Difficulty.MutatorName(gm.Mutator), capsCenter, new Color(1f, 0.6f, 0.3f), 18);
             }
 
-            List<NightEvent> active = gm.Director != null ? gm.Director.active : null;
-            if (active != null && active.Count > 0)
+            float below = dial.yMax;
+            if (rows > 0)
             {
-                // One teal ribbon that grows with the number of events (Studio Director, A32): 40 px plus 30 per line,
-                // never smaller than 18 px type.
-                List<string> rows = BannerLines(active);
-                Rect banner = Block(new Rect(cx - 240, below - 2, 480, 40 + 30 * rows.Count));
+                // One teal ribbon (Studio Director, A32), as tall as the room allows.
+                float h = Mathf.Max(40f, Mathf.Min(natural, bottom - (below + gap) - (boss != null ? gap + bossH : 0f)));
+                float w = Mathf.Min(480f, half * 2f);
+                Rect banner = Block(new Rect(cx - w * 0.5f, below + gap, w, h));
                 UiSkin.RibbonBanner(banner);
                 // The cloth band is the middle 72 % of the ribbon's height; the tails take 9 % of each side.
                 Rect text = new Rect(banner.x + banner.width * 0.12f, banner.y + banner.height * 0.17f, banner.width * 0.76f, banner.height * 0.66f);
-                float rh = text.height / rows.Count;
-                int size = rows.Count == 1 ? 30 : rows.Count == 2 ? 26 : 22;
-                for (int i = 0; i < rows.Count; i++)
-                    UiSkin.Tracked(new Rect(text.x, text.y + i * rh, text.width, rh), rows[i], capsCenter, UiSkin.Ink, size, 0.16f, false, 18);
+                int shown = rows;
+                while (shown > 1 && text.height / shown < RibbonMinRow) shown--;
+                int hidden = events - shown;
+                float rh = text.height / shown;
+                int size = shown == 1 ? 30 : shown == 2 ? 26 : 22;
+                // The newest events are shown; the older ones fold into the chip on the last row.
+                for (int i = 0; i < shown; i++)
+                {
+                    Rect row = new Rect(text.x, text.y + i * rh, text.width, rh);
+                    if (hidden > 0 && i == shown - 1) row.width -= EventChip(row, hidden) + 6f;
+                    UiSkin.Tracked(row, lines[events - shown + i], capsCenter, UiSkin.Ink, size, 0.16f, false, 18);
+                }
                 below = banner.yMax;
             }
-            DrawBossBar(below + 6);
+            if (boss != null) DrawBossBar(boss, below + gap, Mathf.Min(640f, half * 2f));
+        }
+
+        static readonly string[] chipText = new string[10];
+
+        /// <summary>A "+N" chip at the right end of a ribbon row: ink with a gold rule and bone type. Returns its width.</summary>
+        float EventChip(Rect row, int count)
+        {
+            int n = Mathf.Clamp(count, 1, 9);
+            if (chipText[n] == null) chipText[n] = "+" + n;
+            float h = Mathf.Clamp(row.height - 4f, 20f, 28f);
+            float w = h + 14f;
+            Rect chip = new Rect(row.xMax - w, row.center.y - h * 0.5f, w, h);
+            UiSkin.HudPanel(chip, UiSkin.GoldBright, 0.95f);
+            UiSkin.Text(new Rect(chip.x, chip.y, chip.width, chip.height - 1f), chipText[n], keyCapStyle, UiSkin.Bone, 18);
+            return w;
         }
 
         static readonly Color BossBarRed = new Color(0.78f, 0.1f, 0.08f);
         static readonly Color BossStunGold = new Color(1f, 0.82f, 0.25f);
 
+        readonly Dictionary<int, string> bossStates = new Dictionary<int, string>();
+
         /// <summary>
-        /// Top centre, under the event banner: the boss's name and health, with what it is doing. A charging heavy
-        /// attack says so in red (get out of the zone); a stun says HIT IT NOW in gold (the window to punish it).
+        /// Top centre, under the event ribbon (Q2): the boss's name and, on the same line, what it is doing; the health
+        /// bar under them. Everything is inside the panel (D1: the state line no longer hangs below it over the player).
+        /// A charging heavy attack says so in red (get out of the zone); a stun says HIT IT NOW in gold.
         /// </summary>
-        void DrawBossBar(float y)
+        void DrawBossBar(Enemy boss, float y, float width)
         {
-            Enemy boss = Enemy.CurrentBoss;
-            if (boss == null || !boss.IsAlive) return;
             Health h = boss.GetComponent<Health>();
-            if (h == null) return;
             float cx = vw * 0.5f;
-            Rect p = Block(new Rect(cx - 320, y, 640, 76));
+            Rect p = Block(new Rect(cx - width * 0.5f, y, width, BossBarHeight));
             UiSkin.Panel(p);
             BossDef b = boss.def.boss;
-            string state = boss.Phase == Enemy.BossPhase.Charging ? "CHARGING " + b.heavyName.ToUpperInvariant() + "!"
-                         : boss.Phase == Enemy.BossPhase.Stunned ? "STUNNED x" + b.vulnerableMultiplier.ToString("0.#") + " DAMAGE - HIT IT NOW!" : "";
-            Label(new Rect(p.x + 18, p.y + 6, p.width - 36, 28), b.title.ToUpperInvariant(), capsCenter, UiSkin.Bone);
-            Rect bar = new Rect(p.x + 22, p.y + 38, p.width - 44, 18);
             bool stunned = boss.Phase == Enemy.BossPhase.Stunned;
-            UiSkin.SegmentBar(bar, Mathf.Clamp01(h.current / Mathf.Max(1f, h.max)), stunned ? BossStunGold : BossBarRed, 20);
-            if (state.Length > 0)
+            bool charging = boss.Phase == Enemy.BossPhase.Charging;
+            string state = charging || stunned ? BossState(b, stunned) : null;
+            string title = BossTitle(b);
+            Rect line = new Rect(p.x + 18, p.y + 5, p.width - 36, 28);
+            if (state == null) UiSkin.Tracked(line, title, capsCenter, UiSkin.Bone, 20, 0.14f);
+            else
             {
-                float pulse = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 10f);
+                // The name keeps up to 45 % of the line; the state takes the rest, right-aligned and pulsing.
+                float tw = Mathf.Min(line.width * 0.45f, UiSkin.Width(title, capsSmall, 19) + 4f);
+                UiSkin.Text(new Rect(line.x, line.y, tw, line.height), title, capsSmall, UiSkin.Bone, 19);
                 Color c = stunned ? BossStunGold : new Color(1f, 0.3f, 0.2f);
-                c.a = pulse;
-                Shadowed(new Rect(p.x, p.yMax + 2, p.width, 30), state, capsCenter, c);
+                c.a = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 10f);
+                UiSkin.Text(new Rect(line.x + tw + 10f, line.y, line.width - tw - 10f, line.height), state, capsRight, c, 19, true);
             }
+            Rect bar = new Rect(p.x + 18, p.y + 36, p.width - 36, 14);
+            UiSkin.SegmentBar(bar, Mathf.Clamp01(h.current / Mathf.Max(1f, h.max)), stunned ? BossStunGold : BossBarRed, 20);
+        }
+
+        string BossTitle(BossDef b)
+        {
+            int key = (int)b.kind * 4;
+            string s;
+            if (!bossStates.TryGetValue(key, out s)) bossStates[key] = s = b.title.ToUpperInvariant();
+            return s;
+        }
+
+        /// <summary>The state text, built once per boss kind and state (no strings per frame, D17).</summary>
+        string BossState(BossDef b, bool stunned)
+        {
+            int key = (int)b.kind * 4 + (stunned ? 2 : 1);
+            string s;
+            if (!bossStates.TryGetValue(key, out s))
+                bossStates[key] = s = stunned ? "STUNNED x" + b.vulnerableMultiplier.ToString("0.#") + " - HIT IT NOW!" : "CHARGING " + b.heavyName.ToUpperInvariant() + "!";
+            return s;
         }
 
         /// <summary>Seconds left in the current phase: day until nightfall, night until closing, closing until the end.</summary>
@@ -1377,13 +1683,18 @@ namespace ClosingCrew
             return bannerLines;
         }
 
+        /// <summary>The checklist's rect as last drawn (the level-up card sits under it).</summary>
+        Rect checklistRect;
+
         /// <summary>Top right: CLOSING CHECKLIST with ticks, struck-through finished tasks and the time to closing.</summary>
         void DrawChecklist(GameManager gm)
         {
             gm.GetChecklist(checklist);
-            // 520 wide with a 170 px detail column, so "0 boxes, 0 cardboard" stays at 14 px or more (A33).
-            float w = 520f, detailW = 170f;
+            // 520 wide with a 170 px detail column, so "0 boxes, 0 cardboard" stays at 14 px or more (A33); narrower at
+            // 4:3, where the top-centre cluster needs the room (D21).
+            float w = ChecklistWidth, detailW = Mathf.Min(170f, w * 0.34f);
             Rect p = Block(new Rect(vw - w - 24, 24, w, 104 + checklist.Count * 40));
+            checklistRect = p;
             UiSkin.Panel(p);
             UiSkin.Tracked(new Rect(p.x + 16, p.y + 12, w - 32, 36), "CLOSING CHECKLIST", capsCenter, UiSkin.Bone, 24, 0.18f, true);
             Fill(new Rect(p.x + 30, p.y + 50, w - 60, 2), UiSkin.Gold);
@@ -1460,7 +1771,7 @@ namespace ClosingCrew
         void DrawPlayerCard(GameManager gm, CrewMember c)
         {
             if (c == null) return;
-            Rect p = Block(new Rect(24, vh - 214, 540, 190));
+            Rect p = Block(PlayerCardRect);
             UiSkin.Panel(p);
             Rect pic = new Rect(p.x + 18, p.y + 16, 158, 158);
             Portrait(pic, c, true);
@@ -1486,12 +1797,6 @@ namespace ClosingCrew
             string status = c.HasBox ? "Carrying a product box" : c.carriedCardboard > 0 ? "Carrying cardboard x" + c.carriedCardboard : c.IsPushingCart ? "Pushing a cart" : "";
             if (c.TaskLabel != null) status = "Working: " + c.TaskLabel;
             if (status.Length > 0) Shadowed(Block(new Rect(p.x + 6, p.y - 34, p.width, 28)), status, small, UiSkin.GoldBright);
-        }
-
-        static string Abbrev(string name, int max)
-        {
-            if (string.IsNullOrEmpty(name)) return "";
-            return name.Length <= max ? name : name.Substring(0, max - 1) + ".";
         }
 
         readonly string[] quoteLines = new string[System.Enum.GetValues(typeof(NightEvent)).Length];
@@ -1528,29 +1833,35 @@ namespace ClosingCrew
         /// </summary>
         void DrawHotbar(GameManager gm, CrewMember c)
         {
-            float cx = vw * 0.5f;
+            // Centred, or moved right of the player card where the screen is narrow (4:3), so the two never overlap.
+            float cx = Mathf.Max(vw * 0.5f, PlayerCardRect.xMax + 12f + HotbarWidth * 0.5f);
             List<NightEvent> active = gm.Director != null ? gm.Director.active : null;
             if (active != null && active.Count > 0)
             {
-                // Several events: the lines take turns every 7 s, crossfading over the last 0.8 s so the line never
-                // fades to nothing (the brighter of the two holds at 0.5 or more), over a 60 % ink backing (A37).
-                const float Period = 7f, Fade = 0.8f;
-                int idx = Mathf.FloorToInt(Time.time / Period) % active.Count;
+                // Several events: the lines take turns every 7 s. The old line fades out over 0.4 s while rising 10 px,
+                // then the new one fades in over 0.4 s, so two lines never share the rect (D12). The 60 % ink backing
+                // stays and eases its width between the lines (A37).
+                const float Period = 7f, Fade = 0.4f;
+                int n = active.Count;
+                int idx = Mathf.FloorToInt(Time.time / Period) % n;
                 float shownFor = Time.time % Period;
-                float mix = active.Count > 1 ? Mathf.Clamp01((shownFor - (Period - Fade)) / Fade) : 0f;
-                string line = QuoteLine(active[idx], 800f);
-                string next = mix > 0f ? QuoteLine(active[(idx + 1) % active.Count], 800f) : null;
-                Rect qr = Block(new Rect(cx - 400, vh - 206, 800, 66));
+                float alpha = 1f, rise = 0f;
+                if (n > 1 && shownFor > Period - Fade) { float k = (shownFor - (Period - Fade)) / Fade; alpha = 1f - k; rise = 10f * k; }
+                else if (n > 1 && shownFor < Fade) alpha = shownFor / Fade;
+                float qw = Mathf.Min(800f, 2f * Mathf.Min(cx - PlayerCardRect.xMax - 12f, vw - 24f - cx));
+                string line = QuoteLine(active[idx], qw);
+                Rect qr = Block(new Rect(cx - qw * 0.5f, vh - 206, qw, 66));
                 float tw = UiSkin.Width(line, quote, quote.fontSize);
-                if (next != null) tw = Mathf.Lerp(tw, UiSkin.Width(next, quote, quote.fontSize), mix);
+                if (n > 1 && shownFor < Fade)
+                    tw = Mathf.Lerp(UiSkin.Width(QuoteLine(active[(idx - 1 + n) % n], qw), quote, quote.fontSize), tw, shownFor / Fade);
                 float bw = Mathf.Min(qr.width + 40f, tw + 56f);
                 Fill(new Rect(cx - bw * 0.5f, qr.y + 2, bw, qr.height - 4), new Color(UiSkin.InkLine.r, UiSkin.InkLine.g, UiSkin.InkLine.b, 0.6f));
-                Shadowed(qr, line, quote, new Color(UiSkin.Bone.r, UiSkin.Bone.g, UiSkin.Bone.b, 1f - mix));
-                if (next != null) Shadowed(qr, next, quote, new Color(UiSkin.Bone.r, UiSkin.Bone.g, UiSkin.Bone.b, mix));
+                Shadowed(new Rect(qr.x, qr.y - rise, qr.width, qr.height), line, quote, new Color(UiSkin.Bone.r, UiSkin.Bone.g, UiSkin.Bone.b, alpha));
             }
             if (c == null) { EndSlotDrag(); return; }
-            Rect p = Block(new Rect(cx - 320, vh - 138, 640, 114));
+            Rect p = Block(new Rect(cx - HotbarWidth * 0.5f, vh - 138, HotbarWidth, 114));
             HotbarZone.Set(p, scale);
+            hotbarRect = p;
             UiSkin.Panel(p);
             float sx = p.x + 16, sy = p.y + 13, s = 88f;
             for (int i = 0; i < 3; i++) slotRects[i] = new Rect(sx + (s + 8) * 2 + 18 + i * (s + 8), sy, s, s);
@@ -1567,9 +1878,10 @@ namespace ClosingCrew
             if (rounds >= 0)
             {
                 // Ammo left, red when empty.
-                Label(new Rect(ws.x + 4, ws.y + s - 24, s - 8, 20), rounds + "/" + GameConfig.AmmoMax[(int)c.CurrentWeapon.ammo], centerSmall, rounds > 0 ? UiSkin.GoldBright : new Color(1f, 0.35f, 0.3f));
+                // On an ink strip at 16-18 px, never under 14 (D11).
+                Fill(new Rect(ws.x + 4, ws.y + s - 26, s - 8, 22), new Color(UiSkin.InkLine.r, UiSkin.InkLine.g, UiSkin.InkLine.b, 0.7f));
+                UiSkin.Text(new Rect(ws.x + 4, ws.y + s - 27, s - 8, 24), ammoLabel.Get(rounds, GameConfig.AmmoMax[(int)c.CurrentWeapon.ammo]), keyCapStyle, rounds > 0 ? UiSkin.GoldBright : new Color(1f, 0.35f, 0.3f), 18);
             }
-            else Label(new Rect(ws.x + 4, ws.y + s - 24, s - 8, 20), Abbrev(c.CurrentWeapon.name, 12), centerSmall, UiSkin.Bone);
             HotKey(ws, "W", UiSkin.GoldBright);
             // A: armor
             Rect asl = new Rect(sx + s + 8, sy, s, s);
@@ -1581,7 +1893,7 @@ namespace ClosingCrew
                     Fill(new Rect(asl.x + 26, asl.y + 24, 36, 34), new Color(0.35f, 0.42f, 0.55f));
                     Fill(new Rect(asl.x + 34, asl.y + 24, 20, 6), new Color(0.75f, 0.78f, 0.85f));
                 }
-                Label(new Rect(asl.x + 4, asl.y + s - 24, s - 8, 20), "-" + Mathf.RoundToInt(c.armor.reduction * 100) + "%", centerSmall, UiSkin.Bone);
+                Label(new Rect(asl.x + 4, asl.y + s - 26, s - 8, 24), "-" + Mathf.RoundToInt(c.armor.reduction * 100) + "%", centerSmall, UiSkin.Bone);
             }
             HotKey(asl, "A", UiSkin.Gold);
             // 1-3: items
@@ -1601,7 +1913,7 @@ namespace ClosingCrew
                         Fill(new Rect(r.x + 30, r.y + 18, 28, 42), pd.color);
                         Fill(new Rect(r.x + 30, r.y + 26, 28, 8), new Color(1f, 1f, 1f, 0.35f));
                     }
-                    Label(new Rect(r.x + 4, r.y + s - 24, s - 8, 20), Abbrev(pd.name, 11), centerSmall, UiSkin.Bone);
+                    Label(new Rect(r.x + 4, r.y + s - 26, s - 8, 24), pd.name, centerSmall, UiSkin.Bone); // shrinks to 14 px, then an ellipsis
                 }
                 if (charge > 0f) Fill(new Rect(r.x + 4, r.y + s - 6, (s - 8) * charge, 4), new Color(1f, 0.55f, 0.1f));
                 HotKey(r, SlotKeys[i], UiSkin.Gold);
@@ -1614,11 +1926,42 @@ namespace ClosingCrew
                 if (!ItemSprites.DrawIcon(g, SlotDef(dp, c.itemVariants[dragSlot], 0f)))
                     Fill(new Rect(g.x + 20, g.y + 10, 28, 42), dp.color);
             }
-            float mx = sx + (s + 8) * 5 + 26;
-            Label(new Rect(mx, p.y + 18, p.xMax - mx - 16, 44), "$" + c.money, moneyStyle, UiSkin.GoldBright);
-            string weapon = c.CurrentWeapon.name + (c.weapons.Count > 1 ? " (" + (c.weaponIndex + 1) + "/" + c.weapons.Count + ")" : "");
-            Label(new Rect(mx, p.y + 64, p.xMax - mx - 16, 30), weapon, centerSmall, UiSkin.BoneDim);
+            // The money and the weapon's name in a 182 px column (D11: the 102 px column cut "9mm Pistol (3..."); how
+            // many weapons are carried shows as pips under the name instead of "(3/3)", which read like ammo.
+            float mx = sx + (s + 8) * 5 + 26, mw = p.xMax - mx - 14;
+            Label(new Rect(mx, p.y + 12, mw, 44), "$" + c.money, moneyStyle, UiSkin.GoldBright);
+            Label(new Rect(mx, p.y + 56, mw, 28), c.CurrentWeapon.name, centerSmall, UiSkin.Bone);
+            int nw = c.weapons.Count;
+            if (nw > 1)
+            {
+                const float pip = 12f, pipGap = 6f;
+                float px = mx + (mw - (nw * pip + (nw - 1) * pipGap)) * 0.5f;
+                for (int i = 0; i < nw; i++)
+                {
+                    Rect pr = new Rect(px + i * (pip + pipGap), p.y + 90, pip, 8);
+                    Fill(pr, UiSkin.InkLine);
+                    Fill(new Rect(pr.x + 1, pr.y + 1, pr.width - 2, pr.height - 2), i == c.weaponIndex ? UiSkin.GoldBright : UiSkin.EmptySegment);
+                }
+            }
         }
+
+        /// <summary>The hotbar's width: 720, so the weapon column is 182 px (D11).</summary>
+        const float HotbarWidth = 720f;
+
+        /// <summary>The player card's rect (bottom left).</summary>
+        Rect PlayerCardRect { get { return new Rect(24, vh - 214, 540, 190); } }
+
+        /// <summary>The hotbar's rect as last drawn, so the crew panel can keep clear of it on a narrow screen.</summary>
+        Rect hotbarRect;
+
+        /// <summary>"12/120", built once per value pair (no string per frame).</summary>
+        sealed class AmmoLabel
+        {
+            int have = -1, max = -1;
+            string text;
+            public string Get(int h, int m) { if (h != have || m != max) { have = h; max = m; text = h + "/" + m; } return text; }
+        }
+        readonly AmmoLabel ammoLabel = new AmmoLabel();
 
         static readonly string[] SlotKeys = { "1", "2", "3" };
 
@@ -1779,7 +2122,9 @@ namespace ClosingCrew
             if (n == 0) return;
             float entry = 158f;
             float w = 24 + n * entry;
-            Rect p = Block(new Rect(vw - w - 24, vh - 122, w, 98));
+            Rect p = new Rect(vw - w - 24, vh - 122, w, 98);
+            if (me != null && p.Overlaps(hotbarRect)) p.y = hotbarRect.y - 8f - p.height; // a narrow screen: above the hotbar's row
+            Block(p);
             UiSkin.Panel(p);
             float x = p.x + 14;
             for (int i = 0; i < gm.Crew.Count; i++)
@@ -1891,7 +2236,8 @@ namespace ClosingCrew
                 }
                 if (Time.time < c.levelUpUntil)
                 {
-                    Rect lr = new Rect(cx - 280, 300 + lvl * 150, 560, 136);
+                    // Right, under the checklist: the centre of the screen is the player-safe zone (D1).
+                    Rect lr = new Rect(vw - 24 - 460, checklistRect.yMax + 16 + lvl * 150, 460, 136);
                     UiSkin.Panel(lr);
                     UiSkin.Glow(new Rect(lr.x - 40, lr.y - 30, lr.width + 80, lr.height + 60), new Color(1f, 0.8f, 0.35f, 0.12f));
                     UiSkin.Text(new Rect(lr.x + 20, lr.y + 10, lr.width - 40, lr.height - 20), "LEVEL UP!\n" + c.levelUpText, center, UiSkin.GoldBright, 24);
@@ -1935,7 +2281,7 @@ namespace ClosingCrew
                 if (!WorldToGui(t.Anchor + Vector3.up * 2.2f, out g)) continue;
                 Color col = available ? new Color(1f, 0.88f, 0.5f) : new Color(0.75f, 0.72f, 0.66f, 0.85f);
                 bool shown = WorldLabel(new Rect(g.x - 170, g.y - 28, 340, 26), t.ShownLabel, col);
-                if (shown && available && t.progress > 0f) UiSkin.SegmentBar(new Rect(g.x - 50, g.y + 6, 100, 9), t.Progress01, new Color(0.45f, 0.85f, 0.4f), 5); // under the plate
+                if (shown && available && t.progress > 0f) UiSkin.SegmentBar(new Rect(lastPlate.center.x - 50, lastPlate.yMax + 4, 100, 9), t.Progress01, new Color(0.45f, 0.85f, 0.4f), 5); // under the plate
             }
 
             // Pallets
@@ -1964,7 +2310,7 @@ namespace ClosingCrew
                 LootDrop l = LootDrop.All[i];
                 if (l != null && WorldToGui(l.transform.position + Vector3.up * 1.2f, out g)
                     && WorldLabel(new Rect(g.x - 130, g.y - 13, 260, 26), l.DisplayName + " [E]", UiSkin.GoldBright))
-                    ItemSprites.DrawIcon(new Rect(g.x - 18, g.y - 55, 36, 36), LootIcon(l)); // the pickup prompt's icon, above its plate
+                    ItemSprites.DrawIcon(new Rect(lastPlate.center.x - 18, lastPlate.y - 47, 36, 36), LootIcon(l)); // the pickup prompt's icon, above its plate
             }
 
             // Carts
@@ -2003,20 +2349,15 @@ namespace ClosingCrew
                 Color sc = Art.SlotColors[c.slot % Art.SlotColors.Length];
                 // The character's name (CharacterEditor), or P1-P4; shadowed so it reads over any floor.
                 Rect tag = new Rect(g.x - 140, g.y - 24, 280, 24);
-                // A tag under the ribbon or a panel moves just clear of it (below a top panel, above a bottom one).
-                for (int b = 0; b < blockers.Count; b++)
+                Rect bar = new Rect(g.x - 30, g.y, 60, TagBarHeight);
+                // A tag under a HUD panel is hidden, never pushed down into its own body (D1); the health bar then carries
+                // the slot colour on its rim, so the crew member is still named by colour.
+                float nameW = Mathf.Min(tag.width, UiSkin.Width(c.TagName, centerSmall, centerSmall.fontSize) + 8f);
+                bool tagHidden = Blocked(new Rect(tag.center.x - nameW * 0.5f, tag.y, nameW, tag.height));
+                if (!tagHidden) Shadowed(tag, c.TagName, centerSmall, c.IsAlive ? Color.white : Color.gray);
+                if (c.IsAlive && !Blocked(bar))
                 {
-                    Rect hb = blockers[b];
-                    Rect both = new Rect(tag.x, tag.y, tag.width, tag.height + TagBarHeight + 2f);
-                    if (!hb.Overlaps(both)) continue;
-                    float dy = hb.center.y < vh * 0.5f ? hb.yMax + 4f - tag.y : hb.y - 4f - TagBarHeight - tag.yMax;
-                    tag.y += dy;
-                    g.y += dy;
-                }
-                Shadowed(tag, c.TagName, centerSmall, c.IsAlive ? Color.white : Color.gray);
-                if (c.IsAlive)
-                {
-                    Rect bar = new Rect(g.x - 30, g.y, 60, 7);
+                    if (tagHidden) Fill(new Rect(bar.x - 3, bar.y - 3, bar.width + 6, bar.height + 6), sc); // a 2 px slot-colour rim
                     Fill(new Rect(bar.x - 1, bar.y - 1, bar.width + 2, bar.height + 2), new Color(0f, 0f, 0f, 0.8f));
                     Fill(bar, new Color(0.12f, 0.1f, 0.08f, 0.9f));
                     Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(c.health.current / c.health.max), bar.height), sc);
