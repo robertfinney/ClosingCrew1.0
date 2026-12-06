@@ -21,7 +21,7 @@ import generate_item_parts as g
 
 P, slab, line, ell, dot, flat, shade = g.P, g.slab, g.line, g.ell, g.dot, g.flat, g.shade
 INK = g.INK
-COLD = "#7a86a0"   # cold rim so near-black materials read (as on riot())
+COLD = g.RIM       # A27: near-black materials read through the warm rim too (was the cold #7a86a0)
 SHIRT = "#8a1a14"  # the crew's red shirt (CharacterArt SHIRT)
 SHIRT_D = "#5e1210"
 
@@ -45,6 +45,8 @@ def bb(svg):
         xs += [cx - rx, cx + rx]
         ys += [cy - ry, cy + ry]
     pad = g.SW * g.K / 2 + 1
+    if not xs:   # a drawing of flats only has no silhouette (g.SIL)
+        return (0.0, 0.0, 0.0, 0.0)
     return (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
 
 
@@ -69,7 +71,7 @@ def along(x, y, rot, dist):
     return x - dist * math.sin(a), y + dist * math.cos(a)
 
 
-def rim(d, col=g.RIM, w=3.5, op=0.85):
+def rim(d, col=g.RIM, w=4, op=0.85):   # A27: 4 units (was 3.5)
     return line(d, w, op, col)
 
 
@@ -816,7 +818,7 @@ def tactical_head():
     o = P([(-27, -60), (27, -60), (28, -24), (20, -4), (0, 4), (-20, -4), (-28, -24)], BALA)                   # balaclava
     o += P([(-37, -54), (-26, -54), (-26, -22), (-36, -22)], PAD, 4) + P([(37, -54), (26, -54), (26, -22), (36, -22)], PAD, 4)   # headset cups
     o += P([(-27, -60), (27, -60), (29, -30), (18, -8), (0, -2), (-18, -8), (-29, -30)], "#2c2e2a")   # gas mask
-    o += ell(-12, -42, 9, 9, "#6a8a88", 4.5) + ell(12, -42, 9, 9, "#6a8a88", 4.5)             # lenses
+    o += ell(-12, -42, 9, 9, "#8a7a5a", 4.5) + ell(12, -42, 9, 9, "#8a7a5a", 4.5)             # lenses (A27: smoked amber, was teal)
     o += line("M-16,-46 L-12,-48", 2, 0.9, "#ffffff") + line("M8,-46 L12,-48", 2, 0.9, "#ffffff")
     o += P([(-11, -22), (11, -22), (13, -4), (8, 4), (-8, 4), (-13, -4)], "#4a4e44", 4.5)       # filter canister
     o += line("M-8,-14 L8,-14 M-8,-7 L8,-7", 2.5, 0.85)
@@ -833,7 +835,7 @@ def tactical_side():
     o = P([(-30, -62), (10, -62), (28, -40), (30, -14), (18, 2), (-6, 2), (-20, -10), (-30, -30)], BALA)           # balaclava
     o += P([(-6, -48), (6, -48), (6, -24), (-6, -24)], PAD, 4)                                 # headset cup
     o += P([(8, -60), (30, -58), (34, -38), (30, -20), (18, -6), (4, -6), (10, -30)], "#2c2e2a")   # mask
-    o += ell(26, -44, 5, 8, "#6a8a88", 4)
+    o += ell(26, -44, 5, 8, "#8a7a5a", 4)
     o += P([(24, -24), (36, -28), (44, -18), (40, -6), (28, -6)], "#4a4e44", 4.5)              # canister forward
     o += line("M32,-22 L40,-12", 2.5, 0.85)
     o += line("M-4,-36 L10,-36", 4, 1, PAD)                                                   # mask strap

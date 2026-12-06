@@ -39,6 +39,14 @@ namespace ClosingCrew
         public const float PickupGlowSwell = 1.2f;
         /// <summary>Heights of the flat shadow and glow over the ground: the glow clearly above the shadow (D5).</summary>
         public const float ShadowHeight = 0.01f, GlowHeight = 0.025f;
+        /// <summary>Juice pass 2 (A24): loot on the ground is drawn at least this long (world units of art, without the
+        /// sprite's margin): 28 px at ortho 12 on a 1080p screen, so bottles, cans and short weapons don't blur into blobs
+        /// at play zoom. Shelf stock and baskets are bare ItemCards and keep the true size.</summary>
+        public const float LootLongSide = 0.62f;
+        /// <summary>Largest loot scale-up (the smallest item, the Box Cutter, needs 1.7).</summary>
+        public const float LootScaleMax = 1.7f;
+        /// <summary>Transparent margin round a world sprite's art: generate_item_parts MARGIN + WORLD_PAD (14 art units).</summary>
+        public const float WorldSpriteMargin = 0.07f;
 
         /// <summary>Which Use clip an item plays (its controller: Item.controller or one of its overrides).</summary>
         public enum UseStyle { Consume, Throw, Swing, Fire }
@@ -51,13 +59,19 @@ namespace ClosingCrew
         public SpriteRenderer glow;
         [Tooltip("Pulse the loot glow ring under the item (switch off on shelves, carts and baskets).")]
         public bool lootGlow = true;
-        [Range(0f, 1f)] public float glowAlpha = 0.6f;
+        [Tooltip("Peak alpha of the loot glow ring (A24: 0.4, was 0.6, so the ring no longer outshouts the item).")]
+        [Range(0f, 1f)] public float ringAlpha = 0.4f;   // renamed from glowAlpha so prefabs drop the old serialized 0.6
         public float glowPulseSpeed = 2.4f;
+        [Tooltip("Draw the item at loot size (A24, LootScale) rather than its true shelf size.")]
+        public bool lootSize = true;
         [Tooltip("Start the Idle loop at a random point so a row of items does not bob in step.")]
         public bool randomIdlePhase = true;
 
         Color glowBase = Color.white;
         float phase;
+
+        /// <summary>Peak alpha of the loot glow ring (<see cref="ringAlpha"/>).</summary>
+        public float glowAlpha { get { return ringAlpha; } }
 
         public static UseStyle StyleOf(ItemDefinition d)
         {
@@ -103,7 +117,17 @@ namespace ClosingCrew
         /// <summary>Peak glow alpha: <see cref="glowAlpha"/>, boosted for dark items.</summary>
         public float GlowAlphaFor(ItemDefinition d) { return IsDark(d) ? Mathf.Min(1f, glowAlpha * DarkGlowBoost) : glowAlpha; }
 
-        float peakAlpha = 0.6f;
+        /// <summary>Scale of a world sprite lying as loot: up to <see cref="LootScaleMax"/> so its art is at least
+        /// <see cref="LootLongSide"/> long; 1 for anything already that long.</summary>
+        public static float LootScale(Sprite world)
+        {
+            if (world == null) return 1f;
+            Vector2 size = world.bounds.size;
+            float art = Mathf.Max(size.x, size.y) - 2f * WorldSpriteMargin;
+            return art <= 0f ? 1f : Mathf.Clamp(LootLongSide / art, 1f, LootScaleMax);
+        }
+
+        float peakAlpha = 0.4f;
 
         void OnEnable()
         {
@@ -111,6 +135,7 @@ namespace ClosingCrew
             glowBase = GlowColor(definition);
             peakAlpha = GlowAlphaFor(definition);
             SetGlow(lootGlow);
+            ApplyLootSize();
             if (Application.isPlaying && randomIdlePhase && animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
                 animator.Play(IdleState, 0, Random.value);
         }
@@ -123,6 +148,14 @@ namespace ClosingCrew
             glowBase = GlowColor(d);
             peakAlpha = GlowAlphaFor(d);
             SetGlow(lootGlow);
+            ApplyLootSize();
+        }
+
+        /// <summary>Sizes the sprite (not the animated Motion bone, so the clips still squash and pop it): loot size
+        /// while <see cref="lootSize"/> is set, else the true size.</summary>
+        public void ApplyLootSize()
+        {
+            if (sprite != null) sprite.transform.localScale = Vector3.one * (lootSize ? LootScale(sprite.sprite) : 1f);
         }
 
         public void SetGlow(bool on)
