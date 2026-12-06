@@ -62,7 +62,7 @@ namespace ClosingCrew.Tests
             try
             {
                 EnemyAppearance beast = Array.Find(EnemyAppearance.Presets, x => x.type == EnemyType.TentacleBeast);
-                EnemyAppearance robot = Array.Find(EnemyAppearance.Presets, x => x.type == EnemyType.Robot);
+                EnemyAppearance robot = Array.Find(EnemyAppearance.Presets, x => x.type == EnemyType.Robot && x.eyes == EnemyEyeColor.Cyan); // the Stalker
                 Assert.IsNotNull(beast); Assert.IsNotNull(robot);
                 AssertHex("#9A62C0", EnemyLook.WarmEye(lib.EyeColorOf(EnemyEyeColor.Purple), beast), "purple beast eye");
                 AssertHex("#7ED8FF", EnemyLook.WarmEye(lib.EyeColorOf(EnemyEyeColor.Cyan), robot), "cyan robot eye");

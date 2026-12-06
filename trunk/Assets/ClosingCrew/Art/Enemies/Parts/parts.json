@@ -1637,2459 +1637,2459 @@
  "sprites": [
   {
    "file": "armor_bandolier.png",
-   "height": 340,
+   "height": 364,
    "name": "armor_bandolier",
    "pivotX": 0.5,
-   "pivotY": 0.09412,
-   "width": 272
+   "pivotY": 0.12088,
+   "width": 296
   },
   {
    "file": "armor_bandolier_back.png",
-   "height": 340,
+   "height": 364,
    "name": "armor_bandolier_back",
    "pivotX": 0.5,
-   "pivotY": 0.09412,
-   "width": 272
+   "pivotY": 0.12088,
+   "width": 296
   },
   {
    "file": "armor_obsidian.png",
-   "height": 340,
+   "height": 364,
    "name": "armor_obsidian",
    "pivotX": 0.5,
-   "pivotY": 0.09412,
-   "width": 304
-  },
-  {
-   "file": "armor_obsidian_back.png",
-   "height": 340,
-   "name": "armor_obsidian_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09412,
-   "width": 304
-  },
-  {
-   "file": "beast_body.png",
-   "height": 456,
-   "name": "beast_body",
-   "pivotX": 0.5,
-   "pivotY": 0.09649,
-   "width": 400
-  },
-  {
-   "file": "beast_body_back.png",
-   "height": 456,
-   "name": "beast_body_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09649,
-   "width": 400
-  },
-  {
-   "file": "beast_body_side.png",
-   "height": 456,
-   "name": "beast_body_side",
-   "pivotX": 0.5,
-   "pivotY": 0.09649,
-   "width": 400
-  },
-  {
-   "file": "beast_eye.png",
-   "height": 72,
-   "name": "beast_eye",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 72
-  },
-  {
-   "file": "beast_mouth.png",
-   "height": 88,
-   "name": "beast_mouth",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 128
-  },
-  {
-   "file": "boss_beast_body.png",
-   "height": 1560,
-   "name": "boss_beast_body",
-   "pivotX": 0.5,
-   "pivotY": 0.07179,
-   "width": 1176
-  },
-  {
-   "file": "boss_beast_body_back.png",
-   "height": 1560,
-   "name": "boss_beast_body_back",
-   "pivotX": 0.5,
-   "pivotY": 0.07179,
-   "width": 1176
-  },
-  {
-   "file": "boss_beast_body_side.png",
-   "height": 1560,
-   "name": "boss_beast_body_side",
-   "pivotX": 0.5,
-   "pivotY": 0.07179,
-   "width": 1176
-  },
-  {
-   "file": "boss_beast_eye.png",
-   "height": 152,
-   "name": "boss_beast_eye",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 152
-  },
-  {
-   "file": "boss_beast_mouth.png",
-   "height": 192,
-   "name": "boss_beast_mouth",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 312
-  },
-  {
-   "file": "boss_bigfoot_foot.png",
-   "height": 208,
-   "name": "boss_bigfoot_foot",
-   "pivotX": 0.5,
-   "pivotY": 0.51923,
-   "width": 576
-  },
-  {
-   "file": "boss_bigfoot_foot_side.png",
-   "height": 200,
-   "name": "boss_bigfoot_foot_side",
-   "pivotX": 0.31544,
-   "pivotY": 0.48,
-   "width": 596
-  },
-  {
-   "file": "boss_bigfoot_forearm.png",
-   "height": 740,
-   "name": "boss_bigfoot_forearm",
-   "pivotX": 0.5,
-   "pivotY": 0.88108,
-   "width": 344
-  },
-  {
-   "file": "boss_bigfoot_hand.png",
-   "height": 396,
-   "name": "boss_bigfoot_hand",
-   "pivotX": 0.45652,
-   "pivotY": 0.82828,
-   "width": 368
-  },
-  {
-   "file": "boss_bigfoot_head.png",
-   "height": 696,
-   "name": "boss_bigfoot_head",
-   "pivotX": 0.5,
-   "pivotY": 0.12644,
-   "width": 616
-  },
-  {
-   "file": "boss_bigfoot_head_back.png",
-   "height": 696,
-   "name": "boss_bigfoot_head_back",
-   "pivotX": 0.5,
-   "pivotY": 0.12644,
-   "width": 616
-  },
-  {
-   "file": "boss_bigfoot_head_side.png",
-   "height": 684,
-   "name": "boss_bigfoot_head_side",
-   "pivotX": 0.43506,
-   "pivotY": 0.11111,
-   "width": 616
-  },
-  {
-   "file": "boss_bigfoot_neck.png",
-   "height": 184,
-   "name": "boss_bigfoot_neck",
-   "pivotX": 0.5,
-   "pivotY": 0.30435,
-   "width": 376
-  },
-  {
-   "file": "boss_bigfoot_shin.png",
-   "height": 504,
-   "name": "boss_bigfoot_shin",
-   "pivotX": 0.5,
-   "pivotY": 0.86508,
-   "width": 344
-  },
-  {
-   "file": "boss_bigfoot_thigh.png",
-   "height": 516,
-   "name": "boss_bigfoot_thigh",
-   "pivotX": 0.5,
-   "pivotY": 0.82946,
-   "width": 400
-  },
-  {
-   "file": "boss_bigfoot_torso.png",
-   "height": 1124,
-   "name": "boss_bigfoot_torso",
-   "pivotX": 0.5,
-   "pivotY": 0.08541,
-   "width": 1096
-  },
-  {
-   "file": "boss_bigfoot_torso_back.png",
-   "height": 1124,
-   "name": "boss_bigfoot_torso_back",
-   "pivotX": 0.5,
-   "pivotY": 0.08541,
-   "width": 1096
-  },
-  {
-   "file": "boss_bigfoot_torso_side.png",
-   "height": 1104,
-   "name": "boss_bigfoot_torso_side",
-   "pivotX": 0.51196,
-   "pivotY": 0.08696,
-   "width": 836
-  },
-  {
-   "file": "boss_bigfoot_upperarm.png",
-   "height": 704,
-   "name": "boss_bigfoot_upperarm",
-   "pivotX": 0.5,
-   "pivotY": 0.83523,
-   "width": 376
-  },
-  {
-   "file": "boss_eye_glow.png",
-   "height": 112,
-   "name": "boss_eye_glow",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 152
-  },
-  {
-   "file": "boss_eye_glow_side.png",
-   "height": 96,
-   "name": "boss_eye_glow_side",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 112
-  },
-  {
-   "file": "boss_eye_slit.png",
-   "height": 96,
-   "name": "boss_eye_slit",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 136
-  },
-  {
-   "file": "boss_eye_slit_side.png",
-   "height": 88,
-   "name": "boss_eye_slit_side",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 104
-  },
-  {
-   "file": "boss_eye_small.png",
-   "height": 72,
-   "name": "boss_eye_small",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 80
-  },
-  {
-   "file": "boss_impact.png",
-   "height": 416,
-   "name": "boss_impact",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 628
-  },
-  {
-   "file": "boss_lizard_belly.png",
-   "height": 956,
-   "name": "boss_lizard_belly",
-   "pivotX": 0.5,
-   "pivotY": 0.02929,
-   "width": 536
-  },
-  {
-   "file": "boss_lizard_belly_side.png",
-   "height": 776,
-   "name": "boss_lizard_belly_side",
-   "pivotX": -0.02239,
-   "pivotY": 0.08763,
-   "width": 536
-  },
-  {
-   "file": "boss_lizard_breath.png",
-   "height": 896,
-   "name": "boss_lizard_breath",
-   "pivotX": 0.03077,
-   "pivotY": 0.5,
-   "width": 1040
-  },
-  {
-   "file": "boss_lizard_foot.png",
-   "height": 204,
-   "name": "boss_lizard_foot",
-   "pivotX": 0.5,
-   "pivotY": 0.62745,
-   "width": 496
-  },
-  {
-   "file": "boss_lizard_foot_side.png",
-   "height": 196,
-   "name": "boss_lizard_foot_side",
-   "pivotX": 0.34483,
-   "pivotY": 0.5102,
-   "width": 580
-  },
-  {
-   "file": "boss_lizard_forearm.png",
-   "height": 520,
-   "name": "boss_lizard_forearm",
-   "pivotX": 0.57471,
-   "pivotY": 0.84615,
-   "width": 348
-  },
-  {
-   "file": "boss_lizard_frill.png",
-   "height": 856,
-   "name": "boss_lizard_frill",
-   "pivotX": 0.5,
-   "pivotY": 0.00935,
-   "width": 1296
-  },
-  {
-   "file": "boss_lizard_frill_back.png",
-   "height": 856,
-   "name": "boss_lizard_frill_back",
-   "pivotX": 0.5,
-   "pivotY": 0.00935,
-   "width": 1296
-  },
-  {
-   "file": "boss_lizard_frill_side.png",
-   "height": 816,
-   "name": "boss_lizard_frill_side",
-   "pivotX": 0.66332,
-   "pivotY": 0.08333,
-   "width": 796
-  },
-  {
-   "file": "boss_lizard_hand.png",
-   "height": 376,
-   "name": "boss_lizard_hand",
-   "pivotX": 0.5,
-   "pivotY": 0.85106,
-   "width": 296
-  },
-  {
-   "file": "boss_lizard_head.png",
-   "height": 756,
-   "name": "boss_lizard_head",
-   "pivotX": 0.5,
-   "pivotY": 0.1164,
-   "width": 936
-  },
-  {
-   "file": "boss_lizard_head_back.png",
-   "height": 756,
-   "name": "boss_lizard_head_back",
-   "pivotX": 0.5,
-   "pivotY": 0.1164,
-   "width": 936
-  },
-  {
-   "file": "boss_lizard_head_side.png",
-   "height": 676,
-   "name": "boss_lizard_head_side",
-   "pivotX": 0.40964,
-   "pivotY": 0.07101,
-   "width": 996
-  },
-  {
-   "file": "boss_lizard_neck.png",
-   "height": 244,
-   "name": "boss_lizard_neck",
-   "pivotX": 0.5,
-   "pivotY": 0.22951,
-   "width": 496
-  },
-  {
-   "file": "boss_lizard_scorch.png",
-   "height": 896,
-   "name": "boss_lizard_scorch",
-   "pivotX": 0.03077,
-   "pivotY": 0.5,
-   "width": 1040
-  },
-  {
-   "file": "boss_lizard_shin.png",
-   "height": 656,
-   "name": "boss_lizard_shin",
-   "pivotX": 0.5,
-   "pivotY": 0.86585,
-   "width": 384
-  },
-  {
-   "file": "boss_lizard_tail_1.png",
-   "height": 516,
-   "name": "boss_lizard_tail_1",
-   "pivotX": 0.86335,
-   "pivotY": 0.44961,
-   "width": 644
-  },
-  {
-   "file": "boss_lizard_tail_2.png",
-   "height": 440,
-   "name": "boss_lizard_tail_2",
-   "pivotX": 0.8543,
-   "pivotY": 0.44091,
-   "width": 604
-  },
-  {
-   "file": "boss_lizard_tail_3.png",
-   "height": 364,
-   "name": "boss_lizard_tail_3",
-   "pivotX": 0.84173,
-   "pivotY": 0.42857,
-   "width": 556
-  },
-  {
-   "file": "boss_lizard_tail_4.png",
-   "height": 288,
-   "name": "boss_lizard_tail_4",
-   "pivotX": 0.83333,
-   "pivotY": 0.40972,
-   "width": 528
-  },
-  {
-   "file": "boss_lizard_teeth.png",
-   "height": 144,
-   "name": "boss_lizard_teeth",
-   "pivotX": 0.5,
-   "pivotY": 0.33333,
-   "width": 376
-  },
-  {
-   "file": "boss_lizard_teeth_side.png",
-   "height": 128,
-   "name": "boss_lizard_teeth_side",
-   "pivotX": -0.21101,
-   "pivotY": -0.375,
-   "width": 436
-  },
-  {
-   "file": "boss_lizard_thigh.png",
-   "height": 668,
-   "name": "boss_lizard_thigh",
-   "pivotX": 0.5,
-   "pivotY": 0.82036,
-   "width": 520
-  },
-  {
-   "file": "boss_lizard_throat.png",
-   "height": 516,
-   "name": "boss_lizard_throat",
-   "pivotX": 0.5,
-   "pivotY": 0.48062,
-   "width": 736
-  },
-  {
-   "file": "boss_lizard_throat_side.png",
-   "height": 516,
-   "name": "boss_lizard_throat_side",
-   "pivotX": 0.18391,
-   "pivotY": 0.55814,
-   "width": 696
-  },
-  {
-   "file": "boss_lizard_torso.png",
-   "height": 1156,
-   "name": "boss_lizard_torso",
-   "pivotX": 0.5,
-   "pivotY": 0.07612,
-   "width": 1016
-  },
-  {
-   "file": "boss_lizard_torso_back.png",
-   "height": 1156,
-   "name": "boss_lizard_torso_back",
-   "pivotX": 0.5,
-   "pivotY": 0.07612,
-   "width": 1016
-  },
-  {
-   "file": "boss_lizard_torso_side.png",
-   "height": 976,
-   "name": "boss_lizard_torso_side",
-   "pivotX": 0.45174,
-   "pivotY": 0.09016,
-   "width": 1036
-  },
-  {
-   "file": "boss_lizard_upperarm.png",
-   "height": 576,
-   "name": "boss_lizard_upperarm",
-   "pivotX": 0.5,
-   "pivotY": 0.8125,
-   "width": 336
-  },
-  {
-   "file": "boss_shadow.png",
-   "height": 272,
-   "name": "boss_shadow",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 1336
-  },
-  {
-   "file": "boss_stun_eye.png",
-   "height": 120,
-   "name": "boss_stun_eye",
-   "pivotX": 0.5,
-   "pivotY": 0.46667,
-   "width": 144
-  },
-  {
-   "file": "boss_stun_eye_beast.png",
-   "height": 164,
-   "name": "boss_stun_eye_beast",
-   "pivotX": 0.5,
-   "pivotY": 0.46341,
-   "width": 168
-  },
-  {
-   "file": "boss_stun_star.png",
-   "height": 152,
-   "name": "boss_stun_star",
-   "pivotX": 0.5,
-   "pivotY": 0.47368,
-   "width": 160
-  },
-  {
-   "file": "boss_tentacle_a.png",
-   "height": 424,
-   "name": "boss_tentacle_a",
-   "pivotX": 0.5,
-   "pivotY": 0.7783,
-   "width": 244
-  },
-  {
-   "file": "boss_tentacle_b.png",
-   "height": 380,
-   "name": "boss_tentacle_b",
-   "pivotX": 0.5,
-   "pivotY": 0.80526,
-   "width": 204
-  },
-  {
-   "file": "boss_tentacle_c.png",
-   "height": 332,
-   "name": "boss_tentacle_c",
-   "pivotX": 0.5,
-   "pivotY": 0.83133,
-   "width": 168
-  },
-  {
-   "file": "boss_werewolf_fangs.png",
-   "height": 212,
-   "name": "boss_werewolf_fangs",
-   "pivotX": 0.5,
-   "pivotY": 0.26415,
-   "width": 280
-  },
-  {
-   "file": "boss_werewolf_fangs_side.png",
-   "height": 160,
-   "name": "boss_werewolf_fangs_side",
-   "pivotX": -0.14118,
-   "pivotY": -0.05,
-   "width": 340
-  },
-  {
-   "file": "boss_werewolf_foot.png",
-   "height": 180,
-   "name": "boss_werewolf_foot",
-   "pivotX": 0.5,
-   "pivotY": 0.62222,
-   "width": 312
-  },
-  {
-   "file": "boss_werewolf_foot_side.png",
-   "height": 324,
-   "name": "boss_werewolf_foot_side",
-   "pivotX": 0.26471,
-   "pivotY": 0.79012,
-   "width": 408
-  },
-  {
-   "file": "boss_werewolf_forearm.png",
-   "height": 600,
-   "name": "boss_werewolf_forearm",
-   "pivotX": 0.5,
-   "pivotY": 0.88667,
-   "width": 264
-  },
-  {
-   "file": "boss_werewolf_hand.png",
-   "height": 456,
-   "name": "boss_werewolf_hand",
-   "pivotX": 0.45122,
-   "pivotY": 0.87719,
+   "pivotY": 0.12088,
    "width": 328
   },
   {
-   "file": "boss_werewolf_head.png",
-   "height": 656,
-   "name": "boss_werewolf_head",
+   "file": "armor_obsidian_back.png",
+   "height": 364,
+   "name": "armor_obsidian_back",
    "pivotX": 0.5,
-   "pivotY": 0.13415,
-   "width": 576
+   "pivotY": 0.12088,
+   "width": 328
   },
   {
-   "file": "boss_werewolf_head_back.png",
-   "height": 656,
-   "name": "boss_werewolf_head_back",
+   "file": "beast_body.png",
+   "height": 480,
+   "name": "beast_body",
    "pivotX": 0.5,
-   "pivotY": 0.13415,
-   "width": 576
+   "pivotY": 0.11667,
+   "width": 424
   },
   {
-   "file": "boss_werewolf_head_side.png",
-   "height": 596,
-   "name": "boss_werewolf_head_side",
-   "pivotX": 0.3743,
-   "pivotY": 0.08054,
-   "width": 716
-  },
-  {
-   "file": "boss_werewolf_hips.png",
-   "height": 372,
-   "name": "boss_werewolf_hips",
+   "file": "beast_body_back.png",
+   "height": 480,
+   "name": "beast_body_back",
    "pivotX": 0.5,
-   "pivotY": 0.67742,
-   "width": 576
+   "pivotY": 0.11667,
+   "width": 424
   },
   {
-   "file": "boss_werewolf_neck.png",
-   "height": 196,
-   "name": "boss_werewolf_neck",
+   "file": "beast_body_side.png",
+   "height": 480,
+   "name": "beast_body_side",
    "pivotX": 0.5,
-   "pivotY": 0.2449,
-   "width": 296
+   "pivotY": 0.11667,
+   "width": 424
   },
   {
-   "file": "boss_werewolf_rags.png",
-   "height": 596,
-   "name": "boss_werewolf_rags",
-   "pivotX": 0.63587,
-   "pivotY": -0.42282,
-   "width": 736
-  },
-  {
-   "file": "boss_werewolf_rags_back.png",
-   "height": 596,
-   "name": "boss_werewolf_rags_back",
-   "pivotX": 0.63587,
-   "pivotY": -0.42282,
-   "width": 736
-  },
-  {
-   "file": "boss_werewolf_rags_side.png",
-   "height": 496,
-   "name": "boss_werewolf_rags_side",
-   "pivotX": 0.60504,
-   "pivotY": -0.70968,
-   "width": 476
-  },
-  {
-   "file": "boss_werewolf_shin.png",
-   "height": 536,
-   "name": "boss_werewolf_shin",
+   "file": "beast_eye.png",
+   "height": 96,
+   "name": "beast_eye",
    "pivotX": 0.5,
-   "pivotY": 0.87313,
-   "width": 264
+   "pivotY": 0.5,
+   "width": 96
   },
   {
-   "file": "boss_werewolf_shin_side.png",
-   "height": 496,
-   "name": "boss_werewolf_shin_side",
-   "pivotX": 0.64423,
-   "pivotY": 0.82258,
-   "width": 416
-  },
-  {
-   "file": "boss_werewolf_thigh.png",
-   "height": 576,
-   "name": "boss_werewolf_thigh",
+   "file": "beast_mouth.png",
+   "height": 112,
+   "name": "beast_mouth",
    "pivotX": 0.5,
-   "pivotY": 0.84722,
+   "pivotY": 0.5,
+   "width": 152
+  },
+  {
+   "file": "boss_beast_body.png",
+   "height": 1584,
+   "name": "boss_beast_body",
+   "pivotX": 0.5,
+   "pivotY": 0.07828,
+   "width": 1200
+  },
+  {
+   "file": "boss_beast_body_back.png",
+   "height": 1584,
+   "name": "boss_beast_body_back",
+   "pivotX": 0.5,
+   "pivotY": 0.07828,
+   "width": 1200
+  },
+  {
+   "file": "boss_beast_body_side.png",
+   "height": 1584,
+   "name": "boss_beast_body_side",
+   "pivotX": 0.5,
+   "pivotY": 0.07828,
+   "width": 1200
+  },
+  {
+   "file": "boss_beast_eye.png",
+   "height": 176,
+   "name": "boss_beast_eye",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 176
+  },
+  {
+   "file": "boss_beast_mouth.png",
+   "height": 216,
+   "name": "boss_beast_mouth",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
    "width": 336
   },
   {
-   "file": "boss_werewolf_thigh_side.png",
-   "height": 576,
-   "name": "boss_werewolf_thigh_side",
-   "pivotX": 0.38532,
-   "pivotY": 0.8125,
-   "width": 436
-  },
-  {
-   "file": "boss_werewolf_torso.png",
-   "height": 996,
-   "name": "boss_werewolf_torso",
+   "file": "boss_bigfoot_foot.png",
+   "height": 232,
+   "name": "boss_bigfoot_foot",
    "pivotX": 0.5,
-   "pivotY": 0.08835,
-   "width": 936
+   "pivotY": 0.51724,
+   "width": 600
   },
   {
-   "file": "boss_werewolf_torso_back.png",
-   "height": 996,
-   "name": "boss_werewolf_torso_back",
-   "pivotX": 0.5,
-   "pivotY": 0.08835,
-   "width": 936
-  },
-  {
-   "file": "boss_werewolf_torso_side.png",
-   "height": 1016,
-   "name": "boss_werewolf_torso_side",
-   "pivotX": 0.46032,
-   "pivotY": 0.08661,
-   "width": 756
-  },
-  {
-   "file": "boss_werewolf_upperarm.png",
-   "height": 596,
-   "name": "boss_werewolf_upperarm",
-   "pivotX": 0.5,
-   "pivotY": 0.85235,
-   "width": 296
-  },
-  {
-   "file": "boss_worm_crater.png",
-   "height": 508,
-   "name": "boss_worm_crater",
-   "pivotX": 0.5,
-   "pivotY": 0.44882,
-   "width": 1816
-  },
-  {
-   "file": "boss_worm_crater_back.png",
-   "height": 560,
-   "name": "boss_worm_crater_back",
-   "pivotX": 0.5,
-   "pivotY": 0.44286,
-   "width": 1816
-  },
-  {
-   "file": "boss_worm_head.png",
-   "height": 964,
-   "name": "boss_worm_head",
-   "pivotX": 0.5,
-   "pivotY": 0.07054,
-   "width": 816
-  },
-  {
-   "file": "boss_worm_head_back.png",
-   "height": 964,
-   "name": "boss_worm_head_back",
-   "pivotX": 0.5,
-   "pivotY": 0.07054,
-   "width": 816
-  },
-  {
-   "file": "boss_worm_head_side.png",
-   "height": 940,
-   "name": "boss_worm_head_side",
-   "pivotX": 0.45408,
-   "pivotY": 0.05532,
-   "width": 784
-  },
-  {
-   "file": "boss_worm_jaw.png",
-   "height": 612,
-   "name": "boss_worm_jaw",
-   "pivotX": 0.39362,
-   "pivotY": 0.13072,
-   "width": 376
-  },
-  {
-   "file": "boss_worm_jaw_side.png",
-   "height": 344,
-   "name": "boss_worm_jaw_side",
-   "pivotX": 0.13669,
-   "pivotY": 0.62791,
-   "width": 556
-  },
-  {
-   "file": "boss_worm_maw.png",
-   "height": 620,
-   "name": "boss_worm_maw",
-   "pivotX": 0.5,
-   "pivotY": -0.17419,
-   "width": 648
-  },
-  {
-   "file": "boss_worm_maw_side.png",
-   "height": 664,
-   "name": "boss_worm_maw_side",
-   "pivotX": -0.98305,
-   "pivotY": -0.14458,
-   "width": 236
-  },
-  {
-   "file": "boss_worm_seg_a.png",
-   "height": 296,
-   "name": "boss_worm_seg_a",
-   "pivotX": 0.5,
-   "pivotY": 0.25676,
-   "width": 696
-  },
-  {
-   "file": "boss_worm_seg_b.png",
-   "height": 296,
-   "name": "boss_worm_seg_b",
-   "pivotX": 0.5,
-   "pivotY": 0.25676,
+   "file": "boss_bigfoot_foot_side.png",
+   "height": 224,
+   "name": "boss_bigfoot_foot_side",
+   "pivotX": 0.32258,
+   "pivotY": 0.48214,
    "width": 620
   },
   {
-   "file": "boss_worm_seg_c.png",
-   "height": 296,
-   "name": "boss_worm_seg_c",
-   "pivotX": 0.5,
-   "pivotY": 0.25676,
-   "width": 544
-  },
-  {
-   "file": "boss_worm_tail.png",
-   "height": 512,
-   "name": "boss_worm_tail",
-   "pivotX": 0.5,
-   "pivotY": 0.21875,
-   "width": 760
-  },
-  {
-   "file": "boss_worm_tail_dirt.png",
-   "height": 220,
-   "name": "boss_worm_tail_dirt",
-   "pivotX": 0.5,
-   "pivotY": 0.4,
-   "width": 800
-  },
-  {
-   "file": "bracer_raider.png",
-   "height": 124,
-   "name": "bracer_raider",
-   "pivotX": 0.5,
-   "pivotY": 0.90323,
-   "width": 72
-  },
-  {
-   "file": "death_ash.png",
-   "height": 348,
-   "name": "death_ash",
-   "pivotX": 0.5,
-   "pivotY": 0.11494,
-   "width": 432
-  },
-  {
-   "file": "death_embers.png",
-   "height": 384,
-   "name": "death_embers",
-   "pivotX": 0.5,
-   "pivotY": 0.10417,
-   "width": 432
-  },
-  {
-   "file": "enemy_shadow.png",
-   "height": 112,
-   "name": "enemy_shadow",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 456
-  },
-  {
-   "file": "eye_alien.png",
-   "height": 56,
-   "name": "eye_alien",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 80
-  },
-  {
-   "file": "eye_alien_side.png",
-   "height": 56,
-   "name": "eye_alien_side",
-   "pivotX": 0.46154,
-   "pivotY": 0.5,
-   "width": 52
-  },
-  {
-   "file": "eye_demon.png",
-   "height": 40,
-   "name": "eye_demon",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 44
-  },
-  {
-   "file": "eye_zombie.png",
-   "height": 44,
-   "name": "eye_zombie",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 44
-  },
-  {
-   "file": "foot_alien.png",
-   "height": 80,
-   "name": "foot_alien",
-   "pivotX": 0.31429,
-   "pivotY": 0.65,
-   "width": 140
-  },
-  {
-   "file": "foot_talon.png",
-   "height": 92,
-   "name": "foot_talon",
-   "pivotX": 0.35714,
-   "pivotY": 0.65217,
-   "width": 168
-  },
-  {
-   "file": "forearmsleeve_hoodie.png",
-   "height": 156,
-   "name": "forearmsleeve_hoodie",
-   "pivotX": 0.5,
-   "pivotY": 0.84615,
-   "width": 80
-  },
-  {
-   "file": "forearmsleeve_hoodie_torn.png",
-   "height": 160,
-   "name": "forearmsleeve_hoodie_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.85,
-   "width": 80
-  },
-  {
-   "file": "forearmsleeve_longsleeve.png",
-   "height": 156,
-   "name": "forearmsleeve_longsleeve",
-   "pivotX": 0.5,
-   "pivotY": 0.84615,
-   "width": 80
-  },
-  {
-   "file": "forearmsleeve_longsleeve_torn.png",
-   "height": 160,
-   "name": "forearmsleeve_longsleeve_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.85,
-   "width": 80
-  },
-  {
-   "file": "forearmsleeve_suit.png",
-   "height": 156,
-   "name": "forearmsleeve_suit",
-   "pivotX": 0.5,
-   "pivotY": 0.84615,
-   "width": 80
-  },
-  {
-   "file": "glasses_agent.png",
-   "height": 60,
-   "name": "glasses_agent",
-   "pivotX": 0.5,
-   "pivotY": -0.93333,
-   "width": 136
-  },
-  {
-   "file": "glasses_agent_side.png",
-   "height": 60,
-   "name": "glasses_agent_side",
-   "pivotX": 0.32,
-   "pivotY": -0.93333,
-   "width": 100
-  },
-  {
-   "file": "goggles_raider.png",
-   "height": 64,
-   "name": "goggles_raider",
-   "pivotX": 0.5,
-   "pivotY": -1.625,
-   "width": 152
-  },
-  {
-   "file": "goggles_raider_back.png",
-   "height": 64,
-   "name": "goggles_raider_back",
-   "pivotX": 0.5,
-   "pivotY": -1.625,
-   "width": 152
-  },
-  {
-   "file": "goggles_raider_side.png",
-   "height": 64,
-   "name": "goggles_raider_side",
-   "pivotX": 0.5,
-   "pivotY": -1.625,
-   "width": 136
-  },
-  {
-   "file": "hair_baldingspiky.png",
-   "height": 148,
-   "name": "hair_baldingspiky",
-   "pivotX": 0.5,
-   "pivotY": -0.35135,
-   "width": 192
-  },
-  {
-   "file": "hair_baldingspiky_back.png",
-   "height": 168,
-   "name": "hair_baldingspiky_back",
-   "pivotX": 0.5,
-   "pivotY": -0.19048,
-   "width": 192
-  },
-  {
-   "file": "hair_baldingspiky_side.png",
-   "height": 152,
-   "name": "hair_baldingspiky_side",
-   "pivotX": 0.78788,
-   "pivotY": -0.31579,
-   "width": 132
-  },
-  {
-   "file": "hair_caterpillar.png",
-   "height": 144,
-   "name": "hair_caterpillar",
-   "pivotX": 0.5,
-   "pivotY": 0.38889,
-   "width": 216
-  },
-  {
-   "file": "hair_caterpillar_back.png",
-   "height": 144,
-   "name": "hair_caterpillar_back",
-   "pivotX": 0.5,
-   "pivotY": 0.38889,
-   "width": 216
-  },
-  {
-   "file": "hair_caterpillar_side.png",
-   "height": 144,
-   "name": "hair_caterpillar_side",
-   "pivotX": 0.61364,
-   "pivotY": 0.38889,
-   "width": 176
-  },
-  {
-   "file": "hand_alien.png",
-   "height": 132,
-   "name": "hand_alien",
-   "pivotX": 0.5,
-   "pivotY": 0.81818,
-   "width": 80
-  },
-  {
-   "file": "hand_talon.png",
-   "height": 128,
-   "name": "hand_talon",
-   "pivotX": 0.46154,
-   "pivotY": 0.78125,
-   "width": 104
-  },
-  {
-   "file": "head_alien_dome.png",
-   "height": 276,
-   "name": "head_alien_dome",
-   "pivotX": 0.5,
-   "pivotY": 0.08696,
-   "width": 200
-  },
-  {
-   "file": "head_alien_dome_back.png",
-   "height": 276,
-   "name": "head_alien_dome_back",
-   "pivotX": 0.5,
-   "pivotY": 0.08696,
-   "width": 200
-  },
-  {
-   "file": "head_alien_dome_side.png",
-   "height": 276,
-   "name": "head_alien_dome_side",
-   "pivotX": 0.61364,
-   "pivotY": 0.08696,
-   "width": 176
-  },
-  {
-   "file": "head_alien_elongated.png",
-   "height": 328,
-   "name": "head_alien_elongated",
-   "pivotX": 0.5,
-   "pivotY": 0.07317,
-   "width": 200
-  },
-  {
-   "file": "head_alien_elongated_back.png",
-   "height": 328,
-   "name": "head_alien_elongated_back",
-   "pivotX": 0.5,
-   "pivotY": 0.07317,
-   "width": 200
-  },
-  {
-   "file": "head_alien_elongated_side.png",
-   "height": 328,
-   "name": "head_alien_elongated_side",
-   "pivotX": 0.61364,
-   "pivotY": 0.07317,
-   "width": 176
-  },
-  {
-   "file": "head_alien_ridged.png",
-   "height": 284,
-   "name": "head_alien_ridged",
-   "pivotX": 0.5,
-   "pivotY": 0.08451,
-   "width": 200
-  },
-  {
-   "file": "head_alien_ridged_back.png",
-   "height": 284,
-   "name": "head_alien_ridged_back",
-   "pivotX": 0.5,
-   "pivotY": 0.08451,
-   "width": 200
-  },
-  {
-   "file": "head_alien_ridged_side.png",
-   "height": 284,
-   "name": "head_alien_ridged_side",
-   "pivotX": 0.61364,
-   "pivotY": 0.08451,
-   "width": 176
-  },
-  {
-   "file": "head_demon.png",
-   "height": 212,
-   "name": "head_demon",
-   "pivotX": 0.5,
-   "pivotY": 0.11321,
-   "width": 200
-  },
-  {
-   "file": "head_demon_back.png",
-   "height": 212,
-   "name": "head_demon_back",
-   "pivotX": 0.5,
-   "pivotY": 0.11321,
-   "width": 200
-  },
-  {
-   "file": "head_demon_side.png",
-   "height": 216,
-   "name": "head_demon_side",
-   "pivotX": 0.48889,
-   "pivotY": 0.12963,
-   "width": 180
-  },
-  {
-   "file": "head_zombie.png",
-   "height": 204,
-   "name": "head_zombie",
-   "pivotX": 0.5,
-   "pivotY": 0.09804,
-   "width": 152
-  },
-  {
-   "file": "head_zombie_side.png",
-   "height": 212,
-   "name": "head_zombie_side",
-   "pivotX": 0.47619,
-   "pivotY": 0.13208,
-   "width": 168
-  },
-  {
-   "file": "hips_alien.png",
-   "height": 92,
-   "name": "hips_alien",
-   "pivotX": 0.5,
-   "pivotY": 0.6087,
-   "width": 136
-  },
-  {
-   "file": "hips_bare.png",
-   "height": 96,
-   "name": "hips_bare",
-   "pivotX": 0.5,
-   "pivotY": 0.625,
-   "width": 192
-  },
-  {
-   "file": "hips_jeans.png",
-   "height": 116,
-   "name": "hips_jeans",
-   "pivotX": 0.5,
-   "pivotY": 0.51724,
-   "width": 176
-  },
-  {
-   "file": "hips_jeans_torn.png",
-   "height": 124,
-   "name": "hips_jeans_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.54839,
-   "width": 176
-  },
-  {
-   "file": "hips_khakis.png",
-   "height": 116,
-   "name": "hips_khakis",
-   "pivotX": 0.5,
-   "pivotY": 0.51724,
-   "width": 176
-  },
-  {
-   "file": "hips_khakis_torn.png",
-   "height": 124,
-   "name": "hips_khakis_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.54839,
-   "width": 176
-  },
-  {
-   "file": "hips_obsidian.png",
-   "height": 152,
-   "name": "hips_obsidian",
-   "pivotX": 0.5,
-   "pivotY": 0.65789,
-   "width": 200
-  },
-  {
-   "file": "hips_raider.png",
-   "height": 116,
-   "name": "hips_raider",
-   "pivotX": 0.5,
-   "pivotY": 0.51724,
-   "width": 176
-  },
-  {
-   "file": "hips_suit.png",
-   "height": 116,
-   "name": "hips_suit",
-   "pivotX": 0.5,
-   "pivotY": 0.51724,
-   "width": 176
-  },
-  {
-   "file": "horns_bull.png",
-   "height": 148,
-   "name": "horns_bull",
-   "pivotX": 0.5,
-   "pivotY": -0.7027,
-   "width": 312
-  },
-  {
-   "file": "horns_bull_back.png",
-   "height": 148,
-   "name": "horns_bull_back",
-   "pivotX": 0.5,
-   "pivotY": -0.7027,
-   "width": 312
-  },
-  {
-   "file": "horns_bull_side.png",
-   "height": 148,
-   "name": "horns_bull_side",
-   "pivotX": 0.5,
-   "pivotY": -0.7027,
-   "width": 136
-  },
-  {
-   "file": "horns_gazelle.png",
-   "height": 212,
-   "name": "horns_gazelle",
-   "pivotX": 0.5,
-   "pivotY": -0.62264,
-   "width": 176
-  },
-  {
-   "file": "horns_gazelle_back.png",
-   "height": 212,
-   "name": "horns_gazelle_back",
-   "pivotX": 0.5,
-   "pivotY": -0.62264,
-   "width": 176
-  },
-  {
-   "file": "horns_gazelle_side.png",
-   "height": 212,
-   "name": "horns_gazelle_side",
-   "pivotX": 0.69231,
-   "pivotY": -0.62264,
-   "width": 156
-  },
-  {
-   "file": "horns_ram.png",
-   "height": 176,
-   "name": "horns_ram",
-   "pivotX": 0.5,
-   "pivotY": -0.22727,
-   "width": 264
-  },
-  {
-   "file": "horns_ram_back.png",
-   "height": 176,
-   "name": "horns_ram_back",
-   "pivotX": 0.5,
-   "pivotY": -0.22727,
-   "width": 264
-  },
-  {
-   "file": "horns_ram_side.png",
-   "height": 176,
-   "name": "horns_ram_side",
-   "pivotX": 0.47222,
-   "pivotY": -0.22727,
-   "width": 144
-  },
-  {
-   "file": "neck_alien.png",
-   "height": 108,
-   "name": "neck_alien",
-   "pivotX": 0.5,
-   "pivotY": 0.25926,
-   "width": 64
-  },
-  {
-   "file": "neck_demon.png",
-   "height": 80,
-   "name": "neck_demon",
-   "pivotX": 0.5,
-   "pivotY": 0.35,
-   "width": 112
-  },
-  {
-   "file": "robot_armblade.png",
-   "height": 412,
-   "name": "robot_armblade",
-   "pivotX": 0.375,
-   "pivotY": 0.93204,
-   "width": 128
-  },
-  {
-   "file": "robot_band_lean.png",
-   "height": 168,
-   "name": "robot_band_lean",
-   "pivotX": 0.5,
-   "pivotY": 0.09524,
-   "width": 192
-  },
-  {
-   "file": "robot_band_lean_back.png",
-   "height": 168,
-   "name": "robot_band_lean_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09524,
-   "width": 192
-  },
-  {
-   "file": "robot_core.png",
-   "height": 144,
-   "name": "robot_core",
-   "pivotX": 0.5,
-   "pivotY": -0.72222,
-   "width": 144
-  },
-  {
-   "file": "robot_eye_mono.png",
-   "height": 72,
-   "name": "robot_eye_mono",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 144
-  },
-  {
-   "file": "robot_eye_mono_side.png",
-   "height": 64,
-   "name": "robot_eye_mono_side",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 80
-  },
-  {
-   "file": "robot_eye_skull.png",
-   "height": 80,
-   "name": "robot_eye_skull",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 80
-  },
-  {
-   "file": "robot_eye_visor.png",
-   "height": 72,
-   "name": "robot_eye_visor",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 152
-  },
-  {
-   "file": "robot_eye_visor_side.png",
-   "height": 72,
-   "name": "robot_eye_visor_side",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 80
-  },
-  {
-   "file": "robot_foot.png",
-   "height": 96,
-   "name": "robot_foot",
-   "pivotX": 0.35897,
-   "pivotY": 0.58333,
-   "width": 156
-  },
-  {
-   "file": "robot_forearm.png",
-   "height": 172,
-   "name": "robot_forearm",
-   "pivotX": 0.5,
-   "pivotY": 0.7907,
-   "width": 88
-  },
-  {
-   "file": "robot_hand.png",
-   "height": 128,
-   "name": "robot_hand",
-   "pivotX": 0.48,
-   "pivotY": 0.78125,
-   "width": 100
-  },
-  {
-   "file": "robot_head_mono.png",
-   "height": 240,
-   "name": "robot_head_mono",
-   "pivotX": 0.5,
-   "pivotY": 0.08333,
-   "width": 176
-  },
-  {
-   "file": "robot_head_mono_back.png",
-   "height": 240,
-   "name": "robot_head_mono_back",
-   "pivotX": 0.5,
-   "pivotY": 0.08333,
-   "width": 176
-  },
-  {
-   "file": "robot_head_mono_side.png",
-   "height": 228,
-   "name": "robot_head_mono_side",
-   "pivotX": 0.47826,
-   "pivotY": 0.08772,
-   "width": 184
-  },
-  {
-   "file": "robot_head_skull.png",
-   "height": 240,
-   "name": "robot_head_skull",
-   "pivotX": 0.5,
-   "pivotY": 0.08333,
-   "width": 176
-  },
-  {
-   "file": "robot_head_skull_back.png",
-   "height": 240,
-   "name": "robot_head_skull_back",
-   "pivotX": 0.5,
-   "pivotY": 0.08333,
-   "width": 176
-  },
-  {
-   "file": "robot_head_skull_side.png",
-   "height": 228,
-   "name": "robot_head_skull_side",
-   "pivotX": 0.47826,
-   "pivotY": 0.08772,
-   "width": 184
-  },
-  {
-   "file": "robot_head_visor.png",
-   "height": 240,
-   "name": "robot_head_visor",
-   "pivotX": 0.5,
-   "pivotY": 0.08333,
-   "width": 176
-  },
-  {
-   "file": "robot_head_visor_back.png",
-   "height": 240,
-   "name": "robot_head_visor_back",
-   "pivotX": 0.5,
-   "pivotY": 0.08333,
-   "width": 176
-  },
-  {
-   "file": "robot_head_visor_side.png",
-   "height": 228,
-   "name": "robot_head_visor_side",
-   "pivotX": 0.47826,
-   "pivotY": 0.08772,
-   "width": 184
-  },
-  {
-   "file": "robot_hips.png",
-   "height": 128,
-   "name": "robot_hips",
-   "pivotX": 0.5,
-   "pivotY": 0.5625,
-   "width": 192
-  },
-  {
-   "file": "robot_neck.png",
-   "height": 84,
-   "name": "robot_neck",
-   "pivotX": 0.5,
-   "pivotY": 0.33333,
-   "width": 72
-  },
-  {
-   "file": "robot_pauldron.png",
-   "height": 144,
-   "name": "robot_pauldron",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 144
-  },
-  {
-   "file": "robot_shin.png",
-   "height": 244,
-   "name": "robot_shin",
-   "pivotX": 0.5,
-   "pivotY": 0.83607,
-   "width": 104
-  },
-  {
-   "file": "robot_thigh.png",
-   "height": 252,
-   "name": "robot_thigh",
-   "pivotX": 0.5,
-   "pivotY": 0.8254,
-   "width": 112
-  },
-  {
-   "file": "robot_torso.png",
-   "height": 316,
-   "name": "robot_torso",
-   "pivotX": 0.5,
-   "pivotY": 0.10127,
-   "width": 256
-  },
-  {
-   "file": "robot_torso_back.png",
-   "height": 316,
-   "name": "robot_torso_back",
-   "pivotX": 0.5,
-   "pivotY": 0.10127,
-   "width": 256
-  },
-  {
-   "file": "robot_torso_heavy.png",
-   "height": 316,
-   "name": "robot_torso_heavy",
-   "pivotX": 0.5,
-   "pivotY": 0.10127,
-   "width": 304
-  },
-  {
-   "file": "robot_torso_heavy_back.png",
-   "height": 316,
-   "name": "robot_torso_heavy_back",
-   "pivotX": 0.5,
-   "pivotY": 0.10127,
-   "width": 304
-  },
-  {
-   "file": "robot_torso_lean.png",
-   "height": 316,
-   "name": "robot_torso_lean",
-   "pivotX": 0.5,
-   "pivotY": 0.10127,
-   "width": 216
-  },
-  {
-   "file": "robot_torso_lean_back.png",
-   "height": 316,
-   "name": "robot_torso_lean_back",
-   "pivotX": 0.5,
-   "pivotY": 0.10127,
-   "width": 216
-  },
-  {
-   "file": "robot_upperarm.png",
-   "height": 192,
-   "name": "robot_upperarm",
-   "pivotX": 0.5,
-   "pivotY": 0.79167,
-   "width": 96
-  },
-  {
-   "file": "shin_bare.png",
-   "height": 224,
-   "name": "shin_bare",
-   "pivotX": 0.5,
-   "pivotY": 0.89286,
-   "width": 88
-  },
-  {
-   "file": "shin_jeans.png",
-   "height": 228,
-   "name": "shin_jeans",
-   "pivotX": 0.5,
-   "pivotY": 0.87719,
-   "width": 88
-  },
-  {
-   "file": "shin_jeans_torn.png",
-   "height": 244,
-   "name": "shin_jeans_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.88525,
-   "width": 88
-  },
-  {
-   "file": "shin_khakis.png",
-   "height": 228,
-   "name": "shin_khakis",
-   "pivotX": 0.5,
-   "pivotY": 0.87719,
-   "width": 88
-  },
-  {
-   "file": "shin_khakis_torn.png",
-   "height": 244,
-   "name": "shin_khakis_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.88525,
-   "width": 88
-  },
-  {
-   "file": "shin_raider.png",
-   "height": 228,
-   "name": "shin_raider",
-   "pivotX": 0.5,
-   "pivotY": 0.87719,
-   "width": 88
-  },
-  {
-   "file": "shin_suit.png",
-   "height": 228,
-   "name": "shin_suit",
-   "pivotX": 0.5,
-   "pivotY": 0.87719,
-   "width": 88
-  },
-  {
-   "file": "shoe_boots.png",
-   "height": 132,
-   "name": "shoe_boots",
-   "pivotX": 0.37143,
-   "pivotY": 0.42424,
-   "width": 140
-  },
-  {
-   "file": "shoe_dress.png",
-   "height": 84,
-   "name": "shoe_dress",
-   "pivotX": 0.37143,
-   "pivotY": 0.66667,
-   "width": 140
-  },
-  {
-   "file": "shoe_loafers.png",
-   "height": 84,
-   "name": "shoe_loafers",
-   "pivotX": 0.37143,
-   "pivotY": 0.66667,
-   "width": 140
-  },
-  {
-   "file": "shoe_raiderboots.png",
-   "height": 140,
-   "name": "shoe_raiderboots",
-   "pivotX": 0.37838,
-   "pivotY": 0.42857,
-   "width": 148
-  },
-  {
-   "file": "shoe_sneakers.png",
-   "height": 88,
-   "name": "shoe_sneakers",
-   "pivotX": 0.37143,
-   "pivotY": 0.63636,
-   "width": 140
-  },
-  {
-   "file": "sleeve_hoodie.png",
-   "height": 192,
-   "name": "sleeve_hoodie",
-   "pivotX": 0.5,
-   "pivotY": 0.79167,
-   "width": 96
-  },
-  {
-   "file": "sleeve_hoodie_torn.png",
-   "height": 192,
-   "name": "sleeve_hoodie_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.79167,
-   "width": 96
-  },
-  {
-   "file": "sleeve_longsleeve.png",
-   "height": 192,
-   "name": "sleeve_longsleeve",
-   "pivotX": 0.5,
-   "pivotY": 0.79167,
-   "width": 96
-  },
-  {
-   "file": "sleeve_longsleeve_torn.png",
-   "height": 192,
-   "name": "sleeve_longsleeve_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.79167,
-   "width": 96
-  },
-  {
-   "file": "sleeve_obsidian.png",
-   "height": 136,
-   "name": "sleeve_obsidian",
-   "pivotX": 0.5,
-   "pivotY": 0.5,
-   "width": 136
-  },
-  {
-   "file": "sleeve_raider.png",
-   "height": 124,
-   "name": "sleeve_raider",
-   "pivotX": 0.48387,
-   "pivotY": 0.54839,
-   "width": 124
-  },
-  {
-   "file": "sleeve_suit.png",
-   "height": 192,
-   "name": "sleeve_suit",
-   "pivotX": 0.5,
-   "pivotY": 0.79167,
-   "width": 96
-  },
-  {
-   "file": "sleeve_tshirt.png",
-   "height": 136,
-   "name": "sleeve_tshirt",
-   "pivotX": 0.48276,
-   "pivotY": 0.70588,
-   "width": 116
-  },
-  {
-   "file": "sleeve_tshirt_torn.png",
-   "height": 136,
-   "name": "sleeve_tshirt_torn",
-   "pivotX": 0.48276,
-   "pivotY": 0.70588,
-   "width": 116
-  },
-  {
-   "file": "spikes_arm.png",
-   "height": 144,
-   "name": "spikes_arm",
-   "pivotX": 0.75862,
-   "pivotY": 0.88889,
-   "width": 116
-  },
-  {
-   "file": "spikes_torso.png",
-   "height": 376,
-   "name": "spikes_torso",
-   "pivotX": 0.47191,
-   "pivotY": 0.07447,
-   "width": 356
-  },
-  {
-   "file": "spikes_torso_back.png",
-   "height": 376,
-   "name": "spikes_torso_back",
-   "pivotX": 0.47191,
-   "pivotY": 0.07447,
-   "width": 356
-  },
-  {
-   "file": "teeth_demon.png",
-   "height": 76,
-   "name": "teeth_demon",
-   "pivotX": 0.5,
-   "pivotY": 0.21053,
-   "width": 96
-  },
-  {
-   "file": "teeth_demon_side.png",
-   "height": 80,
-   "name": "teeth_demon_side",
-   "pivotX": -0.1875,
-   "pivotY": 0.15,
-   "width": 64
-  },
-  {
-   "file": "teeth_zombie.png",
-   "height": 68,
-   "name": "teeth_zombie",
-   "pivotX": 0.5,
-   "pivotY": 0.17647,
-   "width": 80
-  },
-  {
-   "file": "teeth_zombie_side.png",
-   "height": 72,
-   "name": "teeth_zombie_side",
-   "pivotX": -0.2,
-   "pivotY": 0.11111,
-   "width": 60
-  },
-  {
-   "file": "tentacle_a.png",
-   "height": 160,
-   "name": "tentacle_a",
-   "pivotX": 0.5,
-   "pivotY": 0.875,
-   "width": 96
-  },
-  {
-   "file": "tentacle_b.png",
-   "height": 148,
-   "name": "tentacle_b",
-   "pivotX": 0.5,
-   "pivotY": 0.86486,
-   "width": 80
-  },
-  {
-   "file": "tentacle_c.png",
-   "height": 152,
-   "name": "tentacle_c",
-   "pivotX": 0.5,
-   "pivotY": 0.86842,
-   "width": 64
-  },
-  {
-   "file": "thigh_bare.png",
-   "height": 236,
-   "name": "thigh_bare",
-   "pivotX": 0.5,
-   "pivotY": 0.88136,
-   "width": 104
-  },
-  {
-   "file": "thigh_jeans.png",
-   "height": 236,
-   "name": "thigh_jeans",
-   "pivotX": 0.5,
-   "pivotY": 0.88136,
-   "width": 112
-  },
-  {
-   "file": "thigh_jeans_torn.png",
-   "height": 236,
-   "name": "thigh_jeans_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.88136,
-   "width": 112
-  },
-  {
-   "file": "thigh_khakis.png",
-   "height": 236,
-   "name": "thigh_khakis",
-   "pivotX": 0.5,
-   "pivotY": 0.88136,
-   "width": 112
-  },
-  {
-   "file": "thigh_khakis_torn.png",
-   "height": 236,
-   "name": "thigh_khakis_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.88136,
-   "width": 112
-  },
-  {
-   "file": "thigh_raider.png",
-   "height": 236,
-   "name": "thigh_raider",
-   "pivotX": 0.5,
-   "pivotY": 0.88136,
-   "width": 112
-  },
-  {
-   "file": "thigh_suit.png",
-   "height": 236,
-   "name": "thigh_suit",
-   "pivotX": 0.5,
-   "pivotY": 0.88136,
-   "width": 112
-  },
-  {
-   "file": "torso_alien.png",
-   "height": 316,
-   "name": "torso_alien",
-   "pivotX": 0.5,
-   "pivotY": 0.08861,
-   "width": 176
-  },
-  {
-   "file": "torso_alien_back.png",
-   "height": 316,
-   "name": "torso_alien_back",
-   "pivotX": 0.5,
-   "pivotY": 0.08861,
-   "width": 176
-  },
-  {
-   "file": "torso_demon.png",
-   "height": 328,
-   "name": "torso_demon",
-   "pivotX": 0.5,
-   "pivotY": 0.08537,
-   "width": 296
-  },
-  {
-   "file": "torso_demon_back.png",
-   "height": 328,
-   "name": "torso_demon_back",
-   "pivotX": 0.5,
-   "pivotY": 0.08537,
-   "width": 296
-  },
-  {
-   "file": "torso_hoodie_f.png",
-   "height": 308,
-   "name": "torso_hoodie_f",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_hoodie_f_back.png",
-   "height": 308,
-   "name": "torso_hoodie_f_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_hoodie_f_torn.png",
-   "height": 320,
-   "name": "torso_hoodie_f_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "torso_hoodie_f_torn_back.png",
-   "height": 320,
-   "name": "torso_hoodie_f_torn_back",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "torso_hoodie_m.png",
-   "height": 308,
-   "name": "torso_hoodie_m",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_hoodie_m_back.png",
-   "height": 308,
-   "name": "torso_hoodie_m_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_hoodie_m_torn.png",
-   "height": 320,
-   "name": "torso_hoodie_m_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "torso_hoodie_m_torn_back.png",
-   "height": 320,
-   "name": "torso_hoodie_m_torn_back",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "torso_longsleeve_f.png",
-   "height": 308,
-   "name": "torso_longsleeve_f",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_longsleeve_f_back.png",
-   "height": 308,
-   "name": "torso_longsleeve_f_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_longsleeve_f_torn.png",
-   "height": 320,
-   "name": "torso_longsleeve_f_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "torso_longsleeve_f_torn_back.png",
-   "height": 320,
-   "name": "torso_longsleeve_f_torn_back",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "torso_longsleeve_m.png",
-   "height": 308,
-   "name": "torso_longsleeve_m",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_longsleeve_m_back.png",
-   "height": 308,
-   "name": "torso_longsleeve_m_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_longsleeve_m_torn.png",
-   "height": 320,
-   "name": "torso_longsleeve_m_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "torso_longsleeve_m_torn_back.png",
-   "height": 320,
-   "name": "torso_longsleeve_m_torn_back",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "torso_raider_f.png",
-   "height": 308,
-   "name": "torso_raider_f",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_raider_f_back.png",
-   "height": 308,
-   "name": "torso_raider_f_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_raider_m.png",
-   "height": 308,
-   "name": "torso_raider_m",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_raider_m_back.png",
-   "height": 308,
-   "name": "torso_raider_m_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_suit_f.png",
-   "height": 308,
-   "name": "torso_suit_f",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_suit_f_back.png",
-   "height": 308,
-   "name": "torso_suit_f_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_suit_m.png",
-   "height": 308,
-   "name": "torso_suit_m",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_suit_m_back.png",
-   "height": 308,
-   "name": "torso_suit_m_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_tshirt_f.png",
-   "height": 308,
-   "name": "torso_tshirt_f",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_tshirt_f_back.png",
-   "height": 308,
-   "name": "torso_tshirt_f_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_tshirt_f_torn.png",
-   "height": 320,
-   "name": "torso_tshirt_f_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "torso_tshirt_f_torn_back.png",
-   "height": 320,
-   "name": "torso_tshirt_f_torn_back",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "torso_tshirt_m.png",
-   "height": 308,
-   "name": "torso_tshirt_m",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_tshirt_m_back.png",
-   "height": 308,
-   "name": "torso_tshirt_m_back",
-   "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 232
-  },
-  {
-   "file": "torso_tshirt_m_torn.png",
-   "height": 320,
-   "name": "torso_tshirt_m_torn",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "torso_tshirt_m_torn_back.png",
-   "height": 320,
-   "name": "torso_tshirt_m_torn_back",
-   "pivotX": 0.5,
-   "pivotY": 0.125,
-   "width": 232
-  },
-  {
-   "file": "weapon_baton.png",
-   "height": 228,
-   "name": "weapon_baton",
-   "pivotX": 0.5,
-   "pivotY": 0.12281,
-   "width": 48
-  },
-  {
-   "file": "weapon_spikedpipe.png",
-   "height": 340,
-   "name": "weapon_spikedpipe",
-   "pivotX": 0.5,
-   "pivotY": 0.09412,
-   "width": 88
-  },
-  {
-   "file": "worm_head_lamprey.png",
-   "height": 312,
-   "name": "worm_head_lamprey",
-   "pivotX": 0.5,
-   "pivotY": 0.10256,
-   "width": 264
-  },
-  {
-   "file": "worm_head_lamprey_back.png",
-   "height": 308,
-   "name": "worm_head_lamprey_back",
-   "pivotX": 0.5,
-   "pivotY": 0.07792,
-   "width": 248
-  },
-  {
-   "file": "worm_head_lamprey_side.png",
-   "height": 280,
-   "name": "worm_head_lamprey_side",
-   "pivotX": 0.45,
-   "pivotY": 0.08571,
-   "width": 240
-  },
-  {
-   "file": "worm_head_mandible.png",
-   "height": 312,
-   "name": "worm_head_mandible",
-   "pivotX": 0.5,
-   "pivotY": 0.10256,
-   "width": 264
-  },
-  {
-   "file": "worm_head_mandible_back.png",
-   "height": 308,
-   "name": "worm_head_mandible_back",
-   "pivotX": 0.5,
-   "pivotY": 0.07792,
-   "width": 248
-  },
-  {
-   "file": "worm_head_mandible_side.png",
-   "height": 280,
-   "name": "worm_head_mandible_side",
-   "pivotX": 0.45,
-   "pivotY": 0.08571,
-   "width": 240
-  },
-  {
-   "file": "worm_head_petal.png",
-   "height": 312,
-   "name": "worm_head_petal",
-   "pivotX": 0.5,
-   "pivotY": 0.10256,
-   "width": 264
-  },
-  {
-   "file": "worm_head_petal_back.png",
-   "height": 308,
-   "name": "worm_head_petal_back",
-   "pivotX": 0.5,
-   "pivotY": 0.07792,
-   "width": 248
-  },
-  {
-   "file": "worm_head_petal_side.png",
-   "height": 280,
-   "name": "worm_head_petal_side",
-   "pivotX": 0.45,
-   "pivotY": 0.08571,
-   "width": 240
-  },
-  {
-   "file": "worm_jaw_mandible.png",
-   "height": 216,
-   "name": "worm_jaw_mandible",
-   "pivotX": 0.44118,
-   "pivotY": 0.16667,
-   "width": 136
-  },
-  {
-   "file": "worm_jaw_mandible_side.png",
-   "height": 140,
-   "name": "worm_jaw_mandible_side",
-   "pivotX": 0.15217,
-   "pivotY": 0.6,
-   "width": 184
-  },
-  {
-   "file": "worm_jaw_petal.png",
-   "height": 208,
-   "name": "worm_jaw_petal",
-   "pivotX": 0.5,
-   "pivotY": 0.13462,
-   "width": 104
-  },
-  {
-   "file": "worm_jaw_petal_side.png",
-   "height": 116,
-   "name": "worm_jaw_petal_side",
-   "pivotX": 0.11628,
-   "pivotY": 0.51724,
-   "width": 172
-  },
-  {
-   "file": "worm_maw_lamprey.png",
-   "height": 176,
-   "name": "worm_maw_lamprey",
-   "pivotX": 0.5,
-   "pivotY": -0.18182,
-   "width": 184
-  },
-  {
-   "file": "worm_maw_lamprey_side.png",
-   "height": 192,
-   "name": "worm_maw_lamprey_side",
-   "pivotX": -0.30769,
-   "pivotY": -0.14583,
-   "width": 104
-  },
-  {
-   "file": "worm_maw_mandible.png",
-   "height": 176,
-   "name": "worm_maw_mandible",
-   "pivotX": 0.5,
-   "pivotY": -0.18182,
-   "width": 184
-  },
-  {
-   "file": "worm_maw_mandible_side.png",
-   "height": 192,
-   "name": "worm_maw_mandible_side",
-   "pivotX": -0.30769,
-   "pivotY": -0.14583,
-   "width": 104
-  },
-  {
-   "file": "worm_maw_petal.png",
-   "height": 176,
-   "name": "worm_maw_petal",
-   "pivotX": 0.5,
-   "pivotY": -0.18182,
-   "width": 184
-  },
-  {
-   "file": "worm_maw_petal_side.png",
-   "height": 192,
-   "name": "worm_maw_petal_side",
-   "pivotX": -0.30769,
-   "pivotY": -0.14583,
-   "width": 104
-  },
-  {
-   "file": "worm_mound.png",
-   "height": 144,
-   "name": "worm_mound",
-   "pivotX": 0.5,
-   "pivotY": 0.52778,
-   "width": 384
-  },
-  {
-   "file": "worm_mound_back.png",
-   "height": 152,
-   "name": "worm_mound_back",
-   "pivotX": 0.5,
-   "pivotY": 0.42105,
-   "width": 392
-  },
-  {
-   "file": "worm_seg_a.png",
-   "height": 160,
-   "name": "worm_seg_a",
-   "pivotX": 0.5,
-   "pivotY": 0.25,
-   "width": 280
-  },
-  {
-   "file": "worm_seg_b.png",
-   "height": 160,
-   "name": "worm_seg_b",
-   "pivotX": 0.5,
-   "pivotY": 0.25,
-   "width": 248
-  },
-  {
-   "file": "worm_seg_c.png",
-   "height": 160,
-   "name": "worm_seg_c",
-   "pivotX": 0.5,
-   "pivotY": 0.25,
-   "width": 220
-  },
-  {
-   "file": "worm_spines_a.png",
-   "height": 164,
-   "name": "worm_spines_a",
-   "pivotX": 0.5,
-   "pivotY": 0.09756,
-   "width": 400
-  },
-  {
-   "file": "worm_spines_a2.png",
-   "height": 164,
-   "name": "worm_spines_a2",
-   "pivotX": 0.5,
-   "pivotY": 0.09756,
-   "width": 400
-  },
-  {
-   "file": "worm_spines_b.png",
-   "height": 164,
-   "name": "worm_spines_b",
-   "pivotX": 0.5,
-   "pivotY": 0.09756,
+   "file": "boss_bigfoot_forearm.png",
+   "height": 764,
+   "name": "boss_bigfoot_forearm",
+   "pivotX": 0.5,
+   "pivotY": 0.86911,
    "width": 368
   },
   {
-   "file": "worm_spines_c.png",
-   "height": 164,
-   "name": "worm_spines_c",
-   "pivotX": 0.5,
-   "pivotY": 0.09756,
-   "width": 340
+   "file": "boss_bigfoot_hand.png",
+   "height": 420,
+   "name": "boss_bigfoot_hand",
+   "pivotX": 0.45918,
+   "pivotY": 0.80952,
+   "width": 392
   },
   {
-   "file": "worm_tail.png",
-   "height": 180,
-   "name": "worm_tail",
+   "file": "boss_bigfoot_head.png",
+   "height": 720,
+   "name": "boss_bigfoot_head",
    "pivotX": 0.5,
-   "pivotY": 0.24444,
+   "pivotY": 0.13889,
+   "width": 640
+  },
+  {
+   "file": "boss_bigfoot_head_back.png",
+   "height": 720,
+   "name": "boss_bigfoot_head_back",
+   "pivotX": 0.5,
+   "pivotY": 0.13889,
+   "width": 640
+  },
+  {
+   "file": "boss_bigfoot_head_side.png",
+   "height": 708,
+   "name": "boss_bigfoot_head_side",
+   "pivotX": 0.4375,
+   "pivotY": 0.12429,
+   "width": 640
+  },
+  {
+   "file": "boss_bigfoot_neck.png",
+   "height": 208,
+   "name": "boss_bigfoot_neck",
+   "pivotX": 0.5,
+   "pivotY": 0.32692,
+   "width": 400
+  },
+  {
+   "file": "boss_bigfoot_shin.png",
+   "height": 528,
+   "name": "boss_bigfoot_shin",
+   "pivotX": 0.5,
+   "pivotY": 0.84848,
+   "width": 368
+  },
+  {
+   "file": "boss_bigfoot_thigh.png",
+   "height": 540,
+   "name": "boss_bigfoot_thigh",
+   "pivotX": 0.5,
+   "pivotY": 0.81481,
+   "width": 424
+  },
+  {
+   "file": "boss_bigfoot_torso.png",
+   "height": 1148,
+   "name": "boss_bigfoot_torso",
+   "pivotX": 0.5,
+   "pivotY": 0.09408,
+   "width": 1120
+  },
+  {
+   "file": "boss_bigfoot_torso_back.png",
+   "height": 1148,
+   "name": "boss_bigfoot_torso_back",
+   "pivotX": 0.5,
+   "pivotY": 0.09408,
+   "width": 1120
+  },
+  {
+   "file": "boss_bigfoot_torso_side.png",
+   "height": 1128,
+   "name": "boss_bigfoot_torso_side",
+   "pivotX": 0.51163,
+   "pivotY": 0.09574,
+   "width": 860
+  },
+  {
+   "file": "boss_bigfoot_upperarm.png",
+   "height": 728,
+   "name": "boss_bigfoot_upperarm",
+   "pivotX": 0.5,
+   "pivotY": 0.82418,
+   "width": 400
+  },
+  {
+   "file": "boss_eye_glow.png",
+   "height": 136,
+   "name": "boss_eye_glow",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 176
+  },
+  {
+   "file": "boss_eye_glow_side.png",
+   "height": 120,
+   "name": "boss_eye_glow_side",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 136
+  },
+  {
+   "file": "boss_eye_slit.png",
+   "height": 120,
+   "name": "boss_eye_slit",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 160
+  },
+  {
+   "file": "boss_eye_slit_side.png",
+   "height": 112,
+   "name": "boss_eye_slit_side",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 128
+  },
+  {
+   "file": "boss_eye_small.png",
+   "height": 96,
+   "name": "boss_eye_small",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 104
+  },
+  {
+   "file": "boss_impact.png",
+   "height": 440,
+   "name": "boss_impact",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 652
+  },
+  {
+   "file": "boss_lizard_belly.png",
+   "height": 980,
+   "name": "boss_lizard_belly",
+   "pivotX": 0.5,
+   "pivotY": 0.04082,
+   "width": 560
+  },
+  {
+   "file": "boss_lizard_belly_side.png",
+   "height": 800,
+   "name": "boss_lizard_belly_side",
+   "pivotX": 0.0,
+   "pivotY": 0.1,
+   "width": 560
+  },
+  {
+   "file": "boss_lizard_breath.png",
+   "height": 920,
+   "name": "boss_lizard_breath",
+   "pivotX": 0.04135,
+   "pivotY": 0.5,
+   "width": 1064
+  },
+  {
+   "file": "boss_lizard_foot.png",
+   "height": 228,
+   "name": "boss_lizard_foot",
+   "pivotX": 0.5,
+   "pivotY": 0.61404,
+   "width": 520
+  },
+  {
+   "file": "boss_lizard_foot_side.png",
+   "height": 220,
+   "name": "boss_lizard_foot_side",
+   "pivotX": 0.35099,
+   "pivotY": 0.50909,
+   "width": 604
+  },
+  {
+   "file": "boss_lizard_forearm.png",
+   "height": 544,
+   "name": "boss_lizard_forearm",
+   "pivotX": 0.56989,
+   "pivotY": 0.83088,
+   "width": 372
+  },
+  {
+   "file": "boss_lizard_frill.png",
+   "height": 880,
+   "name": "boss_lizard_frill",
+   "pivotX": 0.5,
+   "pivotY": 0.02273,
+   "width": 1320
+  },
+  {
+   "file": "boss_lizard_frill_back.png",
+   "height": 880,
+   "name": "boss_lizard_frill_back",
+   "pivotX": 0.5,
+   "pivotY": 0.02273,
+   "width": 1320
+  },
+  {
+   "file": "boss_lizard_frill_side.png",
+   "height": 840,
+   "name": "boss_lizard_frill_side",
+   "pivotX": 0.65854,
+   "pivotY": 0.09524,
+   "width": 820
+  },
+  {
+   "file": "boss_lizard_hand.png",
+   "height": 400,
+   "name": "boss_lizard_hand",
+   "pivotX": 0.5,
+   "pivotY": 0.83,
+   "width": 320
+  },
+  {
+   "file": "boss_lizard_head.png",
+   "height": 780,
+   "name": "boss_lizard_head",
+   "pivotX": 0.5,
+   "pivotY": 0.12821,
+   "width": 960
+  },
+  {
+   "file": "boss_lizard_head_back.png",
+   "height": 780,
+   "name": "boss_lizard_head_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12821,
+   "width": 960
+  },
+  {
+   "file": "boss_lizard_head_side.png",
+   "height": 700,
+   "name": "boss_lizard_head_side",
+   "pivotX": 0.41176,
+   "pivotY": 0.08571,
+   "width": 1020
+  },
+  {
+   "file": "boss_lizard_neck.png",
+   "height": 268,
+   "name": "boss_lizard_neck",
+   "pivotX": 0.5,
+   "pivotY": 0.25373,
+   "width": 520
+  },
+  {
+   "file": "boss_lizard_scorch.png",
+   "height": 920,
+   "name": "boss_lizard_scorch",
+   "pivotX": 0.04135,
+   "pivotY": 0.5,
+   "width": 1064
+  },
+  {
+   "file": "boss_lizard_shin.png",
+   "height": 680,
+   "name": "boss_lizard_shin",
+   "pivotX": 0.5,
+   "pivotY": 0.85294,
+   "width": 408
+  },
+  {
+   "file": "boss_lizard_tail_1.png",
+   "height": 540,
+   "name": "boss_lizard_tail_1",
+   "pivotX": 0.8503,
+   "pivotY": 0.45185,
+   "width": 668
+  },
+  {
+   "file": "boss_lizard_tail_2.png",
+   "height": 464,
+   "name": "boss_lizard_tail_2",
+   "pivotX": 0.84076,
+   "pivotY": 0.44397,
+   "width": 628
+  },
+  {
+   "file": "boss_lizard_tail_3.png",
+   "height": 388,
+   "name": "boss_lizard_tail_3",
+   "pivotX": 0.82759,
+   "pivotY": 0.43299,
+   "width": 580
+  },
+  {
+   "file": "boss_lizard_tail_4.png",
+   "height": 312,
+   "name": "boss_lizard_tail_4",
+   "pivotX": 0.81884,
+   "pivotY": 0.41667,
+   "width": 552
+  },
+  {
+   "file": "boss_lizard_teeth.png",
+   "height": 168,
+   "name": "boss_lizard_teeth",
+   "pivotX": 0.5,
+   "pivotY": 0.35714,
+   "width": 400
+  },
+  {
+   "file": "boss_lizard_teeth_side.png",
+   "height": 152,
+   "name": "boss_lizard_teeth_side",
+   "pivotX": -0.17391,
+   "pivotY": -0.23684,
+   "width": 460
+  },
+  {
+   "file": "boss_lizard_thigh.png",
+   "height": 692,
+   "name": "boss_lizard_thigh",
+   "pivotX": 0.5,
+   "pivotY": 0.80925,
+   "width": 544
+  },
+  {
+   "file": "boss_lizard_throat.png",
+   "height": 540,
+   "name": "boss_lizard_throat",
+   "pivotX": 0.5,
+   "pivotY": 0.48148,
+   "width": 760
+  },
+  {
+   "file": "boss_lizard_throat_side.png",
+   "height": 540,
+   "name": "boss_lizard_throat_side",
+   "pivotX": 0.19444,
+   "pivotY": 0.55556,
+   "width": 720
+  },
+  {
+   "file": "boss_lizard_torso.png",
+   "height": 1180,
+   "name": "boss_lizard_torso",
+   "pivotX": 0.5,
+   "pivotY": 0.08475,
+   "width": 1040
+  },
+  {
+   "file": "boss_lizard_torso_back.png",
+   "height": 1180,
+   "name": "boss_lizard_torso_back",
+   "pivotX": 0.5,
+   "pivotY": 0.08475,
+   "width": 1040
+  },
+  {
+   "file": "boss_lizard_torso_side.png",
+   "height": 1000,
+   "name": "boss_lizard_torso_side",
+   "pivotX": 0.45283,
+   "pivotY": 0.1,
+   "width": 1060
+  },
+  {
+   "file": "boss_lizard_upperarm.png",
+   "height": 600,
+   "name": "boss_lizard_upperarm",
+   "pivotX": 0.5,
+   "pivotY": 0.8,
+   "width": 360
+  },
+  {
+   "file": "boss_shadow.png",
+   "height": 296,
+   "name": "boss_shadow",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 1360
+  },
+  {
+   "file": "boss_stun_eye.png",
+   "height": 144,
+   "name": "boss_stun_eye",
+   "pivotX": 0.5,
+   "pivotY": 0.47222,
+   "width": 168
+  },
+  {
+   "file": "boss_stun_eye_beast.png",
+   "height": 188,
+   "name": "boss_stun_eye_beast",
+   "pivotX": 0.5,
+   "pivotY": 0.46809,
+   "width": 192
+  },
+  {
+   "file": "boss_stun_star.png",
+   "height": 176,
+   "name": "boss_stun_star",
+   "pivotX": 0.5,
+   "pivotY": 0.47727,
+   "width": 184
+  },
+  {
+   "file": "boss_tentacle_a.png",
+   "height": 448,
+   "name": "boss_tentacle_a",
+   "pivotX": 0.5,
+   "pivotY": 0.76339,
+   "width": 268
+  },
+  {
+   "file": "boss_tentacle_b.png",
+   "height": 404,
+   "name": "boss_tentacle_b",
+   "pivotX": 0.5,
+   "pivotY": 0.78713,
+   "width": 228
+  },
+  {
+   "file": "boss_tentacle_c.png",
+   "height": 356,
+   "name": "boss_tentacle_c",
+   "pivotX": 0.5,
+   "pivotY": 0.80899,
+   "width": 192
+  },
+  {
+   "file": "boss_werewolf_fangs.png",
+   "height": 236,
+   "name": "boss_werewolf_fangs",
+   "pivotX": 0.5,
+   "pivotY": 0.28814,
+   "width": 304
+  },
+  {
+   "file": "boss_werewolf_fangs_side.png",
+   "height": 184,
+   "name": "boss_werewolf_fangs_side",
+   "pivotX": -0.0989,
+   "pivotY": 0.02174,
+   "width": 364
+  },
+  {
+   "file": "boss_werewolf_foot.png",
+   "height": 204,
+   "name": "boss_werewolf_foot",
+   "pivotX": 0.5,
+   "pivotY": 0.60784,
+   "width": 336
+  },
+  {
+   "file": "boss_werewolf_foot_side.png",
+   "height": 348,
+   "name": "boss_werewolf_foot_side",
+   "pivotX": 0.27778,
+   "pivotY": 0.77011,
+   "width": 432
+  },
+  {
+   "file": "boss_werewolf_forearm.png",
+   "height": 624,
+   "name": "boss_werewolf_forearm",
+   "pivotX": 0.5,
+   "pivotY": 0.87179,
    "width": 288
   },
   {
-   "file": "worm_tail_dirt.png",
+   "file": "boss_werewolf_hand.png",
+   "height": 480,
+   "name": "boss_werewolf_hand",
+   "pivotX": 0.45455,
+   "pivotY": 0.85833,
+   "width": 352
+  },
+  {
+   "file": "boss_werewolf_head.png",
+   "height": 680,
+   "name": "boss_werewolf_head",
+   "pivotX": 0.5,
+   "pivotY": 0.14706,
+   "width": 600
+  },
+  {
+   "file": "boss_werewolf_head_back.png",
+   "height": 680,
+   "name": "boss_werewolf_head_back",
+   "pivotX": 0.5,
+   "pivotY": 0.14706,
+   "width": 600
+  },
+  {
+   "file": "boss_werewolf_head_side.png",
+   "height": 620,
+   "name": "boss_werewolf_head_side",
+   "pivotX": 0.37838,
+   "pivotY": 0.09677,
+   "width": 740
+  },
+  {
+   "file": "boss_werewolf_hips.png",
+   "height": 396,
+   "name": "boss_werewolf_hips",
+   "pivotX": 0.5,
+   "pivotY": 0.66667,
+   "width": 600
+  },
+  {
+   "file": "boss_werewolf_neck.png",
+   "height": 220,
+   "name": "boss_werewolf_neck",
+   "pivotX": 0.5,
+   "pivotY": 0.27273,
+   "width": 320
+  },
+  {
+   "file": "boss_werewolf_rags.png",
+   "height": 620,
+   "name": "boss_werewolf_rags",
+   "pivotX": 0.63158,
+   "pivotY": -0.3871,
+   "width": 760
+  },
+  {
+   "file": "boss_werewolf_rags_back.png",
+   "height": 620,
+   "name": "boss_werewolf_rags_back",
+   "pivotX": 0.63158,
+   "pivotY": -0.3871,
+   "width": 760
+  },
+  {
+   "file": "boss_werewolf_rags_side.png",
+   "height": 520,
+   "name": "boss_werewolf_rags_side",
+   "pivotX": 0.6,
+   "pivotY": -0.65385,
+   "width": 500
+  },
+  {
+   "file": "boss_werewolf_shin.png",
+   "height": 560,
+   "name": "boss_werewolf_shin",
+   "pivotX": 0.5,
+   "pivotY": 0.85714,
+   "width": 288
+  },
+  {
+   "file": "boss_werewolf_shin_side.png",
+   "height": 520,
+   "name": "boss_werewolf_shin_side",
+   "pivotX": 0.63636,
+   "pivotY": 0.80769,
+   "width": 440
+  },
+  {
+   "file": "boss_werewolf_thigh.png",
+   "height": 600,
+   "name": "boss_werewolf_thigh",
+   "pivotX": 0.5,
+   "pivotY": 0.83333,
+   "width": 360
+  },
+  {
+   "file": "boss_werewolf_thigh_side.png",
+   "height": 600,
+   "name": "boss_werewolf_thigh_side",
+   "pivotX": 0.3913,
+   "pivotY": 0.8,
+   "width": 460
+  },
+  {
+   "file": "boss_werewolf_torso.png",
+   "height": 1020,
+   "name": "boss_werewolf_torso",
+   "pivotX": 0.5,
+   "pivotY": 0.09804,
+   "width": 960
+  },
+  {
+   "file": "boss_werewolf_torso_back.png",
+   "height": 1020,
+   "name": "boss_werewolf_torso_back",
+   "pivotX": 0.5,
+   "pivotY": 0.09804,
+   "width": 960
+  },
+  {
+   "file": "boss_werewolf_torso_side.png",
+   "height": 1040,
+   "name": "boss_werewolf_torso_side",
+   "pivotX": 0.46154,
+   "pivotY": 0.09615,
+   "width": 780
+  },
+  {
+   "file": "boss_werewolf_upperarm.png",
+   "height": 620,
+   "name": "boss_werewolf_upperarm",
+   "pivotX": 0.5,
+   "pivotY": 0.83871,
+   "width": 320
+  },
+  {
+   "file": "boss_worm_crater.png",
+   "height": 532,
+   "name": "boss_worm_crater",
+   "pivotX": 0.5,
+   "pivotY": 0.45113,
+   "width": 1840
+  },
+  {
+   "file": "boss_worm_crater_back.png",
+   "height": 584,
+   "name": "boss_worm_crater_back",
+   "pivotX": 0.5,
+   "pivotY": 0.44521,
+   "width": 1840
+  },
+  {
+   "file": "boss_worm_head.png",
+   "height": 988,
+   "name": "boss_worm_head",
+   "pivotX": 0.5,
+   "pivotY": 0.08097,
+   "width": 840
+  },
+  {
+   "file": "boss_worm_head_back.png",
+   "height": 988,
+   "name": "boss_worm_head_back",
+   "pivotX": 0.5,
+   "pivotY": 0.08097,
+   "width": 840
+  },
+  {
+   "file": "boss_worm_head_side.png",
+   "height": 964,
+   "name": "boss_worm_head_side",
+   "pivotX": 0.45545,
+   "pivotY": 0.06639,
+   "width": 808
+  },
+  {
+   "file": "boss_worm_jaw.png",
+   "height": 636,
+   "name": "boss_worm_jaw",
+   "pivotX": 0.4,
+   "pivotY": 0.14465,
+   "width": 400
+  },
+  {
+   "file": "boss_worm_jaw_side.png",
+   "height": 368,
+   "name": "boss_worm_jaw_side",
+   "pivotX": 0.15172,
+   "pivotY": 0.61957,
+   "width": 580
+  },
+  {
+   "file": "boss_worm_maw.png",
+   "height": 644,
+   "name": "boss_worm_maw",
+   "pivotX": 0.5,
+   "pivotY": -0.14907,
+   "width": 672
+  },
+  {
+   "file": "boss_worm_maw_side.png",
+   "height": 688,
+   "name": "boss_worm_maw_side",
+   "pivotX": -0.84615,
+   "pivotY": -0.12209,
+   "width": 260
+  },
+  {
+   "file": "boss_worm_seg_a.png",
+   "height": 320,
+   "name": "boss_worm_seg_a",
+   "pivotX": 0.5,
+   "pivotY": 0.275,
+   "width": 720
+  },
+  {
+   "file": "boss_worm_seg_b.png",
+   "height": 320,
+   "name": "boss_worm_seg_b",
+   "pivotX": 0.5,
+   "pivotY": 0.275,
+   "width": 644
+  },
+  {
+   "file": "boss_worm_seg_c.png",
+   "height": 320,
+   "name": "boss_worm_seg_c",
+   "pivotX": 0.5,
+   "pivotY": 0.275,
+   "width": 568
+  },
+  {
+   "file": "boss_worm_tail.png",
+   "height": 536,
+   "name": "boss_worm_tail",
+   "pivotX": 0.5,
+   "pivotY": 0.23134,
+   "width": 784
+  },
+  {
+   "file": "boss_worm_tail_dirt.png",
+   "height": 244,
+   "name": "boss_worm_tail_dirt",
+   "pivotX": 0.5,
+   "pivotY": 0.40984,
+   "width": 824
+  },
+  {
+   "file": "bracer_raider.png",
+   "height": 148,
+   "name": "bracer_raider",
+   "pivotX": 0.5,
+   "pivotY": 0.83784,
+   "width": 96
+  },
+  {
+   "file": "death_ash.png",
+   "height": 372,
+   "name": "death_ash",
+   "pivotX": 0.5,
+   "pivotY": 0.13978,
+   "width": 456
+  },
+  {
+   "file": "death_embers.png",
+   "height": 408,
+   "name": "death_embers",
+   "pivotX": 0.5,
+   "pivotY": 0.12745,
+   "width": 456
+  },
+  {
+   "file": "enemy_shadow.png",
+   "height": 136,
+   "name": "enemy_shadow",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 480
+  },
+  {
+   "file": "eye_alien.png",
+   "height": 80,
+   "name": "eye_alien",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 104
+  },
+  {
+   "file": "eye_alien_side.png",
+   "height": 80,
+   "name": "eye_alien_side",
+   "pivotX": 0.47368,
+   "pivotY": 0.5,
+   "width": 76
+  },
+  {
+   "file": "eye_demon.png",
+   "height": 64,
+   "name": "eye_demon",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 68
+  },
+  {
+   "file": "eye_zombie.png",
+   "height": 68,
+   "name": "eye_zombie",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 68
+  },
+  {
+   "file": "foot_alien.png",
+   "height": 104,
+   "name": "foot_alien",
+   "pivotX": 0.34146,
+   "pivotY": 0.61538,
+   "width": 164
+  },
+  {
+   "file": "foot_talon.png",
+   "height": 116,
+   "name": "foot_talon",
+   "pivotX": 0.375,
+   "pivotY": 0.62069,
+   "width": 192
+  },
+  {
+   "file": "forearmsleeve_hoodie.png",
+   "height": 180,
+   "name": "forearmsleeve_hoodie",
+   "pivotX": 0.5,
+   "pivotY": 0.8,
+   "width": 104
+  },
+  {
+   "file": "forearmsleeve_hoodie_torn.png",
+   "height": 184,
+   "name": "forearmsleeve_hoodie_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.80435,
+   "width": 104
+  },
+  {
+   "file": "forearmsleeve_longsleeve.png",
+   "height": 180,
+   "name": "forearmsleeve_longsleeve",
+   "pivotX": 0.5,
+   "pivotY": 0.8,
+   "width": 104
+  },
+  {
+   "file": "forearmsleeve_longsleeve_torn.png",
+   "height": 184,
+   "name": "forearmsleeve_longsleeve_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.80435,
+   "width": 104
+  },
+  {
+   "file": "forearmsleeve_suit.png",
+   "height": 180,
+   "name": "forearmsleeve_suit",
+   "pivotX": 0.5,
+   "pivotY": 0.8,
+   "width": 104
+  },
+  {
+   "file": "glasses_agent.png",
+   "height": 84,
+   "name": "glasses_agent",
+   "pivotX": 0.5,
+   "pivotY": -0.52381,
+   "width": 160
+  },
+  {
+   "file": "glasses_agent_side.png",
+   "height": 84,
+   "name": "glasses_agent_side",
+   "pivotX": 0.35484,
+   "pivotY": -0.52381,
+   "width": 124
+  },
+  {
+   "file": "goggles_raider.png",
+   "height": 88,
+   "name": "goggles_raider",
+   "pivotX": 0.5,
+   "pivotY": -1.04545,
+   "width": 176
+  },
+  {
+   "file": "goggles_raider_back.png",
+   "height": 88,
+   "name": "goggles_raider_back",
+   "pivotX": 0.5,
+   "pivotY": -1.04545,
+   "width": 176
+  },
+  {
+   "file": "goggles_raider_side.png",
+   "height": 88,
+   "name": "goggles_raider_side",
+   "pivotX": 0.5,
+   "pivotY": -1.04545,
+   "width": 160
+  },
+  {
+   "file": "hair_baldingspiky.png",
+   "height": 172,
+   "name": "hair_baldingspiky",
+   "pivotX": 0.5,
+   "pivotY": -0.23256,
+   "width": 216
+  },
+  {
+   "file": "hair_baldingspiky_back.png",
+   "height": 192,
+   "name": "hair_baldingspiky_back",
+   "pivotX": 0.5,
+   "pivotY": -0.10417,
+   "width": 216
+  },
+  {
+   "file": "hair_baldingspiky_side.png",
+   "height": 176,
+   "name": "hair_baldingspiky_side",
+   "pivotX": 0.74359,
+   "pivotY": -0.20455,
+   "width": 156
+  },
+  {
+   "file": "hair_caterpillar.png",
+   "height": 168,
+   "name": "hair_caterpillar",
+   "pivotX": 0.5,
+   "pivotY": 0.40476,
+   "width": 240
+  },
+  {
+   "file": "hair_caterpillar_back.png",
+   "height": 168,
+   "name": "hair_caterpillar_back",
+   "pivotX": 0.5,
+   "pivotY": 0.40476,
+   "width": 240
+  },
+  {
+   "file": "hair_caterpillar_side.png",
+   "height": 168,
+   "name": "hair_caterpillar_side",
+   "pivotX": 0.6,
+   "pivotY": 0.40476,
+   "width": 200
+  },
+  {
+   "file": "hand_alien.png",
+   "height": 156,
+   "name": "hand_alien",
+   "pivotX": 0.5,
+   "pivotY": 0.76923,
+   "width": 104
+  },
+  {
+   "file": "hand_talon.png",
+   "height": 152,
+   "name": "hand_talon",
+   "pivotX": 0.46875,
+   "pivotY": 0.73684,
+   "width": 128
+  },
+  {
+   "file": "head_alien_dome.png",
+   "height": 300,
+   "name": "head_alien_dome",
+   "pivotX": 0.5,
+   "pivotY": 0.12,
+   "width": 224
+  },
+  {
+   "file": "head_alien_dome_back.png",
+   "height": 300,
+   "name": "head_alien_dome_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12,
+   "width": 224
+  },
+  {
+   "file": "head_alien_dome_side.png",
+   "height": 300,
+   "name": "head_alien_dome_side",
+   "pivotX": 0.6,
+   "pivotY": 0.12,
+   "width": 200
+  },
+  {
+   "file": "head_alien_elongated.png",
+   "height": 352,
+   "name": "head_alien_elongated",
+   "pivotX": 0.5,
+   "pivotY": 0.10227,
+   "width": 224
+  },
+  {
+   "file": "head_alien_elongated_back.png",
+   "height": 352,
+   "name": "head_alien_elongated_back",
+   "pivotX": 0.5,
+   "pivotY": 0.10227,
+   "width": 224
+  },
+  {
+   "file": "head_alien_elongated_side.png",
+   "height": 352,
+   "name": "head_alien_elongated_side",
+   "pivotX": 0.6,
+   "pivotY": 0.10227,
+   "width": 200
+  },
+  {
+   "file": "head_alien_ridged.png",
+   "height": 308,
+   "name": "head_alien_ridged",
+   "pivotX": 0.5,
+   "pivotY": 0.11688,
+   "width": 224
+  },
+  {
+   "file": "head_alien_ridged_back.png",
+   "height": 308,
+   "name": "head_alien_ridged_back",
+   "pivotX": 0.5,
+   "pivotY": 0.11688,
+   "width": 224
+  },
+  {
+   "file": "head_alien_ridged_side.png",
+   "height": 308,
+   "name": "head_alien_ridged_side",
+   "pivotX": 0.6,
+   "pivotY": 0.11688,
+   "width": 200
+  },
+  {
+   "file": "head_demon.png",
+   "height": 236,
+   "name": "head_demon",
+   "pivotX": 0.5,
+   "pivotY": 0.15254,
+   "width": 224
+  },
+  {
+   "file": "head_demon_back.png",
+   "height": 236,
+   "name": "head_demon_back",
+   "pivotX": 0.5,
+   "pivotY": 0.15254,
+   "width": 224
+  },
+  {
+   "file": "head_demon_side.png",
+   "height": 240,
+   "name": "head_demon_side",
+   "pivotX": 0.4902,
+   "pivotY": 0.16667,
+   "width": 204
+  },
+  {
+   "file": "head_zombie.png",
+   "height": 228,
+   "name": "head_zombie",
+   "pivotX": 0.5,
+   "pivotY": 0.14035,
+   "width": 176
+  },
+  {
+   "file": "head_zombie_side.png",
+   "height": 236,
+   "name": "head_zombie_side",
+   "pivotX": 0.47917,
+   "pivotY": 0.16949,
+   "width": 192
+  },
+  {
+   "file": "hips_alien.png",
+   "height": 116,
+   "name": "hips_alien",
+   "pivotX": 0.5,
+   "pivotY": 0.58621,
+   "width": 160
+  },
+  {
+   "file": "hips_bare.png",
+   "height": 120,
+   "name": "hips_bare",
+   "pivotX": 0.5,
+   "pivotY": 0.6,
+   "width": 216
+  },
+  {
+   "file": "hips_jeans.png",
+   "height": 140,
+   "name": "hips_jeans",
+   "pivotX": 0.5,
+   "pivotY": 0.51429,
+   "width": 200
+  },
+  {
+   "file": "hips_jeans_torn.png",
+   "height": 148,
+   "name": "hips_jeans_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.54054,
+   "width": 200
+  },
+  {
+   "file": "hips_khakis.png",
+   "height": 140,
+   "name": "hips_khakis",
+   "pivotX": 0.5,
+   "pivotY": 0.51429,
+   "width": 200
+  },
+  {
+   "file": "hips_khakis_torn.png",
+   "height": 148,
+   "name": "hips_khakis_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.54054,
+   "width": 200
+  },
+  {
+   "file": "hips_obsidian.png",
+   "height": 176,
+   "name": "hips_obsidian",
+   "pivotX": 0.5,
+   "pivotY": 0.63636,
+   "width": 224
+  },
+  {
+   "file": "hips_raider.png",
+   "height": 140,
+   "name": "hips_raider",
+   "pivotX": 0.5,
+   "pivotY": 0.51429,
+   "width": 200
+  },
+  {
+   "file": "hips_suit.png",
+   "height": 140,
+   "name": "hips_suit",
+   "pivotX": 0.5,
+   "pivotY": 0.51429,
+   "width": 200
+  },
+  {
+   "file": "horns_bull.png",
+   "height": 172,
+   "name": "horns_bull",
+   "pivotX": 0.5,
+   "pivotY": -0.53488,
+   "width": 336
+  },
+  {
+   "file": "horns_bull_back.png",
+   "height": 172,
+   "name": "horns_bull_back",
+   "pivotX": 0.5,
+   "pivotY": -0.53488,
+   "width": 336
+  },
+  {
+   "file": "horns_bull_side.png",
+   "height": 172,
+   "name": "horns_bull_side",
+   "pivotX": 0.5,
+   "pivotY": -0.53488,
+   "width": 160
+  },
+  {
+   "file": "horns_gazelle.png",
+   "height": 236,
+   "name": "horns_gazelle",
+   "pivotX": 0.5,
+   "pivotY": -0.50847,
+   "width": 200
+  },
+  {
+   "file": "horns_gazelle_back.png",
+   "height": 236,
+   "name": "horns_gazelle_back",
+   "pivotX": 0.5,
+   "pivotY": -0.50847,
+   "width": 200
+  },
+  {
+   "file": "horns_gazelle_side.png",
+   "height": 236,
+   "name": "horns_gazelle_side",
+   "pivotX": 0.66667,
+   "pivotY": -0.50847,
+   "width": 180
+  },
+  {
+   "file": "horns_ram.png",
+   "height": 200,
+   "name": "horns_ram",
+   "pivotX": 0.5,
+   "pivotY": -0.14,
+   "width": 288
+  },
+  {
+   "file": "horns_ram_back.png",
+   "height": 200,
+   "name": "horns_ram_back",
+   "pivotX": 0.5,
+   "pivotY": -0.14,
+   "width": 288
+  },
+  {
+   "file": "horns_ram_side.png",
+   "height": 200,
+   "name": "horns_ram_side",
+   "pivotX": 0.47619,
+   "pivotY": -0.14,
+   "width": 168
+  },
+  {
+   "file": "neck_alien.png",
+   "height": 132,
+   "name": "neck_alien",
+   "pivotX": 0.5,
+   "pivotY": 0.30303,
+   "width": 88
+  },
+  {
+   "file": "neck_demon.png",
+   "height": 104,
+   "name": "neck_demon",
+   "pivotX": 0.5,
+   "pivotY": 0.38462,
+   "width": 136
+  },
+  {
+   "file": "robot_armblade.png",
+   "height": 436,
+   "name": "robot_armblade",
+   "pivotX": 0.39474,
+   "pivotY": 0.90826,
+   "width": 152
+  },
+  {
+   "file": "robot_band_lean.png",
+   "height": 192,
+   "name": "robot_band_lean",
+   "pivotX": 0.5,
+   "pivotY": 0.14583,
+   "width": 216
+  },
+  {
+   "file": "robot_band_lean_back.png",
+   "height": 192,
+   "name": "robot_band_lean_back",
+   "pivotX": 0.5,
+   "pivotY": 0.14583,
+   "width": 216
+  },
+  {
+   "file": "robot_core.png",
+   "height": 168,
+   "name": "robot_core",
+   "pivotX": 0.5,
+   "pivotY": -0.54762,
+   "width": 168
+  },
+  {
+   "file": "robot_eye_mono.png",
+   "height": 96,
+   "name": "robot_eye_mono",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 168
+  },
+  {
+   "file": "robot_eye_mono_side.png",
+   "height": 88,
+   "name": "robot_eye_mono_side",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 104
+  },
+  {
+   "file": "robot_eye_skull.png",
+   "height": 104,
+   "name": "robot_eye_skull",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 104
+  },
+  {
+   "file": "robot_eye_visor.png",
+   "height": 96,
+   "name": "robot_eye_visor",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 176
+  },
+  {
+   "file": "robot_eye_visor_side.png",
+   "height": 96,
+   "name": "robot_eye_visor_side",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 104
+  },
+  {
+   "file": "robot_foot.png",
+   "height": 120,
+   "name": "robot_foot",
+   "pivotX": 0.37778,
+   "pivotY": 0.56667,
+   "width": 180
+  },
+  {
+   "file": "robot_forearm.png",
+   "height": 196,
+   "name": "robot_forearm",
+   "pivotX": 0.5,
+   "pivotY": 0.7551,
+   "width": 112
+  },
+  {
+   "file": "robot_hand.png",
+   "height": 152,
+   "name": "robot_hand",
+   "pivotX": 0.48387,
+   "pivotY": 0.73684,
+   "width": 124
+  },
+  {
+   "file": "robot_head_mono.png",
+   "height": 264,
+   "name": "robot_head_mono",
+   "pivotX": 0.5,
+   "pivotY": 0.12121,
+   "width": 200
+  },
+  {
+   "file": "robot_head_mono_back.png",
+   "height": 264,
+   "name": "robot_head_mono_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12121,
+   "width": 200
+  },
+  {
+   "file": "robot_head_mono_side.png",
+   "height": 252,
+   "name": "robot_head_mono_side",
+   "pivotX": 0.48077,
+   "pivotY": 0.12698,
+   "width": 208
+  },
+  {
+   "file": "robot_head_skull.png",
+   "height": 264,
+   "name": "robot_head_skull",
+   "pivotX": 0.5,
+   "pivotY": 0.12121,
+   "width": 200
+  },
+  {
+   "file": "robot_head_skull_back.png",
+   "height": 264,
+   "name": "robot_head_skull_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12121,
+   "width": 200
+  },
+  {
+   "file": "robot_head_skull_side.png",
+   "height": 252,
+   "name": "robot_head_skull_side",
+   "pivotX": 0.48077,
+   "pivotY": 0.12698,
+   "width": 208
+  },
+  {
+   "file": "robot_head_visor.png",
+   "height": 264,
+   "name": "robot_head_visor",
+   "pivotX": 0.5,
+   "pivotY": 0.12121,
+   "width": 200
+  },
+  {
+   "file": "robot_head_visor_back.png",
+   "height": 264,
+   "name": "robot_head_visor_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12121,
+   "width": 200
+  },
+  {
+   "file": "robot_head_visor_side.png",
+   "height": 252,
+   "name": "robot_head_visor_side",
+   "pivotX": 0.48077,
+   "pivotY": 0.12698,
+   "width": 208
+  },
+  {
+   "file": "robot_hips.png",
+   "height": 152,
+   "name": "robot_hips",
+   "pivotX": 0.5,
+   "pivotY": 0.55263,
+   "width": 216
+  },
+  {
+   "file": "robot_neck.png",
+   "height": 108,
+   "name": "robot_neck",
+   "pivotX": 0.5,
+   "pivotY": 0.37037,
+   "width": 96
+  },
+  {
+   "file": "robot_pauldron.png",
+   "height": 168,
+   "name": "robot_pauldron",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 168
+  },
+  {
+   "file": "robot_shin.png",
+   "height": 268,
+   "name": "robot_shin",
+   "pivotX": 0.5,
+   "pivotY": 0.80597,
+   "width": 128
+  },
+  {
+   "file": "robot_thigh.png",
+   "height": 276,
+   "name": "robot_thigh",
+   "pivotX": 0.5,
+   "pivotY": 0.7971,
+   "width": 136
+  },
+  {
+   "file": "robot_torso.png",
+   "height": 340,
+   "name": "robot_torso",
+   "pivotX": 0.5,
+   "pivotY": 0.12941,
+   "width": 280
+  },
+  {
+   "file": "robot_torso_back.png",
+   "height": 340,
+   "name": "robot_torso_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12941,
+   "width": 280
+  },
+  {
+   "file": "robot_torso_heavy.png",
+   "height": 340,
+   "name": "robot_torso_heavy",
+   "pivotX": 0.5,
+   "pivotY": 0.12941,
+   "width": 328
+  },
+  {
+   "file": "robot_torso_heavy_back.png",
+   "height": 340,
+   "name": "robot_torso_heavy_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12941,
+   "width": 328
+  },
+  {
+   "file": "robot_torso_lean.png",
+   "height": 340,
+   "name": "robot_torso_lean",
+   "pivotX": 0.5,
+   "pivotY": 0.12941,
+   "width": 240
+  },
+  {
+   "file": "robot_torso_lean_back.png",
+   "height": 340,
+   "name": "robot_torso_lean_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12941,
+   "width": 240
+  },
+  {
+   "file": "robot_upperarm.png",
+   "height": 216,
+   "name": "robot_upperarm",
+   "pivotX": 0.5,
+   "pivotY": 0.75926,
+   "width": 120
+  },
+  {
+   "file": "shin_bare.png",
+   "height": 248,
+   "name": "shin_bare",
+   "pivotX": 0.5,
+   "pivotY": 0.85484,
+   "width": 112
+  },
+  {
+   "file": "shin_jeans.png",
+   "height": 252,
+   "name": "shin_jeans",
+   "pivotX": 0.5,
+   "pivotY": 0.84127,
+   "width": 112
+  },
+  {
+   "file": "shin_jeans_torn.png",
+   "height": 268,
+   "name": "shin_jeans_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.85075,
+   "width": 112
+  },
+  {
+   "file": "shin_khakis.png",
+   "height": 252,
+   "name": "shin_khakis",
+   "pivotX": 0.5,
+   "pivotY": 0.84127,
+   "width": 112
+  },
+  {
+   "file": "shin_khakis_torn.png",
+   "height": 268,
+   "name": "shin_khakis_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.85075,
+   "width": 112
+  },
+  {
+   "file": "shin_raider.png",
+   "height": 252,
+   "name": "shin_raider",
+   "pivotX": 0.5,
+   "pivotY": 0.84127,
+   "width": 112
+  },
+  {
+   "file": "shin_suit.png",
+   "height": 252,
+   "name": "shin_suit",
+   "pivotX": 0.5,
+   "pivotY": 0.84127,
+   "width": 112
+  },
+  {
+   "file": "shoe_boots.png",
+   "height": 156,
+   "name": "shoe_boots",
+   "pivotX": 0.39024,
+   "pivotY": 0.4359,
+   "width": 164
+  },
+  {
+   "file": "shoe_dress.png",
+   "height": 108,
+   "name": "shoe_dress",
+   "pivotX": 0.39024,
+   "pivotY": 0.62963,
+   "width": 164
+  },
+  {
+   "file": "shoe_loafers.png",
+   "height": 108,
+   "name": "shoe_loafers",
+   "pivotX": 0.39024,
+   "pivotY": 0.62963,
+   "width": 164
+  },
+  {
+   "file": "shoe_raiderboots.png",
+   "height": 164,
+   "name": "shoe_raiderboots",
+   "pivotX": 0.39535,
+   "pivotY": 0.43902,
+   "width": 172
+  },
+  {
+   "file": "shoe_sneakers.png",
+   "height": 112,
+   "name": "shoe_sneakers",
+   "pivotX": 0.39024,
+   "pivotY": 0.60714,
+   "width": 164
+  },
+  {
+   "file": "sleeve_hoodie.png",
+   "height": 216,
+   "name": "sleeve_hoodie",
+   "pivotX": 0.5,
+   "pivotY": 0.75926,
+   "width": 120
+  },
+  {
+   "file": "sleeve_hoodie_torn.png",
+   "height": 216,
+   "name": "sleeve_hoodie_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.75926,
+   "width": 120
+  },
+  {
+   "file": "sleeve_longsleeve.png",
+   "height": 216,
+   "name": "sleeve_longsleeve",
+   "pivotX": 0.5,
+   "pivotY": 0.75926,
+   "width": 120
+  },
+  {
+   "file": "sleeve_longsleeve_torn.png",
+   "height": 216,
+   "name": "sleeve_longsleeve_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.75926,
+   "width": 120
+  },
+  {
+   "file": "sleeve_obsidian.png",
+   "height": 160,
+   "name": "sleeve_obsidian",
+   "pivotX": 0.5,
+   "pivotY": 0.5,
+   "width": 160
+  },
+  {
+   "file": "sleeve_raider.png",
+   "height": 148,
+   "name": "sleeve_raider",
+   "pivotX": 0.48649,
+   "pivotY": 0.54054,
+   "width": 148
+  },
+  {
+   "file": "sleeve_suit.png",
+   "height": 216,
+   "name": "sleeve_suit",
+   "pivotX": 0.5,
+   "pivotY": 0.75926,
+   "width": 120
+  },
+  {
+   "file": "sleeve_tshirt.png",
+   "height": 160,
+   "name": "sleeve_tshirt",
+   "pivotX": 0.48571,
+   "pivotY": 0.675,
+   "width": 140
+  },
+  {
+   "file": "sleeve_tshirt_torn.png",
+   "height": 160,
+   "name": "sleeve_tshirt_torn",
+   "pivotX": 0.48571,
+   "pivotY": 0.675,
+   "width": 140
+  },
+  {
+   "file": "spikes_arm.png",
+   "height": 168,
+   "name": "spikes_arm",
+   "pivotX": 0.71429,
+   "pivotY": 0.83333,
+   "width": 140
+  },
+  {
+   "file": "spikes_torso.png",
+   "height": 400,
+   "name": "spikes_torso",
+   "pivotX": 0.47368,
+   "pivotY": 0.1,
+   "width": 380
+  },
+  {
+   "file": "spikes_torso_back.png",
+   "height": 400,
+   "name": "spikes_torso_back",
+   "pivotX": 0.47368,
+   "pivotY": 0.1,
+   "width": 380
+  },
+  {
+   "file": "teeth_demon.png",
+   "height": 100,
+   "name": "teeth_demon",
+   "pivotX": 0.5,
+   "pivotY": 0.28,
+   "width": 120
+  },
+  {
+   "file": "teeth_demon_side.png",
+   "height": 104,
+   "name": "teeth_demon_side",
+   "pivotX": 0.0,
+   "pivotY": 0.23077,
+   "width": 88
+  },
+  {
+   "file": "teeth_zombie.png",
    "height": 92,
+   "name": "teeth_zombie",
+   "pivotX": 0.5,
+   "pivotY": 0.26087,
+   "width": 104
+  },
+  {
+   "file": "teeth_zombie_side.png",
+   "height": 96,
+   "name": "teeth_zombie_side",
+   "pivotX": 0.0,
+   "pivotY": 0.20833,
+   "width": 84
+  },
+  {
+   "file": "tentacle_a.png",
+   "height": 184,
+   "name": "tentacle_a",
+   "pivotX": 0.5,
+   "pivotY": 0.82609,
+   "width": 120
+  },
+  {
+   "file": "tentacle_b.png",
+   "height": 172,
+   "name": "tentacle_b",
+   "pivotX": 0.5,
+   "pivotY": 0.81395,
+   "width": 104
+  },
+  {
+   "file": "tentacle_c.png",
+   "height": 176,
+   "name": "tentacle_c",
+   "pivotX": 0.5,
+   "pivotY": 0.81818,
+   "width": 88
+  },
+  {
+   "file": "thigh_bare.png",
+   "height": 260,
+   "name": "thigh_bare",
+   "pivotX": 0.5,
+   "pivotY": 0.84615,
+   "width": 128
+  },
+  {
+   "file": "thigh_jeans.png",
+   "height": 260,
+   "name": "thigh_jeans",
+   "pivotX": 0.5,
+   "pivotY": 0.84615,
+   "width": 136
+  },
+  {
+   "file": "thigh_jeans_torn.png",
+   "height": 260,
+   "name": "thigh_jeans_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.84615,
+   "width": 136
+  },
+  {
+   "file": "thigh_khakis.png",
+   "height": 260,
+   "name": "thigh_khakis",
+   "pivotX": 0.5,
+   "pivotY": 0.84615,
+   "width": 136
+  },
+  {
+   "file": "thigh_khakis_torn.png",
+   "height": 260,
+   "name": "thigh_khakis_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.84615,
+   "width": 136
+  },
+  {
+   "file": "thigh_raider.png",
+   "height": 260,
+   "name": "thigh_raider",
+   "pivotX": 0.5,
+   "pivotY": 0.84615,
+   "width": 136
+  },
+  {
+   "file": "thigh_suit.png",
+   "height": 260,
+   "name": "thigh_suit",
+   "pivotX": 0.5,
+   "pivotY": 0.84615,
+   "width": 136
+  },
+  {
+   "file": "torso_alien.png",
+   "height": 340,
+   "name": "torso_alien",
+   "pivotX": 0.5,
+   "pivotY": 0.11765,
+   "width": 200
+  },
+  {
+   "file": "torso_alien_back.png",
+   "height": 340,
+   "name": "torso_alien_back",
+   "pivotX": 0.5,
+   "pivotY": 0.11765,
+   "width": 200
+  },
+  {
+   "file": "torso_demon.png",
+   "height": 352,
+   "name": "torso_demon",
+   "pivotX": 0.5,
+   "pivotY": 0.11364,
+   "width": 320
+  },
+  {
+   "file": "torso_demon_back.png",
+   "height": 352,
+   "name": "torso_demon_back",
+   "pivotX": 0.5,
+   "pivotY": 0.11364,
+   "width": 320
+  },
+  {
+   "file": "torso_hoodie_f.png",
+   "height": 332,
+   "name": "torso_hoodie_f",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_hoodie_f_back.png",
+   "height": 332,
+   "name": "torso_hoodie_f_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_hoodie_f_torn.png",
+   "height": 344,
+   "name": "torso_hoodie_f_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "torso_hoodie_f_torn_back.png",
+   "height": 344,
+   "name": "torso_hoodie_f_torn_back",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "torso_hoodie_m.png",
+   "height": 332,
+   "name": "torso_hoodie_m",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_hoodie_m_back.png",
+   "height": 332,
+   "name": "torso_hoodie_m_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_hoodie_m_torn.png",
+   "height": 344,
+   "name": "torso_hoodie_m_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "torso_hoodie_m_torn_back.png",
+   "height": 344,
+   "name": "torso_hoodie_m_torn_back",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "torso_longsleeve_f.png",
+   "height": 332,
+   "name": "torso_longsleeve_f",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_longsleeve_f_back.png",
+   "height": 332,
+   "name": "torso_longsleeve_f_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_longsleeve_f_torn.png",
+   "height": 344,
+   "name": "torso_longsleeve_f_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "torso_longsleeve_f_torn_back.png",
+   "height": 344,
+   "name": "torso_longsleeve_f_torn_back",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "torso_longsleeve_m.png",
+   "height": 332,
+   "name": "torso_longsleeve_m",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_longsleeve_m_back.png",
+   "height": 332,
+   "name": "torso_longsleeve_m_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_longsleeve_m_torn.png",
+   "height": 344,
+   "name": "torso_longsleeve_m_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "torso_longsleeve_m_torn_back.png",
+   "height": 344,
+   "name": "torso_longsleeve_m_torn_back",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "torso_raider_f.png",
+   "height": 332,
+   "name": "torso_raider_f",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_raider_f_back.png",
+   "height": 332,
+   "name": "torso_raider_f_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_raider_m.png",
+   "height": 332,
+   "name": "torso_raider_m",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_raider_m_back.png",
+   "height": 332,
+   "name": "torso_raider_m_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_suit_f.png",
+   "height": 332,
+   "name": "torso_suit_f",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_suit_f_back.png",
+   "height": 332,
+   "name": "torso_suit_f_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_suit_m.png",
+   "height": 332,
+   "name": "torso_suit_m",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_suit_m_back.png",
+   "height": 332,
+   "name": "torso_suit_m_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_tshirt_f.png",
+   "height": 332,
+   "name": "torso_tshirt_f",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_tshirt_f_back.png",
+   "height": 332,
+   "name": "torso_tshirt_f_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_tshirt_f_torn.png",
+   "height": 344,
+   "name": "torso_tshirt_f_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "torso_tshirt_f_torn_back.png",
+   "height": 344,
+   "name": "torso_tshirt_f_torn_back",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "torso_tshirt_m.png",
+   "height": 332,
+   "name": "torso_tshirt_m",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_tshirt_m_back.png",
+   "height": 332,
+   "name": "torso_tshirt_m_back",
+   "pivotX": 0.5,
+   "pivotY": 0.12048,
+   "width": 256
+  },
+  {
+   "file": "torso_tshirt_m_torn.png",
+   "height": 344,
+   "name": "torso_tshirt_m_torn",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "torso_tshirt_m_torn_back.png",
+   "height": 344,
+   "name": "torso_tshirt_m_torn_back",
+   "pivotX": 0.5,
+   "pivotY": 0.15116,
+   "width": 256
+  },
+  {
+   "file": "weapon_baton.png",
+   "height": 252,
+   "name": "weapon_baton",
+   "pivotX": 0.5,
+   "pivotY": 0.15873,
+   "width": 72
+  },
+  {
+   "file": "weapon_spikedpipe.png",
+   "height": 364,
+   "name": "weapon_spikedpipe",
+   "pivotX": 0.5,
+   "pivotY": 0.12088,
+   "width": 112
+  },
+  {
+   "file": "worm_head_lamprey.png",
+   "height": 336,
+   "name": "worm_head_lamprey",
+   "pivotX": 0.5,
+   "pivotY": 0.13095,
+   "width": 288
+  },
+  {
+   "file": "worm_head_lamprey_back.png",
+   "height": 332,
+   "name": "worm_head_lamprey_back",
+   "pivotX": 0.5,
+   "pivotY": 0.10843,
+   "width": 272
+  },
+  {
+   "file": "worm_head_lamprey_side.png",
+   "height": 304,
+   "name": "worm_head_lamprey_side",
+   "pivotX": 0.45455,
+   "pivotY": 0.11842,
+   "width": 264
+  },
+  {
+   "file": "worm_head_mandible.png",
+   "height": 336,
+   "name": "worm_head_mandible",
+   "pivotX": 0.5,
+   "pivotY": 0.13095,
+   "width": 288
+  },
+  {
+   "file": "worm_head_mandible_back.png",
+   "height": 332,
+   "name": "worm_head_mandible_back",
+   "pivotX": 0.5,
+   "pivotY": 0.10843,
+   "width": 272
+  },
+  {
+   "file": "worm_head_mandible_side.png",
+   "height": 304,
+   "name": "worm_head_mandible_side",
+   "pivotX": 0.45455,
+   "pivotY": 0.11842,
+   "width": 264
+  },
+  {
+   "file": "worm_head_petal.png",
+   "height": 336,
+   "name": "worm_head_petal",
+   "pivotX": 0.5,
+   "pivotY": 0.13095,
+   "width": 288
+  },
+  {
+   "file": "worm_head_petal_back.png",
+   "height": 332,
+   "name": "worm_head_petal_back",
+   "pivotX": 0.5,
+   "pivotY": 0.10843,
+   "width": 272
+  },
+  {
+   "file": "worm_head_petal_side.png",
+   "height": 304,
+   "name": "worm_head_petal_side",
+   "pivotX": 0.45455,
+   "pivotY": 0.11842,
+   "width": 264
+  },
+  {
+   "file": "worm_jaw_mandible.png",
+   "height": 240,
+   "name": "worm_jaw_mandible",
+   "pivotX": 0.45,
+   "pivotY": 0.2,
+   "width": 160
+  },
+  {
+   "file": "worm_jaw_mandible_side.png",
+   "height": 164,
+   "name": "worm_jaw_mandible_side",
+   "pivotX": 0.19231,
+   "pivotY": 0.58537,
+   "width": 208
+  },
+  {
+   "file": "worm_jaw_petal.png",
+   "height": 232,
+   "name": "worm_jaw_petal",
+   "pivotX": 0.5,
+   "pivotY": 0.17241,
+   "width": 128
+  },
+  {
+   "file": "worm_jaw_petal_side.png",
+   "height": 140,
+   "name": "worm_jaw_petal_side",
+   "pivotX": 0.16327,
+   "pivotY": 0.51429,
+   "width": 196
+  },
+  {
+   "file": "worm_maw_lamprey.png",
+   "height": 200,
+   "name": "worm_maw_lamprey",
+   "pivotX": 0.5,
+   "pivotY": -0.1,
+   "width": 208
+  },
+  {
+   "file": "worm_maw_lamprey_side.png",
+   "height": 216,
+   "name": "worm_maw_lamprey_side",
+   "pivotX": -0.15625,
+   "pivotY": -0.07407,
+   "width": 128
+  },
+  {
+   "file": "worm_maw_mandible.png",
+   "height": 200,
+   "name": "worm_maw_mandible",
+   "pivotX": 0.5,
+   "pivotY": -0.1,
+   "width": 208
+  },
+  {
+   "file": "worm_maw_mandible_side.png",
+   "height": 216,
+   "name": "worm_maw_mandible_side",
+   "pivotX": -0.15625,
+   "pivotY": -0.07407,
+   "width": 128
+  },
+  {
+   "file": "worm_maw_petal.png",
+   "height": 200,
+   "name": "worm_maw_petal",
+   "pivotX": 0.5,
+   "pivotY": -0.1,
+   "width": 208
+  },
+  {
+   "file": "worm_maw_petal_side.png",
+   "height": 216,
+   "name": "worm_maw_petal_side",
+   "pivotX": -0.15625,
+   "pivotY": -0.07407,
+   "width": 128
+  },
+  {
+   "file": "worm_mound.png",
+   "height": 168,
+   "name": "worm_mound",
+   "pivotX": 0.5,
+   "pivotY": 0.52381,
+   "width": 408
+  },
+  {
+   "file": "worm_mound_back.png",
+   "height": 176,
+   "name": "worm_mound_back",
+   "pivotX": 0.5,
+   "pivotY": 0.43182,
+   "width": 416
+  },
+  {
+   "file": "worm_seg_a.png",
+   "height": 184,
+   "name": "worm_seg_a",
+   "pivotX": 0.5,
+   "pivotY": 0.28261,
+   "width": 304
+  },
+  {
+   "file": "worm_seg_b.png",
+   "height": 184,
+   "name": "worm_seg_b",
+   "pivotX": 0.5,
+   "pivotY": 0.28261,
+   "width": 272
+  },
+  {
+   "file": "worm_seg_c.png",
+   "height": 184,
+   "name": "worm_seg_c",
+   "pivotX": 0.5,
+   "pivotY": 0.28261,
+   "width": 244
+  },
+  {
+   "file": "worm_spines_a.png",
+   "height": 188,
+   "name": "worm_spines_a",
+   "pivotX": 0.5,
+   "pivotY": 0.14894,
+   "width": 424
+  },
+  {
+   "file": "worm_spines_a2.png",
+   "height": 188,
+   "name": "worm_spines_a2",
+   "pivotX": 0.5,
+   "pivotY": 0.14894,
+   "width": 424
+  },
+  {
+   "file": "worm_spines_b.png",
+   "height": 188,
+   "name": "worm_spines_b",
+   "pivotX": 0.5,
+   "pivotY": 0.14894,
+   "width": 392
+  },
+  {
+   "file": "worm_spines_c.png",
+   "height": 188,
+   "name": "worm_spines_c",
+   "pivotX": 0.5,
+   "pivotY": 0.14894,
+   "width": 364
+  },
+  {
+   "file": "worm_tail.png",
+   "height": 204,
+   "name": "worm_tail",
+   "pivotX": 0.5,
+   "pivotY": 0.27451,
+   "width": 312
+  },
+  {
+   "file": "worm_tail_dirt.png",
+   "height": 116,
    "name": "worm_tail_dirt",
    "pivotX": 0.5,
-   "pivotY": 0.3913,
-   "width": 296
+   "pivotY": 0.41379,
+   "width": 320
   }
  ]
 }
