@@ -297,6 +297,59 @@ namespace ClosingCrew.Tests
             Assert.Greater(Vector3.Dot(w.Body.WorldFacing, moved.normalized), 0.7f, "faces the way it walks");
         }
 
+        /// <summary>Juice2 R5: crew carry a slot-coloured patch on each sleeve (Q1), side-on armor uses profile art when
+        /// the library has it (A7), and a shopper's contact shadow is as wide as the build (A44).</summary>
+        [UnityTest]
+        public IEnumerator CrewWearSlotPatchesAndShopperShadowsFollowTheBuild()
+        {
+            GameManager gm = GameManager.Instance;
+            yield return StartNight(gm);
+            CrewMember crew = gm.Crew[0];
+            CharacterRig rig = crew.GetComponentInChildren<CharacterRig>();
+            Assert.IsNotNull(rig);
+            Assume.That(rig.library.Get("slot_patch"), Is.Not.Null, "character library rebuilt after R5");
+            rig.Direction = CharacterDirection.Left;
+            rig.Direction = CharacterDirection.Right;
+            yield return null;
+            yield return null;
+            Assert.IsNotNull(rig.GetComponent<CrewSlotPatch>(), "Q1: the crew rig wears the slot patch");
+            Color slot = Art.SlotColors[crew.slot % Art.SlotColors.Length];
+            int shown = 0;
+            foreach (SpriteRenderer r in rig.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (r.name != "Slot Patch" || !r.enabled) continue;
+                SpriteRenderer sleeve = r.transform.parent.GetComponent<SpriteRenderer>();
+                Assert.AreEqual(sleeve.sortingOrder, r.sortingOrder, "drawn with its sleeve");
+                Assert.AreEqual(slot.r * sleeve.color.r, r.color.r, 0.01f, "slot colour x sleeve shade");
+                Assert.AreEqual(slot.b * sleeve.color.b, r.color.b, 0.01f, "slot colour x sleeve shade");
+                shown++;
+            }
+            Assert.GreaterOrEqual(shown, 1, "at least the near sleeve shows its patch");
+
+            // A7: riot armor side-on is the profile art at full width.
+            crew.armor = GameConfig.RiotArmor;
+            crew.SendMessage("RefreshEquipmentVisuals");
+            yield return null;
+            yield return null;
+            SpriteRenderer armor = rig.Part("Armor");
+            if (CharacterLook.ProfileArmorSprite(rig) != null)
+            {
+                Assert.AreEqual(CharacterLook.ProfileArmorSprite(rig), armor.sprite, "profile armor art side-on");
+                Assert.AreEqual(1f, armor.transform.localScale.x, 0.001f);
+            }
+            else Assert.AreEqual(CharacterLook.ProfileArmorX, armor.transform.localScale.x, 0.001f, "front art squeezed");
+
+            // A44: the shadow follows the shopper's width.
+            Vector3 p = crew.transform.position + Vector3.back * 4f;
+            for (int seed = 0; seed < 6; seed++)
+            {
+                Customer c = Customer.Spawn(gm.WorldRoot, p + Vector3.right * seed, p, p, seed * 37, seed * 11);
+                Assume.That(c.Body, Is.Not.Null);
+                float size = c.GetComponent<BlobShadowLink>().shadow.Size;
+                Assert.That(size, Is.InRange(Customer.WidthMin - 0.001f, Customer.WidthMax + 0.001f), "shadow width = build width");
+            }
+        }
+
         [UnityTest]
         public IEnumerator StoreHasARedNeonShopNDropSignInTheTitleFont()
         {
