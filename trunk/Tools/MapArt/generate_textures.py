@@ -18,6 +18,8 @@ products. Item o added 16 tiles (row 6-7) for the new car models, boxes and cart
 drawn as one picture that VoxelPalette.SideTileMetres stretches across a car's side, not repeated per voxel.
 Juice2 T2 (A8, A10, A21) softened the asphalt stain and added row 8: two clean asphalt variants and a worn checker the
 map mixes in per cell, flat lighter roof tops for the car paints, and the freight truck's cargo-box side.
+Juice2 round 2 (R3) faded every per-voxel border() to a seam (A8b), quietened the concrete and checker tiles, filled
+the atlas's last free cell with "concrete_worn" (72 tiles, still 8 x 9) and lifted the dark car paint and glass (D6).
 
 usage: python generate_textures.py <output dir> [--json-only]     (needs Microsoft Edge; --json-only rewrites atlas.json from the current layout)
 """
@@ -106,9 +108,18 @@ def fine_hatch(x, y, w, h, op=0.4):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#hatchf)" opacity="{op}"/>'
 
 
+# Juice2 A8b (round 2, R3): the per-voxel outline is now a faint seam, not ink. Two neighbouring faces drew 2 x 2.6
+# units of full ink (about 3 px at play zoom), as strong as the InkEdge contour (#15110C, 2 px), so walls and shelves
+# read as grids instead of outlined objects. Every border() is scaled to 0.7 x the width at 0.4 x the opacity; the
+# object silhouette now comes from the ink pass.
+BORDER_WIDTH = 0.7
+BORDER_OPACITY = 0.4
+
+
 def border(w=2.6, op=1.0):
-    """Heavy ink outline round the voxel face: each block reads as a block."""
-    return f'<rect x="{w / 2}" y="{w / 2}" width="{T - w}" height="{T - w}" fill="none" stroke="{INK}" stroke-width="{w}" opacity="{op}"/>'
+    """Faint seam round the voxel face: blocks still read as blocks, but the object's ink contour dominates (A8b)."""
+    w, op = w * BORDER_WIDTH, op * BORDER_OPACITY
+    return f'<rect x="{w / 2:.2f}" y="{w / 2:.2f}" width="{T - w:.2f}" height="{T - w:.2f}" fill="none" stroke="{INK}" stroke-width="{w:.2f}" opacity="{op:.2f}"/>'
 
 
 def line(d, w=2, op=1.0, col=INK):
@@ -273,12 +284,20 @@ def _():
             + rect(34, 8, 1, 48, "#000", 0.25))
 
 
+def concrete_base(grime_seed=11, grime_op=0.18):
+    """Bare poured concrete: aggregate, specks, soft grime kept inside the tile. Every concrete tile starts from it."""
+    return (bg("#77736b") + speckle(9, "#5a5650", 110, 0.5, 0.9) + speckle(10, "#9a958a", 70, 0.5, 0.8) + speckle(110, "#4a4640", 50, 0.6, 0.5)
+            + stones(111, 10, ("#8a857a", "#625e56"), 0.9) + inner_grime(grime_seed, grime_op))
+
+
 @tile("concrete")
 def _():
-    return (bg("#77736b") + speckle(9, "#5a5650", 110, 0.5, 0.9) + speckle(10, "#9a958a", 70, 0.5, 0.8) + speckle(110, "#4a4640", 50, 0.6, 0.5)
-            + stones(111, 10, ("#8a857a", "#625e56"), 0.9) + grime(11, 0.18) + stain(112, 20, 22, 6, "#2a2620", 0.15)
-            + line("M0,0.8 L64,0.8 M0.8,0 L0.8,64", 2.5, 0.9) + line("M10,50 L20,46 L24,52", 1.2, 0.6) + crack(113, 24, 52, -0.4, 18, 0.7, 0.6)
-            + scuffs(114, 5, "#3a362e", 0.3))
+    # Juice2 A8 (round 2, R3): the back-room floor showed the same lip mark, stain and corner joint on every 0.5 m
+    # voxel (12_BackRoom). The lip mark and the full-ink joint along two edges are gone (a faint seam on one edge
+    # stays), the stain is fainter and smaller; MapGenerator mixes in "concrete_worn" on 1 back-room voxel in 3.
+    return (concrete_base() + stain(112, 20, 22, 4, "#2a2620", 0.08)
+            + line("M0,0.8 L64,0.8", 1.0, 0.25) + crack(113, 24, 52, -0.4, 12, 0.6, 0.45)
+            + scuffs(114, 3, "#3a362e", 0.22))
 
 
 @tile("curb")
@@ -350,8 +369,10 @@ def _():
     o += speckle(126, "#ada288", 40, 0.35, 0.6) + speckle(127, "#706656", 40, 0.3, 0.6)     # terrazzo flecks
     o += rect(1, 1, 30, 1, "#928876", 0.4) + rect(33, 33, 30, 1, "#928876", 0.4)            # bevel light on the grey checks
     o += line("M0,32 L64,32 M32,0 L32,64", 1.0, 0.4) + line("M0,32.8 L64,32.8 M32.8,0 L32.8,64", 0.5, 0.25, "#b8ae94")
-    o += scuffs(128, 14, "#2a261c", 0.3, w=0.7) + chips(129, 2, "#4a4436", 0.6, 28, 28, 36, 36, 1.4)   # heel scuffs, chipped grout corner
-    return o + grime(21, 0.12, 9, "#3a2a14") + speckle(22, "#000", 40, 0.2, 0.8)
+    # Juice2 A8 (round 2, R3): the chipped grout corner at the centre and the 14 dark scuffs were the same mark on every
+    # 0.5 m voxel; 6 faint scuffs stay, the chip moved to "checker_worn"'s off-centre crack.
+    o += scuffs(128, 6, "#2a261c", 0.22, w=0.6)
+    return o + inner_grime(21, 0.1, 6, "#3a2a14") + speckle(22, "#000", 40, 0.2, 0.8)
 
 
 @tile("drywall")
@@ -684,7 +705,7 @@ def _():
 def _():
     return (bg("#6a665e") + speckle(54, "#4a4640", 90, 0.5, 0.9) + speckle(55, "#8a857a", 60, 0.5, 0.8) + stones(190, 8, ("#8a857a", "#5a564e"), 0.9)
             + grime(56, 0.2) + stain(191, 30, 36, 9, "#000", 0.25, "#6a5a8a") + crack(192, 2, 50, -0.2, 30, 0.8, 0.6)
-            + line("M2,30 L62,30", 1, 0.5) + line("M0,1 L64,1", 2, 0.8))                                        # control joint
+            + line("M2,30 L62,30", 1, 0.5) + line("M0,1 L64,1", 1.4, 0.4))                                      # control joint (A8b: was 2 / 0.8)
 
 
 @tile("hedge")
@@ -759,8 +780,11 @@ def _():
 # (bottom of the picture = bottom of the panel), so the lower ~30 % stays plain where wheels cut the panel.
 # Juice2 A10: the darkest car paint (the black SUV and vans) is a warm near-black, not #121014, so dark cars keep three
 # brightness steps (roof, flank, rocker shadow) under the night grade. Roof tiles are the flank base x 1.15.
-DARK_PAINT = "#4a3f38"
-DARK_SHOULDER = "#6a5a50"
+# Juice2 round 2 (R3, D6): at night the van and SUV in #4a3f38 still crushed to one slab under the near-black ambient
+# (10b, 06, 07); the paint is lifted again to #5c4f45 with a #806e60 shoulder and a #6a5b4f roof, so the night grade
+# still leaves roof / shoulder / flank / rocker steps.
+DARK_PAINT = "#5c4f45"
+DARK_SHOULDER = "#806e60"
 
 
 def paint_panel(base, light, dark, seed, seams=True):
@@ -892,7 +916,8 @@ def _():
 @tile("car_window")
 def _():
     # tinted glass stretched over 1.2 m x 0.6 m: sky band, slanted reflections, headrests, a dark pillar at the left
-    return (bg("#18202c") + rect(-PAD, -PAD, T + 2 * PAD, 22, "#3e5266", 0.8) + rect(-PAD, 18, T + 2 * PAD, 4, "#e8a050", 0.25)
+    # (R3, D6: the glass base #18202c -> #222c3a, so the glasshouse stays a step above the night black)
+    return (bg("#222c3a") + rect(-PAD, -PAD, T + 2 * PAD, 22, "#3e5266", 0.8) + rect(-PAD, 18, T + 2 * PAD, 4, "#e8a050", 0.25)
             + f'<path d="M18,64 L18,46 Q18,38 26,38 L32,38 Q38,38 38,46 L38,64 Z" fill="#0a0c10" opacity="0.8"/>'
             + poly([(10, 64), (26, -PAD), (36, -PAD), (20, 64)], "#a8c0d4", 0.25) + poly([(40, 64), (50, -PAD), (53, -PAD), (43, 64)], "#c8dce8", 0.2)
             + rect(-PAD, -PAD, 6, T + 2 * PAD, "#08080a") + rect(-PAD, 60, T + 2 * PAD, 8, "#9a9ca0", 0.9) + line("M-4,60 L68,60", 0.8, 0.9)
@@ -978,7 +1003,8 @@ def _():
     o += line("M0,32 L64,32 M32,0 L32,64", 1.0, 0.4) + line("M0,32.8 L64,32.8 M32.8,0 L32.8,64", 0.5, 0.25, "#b8ae94")
     o += f'<ellipse cx="22" cy="40" rx="20" ry="11" fill="#c8bea4" opacity="0.12"/>'                               # buffed path
     o += scuffs(228, 8, "#2a261c", 0.3, w=0.7) + scuffs(229, 3, "#2a261c", 0.4, 40, 4, 60, 24, 1.0)
-    return o + grime(230, 0.1, 6, "#3a2a14") + speckle(231, "#000", 30, 0.2, 0.8)
+    o += chips(129, 2, "#4a4436", 0.6, 30, 46, 36, 52, 1.2)                                                     # chipped grout (R3: off the centre)
+    return o + inner_grime(230, 0.1, 6, "#3a2a14") + speckle(231, "#000", 30, 0.2, 0.8)
 
 
 def roof(base, seed):
@@ -1001,8 +1027,8 @@ def _():
 
 @tile("car_roof_dark")
 def _():
-    # DARK_PAINT #4a3f38 x 1.15: the black SUV and van tops (they were plastic_black)
-    return roof("#554840", 236)
+    # DARK_PAINT #5c4f45 x 1.15: the black SUV and van tops (they were plastic_black; R3 lifted them from #554840)
+    return roof("#6a5b4f", 236)
 
 
 @tile("truck_box")
@@ -1029,6 +1055,18 @@ def _():
     o += scuffs(239, 6, "#5a5244", 0.35, 0, 10, 64, 36) + grime(240, 0.12, 6, "#4a4030") + stain(241, 52, 52, 5, "#6a5a3a", 0.18)
     o += rect(-PAD, 48, T + 2 * PAD, 10, "#000", 0.14) + fine_hatch(-PAD, 48, T + 2 * PAD, 10, 0.45)          # shadow slab
     return (o + line("M-4,1 L68,1 M-4,63 L68,63", 2.4, 1.0) + line("M0.5,0 L0.5,64 M63.5,0 L63.5,64", 1.0, 1.0))  # ink frame
+
+
+# ------------------------------------------------------------------ row 8, last cell (Juice2 round 2, R3)
+@tile("concrete_worn")
+def _():
+    # A8: the back room's second concrete voxel (MapGenerator mixes it in on 1 voxel in 3 by a hash): a pale trowel
+    # patch, a pallet-jack tyre track and an oil spot, all at different places from "concrete"'s marks. It fills the
+    # one free cell of the 8 x 9 atlas, so the atlas keeps its size and every other tile keeps its UVs.
+    o = concrete_base(244, 0.16) + poly([(30, 6), (58, 8), (56, 30), (32, 28)], "#8a857a", 0.25)
+    o += line("M30,6 L58,8 L56,30 L32,28 Z", 0.6, 0.25, "#4a463e")
+    o += line("M6,44 Q30,40 58,46", 2.2, 0.12, "#1a1610") + line("M6,50 Q30,46 58,52", 2.2, 0.12, "#1a1610")    # tyre track
+    return o + stain(245, 14, 18, 4, "#14100c", 0.14, "#6a5a8a") + crack(246, 50, 58, -2.8, 12, 0.6, 0.45) + scuffs(247, 3, "#3a362e", 0.22)
 
 
 # ------------------------------------------------------------------ render

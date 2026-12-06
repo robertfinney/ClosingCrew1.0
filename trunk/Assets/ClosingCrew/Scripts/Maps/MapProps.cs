@@ -264,7 +264,8 @@ namespace ClosingCrew
         /// <summary>
         /// Glow spots for a vehicle model's lamps (Juice2 A10, A21): every cluster of Headlight voxels with an open face
         /// toward -z (the front) and of Taillight voxels open toward +z, one spot per side, centred on the lamp's face
-        /// in mesh space (the MapProps pivot). Headlights (2.5, 2.2, 1.6), tail lights (2.0, 0.3, 0.2).
+        /// in mesh space (the MapProps pivot). Headlights (2.5, 2.2, 1.6), tail lights (2.6, 0.35, 0.2) (round 2, D6: the
+        /// red was too dim to read on a dark flank).
         /// </summary>
         public static List<NightGlow.Spot> LampSpots(VoxelModel m)
         {
@@ -274,7 +275,7 @@ namespace ClosingCrew
             return spots;
         }
 
-        public static readonly Color HeadlightGlow = new Color(2.5f, 2.2f, 1.6f), TaillightGlow = new Color(2.0f, 0.3f, 0.2f);
+        public static readonly Color HeadlightGlow = new Color(2.5f, 2.2f, 1.6f), TaillightGlow = new Color(2.6f, 0.35f, 0.2f);
 
         static void LampSide(VoxelModel m, VoxelTile tile, int dz, Color color, List<NightGlow.Spot> spots)
         {
@@ -296,8 +297,12 @@ namespace ClosingCrew
                         }
                 if (!any) continue;
                 Vector3 c = (min + max) * 0.5f - new Vector3(e.x * 0.5f, 0f, e.z * 0.5f);
-                float r = Mathf.Clamp(Mathf.Max(max.x - min.x, max.y - min.y) * 0.75f, 0.12f, 0.3f);
-                spots.Add(new NightGlow.Spot { position = c, normal = new Vector3(0f, 0f, dz), radius = r, color = color });
+                // Round 2 (D6): the halo reaches further past the lamp (x 1, 0.18-0.4 m; was x 0.75, 0.12-0.3 m) and the
+                // core is the lamp's own size, so a lamp at night reads at play zoom.
+                float size = Mathf.Max(max.x - min.x, max.y - min.y);
+                float r = Mathf.Clamp(size, 0.18f, 0.4f);
+                float core = Mathf.Clamp(size * 0.5f, 0.08f, r * 0.6f);
+                spots.Add(new NightGlow.Spot { position = c, normal = new Vector3(0f, 0f, dz), radius = r, core = core, color = color });
             }
         }
 

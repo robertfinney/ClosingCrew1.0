@@ -1,0 +1,13 @@
+diff --git a/trunk/Assets/ClosingCrew/Tests/PlayMode/StyleGuideTests.cs b/trunk/Assets/ClosingCrew/Tests/PlayMode/StyleGuideTests.cs
+index 6170a4e7..6a12aed6 100644
+--- a/trunk/Assets/ClosingCrew/Tests/PlayMode/StyleGuideTests.cs
++++ b/trunk/Assets/ClosingCrew/Tests/PlayMode/StyleGuideTests.cs
+@@ -305,7 +305,7 @@ namespace ClosingCrew.Tests
+             Rect uv = VoxelPalette.TileUV(VoxelTile.CardboardPrint);
+             Assert.AreEqual(uv.width, m.mainTextureScale.x, 1e-4f);
+             Assert.AreEqual(uv.xMin, m.mainTextureOffset.x, 1e-4f);
+-            Assert.AreEqual(71, VoxelPalette.TileCount); // 64 + Juice2 T2's row 8 (floor variants, car roofs, truck box)
++            Assert.AreEqual(72, VoxelPalette.TileCount); // 64 + Juice2 T2's row 8 (floor variants, car roofs, truck box) + R3's concrete_worn
+         }
+ 
+         [Test]

@@ -260,8 +260,9 @@ namespace ClosingCrew
             l.shadows = LightShadows.None;
             l.enabled = false;
             sl.lamp = l;
-            // A9: the head's glowing core, seen from above; it copies this lamp's fade and stutter.
-            LampGlow(g.transform, new Vector3(0f, StreetLightHeadY + 0.05f, -0.75f), 0.6f, 0.55f, SodiumGlow).follow = sl;
+            // A9: the head's glowing core, seen from above; it copies this lamp's fade and stutter. Round 2 (D7): a 0.15 m
+            // core (it was a 0.55 m disc that blew out to a white sticker) in an ink ring, inside a 0.6 m amber halo.
+            LampGlow(g.transform, new Vector3(0f, StreetLightHeadY + 0.05f, -0.75f), 0.6f, 0.15f, 0.6f, SodiumGlow).follow = sl;
             dayNight.streetLights.Add(sl);
             info.streetLights++;
             return sl;
@@ -415,21 +416,25 @@ namespace ClosingCrew
         }
 
         /// <summary>A camera-facing night glow (normal zero) at a local point, pulled toward the isometric camera so the
-        /// lamp's own voxels don't hide it.</summary>
-        static NightGlow LampGlow(Transform t, Vector3 local, float pull, float radius, Color color)
+        /// lamp's own voxels don't hide it: an inked core of radius <paramref name="core"/> inside a flat halo out to
+        /// <paramref name="halo"/> (round 2, D7).</summary>
+        static NightGlow LampGlow(Transform t, Vector3 local, float pull, float core, float halo, Color color)
         {
             NightGlow glow = t.gameObject.AddComponent<NightGlow>();
             glow.spots.Add(new NightGlow.Spot
             {
                 position = local + t.InverseTransformDirection(NightGlow.IsoCamera * Vector3.back) * pull,
-                radius = radius,
+                radius = halo,
+                core = core,
+                ink = true,
                 color = color,
             });
             return glow;
         }
 
-        /// <summary>Lit lamp colours (Juice2 A9): sodium #FFAD5C and store warm white #FFB86B, HDR.</summary>
-        static readonly Color SodiumGlow = new Color(1f, 0.68f, 0.36f) * 2.4f, StoreLampGlow = new Color(1f, 0.72f, 0.42f) * 3f;
+        /// <summary>Lit lamp colours (Juice2 A9): sodium #FFAD5C and store warm white #FFB86B, HDR. Round 2 (D7): x 1.6 and
+        /// x 2 (were x 2.4 and x 3), so the cores stay amber under the tonemapper instead of clipping to white.</summary>
+        static readonly Color SodiumGlow = new Color(1f, 0.68f, 0.36f) * 1.6f, StoreLampGlow = new Color(1f, 0.72f, 0.42f) * 2f;
 
         void Car(Transform parent, Vector3 world, float yaw)
         {
@@ -470,7 +475,8 @@ namespace ClosingCrew
             }
 
             /// <summary>Swaps 1 floor voxel in <paramref name="oneIn"/> of tile <paramref name="from"/> for the variant
-            /// <paramref name="to"/>, picked by a hash of the voxel (Juice2 A8: the checker's scuffs stop repeating).</summary>
+            /// <paramref name="to"/>, picked by a hash of the voxel (Juice2 A8: the checker's scuffs and, since round 2's
+            /// R3, the concrete's marks stop repeating). The hash doesn't touch the shared rng, so layouts stay the same.</summary>
             public void VaryFloor(VoxelTile from, VoxelTile to, int oneIn, int seed)
             {
                 byte a = VoxelPalette.M(from), b = VoxelPalette.M(to);
@@ -560,6 +566,7 @@ namespace ClosingCrew
             b.Floor(24, 36, 40, 44, VoxelTile.Frost);
             b.Floor(40, 32, 64, 44, VoxelTile.Concrete);
             b.VaryFloor(VoxelTile.Checker, VoxelTile.CheckerWorn, 3, info.seed);
+            b.VaryFloor(VoxelTile.Concrete, VoxelTile.ConcreteWorn, 3, info.seed + 1); // the back room (Juice2 round 2, R3: A8)
 
             // exterior brick walls, front windows, entrances, sign
             // Camera-side walls (south front, west side) are cut away like the mockups so the interior reads.
@@ -599,7 +606,7 @@ namespace ClosingCrew
                 float x = 4f + i * 4f;
                 Transform lane = Room(t, MapRoomKind.Checkout, "Lane " + (i + 1), b.L(x, 0, 7), new Vector3(3, 2, 4)).transform;
                 GameObject checkout = Prop("Checkout", lane, Vector3.zero, 0f, "Checkout Counter");
-                LampGlow(checkout.transform, new Vector3(0f, 2.45f, 1.15f), 0.3f, 0.3f, StoreLampGlow); // the lane lamp (A9)
+                LampGlow(checkout.transform, new Vector3(0f, 2.45f, 1.15f), 0.3f, 0.1f, 0.3f, StoreLampGlow); // the lane lamp (A9, D7)
             }
 
             // 3 bathrooms (x 0-12, z 36-44) off a corridor
@@ -676,10 +683,14 @@ namespace ClosingCrew
             Prop("WineRack", liq, new Vector3(2f, 0, 2.5f), 0f);
             Prop("LiquorCounter", liq, new Vector3(-2.5f, 0, -3.5f), 0f);
 
-            // Juice2 A2: range 0.7 x spacing (11.2 m, was 15.2) and intensity 22 (was 18) open dark gaps between the
-            // pools: about 1.33 at a pool centre against 0.2 midway between two fixtures (URP falloff), over 4 : 1 with
-            // the night ambient added. The two front rows (z 8 and 24, the sales floor) cast shadows.
-            CeilingLights(b, 4f, 16f, 8f, 0.7f, 22f, 32f);
+            // Juice2 A2: separate pools with dark gaps. At range 0.7 x spacing (11.2 m) and intensity 22 the floor still
+            // read as one even wash in 05_Night: the light fell to 0.6 only 4 m out and 0.3 at 6 m, so the 8 m gaps
+            // between the fixtures were barely darker than the pool rims. Round 2 (R3) uses the evaluation's fallback,
+            // range 0.6 x spacing (9.6 m) and intensity 26. URP's smooth range window then gives, on the floor 4 m
+            // below a fixture: 1.53 at the pool centre, 0.63 at 4 m, 0.23 at 6 m and 0.04 midway between two fixtures
+            // (both counted) - about 38 : 1 without ambient, over 4 : 1 with the night ambient. The two front rows
+            // (z 8 and 24, the sales floor) cast shadows.
+            CeilingLights(b, 4f, 16f, 8f, 0.6f, 26f, 32f);
 
             // customer service desk by the entrance, cardboard baler in the back room (the game's service desk and baler tasks)
             Transform desk = Room(t, MapRoomKind.ServiceDesk, "Customer Service", b.L(40.5f, 0, 9.5f), new Vector3(3.5f, 2, 2.5f)).transform;
@@ -858,6 +869,7 @@ namespace ClosingCrew
 
             b.Floor(0, 0, 14, 11, VoxelTile.WoodFloor);
             b.Floor(14, 0, 20, 7, VoxelTile.Concrete);
+            b.VaryFloor(VoxelTile.Concrete, VoxelTile.ConcreteWorn, 3, info.seed + 100 + n); // the garage (A8)
             b.WallX(0, 0, 14, H, siding);
             b.WallX(10.5f, 0, 14, H, siding);
             b.WallZ(0, 0, 11, H, siding);
@@ -963,6 +975,7 @@ namespace ClosingCrew
             Room(t, MapRoomKind.CorporateBuilding, "Corporate Building " + n + " (first floor)", b.L(22, 2.25f, 15), new Vector3(W, H, D));
             b.Floor(0, 0, 44, 30, VoxelTile.Carpet);
             b.Floor(14, 0, 33.5f, 10, VoxelTile.Concrete);
+            b.VaryFloor(VoxelTile.Concrete, VoxelTile.ConcreteWorn, 3, info.seed + 200 + n); // the lobby (A8)
             // shell: glass curtain wall at the front, panels elsewhere
             float hF = b.Exterior(Vector3.back, H), hB = b.Exterior(Vector3.forward, H), hL = b.Exterior(Vector3.left, H), hR = b.Exterior(Vector3.right, H);
             b.WallX(0, 0, 44, hF, VoxelTile.CorpPanel);
