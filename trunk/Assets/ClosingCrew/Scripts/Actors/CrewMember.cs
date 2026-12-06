@@ -377,12 +377,13 @@ namespace ClosingCrew
             }
             swingTimer = 0.15f;
             swings++;
+            if (meleeHitSwing == swings) { meleeHitCount = 0; meleeHitKill = false; } // the byte wrapped onto an old landed swing: start afresh
             GameManager gm = GameManager.Instance;
             Transform world = gm != null ? gm.WorldRoot : null;
             if (w.cls == WeaponClass.Flame) { FlameCone(w, world); return; }
             if (w.ranged)
             {
-                Vector3 muzzle = transform.position + Vector3.up * 1f + facing * 0.6f;
+                Vector3 muzzle = MuzzlePoint;
                 int n = Mathf.Max(1, w.pellets);
                 for (int i = 0; i < n; i++)
                 {
@@ -417,9 +418,65 @@ namespace ClosingCrew
                     // Store objects (pallets / boxes): only the closest one per swing.
                     if (d < nearestObjectD) { nearestObjectD = d; nearestObject = h; }
                 }
-                else h.ReceiveHit(w.damage, Team.Crew, this);
+                else MeleeHit(h, w.damage);
             }
             if (nearestObject != null) nearestObject.ReceiveHit(w.damage, Team.Crew, this);
+            if (meleeHitSwing == swings) PlayMeleeHitFx(); // R2 / D4: this swing's landed hits (Health.ReceiveMeleeHit), once
+        }
+
+        /// <summary>Where this crew member's shots leave the gun (host and LAN clients: the muzzle flash, D19).</summary>
+        public Vector3 MuzzlePoint { get { return transform.position + Vector3.up * 1f + facing * 0.6f; } }
+
+        // ---------------------------------------------------------------- melee feedback (A12, R2 / D4)
+
+        /// <summary>R2 / A12: the striker's shake for a landed melee swing, and for one that kills. The visible shake
+        /// is trauma squared times ScreenShake.MaxOffset (0.35): 0.3 is about 0.03 units (2-3 px at ortho 7), 0.4 about
+        /// 0.056. ScreenShake.MeleeHit (0.12, 0.005 units) could not be seen.</summary>
+        public const float MeleeShake = 0.3f, MeleeKillShake = 0.4f;
+        /// <summary>Melee hits of one swing sent to LAN clients (each gets its spark; the rest of a wide sweep share them).</summary>
+        public const int NetMeleeHits = 3;
+
+        readonly Vector3[] meleeHitPoints = new Vector3[NetMeleeHits];
+        int meleeHitCount;
+        bool meleeHitKill;
+        // The swing (swings counter) the hits above belong to, and on LAN clients the last one played.
+        byte meleeHitSwing;
+        bool meleeNetSeen;
+
+        /// <summary>A melee blow on a body: a Health takes it as a melee hit (its feedback is this swing's), anything
+        /// else as a plain hit.</summary>
+        void MeleeHit(Hittable h, float damage)
+        {
+            Health hh = h as Health;
+            if (hh != null) hh.ReceiveMeleeHit(damage, this);
+            else h.ReceiveHit(damage, Team.Crew, this);
+        }
+
+        /// <summary>
+        /// R2 / D4: Health.ReceiveMeleeHit reports a blow of this crew member's current swing that drew damage: where
+        /// its spark flies and whether it killed. Host only; the swing's hits go to LAN clients in the snapshot.
+        /// </summary>
+        public void NoteMeleeHit(Vector3 at, bool killed)
+        {
+            if (meleeHitSwing != swings) { meleeHitSwing = swings; meleeHitCount = 0; meleeHitKill = false; }
+            if (meleeHitCount < NetMeleeHits) meleeHitPoints[meleeHitCount++] = at;
+            meleeHitKill |= killed;
+        }
+
+        /// <summary>
+        /// A12 / R2: the feedback of this swing's landed hits, played once per swing and the same on every PC (the host
+        /// right after the swing, LAN clients when the snapshot brings it): an inked hit spark at each hit, this crew
+        /// member's own hit-stop (40 ms, 70 ms when the swing killed) and, on the PC that plays this crew member only,
+        /// a <see cref="MeleeShake"/> (<see cref="MeleeKillShake"/>). Hit-stop is per Animator, never Time.timeScale.
+        /// </summary>
+        void PlayMeleeHitFx()
+        {
+            if (meleeHitCount == 0) return;
+            GameManager gm = GameManager.Instance;
+            Transform world = gm != null && gm.WorldRoot != null ? gm.WorldRoot : transform.parent;
+            for (int i = 0; i < meleeHitCount; i++) Vfx.HitSpark(world, meleeHitPoints[i], true);
+            if (Body != null && Body.rig != null) Body.rig.HitStop(meleeHitKill ? CharacterRig.KillHitStopTime : CharacterRig.AttackerHitStopTime);
+            if (Net.IsLocalSlot(slot)) ScreenShake.Add(meleeHitKill ? MeleeKillShake : MeleeShake);
         }
 
         float nextFlameSound;
@@ -1063,6 +1120,10 @@ namespace ClosingCrew
             w.Write(pickupActs);
             w.Write(useActs);
             w.Write(swings);
+            // R2 / D4: the last swing that landed, with up to NetMeleeHits spark points and whether it killed.
+            w.Write(meleeHitSwing);
+            w.Write((byte)(meleeHitCount | (meleeHitKill ? 128 : 0)));
+            for (int i = 0; i < meleeHitCount; i++) { w.Write(meleeHitPoints[i].x); w.Write(meleeHitPoints[i].y); w.Write(meleeHitPoints[i].z); }
             w.Write(stamina.current);
             w.Write((byte)StaffOrder);
             // Ammo: only the kinds carried (count, then kind + rounds), to keep the snapshot small.
@@ -1072,6 +1133,23 @@ namespace ClosingCrew
             for (int i = 1; i < ammo.Length; i++) if (ammo[i] > 0) { w.Write((byte)i); w.Write((byte)Mathf.Clamp(ammo[i], 0, 255)); }
             // Crafting progress (7 bits) and taped armor (top bit) share a byte.
             w.Write((byte)(Mathf.RoundToInt(CraftProgress * 127f) | (armor != null && TapedArmor == armor ? 128 : 0)));
+        }
+
+        /// <summary>R2 / D4, LAN client: the host's last landed swing. A new one plays the same feedback as on the host
+        /// (PlayMeleeHitFx); the first snapshot only takes note, so a client joining late does not replay an old hit.</summary>
+        void ReadNetMeleeHits(BinaryReader r)
+        {
+            byte hitSwing = r.ReadByte();
+            int packed = r.ReadByte();
+            int n = Mathf.Min(packed & 127, NetMeleeHits);
+            for (int i = 0; i < n; i++) meleeHitPoints[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            for (int i = n; i < (packed & 127); i++) { r.ReadSingle(); r.ReadSingle(); r.ReadSingle(); }
+            bool fresh = meleeNetSeen && hitSwing != meleeHitSwing;
+            meleeNetSeen = true;
+            meleeHitSwing = hitSwing;
+            meleeHitCount = n;
+            meleeHitKill = (packed & 128) != 0;
+            if (fresh) PlayMeleeHitFx();
         }
 
         /// <summary>LAN client: applies a crew member's state from the host's snapshot taken at serverTime.</summary>
@@ -1138,6 +1216,7 @@ namespace ClosingCrew
                 FlamePuff.Burst(g != null ? g.WorldRoot : null, transform.position + Vector3.up * 1f + facing * 0.6f, facing, CurrentWeapon.range);
             }
             swings = newSwings;
+            ReadNetMeleeHits(r);
             stamina.SetReplicated(r.ReadSingle(), Time.time);
             replicaOrder = (StaffCommand)Mathf.Clamp(r.ReadByte(), 0, 3);
             System.Array.Clear(ammo, 0, ammo.Length);

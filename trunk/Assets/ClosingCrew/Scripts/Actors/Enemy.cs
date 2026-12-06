@@ -33,6 +33,9 @@ namespace ClosingCrew
         public bool Ambusher { get { return ambusher; } }
         /// <summary>Counts attacks so LAN clients play the attack animation.</summary>
         public byte attacks;
+        /// <summary>LAN client: when the host's last attack of this enemy arrived (R2 / D4: a crew member's health
+        /// drop only sparks on the side of an enemy that actually swung, see Health.HitFx).</summary>
+        public float LastAttackTime { get; private set; } = float.NegativeInfinity;
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
@@ -378,6 +381,9 @@ namespace ClosingCrew
         /// <summary>An elite (from work day 5): bigger, tougher, faster, glowing, and it always drops loot.</summary>
         public bool Elite { get; private set; }
 
+        /// <summary>The elite's warm mark: its glow light (PC), or its backlight sprite's tint (Mobile, A47).</summary>
+        public static readonly Color EliteGold = new Color(1f, 0.7f, 0.25f);
+
         /// <summary>Host (and a LAN client on spawn, for the look): makes this enemy an elite.</summary>
         public void MakeElite()
         {
@@ -386,14 +392,18 @@ namespace ClosingCrew
             if (Net.Simulates && health != null) health.Init(health.max * Difficulty.EliteHealth);
             if (mover != null) mover.SetSpeed(mover.speed * Difficulty.EliteSpeed);
             transform.localScale *= Difficulty.EliteScale;
-            // A gold ring under its feet and a warm glow mark it out at gameplay zoom.
-            GameObject ring = Art.Prim(PrimitiveType.Cylinder, "EliteRing", transform, new Vector3(0f, 0.03f, 0f), new Vector3(1.4f, 0.01f, 1.4f), new Color(1f, 0.78f, 0.2f), false);
-            Renderer rr = ring.GetComponent<Renderer>();
-            if (rr != null) rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // A warm glow marks it out at gameplay zoom. No ring under its feet: the user removed every ground ring
+            // (2026-12-06). R2 / A47: on Mobile the glow is no extra light; its backlight sprite turns gold instead.
+            if (Vfx.Mobile)
+            {
+                SpriteRenderer aura = Body != null && Body.rig != null ? Body.rig.Part("Backlight") : null;
+                if (aura != null) aura.color = EliteGold;
+                return;
+            }
             GameObject lightGo = Art.Empty("EliteGlow", transform, transform.position + Vector3.up * 1.5f);
             Light glow = lightGo.AddComponent<Light>();
             glow.type = LightType.Point;
-            glow.color = new Color(1f, 0.7f, 0.25f);
+            glow.color = EliteGold;
             glow.range = 3.5f;
             glow.intensity = 2.5f;
         }
@@ -437,6 +447,7 @@ namespace ClosingCrew
             if (attackCount != attacks)
             {
                 attacks = attackCount;
+                LastAttackTime = Time.time;
                 if (Body != null && !isDead) Body.PuppetAttack(transform.position + facing);
             }
             if (isDead && !dead)
@@ -467,7 +478,8 @@ namespace ClosingCrew
                 h.visual.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 h.visual.localPosition = new Vector3(0f, 0.3f, 0f);
             }
-            Destroy(gameObject, 1.5f);
+            // R2 / D3: the body fades over the last 0.6 s of this (EnemyController.UpdateCorpseFade, every PC).
+            Destroy(gameObject, EnemyController.GameCorpseLinger);
         }
     }
 

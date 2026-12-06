@@ -106,12 +106,15 @@ namespace ClosingCrew
             // A scorched, glowing spill under animated 2D flipbook flames (Style Guide item q: no 3D flame boxes).
             ScorchDecal(go.transform, d);
             f.particles = Vfx.BuildFire(go.transform, f.radius);
-            GameObject lightGo = Art.Empty("Glow", go.transform, at + Vector3.up * 1.5f);
-            f.glow = lightGo.AddComponent<Light>();
-            f.glow.type = LightType.Point;
-            f.glow.color = new Color(1f, 0.55f, 0.2f);
-            f.glow.range = f.radius * 3f;
-            f.glow.intensity = 3f;
+            if (!Vfx.Mobile) // R2 / A47: no extra light per fire on Mobile (the scorch decal and flames still glow)
+            {
+                GameObject lightGo = Art.Empty("Glow", go.transform, at + Vector3.up * 1.5f);
+                f.glow = lightGo.AddComponent<Light>();
+                f.glow.type = LightType.Point;
+                f.glow.color = new Color(1f, 0.55f, 0.2f);
+                f.glow.range = f.radius * 3f;
+                f.glow.intensity = 3f;
+            }
             if (announce) GameManager.Post((owner != null ? owner.DisplayName : "Someone") + "'s " + what + " bursts into flames!");
             return f;
         }

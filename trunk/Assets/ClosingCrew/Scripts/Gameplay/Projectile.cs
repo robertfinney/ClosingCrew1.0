@@ -33,7 +33,7 @@ namespace ClosingCrew
                 ScreenShake.Add(BlastShake(Style)); // A30: the blast shakes every PC's view, as on the host
             }
             else if (Style == ProjectileStyle.Shock) Vfx.ShockImpact(parent, transform.position);
-            else if (hit && SparksOnHit(Style)) Vfx.HitSpark(parent, transform.position, true); // A12, as on the host
+            else if (hit && SparksOnHit(Style) && TakeSpark()) Vfx.HitSpark(parent, transform.position, true); // A12, as on the host
             if (firedHere == 1 && hit) FeelHit(Style); // our own shot despawned on a target: it hit
         }
 
@@ -124,12 +124,91 @@ namespace ClosingCrew
         public static Projectile Fire(Transform parent, Vector3 origin, Vector3 dir, float damage, float range, Team team, CrewMember owner,
                                       ProjectileStyle style, float speed, float explodeRadius, float explodeDamage)
         {
+            return Fire(parent, origin, dir, damage, range, team, owner, style, speed, explodeRadius, explodeDamage, origin);
+        }
+
+        /// <summary>
+        /// LAN client: a crew member's shot from the host's snapshot (NetEntities). R2 / D19: the snapshot first shows
+        /// it a little way down its flight, so its muzzle flash goes to the shooter's muzzle (the crew member just behind
+        /// it on its line, <see cref="ReplicaOwner"/>), as on the host; with no such crew member, where it appeared.
+        /// </summary>
+        public static Projectile FireReplica(Transform parent, Vector3 at, Vector3 dir, ProjectileStyle style)
+        {
+            CrewMember shooter = ReplicaOwner(at, dir);
+            return Fire(parent, at, dir, 0f, 1f, Team.Crew, shooter, style, 0f, 0f, 0f, shooter != null ? shooter.MuzzlePoint : at);
+        }
+
+        /// <summary>How far behind its first snapshot position a replicated shot still looks for its shooter (the
+        /// fastest shot's flight over a snapshot or two), and how far to the side of its line.</summary>
+        public const float ReplicaOwnerBack = 12f, ReplicaOwnerSide = 1f;
+
+        /// <summary>The living crew member whose muzzle lies on the shot's line, behind it, nearest the line.</summary>
+        public static CrewMember ReplicaOwner(Vector3 at, Vector3 dir)
+        {
+            GameManager gm = GameManager.Instance;
+            dir.y = 0f;
+            if (gm == null || dir.sqrMagnitude < 1e-6f) return null;
+            dir.Normalize();
+            CrewMember best = null;
+            float bestScore = float.MaxValue;
+            for (int i = 0; i < gm.Crew.Count; i++)
+            {
+                CrewMember c = gm.Crew[i];
+                if (c == null || !c.IsAlive) continue;
+                Vector3 back = at - c.MuzzlePoint;
+                back.y = 0f;
+                float along = Vector3.Dot(back, dir);
+                if (along < -0.5f || along > ReplicaOwnerBack) continue;
+                float side = (back - dir * along).magnitude;
+                if (side > ReplicaOwnerSide) continue;
+                float score = side + along * 0.05f;
+                if (score < bestScore) { bestScore = score; best = c; }
+            }
+            return best;
+        }
+
+        // ---------------------------------------------------------------- shotgun volleys (R2 / D18)
+
+        /// <summary>R2 / D18: hit sparks one shotgun shot throws at most (from its first pellets to land).</summary>
+        public const int VolleySparks = 3;
+
+        /// <summary>The pellets of one shot: fired in one frame by one crew member (host), or arriving in one snapshot
+        /// (LAN client), so every PC groups them the same way.</summary>
+        sealed class Volley { public int sparks; }
+
+        static Volley volley;
+        static int volleyFrame = -1;
+        static CrewMember volleyOwner;
+        Volley shot;
+
+        /// <summary>A pellet of a new shot starts a volley (true: it gets the shot's one muzzle flash); the rest of the
+        /// shot join it.</summary>
+        static bool StartsVolley(Projectile p, CrewMember owner)
+        {
+            bool fresh = volley == null || volleyFrame != Time.frameCount || volleyOwner != owner;
+            if (fresh) { volley = new Volley(); volleyFrame = Time.frameCount; volleyOwner = owner; }
+            p.shot = volley;
+            return fresh;
+        }
+
+        /// <summary>A hit spark for this shot's landed hit: always, except past a shotgun volley's first <see cref="VolleySparks"/>.</summary>
+        bool TakeSpark()
+        {
+            return shot == null || shot.sparks++ < VolleySparks;
+        }
+
+        static Projectile Fire(Transform parent, Vector3 origin, Vector3 dir, float damage, float range, Team team, CrewMember owner,
+                               ProjectileStyle style, float speed, float explodeRadius, float explodeDamage, Vector3 flashAt)
+        {
             GameObject go = Art.Empty("Projectile", parent, origin);
             Projectile p = go.AddComponent<Projectile>();
             p.Style = style;
             if (style == ProjectileStyle.Shock) Vfx.BuildShockBolt(go.transform); // Style Guide item p: green electrical energy particles
             else p.look = BuildLook(go.transform, style, dir);
-            if (parent != null) Vfx.MuzzleFlash(parent, origin, style); // A5: green for the shock rifle only, warm for every other gun, none for bows and throws
+            // A5: green for the shock rifle only, warm for every other gun, none for bows and throws.
+            // R2 / D18: one flash (and one flash light) per shotgun shot, not one per pellet (it was 8 of each).
+            bool flash = style != ProjectileStyle.Pellet || StartsVolley(p, owner);
+            if (parent != null && flash) Vfx.MuzzleFlash(parent, flashAt, style);
             p.direction = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
             if (speed > 0f) p.speed = speed;
             p.damage = damage;
@@ -184,7 +263,7 @@ namespace ClosingCrew
         {
             if (!Net.Simulates) // LAN client: the host moves projectiles and applies hits
             {
-                if (firedHere == 0) firedHere = FiredHere() ? 1 : -1;
+                if (firedHere == 0) firedHere = owner != null ? (Net.IsLocalSlot(owner.slot) ? 1 : -1) : FiredHere() ? 1 : -1;
                 return;
             }
             float step = speed * Time.deltaTime;
@@ -200,7 +279,7 @@ namespace ClosingCrew
                     h.ReceiveHit(damage, team, owner);
                     if (explodeRadius > 0f) Explode();
                     else if (Style == ProjectileStyle.Shock) Vfx.ShockImpact(transform.parent, transform.position);
-                    else if (SparksOnHit(Style)) Vfx.HitSpark(transform.parent, transform.position, true); // A12
+                    else if (SparksOnHit(Style) && TakeSpark()) Vfx.HitSpark(transform.parent, transform.position, true); // A12
                     if (owner != null && Net.IsLocalSlot(owner.slot)) FeelHit(Style);
                     if (Style == ProjectileStyle.Shock) Vfx.ReleaseShockBolt(transform); // the orb / arcs / light go back to the VFX pool
                     Destroy(gameObject);
