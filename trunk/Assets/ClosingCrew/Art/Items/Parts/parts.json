@@ -654,63 +654,63 @@
   },
   {
    "file": "gear_AlienPlating.png",
-   "height": 292,
+   "height": 308,
    "item": "AlienPlating",
    "kind": "gear",
    "name": "gear_AlienPlating",
    "pivotX": 0.5,
-   "pivotY": 0.06849,
-   "width": 208
+   "pivotY": 0.09091,
+   "width": 224
   },
   {
    "file": "gear_Axe.png",
-   "height": 316,
+   "height": 332,
    "item": "Axe",
    "kind": "gear",
    "name": "gear_Axe",
-   "pivotX": 0.22222,
-   "pivotY": 0.09494,
-   "width": 108
+   "pivotX": 0.16129,
+   "pivotY": 0.16265,
+   "width": 124
   },
   {
    "file": "gear_BarbedWireBat.png",
-   "height": 332,
+   "height": 348,
    "item": "BarbedWireBat",
    "kind": "gear",
    "name": "gear_BarbedWireBat",
-   "pivotX": 0.5,
-   "pivotY": 0.09036,
-   "width": 72
+   "pivotX": 0.34091,
+   "pivotY": 0.15517,
+   "width": 88
   },
   {
    "file": "gear_BaseballBat.png",
-   "height": 328,
+   "height": 344,
    "item": "BaseballBat",
    "kind": "gear",
    "name": "gear_BaseballBat",
-   "pivotX": 0.5,
-   "pivotY": 0.08537,
-   "width": 48
+   "pivotX": 0.28125,
+   "pivotY": 0.15116,
+   "width": 64
   },
   {
    "file": "gear_BoxCutter.png",
-   "height": 140,
+   "height": 156,
    "item": "BoxCutter",
    "kind": "gear",
    "name": "gear_BoxCutter",
-   "pivotX": 0.45455,
-   "pivotY": 0.14286,
-   "width": 44
+   "pivotX": 0.26667,
+   "pivotY": 0.34615,
+   "width": 60
   },
   {
    "file": "gear_Breastplate.png",
-   "height": 332,
+   "height": 348,
    "item": "Breastplate",
    "kind": "gear",
    "name": "gear_Breastplate",
    "pivotX": 0.5,
-   "pivotY": 0.1506,
-   "width": 228
+   "pivotY": 0.16667,
+   "width": 244
   },
   {
    "file": "gear_Breastplate_back.png",
@@ -724,13 +724,13 @@
   },
   {
    "file": "gear_BulletproofVest.png",
-   "height": 296,
+   "height": 312,
    "item": "BulletproofVest",
    "kind": "gear",
    "name": "gear_BulletproofVest",
    "pivotX": 0.5,
-   "pivotY": 0.10135,
-   "width": 224
+   "pivotY": 0.12179,
+   "width": 240
   },
   {
    "file": "gear_BulletproofVest_back.png",
@@ -744,93 +744,93 @@
   },
   {
    "file": "gear_Chainsaw.png",
-   "height": 394,
+   "height": 410,
    "item": "Chainsaw",
    "kind": "gear",
    "name": "gear_Chainsaw",
-   "pivotX": 0.53521,
-   "pivotY": 0.09137,
-   "width": 142
+   "pivotX": 0.53165,
+   "pivotY": 0.10732,
+   "width": 158
   },
   {
    "file": "gear_CombatShotgun.png",
-   "height": 436,
+   "height": 452,
    "item": "CombatShotgun",
    "kind": "gear",
    "name": "gear_CombatShotgun",
-   "pivotX": 0.53061,
-   "pivotY": 0.23394,
-   "width": 98
+   "pivotX": 0.52632,
+   "pivotY": 0.24336,
+   "width": 114
   },
   {
    "file": "gear_CompositeBow.png",
-   "height": 344,
+   "height": 360,
    "item": "CompositeBow",
    "kind": "gear",
    "name": "gear_CompositeBow",
-   "pivotX": 0.80952,
+   "pivotX": 0.76,
    "pivotY": 0.5,
-   "width": 84
+   "width": 100
   },
   {
    "file": "gear_Crossbow.png",
-   "height": 360,
+   "height": 376,
    "item": "Crossbow",
    "kind": "gear",
    "name": "gear_Crossbow",
-   "pivotX": 0.5283,
-   "pivotY": 0.25,
-   "width": 212
+   "pivotX": 0.52632,
+   "pivotY": 0.26064,
+   "width": 228
   },
   {
    "file": "gear_Crowbar.png",
-   "height": 320,
+   "height": 336,
    "item": "Crowbar",
    "kind": "gear",
    "name": "gear_Crowbar",
-   "pivotX": 0.68421,
-   "pivotY": 0.0625,
-   "width": 76
+   "pivotX": 0.5,
+   "pivotY": 0.15476,
+   "width": 92
   },
   {
    "file": "gear_DoubleBarrelShotgun.png",
-   "height": 440,
+   "height": 456,
    "item": "DoubleBarrelShotgun",
    "kind": "gear",
    "name": "gear_DoubleBarrelShotgun",
-   "pivotX": 0.52083,
-   "pivotY": 0.23182,
-   "width": 96
+   "pivotX": 0.51786,
+   "pivotY": 0.24123,
+   "width": 112
   },
   {
    "file": "gear_FireAxe.png",
-   "height": 308,
+   "height": 324,
    "item": "FireAxe",
    "kind": "gear",
    "name": "gear_FireAxe",
-   "pivotX": 0.23333,
-   "pivotY": 0.07792,
-   "width": 120
+   "pivotX": 0.17647,
+   "pivotY": 0.16049,
+   "width": 136
   },
   {
    "file": "gear_Flamethrower.png",
-   "height": 376,
+   "height": 392,
    "item": "Flamethrower",
    "kind": "gear",
    "name": "gear_Flamethrower",
-   "pivotX": 0.40909,
-   "pivotY": 0.16489,
-   "width": 132
+   "pivotX": 0.47297,
+   "pivotY": 0.17857,
+   "width": 148
   },
   {
    "file": "gear_FootballGear.png",
-   "height": 180,
+   "height": 196,
    "item": "FootballGear",
    "kind": "gear",
    "name": "gear_FootballGear",
    "pivotX": 0.5,
-   "pivotY": -0.54444,
-   "width": 228
+   "pivotY": -0.45918,
+   "width": 244
   },
   {
    "file": "gear_FootballGear_back.png",
@@ -884,13 +884,13 @@
   },
   {
    "file": "gear_FullPlate.png",
-   "height": 344,
+   "height": 360,
    "item": "FullPlate",
    "kind": "gear",
    "name": "gear_FullPlate",
    "pivotX": 0.5,
-   "pivotY": 0.15698,
-   "width": 248
+   "pivotY": 0.17222,
+   "width": 264
   },
   {
    "file": "gear_FullPlate_back.png",
@@ -1014,53 +1014,53 @@
   },
   {
    "file": "gear_Gladius.png",
-   "height": 296,
+   "height": 328,
    "item": "Gladius",
    "kind": "gear",
    "name": "gear_Gladius",
-   "pivotX": 0.5,
-   "pivotY": 0.19595,
-   "width": 72
+   "pivotX": 0.31818,
+   "pivotY": 0.18293,
+   "width": 88
   },
   {
    "file": "gear_Glaive.png",
-   "height": 744,
+   "height": 760,
    "item": "Glaive",
    "kind": "gear",
    "name": "gear_Glaive",
-   "pivotX": 0.31818,
-   "pivotY": 0.16935,
-   "width": 132
+   "pivotX": 0.22973,
+   "pivotY": 0.12632,
+   "width": 148
   },
   {
    "file": "gear_GreatAxe.png",
-   "height": 460,
+   "height": 476,
    "item": "GreatAxe",
    "kind": "gear",
    "name": "gear_GreatAxe",
-   "pivotX": 0.29412,
-   "pivotY": 0.12609,
-   "width": 204
+   "pivotX": 0.28182,
+   "pivotY": 0.13445,
+   "width": 220
   },
   {
    "file": "gear_HarpoonGun.png",
-   "height": 466,
+   "height": 482,
    "item": "HarpoonGun",
    "kind": "gear",
    "name": "gear_HarpoonGun",
-   "pivotX": 0.52941,
-   "pivotY": 0.12876,
-   "width": 102
+   "pivotX": 0.52542,
+   "pivotY": 0.14108,
+   "width": 118
   },
   {
    "file": "gear_HazmatSuit.png",
-   "height": 332,
+   "height": 348,
    "item": "HazmatSuit",
    "kind": "gear",
    "name": "gear_HazmatSuit",
    "pivotX": 0.5,
-   "pivotY": 0.11446,
-   "width": 248
+   "pivotY": 0.13218,
+   "width": 264
   },
   {
    "file": "gear_HazmatSuit_back.png",
@@ -1184,23 +1184,23 @@
   },
   {
    "file": "gear_Katana.png",
-   "height": 430,
+   "height": 446,
    "item": "Katana",
    "kind": "gear",
    "name": "gear_Katana",
-   "pivotX": 0.5,
-   "pivotY": 0.15349,
-   "width": 76
+   "pivotX": 0.32609,
+   "pivotY": 0.12556,
+   "width": 92
   },
   {
    "file": "gear_KevlarTrenchCoat.png",
-   "height": 328,
+   "height": 344,
    "item": "KevlarTrenchCoat",
    "kind": "gear",
    "name": "gear_KevlarTrenchCoat",
    "pivotX": 0.5,
-   "pivotY": 0.11585,
-   "width": 248
+   "pivotY": 0.13372,
+   "width": 264
   },
   {
    "file": "gear_KevlarTrenchCoat_back.png",
@@ -1274,33 +1274,33 @@
   },
   {
    "file": "gear_Machete.png",
-   "height": 334,
+   "height": 366,
    "item": "Machete",
    "kind": "gear",
    "name": "gear_Machete",
-   "pivotX": 0.3,
-   "pivotY": 0.14371,
-   "width": 80
+   "pivotX": 0.1875,
+   "pivotY": 0.16393,
+   "width": 96
   },
   {
    "file": "gear_Morningstar.png",
-   "height": 350,
+   "height": 366,
    "item": "Morningstar",
    "kind": "gear",
    "name": "gear_Morningstar",
-   "pivotX": 0.5,
-   "pivotY": 0.09714,
-   "width": 144
+   "pivotX": 0.425,
+   "pivotY": 0.15301,
+   "width": 160
   },
   {
    "file": "gear_MotorcycleHelmet.png",
-   "height": 254,
+   "height": 270,
    "item": "MotorcycleHelmet",
    "kind": "gear",
    "name": "gear_MotorcycleHelmet",
    "pivotX": 0.5,
-   "pivotY": 0.14961,
-   "width": 188
+   "pivotY": 0.17037,
+   "width": 204
   },
   {
    "file": "gear_MotorcycleHelmet_head.png",
@@ -1334,13 +1334,13 @@
   },
   {
    "file": "gear_MotorcycleLeatherSuit.png",
-   "height": 336,
+   "height": 352,
    "item": "MotorcycleLeatherSuit",
    "kind": "gear",
    "name": "gear_MotorcycleLeatherSuit",
    "pivotX": 0.5,
-   "pivotY": 0.1131,
-   "width": 248
+   "pivotY": 0.13068,
+   "width": 264
   },
   {
    "file": "gear_MotorcycleLeatherSuit_back.png",
@@ -1434,53 +1434,53 @@
   },
   {
    "file": "gear_NailGun.png",
-   "height": 182,
+   "height": 198,
    "item": "NailGun",
    "kind": "gear",
    "name": "gear_NailGun",
-   "pivotX": 0.50746,
-   "pivotY": 0.23077,
-   "width": 134
+   "pivotX": 0.50667,
+   "pivotY": 0.25253,
+   "width": 150
   },
   {
    "file": "gear_Pistol9mm.png",
-   "height": 154,
+   "height": 170,
    "item": "Pistol9mm",
    "kind": "gear",
    "name": "gear_Pistol9mm",
-   "pivotX": 0.53448,
-   "pivotY": 0.05195,
-   "width": 116
+   "pivotX": 0.5303,
+   "pivotY": 0.09412,
+   "width": 132
   },
   {
    "file": "gear_RazorBat.png",
-   "height": 332,
+   "height": 348,
    "item": "RazorBat",
    "kind": "gear",
    "name": "gear_RazorBat",
-   "pivotX": 0.5,
-   "pivotY": 0.09036,
-   "width": 104
+   "pivotX": 0.38333,
+   "pivotY": 0.15517,
+   "width": 120
   },
   {
    "file": "gear_RiotArmor.png",
-   "height": 292,
+   "height": 308,
    "item": "RiotArmor",
    "kind": "gear",
    "name": "gear_RiotArmor",
    "pivotX": 0.5,
-   "pivotY": 0.06849,
-   "width": 208
+   "pivotY": 0.09091,
+   "width": 224
   },
   {
    "file": "gear_RoadWarrior.png",
-   "height": 326,
+   "height": 342,
    "item": "RoadWarrior",
    "kind": "gear",
    "name": "gear_RoadWarrior",
    "pivotX": 0.5,
-   "pivotY": 0.1411,
-   "width": 248
+   "pivotY": 0.15789,
+   "width": 264
   },
   {
    "file": "gear_RoadWarrior_back.png",
@@ -1594,93 +1594,93 @@
   },
   {
    "file": "gear_RocketLauncher.png",
-   "height": 504,
+   "height": 520,
    "item": "RocketLauncher",
    "kind": "gear",
    "name": "gear_RocketLauncher",
-   "pivotX": 0.70149,
-   "pivotY": 0.25794,
-   "width": 134
+   "pivotX": 0.68,
+   "pivotY": 0.26538,
+   "width": 150
   },
   {
    "file": "gear_RottenAvocados.png",
-   "height": 160,
+   "height": 176,
    "item": "RottenAvocados",
    "kind": "gear",
    "name": "gear_RottenAvocados",
    "pivotX": 0.5,
-   "pivotY": 0.1375,
-   "width": 116
+   "pivotY": 0.17045,
+   "width": 132
   },
   {
    "file": "gear_SafetyVest.png",
-   "height": 288,
+   "height": 304,
    "item": "SafetyVest",
    "kind": "gear",
    "name": "gear_SafetyVest",
    "pivotX": 0.5,
-   "pivotY": 0.06944,
-   "width": 200
+   "pivotY": 0.09211,
+   "width": 216
   },
   {
    "file": "gear_ScopedRifle.png",
-   "height": 436,
+   "height": 452,
    "item": "ScopedRifle",
    "kind": "gear",
    "name": "gear_ScopedRifle",
-   "pivotX": 0.63492,
-   "pivotY": 0.23394,
-   "width": 126
+   "pivotX": 0.61972,
+   "pivotY": 0.24336,
+   "width": 142
   },
   {
    "file": "gear_SharpenedCrowbar.png",
-   "height": 330,
+   "height": 346,
    "item": "SharpenedCrowbar",
    "kind": "gear",
    "name": "gear_SharpenedCrowbar",
-   "pivotX": 0.73333,
-   "pivotY": 0.06061,
-   "width": 90
+   "pivotX": 0.56604,
+   "pivotY": 0.15029,
+   "width": 106
   },
   {
    "file": "gear_SharpenedFireAxe.png",
-   "height": 328,
+   "height": 344,
    "item": "SharpenedFireAxe",
    "kind": "gear",
    "name": "gear_SharpenedFireAxe",
-   "pivotX": 0.23611,
-   "pivotY": 0.07927,
-   "width": 144
+   "pivotX": 0.1875,
+   "pivotY": 0.15698,
+   "width": 160
   },
   {
    "file": "gear_ShockRifle.png",
-   "height": 472,
+   "height": 488,
    "item": "ShockRifle",
    "kind": "gear",
    "name": "gear_ShockRifle",
-   "pivotX": 0.48276,
-   "pivotY": 0.21186,
-   "width": 116
+   "pivotX": 0.59701,
+   "pivotY": 0.22131,
+   "width": 134
   },
   {
    "file": "gear_SubmachineGun.png",
-   "height": 278,
+   "height": 294,
    "item": "SubmachineGun",
    "kind": "gear",
    "name": "gear_SubmachineGun",
-   "pivotX": 0.38889,
-   "pivotY": 0.23022,
-   "width": 144
+   "pivotX": 0.4,
+   "pivotY": 0.2449,
+   "width": 160
   },
   {
    "file": "gear_TacticalBodyArmor.png",
-   "height": 332,
+   "height": 348,
    "item": "TacticalBodyArmor",
    "kind": "gear",
    "name": "gear_TacticalBodyArmor",
    "pivotX": 0.5,
-   "pivotY": 0.11446,
-   "width": 248
+   "pivotY": 0.13218,
+   "width": 264
   },
   {
    "file": "gear_TacticalBodyArmor_back.png",
@@ -1804,33 +1804,33 @@
   },
   {
    "file": "gear_ThrowingKnives.png",
-   "height": 136,
+   "height": 152,
    "item": "ThrowingKnives",
    "kind": "gear",
    "name": "gear_ThrowingKnives",
    "pivotX": 0.5,
-   "pivotY": 0.27941,
-   "width": 96
+   "pivotY": 0.30263,
+   "width": 112
   },
   {
    "file": "gear_VodkaFirebomb.png",
-   "height": 219,
+   "height": 231,
    "item": "VodkaFirebomb",
    "kind": "gear",
    "name": "gear_VodkaFirebomb",
-   "pivotX": 0.47826,
-   "pivotY": 0.08219,
-   "width": 69
+   "pivotX": 0.48148,
+   "pivotY": 0.1039,
+   "width": 81
   },
   {
    "file": "gear_Warhammer.png",
-   "height": 388,
+   "height": 404,
    "item": "Warhammer",
    "kind": "gear",
    "name": "gear_Warhammer",
-   "pivotX": 0.47619,
-   "pivotY": 0.09794,
-   "width": 168
+   "pivotX": 0.44565,
+   "pivotY": 0.14356,
+   "width": 184
   },
   {
    "file": "icon_AdrenalineShot.png",
@@ -2834,903 +2834,903 @@
   },
   {
    "file": "world_AdrenalineShot.png",
-   "height": 85,
+   "height": 105,
    "item": "AdrenalineShot",
    "kind": "world",
    "name": "world_AdrenalineShot",
    "pivotX": 0.5,
-   "pivotY": 0.21233,
-   "width": 204
+   "pivotY": 0.26724,
+   "width": 224
   },
   {
    "file": "world_AlienPlating.png",
-   "height": 211,
+   "height": 231,
    "item": "AlienPlating",
    "kind": "world",
    "name": "world_AlienPlating",
    "pivotX": 0.5,
-   "pivotY": 0.08523,
-   "width": 161
+   "pivotY": 0.12111,
+   "width": 181
   },
   {
    "file": "world_AmmoArrows.png",
-   "height": 204,
+   "height": 224,
    "item": "AmmoArrows",
    "kind": "world",
    "name": "world_AmmoArrows",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 145
+   "pivotY": 0.125,
+   "width": 165
   },
   {
    "file": "world_AmmoAvocados.png",
-   "height": 200,
+   "height": 220,
    "item": "AmmoAvocados",
    "kind": "world",
    "name": "world_AmmoAvocados",
    "pivotX": 0.5,
-   "pivotY": 0.08981,
-   "width": 204
+   "pivotY": 0.12703,
+   "width": 224
   },
   {
    "file": "world_AmmoBolts.png",
-   "height": 122,
+   "height": 142,
    "item": "AmmoBolts",
    "kind": "world",
    "name": "world_AmmoBolts",
    "pivotX": 0.5,
-   "pivotY": 0.14797,
-   "width": 204
+   "pivotY": 0.19767,
+   "width": 224
   },
   {
    "file": "world_AmmoFuel.png",
-   "height": 204,
+   "height": 224,
    "item": "AmmoFuel",
    "kind": "world",
    "name": "world_AmmoFuel",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 170
+   "pivotY": 0.125,
+   "width": 190
   },
   {
    "file": "world_AmmoKnives.png",
-   "height": 180,
+   "height": 200,
    "item": "AmmoKnives",
    "kind": "world",
    "name": "world_AmmoKnives",
    "pivotX": 0.5,
-   "pivotY": 0.10028,
-   "width": 204
+   "pivotY": 0.14035,
+   "width": 224
   },
   {
    "file": "world_AmmoPistol.png",
-   "height": 173,
+   "height": 193,
    "item": "AmmoPistol",
    "kind": "world",
    "name": "world_AmmoPistol",
    "pivotX": 0.5,
-   "pivotY": 0.10407,
-   "width": 204
+   "pivotY": 0.14511,
+   "width": 224
   },
   {
    "file": "world_AmmoRifle.png",
-   "height": 152,
+   "height": 172,
    "item": "AmmoRifle",
    "kind": "world",
    "name": "world_AmmoRifle",
    "pivotX": 0.5,
-   "pivotY": 0.11881,
-   "width": 204
+   "pivotY": 0.16327,
+   "width": 224
   },
   {
    "file": "world_AmmoRockets.png",
-   "height": 177,
+   "height": 197,
    "item": "AmmoRockets",
    "kind": "world",
    "name": "world_AmmoRockets",
    "pivotX": 0.5,
-   "pivotY": 0.10194,
-   "width": 204
+   "pivotY": 0.14244,
+   "width": 224
   },
   {
    "file": "world_AmmoShells.png",
-   "height": 167,
+   "height": 187,
    "item": "AmmoShells",
    "kind": "world",
    "name": "world_AmmoShells",
    "pivotX": 0.5,
-   "pivotY": 0.108,
-   "width": 204
+   "pivotY": 0.15,
+   "width": 224
   },
   {
    "file": "world_Axe.png",
-   "height": 197,
+   "height": 217,
    "item": "Axe",
    "kind": "world",
    "name": "world_Axe",
    "pivotX": 0.5,
-   "pivotY": 0.09126,
-   "width": 366
+   "pivotY": 0.12889,
+   "width": 386
   },
   {
    "file": "world_Banana.png",
-   "height": 141,
+   "height": 161,
    "item": "Banana",
    "kind": "world",
    "name": "world_Banana",
    "pivotX": 0.5,
-   "pivotY": 0.12797,
-   "width": 204
+   "pivotY": 0.17429,
+   "width": 224
   },
   {
    "file": "world_BananaPeel.png",
-   "height": 134,
+   "height": 154,
    "item": "BananaPeel",
    "kind": "world",
    "name": "world_BananaPeel",
    "pivotX": 0.5,
-   "pivotY": 0.13433,
-   "width": 204
+   "pivotY": 0.18182,
+   "width": 224
   },
   {
    "file": "world_BarbedWire.png",
-   "height": 174,
+   "height": 194,
    "item": "BarbedWire",
    "kind": "world",
    "name": "world_BarbedWire",
    "pivotX": 0.5,
-   "pivotY": 0.10359,
-   "width": 204
+   "pivotY": 0.14451,
+   "width": 224
   },
   {
    "file": "world_BarbedWireBat.png",
-   "height": 154,
+   "height": 174,
    "item": "BarbedWireBat",
    "kind": "world",
    "name": "world_BarbedWireBat",
    "pivotX": 0.5,
-   "pivotY": 0.11726,
-   "width": 375
+   "pivotY": 0.16138,
+   "width": 395
   },
   {
    "file": "world_BaseballBat.png",
-   "height": 129,
+   "height": 149,
    "item": "BaseballBat",
    "kind": "world",
    "name": "world_BaseballBat",
    "pivotX": 0.5,
-   "pivotY": 0.13934,
-   "width": 367
+   "pivotY": 0.18769,
+   "width": 387
   },
   {
    "file": "world_BeefJerky1.png",
-   "height": 204,
+   "height": 224,
    "item": "BeefJerky1",
    "kind": "world",
    "name": "world_BeefJerky1",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 164
+   "pivotY": 0.125,
+   "width": 184
   },
   {
    "file": "world_BeefJerky2.png",
-   "height": 204,
+   "height": 224,
    "item": "BeefJerky2",
    "kind": "world",
    "name": "world_BeefJerky2",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 164
+   "pivotY": 0.125,
+   "width": 184
   },
   {
    "file": "world_BeefJerky3.png",
-   "height": 204,
+   "height": 224,
    "item": "BeefJerky3",
    "kind": "world",
    "name": "world_BeefJerky3",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 164
+   "pivotY": 0.125,
+   "width": 184
   },
   {
    "file": "world_Beer1.png",
-   "height": 186,
+   "height": 206,
    "item": "Beer1",
    "kind": "world",
    "name": "world_Beer1",
    "pivotX": 0.5,
-   "pivotY": 0.09677,
-   "width": 132
+   "pivotY": 0.13592,
+   "width": 152
   },
   {
    "file": "world_Beer2.png",
-   "height": 204,
+   "height": 224,
    "item": "Beer2",
    "kind": "world",
    "name": "world_Beer2",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 110
+   "pivotY": 0.125,
+   "width": 130
   },
   {
    "file": "world_Beer3.png",
-   "height": 198,
+   "height": 218,
    "item": "Beer3",
    "kind": "world",
    "name": "world_Beer3",
    "pivotX": 0.5,
-   "pivotY": 0.09091,
-   "width": 116
+   "pivotY": 0.12844,
+   "width": 136
   },
   {
    "file": "world_BoxCutter.png",
-   "height": 104,
+   "height": 124,
    "item": "BoxCutter",
    "kind": "world",
    "name": "world_BoxCutter",
    "pivotX": 0.5,
-   "pivotY": 0.17367,
-   "width": 182
+   "pivotY": 0.22646,
+   "width": 202
   },
   {
    "file": "world_Breastplate.png",
-   "height": 235,
+   "height": 255,
    "item": "Breastplate",
    "kind": "world",
    "name": "world_Breastplate",
    "pivotX": 0.5,
-   "pivotY": 0.07653,
-   "width": 173
+   "pivotY": 0.10972,
+   "width": 193
   },
   {
    "file": "world_BulletproofVest.png",
-   "height": 214,
+   "height": 234,
    "item": "BulletproofVest",
    "kind": "world",
    "name": "world_BulletproofVest",
    "pivotX": 0.5,
-   "pivotY": 0.08427,
-   "width": 170
+   "pivotY": 0.11986,
+   "width": 190
   },
   {
    "file": "world_CandyBar1.png",
-   "height": 89,
+   "height": 109,
    "item": "CandyBar1",
    "kind": "world",
    "name": "world_CandyBar1",
    "pivotX": 0.5,
-   "pivotY": 0.20192,
-   "width": 204
+   "pivotY": 0.25654,
+   "width": 224
   },
   {
    "file": "world_CandyBar2.png",
-   "height": 96,
+   "height": 116,
    "item": "CandyBar2",
    "kind": "world",
    "name": "world_CandyBar2",
    "pivotX": 0.5,
-   "pivotY": 0.1875,
-   "width": 204
+   "pivotY": 0.24138,
+   "width": 224
   },
   {
    "file": "world_CandyBar3.png",
-   "height": 82,
+   "height": 102,
    "item": "CandyBar3",
    "kind": "world",
    "name": "world_CandyBar3",
    "pivotX": 0.5,
-   "pivotY": 0.21875,
-   "width": 204
+   "pivotY": 0.27374,
+   "width": 224
   },
   {
    "file": "world_Chainsaw.png",
-   "height": 244,
+   "height": 264,
    "item": "Chainsaw",
    "kind": "world",
    "name": "world_Chainsaw",
    "pivotX": 0.5,
-   "pivotY": 0.07369,
-   "width": 449
+   "pivotY": 0.10596,
+   "width": 469
   },
   {
    "file": "world_ClothStrips.png",
-   "height": 151,
+   "height": 171,
    "item": "ClothStrips",
    "kind": "world",
    "name": "world_ClothStrips",
    "pivotX": 0.5,
-   "pivotY": 0.11957,
-   "width": 204
+   "pivotY": 0.16418,
+   "width": 224
   },
   {
    "file": "world_CombatShotgun.png",
-   "height": 194,
+   "height": 214,
    "item": "CombatShotgun",
    "kind": "world",
    "name": "world_CombatShotgun",
    "pivotX": 0.5,
-   "pivotY": 0.09291,
-   "width": 481
+   "pivotY": 0.13101,
+   "width": 501
   },
   {
    "file": "world_CompositeBow.png",
-   "height": 178,
+   "height": 198,
    "item": "CompositeBow",
    "kind": "world",
    "name": "world_CompositeBow",
    "pivotX": 0.5,
-   "pivotY": 0.10086,
-   "width": 389
+   "pivotY": 0.14109,
+   "width": 409
   },
   {
    "file": "world_Crossbow.png",
-   "height": 307,
+   "height": 327,
    "item": "Crossbow",
    "kind": "world",
    "name": "world_Crossbow",
    "pivotX": 0.5,
-   "pivotY": 0.05858,
-   "width": 427
+   "pivotY": 0.08555,
+   "width": 447
   },
   {
    "file": "world_Crowbar.png",
-   "height": 156,
+   "height": 176,
    "item": "Crowbar",
    "kind": "world",
    "name": "world_Crowbar",
    "pivotX": 0.5,
-   "pivotY": 0.11554,
-   "width": 363
+   "pivotY": 0.15928,
+   "width": 383
   },
   {
    "file": "world_DoubleBarrelShotgun.png",
-   "height": 192,
+   "height": 212,
    "item": "DoubleBarrelShotgun",
    "kind": "world",
    "name": "world_DoubleBarrelShotgun",
    "pivotX": 0.5,
-   "pivotY": 0.0936,
-   "width": 485
+   "pivotY": 0.13189,
+   "width": 505
   },
   {
    "file": "world_DuctTape.png",
-   "height": 146,
+   "height": 166,
    "item": "DuctTape",
    "kind": "world",
    "name": "world_DuctTape",
    "pivotX": 0.5,
-   "pivotY": 0.12318,
-   "width": 204
+   "pivotY": 0.16854,
+   "width": 224
   },
   {
    "file": "world_EnergyDrink1.png",
-   "height": 204,
+   "height": 224,
    "item": "EnergyDrink1",
    "kind": "world",
    "name": "world_EnergyDrink1",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 125
+   "pivotY": 0.125,
+   "width": 145
   },
   {
    "file": "world_EnergyDrink2.png",
-   "height": 204,
+   "height": 224,
    "item": "EnergyDrink2",
    "kind": "world",
    "name": "world_EnergyDrink2",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 125
+   "pivotY": 0.125,
+   "width": 145
   },
   {
    "file": "world_EnergyDrink3.png",
-   "height": 204,
+   "height": 224,
    "item": "EnergyDrink3",
    "kind": "world",
    "name": "world_EnergyDrink3",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 125
+   "pivotY": 0.125,
+   "width": 145
   },
   {
    "file": "world_FireAxe.png",
-   "height": 208,
+   "height": 228,
    "item": "FireAxe",
    "kind": "world",
    "name": "world_FireAxe",
    "pivotX": 0.5,
-   "pivotY": 0.08668,
-   "width": 360
+   "pivotY": 0.12299,
+   "width": 380
   },
   {
    "file": "world_Flamethrower.png",
-   "height": 231,
+   "height": 251,
    "item": "Flamethrower",
    "kind": "world",
    "name": "world_Flamethrower",
    "pivotX": 0.5,
-   "pivotY": 0.07783,
-   "width": 429
+   "pivotY": 0.11143,
+   "width": 449
   },
   {
    "file": "world_FootballGear.png",
-   "height": 229,
+   "height": 249,
    "item": "FootballGear",
    "kind": "world",
    "name": "world_FootballGear",
    "pivotX": 0.5,
-   "pivotY": 0.07874,
-   "width": 216
+   "pivotY": 0.11263,
+   "width": 236
   },
   {
    "file": "world_FullPlate.png",
-   "height": 237,
+   "height": 257,
    "item": "FullPlate",
    "kind": "world",
    "name": "world_FullPlate",
    "pivotX": 0.5,
-   "pivotY": 0.07596,
-   "width": 293
+   "pivotY": 0.10896,
+   "width": 313
   },
   {
    "file": "world_Gladius.png",
-   "height": 158,
+   "height": 181,
    "item": "Gladius",
    "kind": "world",
    "name": "world_Gladius",
    "pivotX": 0.5,
-   "pivotY": 0.1137,
-   "width": 340
+   "pivotY": 0.15462,
+   "width": 376
   },
   {
    "file": "world_Glaive.png",
-   "height": 245,
+   "height": 265,
    "item": "Glaive",
    "kind": "world",
    "name": "world_Glaive",
    "pivotX": 0.5,
-   "pivotY": 0.07346,
-   "width": 790
+   "pivotY": 0.10564,
+   "width": 810
   },
   {
    "file": "world_GreatAxe.png",
-   "height": 317,
+   "height": 337,
    "item": "GreatAxe",
    "kind": "world",
    "name": "world_GreatAxe",
    "pivotX": 0.5,
-   "pivotY": 0.05682,
-   "width": 524
+   "pivotY": 0.08314,
+   "width": 544
   },
   {
    "file": "world_HarpoonGun.png",
-   "height": 202,
+   "height": 222,
    "item": "HarpoonGun",
    "kind": "world",
    "name": "world_HarpoonGun",
    "pivotX": 0.5,
-   "pivotY": 0.08917,
-   "width": 512
+   "pivotY": 0.1262,
+   "width": 532
   },
   {
    "file": "world_HazmatSuit.png",
-   "height": 239,
+   "height": 259,
    "item": "HazmatSuit",
    "kind": "world",
    "name": "world_HazmatSuit",
    "pivotX": 0.5,
-   "pivotY": 0.0752,
-   "width": 297
+   "pivotY": 0.10796,
+   "width": 317
   },
   {
    "file": "world_Katana.png",
-   "height": 186,
+   "height": 206,
    "item": "Katana",
    "kind": "world",
    "name": "world_Katana",
    "pivotX": 0.5,
-   "pivotY": 0.09703,
-   "width": 473
+   "pivotY": 0.13624,
+   "width": 493
   },
   {
    "file": "world_KevlarTrenchCoat.png",
-   "height": 225,
+   "height": 245,
    "item": "KevlarTrenchCoat",
    "kind": "world",
    "name": "world_KevlarTrenchCoat",
    "pivotX": 0.5,
-   "pivotY": 0.08006,
-   "width": 261
+   "pivotY": 0.11436,
+   "width": 281
   },
   {
    "file": "world_Lasagna1.png",
-   "height": 130,
+   "height": 150,
    "item": "Lasagna1",
    "kind": "world",
    "name": "world_Lasagna1",
    "pivotX": 0.5,
-   "pivotY": 0.13816,
-   "width": 204
+   "pivotY": 0.18631,
+   "width": 224
   },
   {
    "file": "world_Lasagna2.png",
-   "height": 130,
+   "height": 150,
    "item": "Lasagna2",
    "kind": "world",
    "name": "world_Lasagna2",
    "pivotX": 0.5,
-   "pivotY": 0.13816,
-   "width": 204
+   "pivotY": 0.18631,
+   "width": 224
   },
   {
    "file": "world_Lasagna3.png",
-   "height": 130,
+   "height": 150,
    "item": "Lasagna3",
    "kind": "world",
    "name": "world_Lasagna3",
    "pivotX": 0.5,
-   "pivotY": 0.13816,
-   "width": 204
+   "pivotY": 0.18631,
+   "width": 224
   },
   {
    "file": "world_Machete.png",
-   "height": 173,
+   "height": 196,
    "item": "Machete",
    "kind": "world",
    "name": "world_Machete",
    "pivotX": 0.5,
-   "pivotY": 0.10418,
-   "width": 379
+   "pivotY": 0.14318,
+   "width": 415
   },
   {
    "file": "world_MedKit.png",
-   "height": 163,
+   "height": 183,
    "item": "MedKit",
    "kind": "world",
    "name": "world_MedKit",
    "pivotX": 0.5,
-   "pivotY": 0.11053,
-   "width": 204
+   "pivotY": 0.15312,
+   "width": 224
   },
   {
    "file": "world_Molotov.png",
-   "height": 204,
+   "height": 224,
    "item": "Molotov",
    "kind": "world",
    "name": "world_Molotov",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 99
+   "pivotY": 0.125,
+   "width": 119
   },
   {
    "file": "world_Morningstar.png",
-   "height": 239,
+   "height": 259,
    "item": "Morningstar",
    "kind": "world",
    "name": "world_Morningstar",
    "pivotX": 0.5,
-   "pivotY": 0.07544,
-   "width": 406
+   "pivotY": 0.10828,
+   "width": 426
   },
   {
    "file": "world_MotorcycleHelmet.png",
-   "height": 188,
+   "height": 208,
    "item": "MotorcycleHelmet",
    "kind": "world",
    "name": "world_MotorcycleHelmet",
    "pivotX": 0.5,
-   "pivotY": 0.09554,
-   "width": 149
+   "pivotY": 0.13436,
+   "width": 169
   },
   {
    "file": "world_MotorcycleLeatherSuit.png",
-   "height": 242,
+   "height": 262,
    "item": "MotorcycleLeatherSuit",
    "kind": "world",
    "name": "world_MotorcycleLeatherSuit",
    "pivotX": 0.5,
-   "pivotY": 0.07445,
-   "width": 275
+   "pivotY": 0.10697,
+   "width": 295
   },
   {
    "file": "world_NailGun.png",
-   "height": 200,
+   "height": 220,
    "item": "NailGun",
    "kind": "world",
    "name": "world_NailGun",
    "pivotX": 0.5,
-   "pivotY": 0.09019,
-   "width": 239
+   "pivotY": 0.12752,
+   "width": 259
   },
   {
    "file": "world_NapalmJar.png",
-   "height": 204,
+   "height": 224,
    "item": "NapalmJar",
    "kind": "world",
    "name": "world_NapalmJar",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 157
+   "pivotY": 0.125,
+   "width": 177
   },
   {
    "file": "world_Pistol9mm.png",
-   "height": 177,
+   "height": 197,
    "item": "Pistol9mm",
    "kind": "world",
    "name": "world_Pistol9mm",
    "pivotX": 0.5,
-   "pivotY": 0.10171,
-   "width": 208
+   "pivotY": 0.14215,
+   "width": 228
   },
   {
    "file": "world_RazorBat.png",
-   "height": 185,
+   "height": 205,
    "item": "RazorBat",
    "kind": "world",
    "name": "world_RazorBat",
    "pivotX": 0.5,
-   "pivotY": 0.0972,
-   "width": 379
+   "pivotY": 0.13646,
+   "width": 399
   },
   {
    "file": "world_RazorBlades.png",
-   "height": 166,
+   "height": 186,
    "item": "RazorBlades",
    "kind": "world",
    "name": "world_RazorBlades",
    "pivotX": 0.5,
-   "pivotY": 0.10876,
-   "width": 204
+   "pivotY": 0.15094,
+   "width": 224
   },
   {
    "file": "world_RiotArmor.png",
-   "height": 211,
+   "height": 231,
    "item": "RiotArmor",
    "kind": "world",
    "name": "world_RiotArmor",
    "pivotX": 0.5,
-   "pivotY": 0.08523,
-   "width": 161
+   "pivotY": 0.12111,
+   "width": 181
   },
   {
    "file": "world_RoadWarrior.png",
-   "height": 242,
+   "height": 262,
    "item": "RoadWarrior",
    "kind": "world",
    "name": "world_RoadWarrior",
    "pivotX": 0.5,
-   "pivotY": 0.07426,
-   "width": 248
+   "pivotY": 0.10671,
+   "width": 268
   },
   {
    "file": "world_RocketLauncher.png",
-   "height": 239,
+   "height": 259,
    "item": "RocketLauncher",
    "kind": "world",
    "name": "world_RocketLauncher",
    "pivotX": 0.5,
-   "pivotY": 0.07536,
-   "width": 554
+   "pivotY": 0.10818,
+   "width": 574
   },
   {
    "file": "world_RottenAvocados.png",
-   "height": 196,
+   "height": 216,
    "item": "RottenAvocados",
    "kind": "world",
    "name": "world_RottenAvocados",
    "pivotX": 0.5,
-   "pivotY": 0.09184,
-   "width": 152
+   "pivotY": 0.12963,
+   "width": 172
   },
   {
    "file": "world_SafetyVest.png",
-   "height": 209,
+   "height": 229,
    "item": "SafetyVest",
    "kind": "world",
    "name": "world_SafetyVest",
    "pivotX": 0.5,
-   "pivotY": 0.08621,
-   "width": 156
+   "pivotY": 0.12238,
+   "width": 176
   },
   {
    "file": "world_ScopedRifle.png",
-   "height": 221,
+   "height": 241,
    "item": "ScopedRifle",
    "kind": "world",
    "name": "world_ScopedRifle",
    "pivotX": 0.5,
-   "pivotY": 0.08128,
-   "width": 485
+   "pivotY": 0.11596,
+   "width": 505
   },
   {
    "file": "world_SharpenedCrowbar.png",
-   "height": 171,
+   "height": 191,
    "item": "SharpenedCrowbar",
    "kind": "world",
    "name": "world_SharpenedCrowbar",
    "pivotX": 0.5,
-   "pivotY": 0.10523,
-   "width": 375
+   "pivotY": 0.14656,
+   "width": 395
   },
   {
    "file": "world_SharpenedFireAxe.png",
-   "height": 235,
+   "height": 255,
    "item": "SharpenedFireAxe",
    "kind": "world",
    "name": "world_SharpenedFireAxe",
    "pivotX": 0.5,
-   "pivotY": 0.07667,
-   "width": 384
+   "pivotY": 0.1099,
+   "width": 404
   },
   {
    "file": "world_ShockRifle.png",
-   "height": 201,
+   "height": 223,
    "item": "ShockRifle",
    "kind": "world",
    "name": "world_ShockRifle",
    "pivotX": 0.5,
-   "pivotY": 0.08969,
-   "width": 518
+   "pivotY": 0.12573,
+   "width": 538
   },
   {
    "file": "world_SubmachineGun.png",
-   "height": 226,
+   "height": 246,
    "item": "SubmachineGun",
    "kind": "world",
    "name": "world_SubmachineGun",
    "pivotX": 0.5,
-   "pivotY": 0.07962,
-   "width": 335
+   "pivotY": 0.11378,
+   "width": 355
   },
   {
    "file": "world_TacticalBodyArmor.png",
-   "height": 239,
+   "height": 259,
    "item": "TacticalBodyArmor",
    "kind": "world",
    "name": "world_TacticalBodyArmor",
    "pivotX": 0.5,
-   "pivotY": 0.0752,
-   "width": 297
+   "pivotY": 0.10796,
+   "width": 317
   },
   {
    "file": "world_TeriyakiBowl1.png",
-   "height": 155,
+   "height": 175,
    "item": "TeriyakiBowl1",
    "kind": "world",
    "name": "world_TeriyakiBowl1",
    "pivotX": 0.5,
-   "pivotY": 0.11636,
-   "width": 204
+   "pivotY": 0.16028,
+   "width": 224
   },
   {
    "file": "world_TeriyakiBowl2.png",
-   "height": 155,
+   "height": 175,
    "item": "TeriyakiBowl2",
    "kind": "world",
    "name": "world_TeriyakiBowl2",
    "pivotX": 0.5,
-   "pivotY": 0.11636,
-   "width": 204
+   "pivotY": 0.16028,
+   "width": 224
   },
   {
    "file": "world_TeriyakiBowl3.png",
-   "height": 155,
+   "height": 175,
    "item": "TeriyakiBowl3",
    "kind": "world",
    "name": "world_TeriyakiBowl3",
    "pivotX": 0.5,
-   "pivotY": 0.11636,
-   "width": 204
+   "pivotY": 0.16028,
+   "width": 224
   },
   {
    "file": "world_ThrowingKnives.png",
-   "height": 184,
+   "height": 204,
    "item": "ThrowingKnives",
    "kind": "world",
    "name": "world_ThrowingKnives",
    "pivotX": 0.5,
-   "pivotY": 0.09781,
-   "width": 150
+   "pivotY": 0.13723,
+   "width": 170
   },
   {
    "file": "world_ToteBag.png",
-   "height": 196,
+   "height": 216,
    "item": "ToteBag",
    "kind": "world",
    "name": "world_ToteBag",
    "pivotX": 0.5,
-   "pivotY": 0.09202,
-   "width": 204
+   "pivotY": 0.12987,
+   "width": 224
   },
   {
    "file": "world_Vodka1.png",
-   "height": 204,
+   "height": 224,
    "item": "Vodka1",
    "kind": "world",
    "name": "world_Vodka1",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 101
+   "pivotY": 0.125,
+   "width": 121
   },
   {
    "file": "world_Vodka2.png",
-   "height": 204,
+   "height": 224,
    "item": "Vodka2",
    "kind": "world",
    "name": "world_Vodka2",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 101
+   "pivotY": 0.125,
+   "width": 121
   },
   {
    "file": "world_Vodka3.png",
-   "height": 204,
+   "height": 224,
    "item": "Vodka3",
    "kind": "world",
    "name": "world_Vodka3",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 101
+   "pivotY": 0.125,
+   "width": 121
   },
   {
    "file": "world_VodkaFirebomb.png",
-   "height": 328,
+   "height": 348,
    "item": "VodkaFirebomb",
    "kind": "world",
    "name": "world_VodkaFirebomb",
    "pivotX": 0.5,
-   "pivotY": 0.05488,
-   "width": 128
+   "pivotY": 0.08046,
+   "width": 148
   },
   {
    "file": "world_Warhammer.png",
-   "height": 269,
+   "height": 289,
    "item": "Warhammer",
    "kind": "world",
    "name": "world_Warhammer",
    "pivotX": 0.5,
-   "pivotY": 0.06696,
-   "width": 447
+   "pivotY": 0.09695,
+   "width": 467
   },
   {
    "file": "world_Whetstone.png",
-   "height": 120,
+   "height": 140,
    "item": "Whetstone",
    "kind": "world",
    "name": "world_Whetstone",
    "pivotX": 0.5,
-   "pivotY": 0.15,
-   "width": 204
+   "pivotY": 0.2,
+   "width": 224
   },
   {
    "file": "world_Wine1.png",
-   "height": 204,
+   "height": 224,
    "item": "Wine1",
    "kind": "world",
    "name": "world_Wine1",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 105
+   "pivotY": 0.125,
+   "width": 125
   },
   {
    "file": "world_Wine2.png",
-   "height": 204,
+   "height": 224,
    "item": "Wine2",
    "kind": "world",
    "name": "world_Wine2",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 105
+   "pivotY": 0.125,
+   "width": 125
   },
   {
    "file": "world_Wine3.png",
-   "height": 204,
+   "height": 224,
    "item": "Wine3",
    "kind": "world",
    "name": "world_Wine3",
    "pivotX": 0.5,
-   "pivotY": 0.08824,
-   "width": 105
+   "pivotY": 0.125,
+   "width": 125
   }
  ]
 }

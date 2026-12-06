@@ -120,8 +120,9 @@ MonoBehaviour:
   shadow: {fileID: 2210692589859636659}
   glow: {fileID: 5495829295392557964}
   lootGlow: 1
-  glowAlpha: 0.6
+  ringAlpha: 0.4
   glowPulseSpeed: 2.4
+  lootSize: 1
   randomIdlePhase: 1
 --- !u!95 &2348019826554639458
 Animator:
@@ -236,7 +237,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.3, y: 0.3, z: 1}
+  m_LocalScale: {x: 0.34199998, y: 0.34199998, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2998958433116327835}
@@ -328,7 +329,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.6533333, y: 1.6533333, z: 1.6533333}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3807706135847108150}
@@ -452,7 +453,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.45, y: 0.45, z: 1}
+  m_LocalScale: {x: 0.4617, y: 0.4617, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1798574355168979945}
@@ -507,7 +508,7 @@ SpriteRenderer:
   m_SortingOrder: -9
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: c2fab476b242f644f9fdedff991db179, type: 3}
-  m_Color: {r: 0.90544116, g: 0.71000004, b: 0.30988234, a: 0.6}
+  m_Color: {r: 0.90544116, g: 0.71000004, b: 0.30988234, a: 0.4}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

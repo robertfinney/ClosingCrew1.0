@@ -287,7 +287,7 @@ SpriteRenderer:
   m_SortingOrder: -9
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: c2fab476b242f644f9fdedff991db179, type: 3}
-  m_Color: {r: 0.92838234, g: 0.68705887, b: 0.30988234, a: 0.6}
+  m_Color: {r: 0.92838234, g: 0.68705887, b: 0.30988234, a: 0.4}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -401,8 +401,9 @@ MonoBehaviour:
   shadow: {fileID: 789008902794662024}
   glow: {fileID: 5541605113651060040}
   lootGlow: 1
-  glowAlpha: 0.6
+  ringAlpha: 0.4
   glowPulseSpeed: 2.4
+  lootSize: 1
   randomIdlePhase: 1
 --- !u!95 &8605346334129542913
 Animator:
@@ -440,7 +441,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ClosingCrew::ClosingCrew.GearMount
   slot: 0
   gearSprite: {fileID: 21300000, guid: 935375bfa30b754459aa457d8957be40, type: 3}
-  gripPivot: {x: 0.53521, y: 0.091369994}
+  gripPivot: {x: 0.53165, y: 0.10732}
   holdAngle: -60
 --- !u!1 &9168406197572860628
 GameObject:

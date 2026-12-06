@@ -90,6 +90,71 @@
     "y": 0.5
    },
    "blend": "alpha"
+  },
+  "muzzle_warm": {
+   "file": "muzzle_warm.png",
+   "columns": 2,
+   "rows": 2,
+   "frameWidth": 128,
+   "frameHeight": 128,
+   "frames": 4,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "blend": "alpha"
+  },
+  "hit_spark": {
+   "file": "hit_spark.png",
+   "columns": 4,
+   "rows": 1,
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 4,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "blend": "alpha"
+  },
+  "shock_ring": {
+   "file": "shock_ring.png",
+   "columns": 2,
+   "rows": 1,
+   "frameWidth": 128,
+   "frameHeight": 128,
+   "frames": 2,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "blend": "alpha"
+  },
+  "ink_ring": {
+   "file": "ink_ring.png",
+   "columns": 2,
+   "rows": 1,
+   "frameWidth": 128,
+   "frameHeight": 128,
+   "frames": 2,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "blend": "alpha"
+  },
+  "ink_splat": {
+   "file": "ink_splat.png",
+   "columns": 2,
+   "rows": 2,
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": 4,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "blend": "alpha"
   }
  }
 }

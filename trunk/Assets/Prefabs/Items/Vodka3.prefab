@@ -27,7 +27,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.4761904, y: 1.4761904, z: 1.4761904}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3975818708713253382}
@@ -174,7 +174,7 @@ SpriteRenderer:
   m_SortingOrder: -9
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: c2fab476b242f644f9fdedff991db179, type: 3}
-  m_Color: {r: 0.8825, g: 0.8229412, b: 0.66988236, a: 0.6}
+  m_Color: {r: 0.8825, g: 0.8229412, b: 0.66988236, a: 0.4}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -255,8 +255,9 @@ MonoBehaviour:
   shadow: {fileID: 776866136611895068}
   glow: {fileID: 49448094598160140}
   lootGlow: 1
-  glowAlpha: 0.6
+  ringAlpha: 0.4
   glowPulseSpeed: 2.4
+  lootSize: 1
   randomIdlePhase: 1
 --- !u!95 &9211747252272725224
 Animator:

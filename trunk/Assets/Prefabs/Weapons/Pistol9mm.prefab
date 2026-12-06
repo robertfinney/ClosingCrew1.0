@@ -59,7 +59,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.46799996, y: 0.46799996, z: 1}
+  m_LocalScale: {x: 0.51299995, y: 0.51299995, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6419802680493530954}
@@ -183,7 +183,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.4418604, y: 1.4418604, z: 1.4418604}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3052596409286132149}
@@ -320,8 +320,9 @@ MonoBehaviour:
   shadow: {fileID: 3043748791409395812}
   glow: {fileID: 6059553757181466531}
   lootGlow: 1
-  glowAlpha: 0.6
+  ringAlpha: 0.4
   glowPulseSpeed: 2.4
+  lootSize: 1
   randomIdlePhase: 1
 --- !u!95 &653734793689247293
 Animator:
@@ -359,7 +360,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ClosingCrew::ClosingCrew.GearMount
   slot: 0
   gearSprite: {fileID: 21300000, guid: b87b99eb07004ac4089c6de028d05187, type: 3}
-  gripPivot: {x: 0.53448, y: 0.051950004}
+  gripPivot: {x: 0.5303, y: 0.09412}
   holdAngle: -80
 --- !u!1 &7003760965595959263
 GameObject:
@@ -388,7 +389,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.63179994, y: 0.63179994, z: 1}
+  m_LocalScale: {x: 0.69254994, y: 0.69254994, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8577620478730082956}
@@ -443,7 +444,7 @@ SpriteRenderer:
   m_SortingOrder: -9
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: c2fab476b242f644f9fdedff991db179, type: 3}
-  m_Color: {r: 0.7168811, g: 0.61350495, b: 0.39906356, a: 0.87000006}
+  m_Color: {r: 0.7168811, g: 0.61350495, b: 0.39906356, a: 0.58000004}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
