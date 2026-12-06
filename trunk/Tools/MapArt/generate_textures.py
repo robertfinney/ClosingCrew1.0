@@ -8,13 +8,16 @@ renders one atlas through headless Edge.
 
 Each tile is 64 art units (256 px at SCALE 4) drawn inside a 288 px cell: the art extends 16 px past the tile on every
 side so mipmaps do not bleed neighbouring tiles. Unity samples only the inner 256 px (see atlas.json and
-VoxelPalette.CellPx / TilePx / PadPx). The atlas is 8 x 8 cells (64 tiles, 2304 x 2304 px). Tiles are only ever
-appended: index i keeps its meaning, so VoxelTile values and baked meshes stay valid.
+VoxelPalette.CellPx / TilePx / PadPx). The atlas is 8 columns wide and grows a row at a time (Juice2 T2: 9 rows, 71
+tiles, 2304 x 2592 px). Tiles are only ever appended: index i keeps its meaning, so VoxelTile values stay valid (a new
+row moves every tile's v, so baked meshes must be rebuilt: Map Pipeline > Build All does).
 
 Style Guide batch 3 (item g): the resolution doubled (SCALE 2 -> 4) and every tile gained real surface detail - cracks
 and oil stains on asphalt, mortar wear on brick, scuffs on tile, wood grain, rust and rivets on metal, labels on
 products. Item o added 16 tiles (row 6-7) for the new car models, boxes and carts. Car paint, window and tyre tiles are
 drawn as one picture that VoxelPalette.SideTileMetres stretches across a car's side, not repeated per voxel.
+Juice2 T2 (A8, A10, A21) softened the asphalt stain and added row 8: two clean asphalt variants and a worn checker the
+map mixes in per cell, flat lighter roof tops for the car paints, and the freight truck's cargo-box side.
 
 usage: python generate_textures.py <output dir> [--json-only]     (needs Microsoft Edge; --json-only rewrites atlas.json from the current layout)
 """
@@ -214,38 +217,59 @@ def text(x, y, s, size, col=INK, op=1.0, anchor="middle", weight="bold", spacing
 
 
 # ------------------------------------------------------------------ row 0: ground
+def inner_grime(seed, op, n=7, col="#000"):
+    """grime() kept inside the tile: no blotch is cut by the cell edge, so neighbouring cells of different asphalt
+    variants meet without a hard seam (Juice2 A8)."""
+    r = random.Random(seed)
+    o = ""
+    for _ in range(n):
+        rx, ry = r.uniform(5, 12), r.uniform(3, 8)
+        cx, cy = r.uniform(rx + 1, T - rx - 1), r.uniform(ry + 1, T - ry - 1)
+        o += f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" fill="{col}" opacity="{op * r.uniform(0.4, 1):.2f}"/>'
+    return o
+
+
+def asphalt_base(grime_seed=3, grime_op=0.2):
+    """Bare asphalt: aggregate, specks and soft grime, no stain or crack. Every asphalt tile starts from it.
+    LEV-20 (D6): lifted from near-black #2b2b2e to a mid-dark warm grey (sRGB ~0.32 average after grime) so the day
+    lot reads as daylit asphalt. Night stays dark: near-black ambient, so the brighter albedo shows only in lamp pools.
+    The variants pass their own grime seed so the soft blotches don't line up from cell to cell either (Juice2 A8)."""
+    return (bg(ASPHALT) + speckle(1, "#7c7872", 150, 0.5, 0.8) + speckle(2, "#34312d", 110, 0.55, 0.9) + speckle(101, "#9a968e", 70, 0.6, 0.5)
+            + stones(102, 16, ("#6e6a64", "#848078", "#4c4844"), 1.1) + inner_grime(grime_seed, grime_op))
+
+
 @tile("asphalt")
 def _():
-    # LEV-20 (D6): lifted from near-black #2b2b2e to a mid-dark warm grey (sRGB ~0.32 average after grime) so the day
-    # lot reads as daylit asphalt. Night stays dark: near-black ambient, so the brighter albedo shows only in lamp pools.
-    return (bg(ASPHALT) + speckle(1, "#7c7872", 150, 0.5, 0.8) + speckle(2, "#34312d", 110, 0.55, 0.9) + speckle(101, "#9a968e", 70, 0.6, 0.5)
-            + stones(102, 16, ("#6e6a64", "#848078", "#4c4844"), 1.1) + grime(3, 0.25)
-            + stain(103, 46, 50, 7, "#000", 0.3, "#7a6a9a")
+    # Juice2 A8: the stained, sealed-crack cell. MapGenerator paints it on about 1 lot cell in 4 (a hash of the cell
+    # picks it, asphalt_clean or asphalt_patch), so the lip-shaped stain no longer sits on every 1 m cell; stain 0.3 -> 0.15.
+    return (asphalt_base()
+            + stain(103, 46, 50, 7, "#000", 0.15, "#7a6a9a")
             + line("M6,40 L18,34 L22,44 L34,40", 2.4, 0.7, "#1a1816") + line("M6,40 L18,34 L22,44 L34,40", 0.5, 0.35, "#8e8a82")   # sealed crack
             + crack(104, 38, 12, 0.3, 26, 0.8, 0.75) + crack(105, 4, 8, 1.2, 12, 0.6, 0.6))
 
 
+# Stripes, dashes and crossings sit on bare asphalt (Juice2 A8): the stain and crack no longer repeat down every line.
 @tile("asphalt_stripe_z")
 def _():
-    return (TILES[0][1] + rect(29, -PAD, 6, T + 2 * PAD, "#c8bc8a", 0.9) + speckle(5, ASPHALT, 34, 0.6, 1.1)
+    return (asphalt_base() + rect(29, -PAD, 6, T + 2 * PAD, "#c8bc8a", 0.9) + speckle(5, ASPHALT, 34, 0.6, 1.1)
             + chips(106, 6, ASPHALT, 0.85, 29, 0, 35, 64, 1.1) + line("M29,0 L29,64 M35,0 L35,64", 0.6, 0.5, "#3a3428"))
 
 
 @tile("asphalt_stripe_x")
 def _():
-    return (TILES[0][1] + rect(-PAD, 29, T + 2 * PAD, 6, "#c8bc8a", 0.9) + speckle(6, ASPHALT, 34, 0.6, 1.1)
+    return (asphalt_base() + rect(-PAD, 29, T + 2 * PAD, 6, "#c8bc8a", 0.9) + speckle(6, ASPHALT, 34, 0.6, 1.1)
             + chips(107, 6, ASPHALT, 0.85, 0, 29, 64, 35, 1.1) + line("M0,29 L64,29 M0,35 L64,35", 0.6, 0.5, "#3a3428"))
 
 
 @tile("road_dash_x")
 def _():
-    return (TILES[0][1] + rect(8, 29, 48, 6, "#c89a2a", 0.95) + speckle(7, ASPHALT, 24, 0.6, 1.1) + chips(108, 5, ASPHALT, 0.85, 8, 29, 56, 35, 1.2)
+    return (asphalt_base() + rect(8, 29, 48, 6, "#c89a2a", 0.95) + speckle(7, ASPHALT, 24, 0.6, 1.1) + chips(108, 5, ASPHALT, 0.85, 8, 29, 56, 35, 1.2)
             + rect(8, 34, 48, 1, "#000", 0.25))
 
 
 @tile("road_dash_z")
 def _():
-    return (TILES[0][1] + rect(29, 8, 6, 48, "#c89a2a", 0.95) + speckle(8, ASPHALT, 24, 0.6, 1.1) + chips(109, 5, ASPHALT, 0.85, 29, 8, 35, 56, 1.2)
+    return (asphalt_base() + rect(29, 8, 6, 48, "#c89a2a", 0.95) + speckle(8, ASPHALT, 24, 0.6, 1.1) + chips(109, 5, ASPHALT, 0.85, 29, 8, 35, 56, 1.2)
             + rect(34, 8, 1, 48, "#000", 0.25))
 
 
@@ -652,7 +676,7 @@ def _():
 # ------------------------------------------------------------------ row 5
 @tile("crosswalk")
 def _():
-    return (TILES[0][1] + "".join(rect(4 + i * 16, -PAD, 8, T + 2 * PAD, "#c8c0a0", 0.85) for i in range(4))
+    return (asphalt_base() + "".join(rect(4 + i * 16, -PAD, 8, T + 2 * PAD, "#c8c0a0", 0.85) for i in range(4))
             + chips(188, 14, ASPHALT, 0.85, 0, 0, 64, 64, 1.1) + speckle(189, ASPHALT, 40, 0.5, 0.9))
 
 
@@ -733,6 +757,12 @@ def _():
 # ------------------------------------------------------------------ rows 6-7: cars, boxes, carts (Style Guide item o)
 # Car side tiles are drawn as one picture: VoxelPalette.SideTileMetres stretches them over a span of the car's side
 # (bottom of the picture = bottom of the panel), so the lower ~30 % stays plain where wheels cut the panel.
+# Juice2 A10: the darkest car paint (the black SUV and vans) is a warm near-black, not #121014, so dark cars keep three
+# brightness steps (roof, flank, rocker shadow) under the night grade. Roof tiles are the flank base x 1.15.
+DARK_PAINT = "#4a3f38"
+DARK_SHOULDER = "#6a5a50"
+
+
 def paint_panel(base, light, dark, seed, seams=True):
     """A painted body panel: shoulder highlight, character crease, door seam and handle, darker rocker, hatched slab."""
     o = bg(base) + rect(-PAD, -PAD, T + 2 * PAD, 18, light, 0.55) + rect(-PAD, 8, T + 2 * PAD, 3, "#ffffff", 0.25)
@@ -760,8 +790,9 @@ def flame(x, y, length, height, fill, edge):
 
 @tile("van_flames")
 def _():
-    # 70s custom van: gloss black, stripe band under the roof, pinstriped orange / red / brown flames, ghost flames low
-    o = bg("#121014") + rect(-PAD, -PAD, T + 2 * PAD, 10, "#24202a", 0.8)
+    # 70s custom van: warm near-black (DARK_PAINT, Juice2 A10), stripe band under the roof, pinstriped orange / red /
+    # brown flames, ghost flames low
+    o = bg(DARK_PAINT) + rect(-PAD, -PAD, T + 2 * PAD, 10, DARK_SHOULDER, 0.8)
     for y, c in ((8, "#d0742a"), (10.5, "#a0281a"), (13, "#5a2e1a")):
         o += rect(-PAD, y, T + 2 * PAD, 2.5, c)
     o += line("M-4,7.8 L68,7.8 M-4,15.7 L68,15.7", 0.4, 0.9, "#f0c070")
@@ -778,7 +809,7 @@ def _():
 @tile("van_stripes")
 def _():
     # the same van in stripe bands: wide orange / red / brown bands with gold pinstripes that kick up at the back
-    o = bg("#121014") + rect(-PAD, -PAD, T + 2 * PAD, 10, "#24202a", 0.8)
+    o = bg(DARK_PAINT) + rect(-PAD, -PAD, T + 2 * PAD, 10, DARK_SHOULDER, 0.8)
     for y, c in ((18, "#d0742a"), (23, "#a0281a"), (28, "#5a2e1a")):
         o += poly([(-PAD, y), (40, y), (48, y - 12), (68, y - 12), (68, y - 7), (50, y - 7), (42, y + 5), (-PAD, y + 5)], c)
     o += line("M-4,17.4 L39.6,17.4 L47.6,5.4 L68,5.4 M-4,33.6 L42.4,33.6 L50.4,21.6 L68,21.6", 0.5, 0.9, "#f0c070")
@@ -798,8 +829,9 @@ def _():
 
 @tile("suv_stripe")
 def _():
-    # 70s two-door SUV: gloss black with a tan / brown pinstripe band low on the flank
-    o = bg("#16141a") + rect(-PAD, -PAD, T + 2 * PAD, 14, "#2e2a34", 0.7) + rect(-PAD, 8, T + 2 * PAD, 2, "#ffffff", 0.12)
+    # 70s two-door SUV: warm near-black with a tan / brown pinstripe band low on the flank. Juice2 A10: the paint is
+    # lifted from #16141a to DARK_PAINT and the shoulder is a clear step lighter, so it no longer crushes to a black slab.
+    o = bg(DARK_PAINT) + rect(-PAD, -PAD, T + 2 * PAD, 14, DARK_SHOULDER, 0.8) + rect(-PAD, 8, T + 2 * PAD, 2, "#ffffff", 0.18)
     o += rect(-PAD, 34, T + 2 * PAD, 4, "#b08a5a") + rect(-PAD, 38, T + 2 * PAD, 3, "#6a4026") + rect(-PAD, 41, T + 2 * PAD, 1.6, "#c87a3a")
     o += line("M-4,33.4 L68,33.4 M-4,38 L68,38 M-4,43.2 L68,43.2", 0.4, 0.9, "#e8c890")
     o += line("M31,2 L31,58", 0.8, 0.9, "#000") + rect(22, 22, 6, 1.6, "#9a9ca0", 1, INK, 0.4)
@@ -916,6 +948,87 @@ def _():
     return (bg("#6e7278") + rect(-PAD, -PAD, T + 2 * PAD, T + 2 * PAD, "url(#tread)") + grime(214, 0.25, 6)
             + f'<ellipse cx="32" cy="34" rx="14" ry="22" fill="#c8ccd2" opacity="0.12"/>' + scuffs(215, 8, "#e0e4e8", 0.3, w=0.4)
             + rust(216, 8, 54, 2.4, 1) + border(2.2))
+
+
+# ------------------------------------------------------------------ row 8 (Juice2 T2): floor variety, car roofs, truck box
+@tile("asphalt_clean")
+def _():
+    # A8: bare lot asphalt with only hairline cracks; MapGenerator paints it on 5 lot cells in 8
+    return (asphalt_base(242, 0.16) + crack(217, 50, 20, 2.2, 14, 0.6, 0.55) + crack(218, 10, 52, -0.5, 10, 0.5, 0.45)
+            + speckle(219, "#2a2724", 18, 0.6, 1.4))                                                              # tar spots
+
+
+@tile("asphalt_patch")
+def _():
+    # A8: an older patch (1 cell in 8) - a faintly darker rectangle of newer asphalt with a sealed seam, and a different crack
+    r = random.Random(220)
+    o = asphalt_base(243, 0.18) + poly([(8, 14), (40, 12), (42, 40), (10, 42)], "#4e4a46", 0.35)
+    o += line("M8,14 L40,12 L42,40 L10,42 Z", 1.2, 0.35, "#1a1816") + line("M8,14 L40,12 L42,40 L10,42 Z", 0.4, 0.2, "#8e8a82")
+    o += speckle(221, "#34312d", 30, 0.5, 0.9) + stones(222, 4, ("#6e6a64", "#4c4844"), 0.9)
+    return o + crack(223, 46, 50, -2.6, 18, 0.8, 0.7) + crack(224, 58, 6, 2.0, 9, 0.6, 0.55) + scuffs(225, 3, "#2a2724", 0.3)
+
+
+@tile("checker_worn")
+def _():
+    # A8 (checker floor, 04b): the same 2 x 2 checks as "checker" so the floor still tiles, with different scuffs, a
+    # worn traffic sheen and no chipped centre; MapGenerator mixes it into the sales floor by a hash of the cell
+    o = bg("#9c9178") + rect(0, 0, 32, 32, "#827766") + rect(32, 32, 32, 32, "#827766")
+    o += speckle(226, "#ada288", 40, 0.35, 0.6) + speckle(227, "#706656", 40, 0.3, 0.6)
+    o += rect(1, 1, 30, 1, "#928876", 0.4) + rect(33, 33, 30, 1, "#928876", 0.4)
+    o += line("M0,32 L64,32 M32,0 L32,64", 1.0, 0.4) + line("M0,32.8 L64,32.8 M32.8,0 L32.8,64", 0.5, 0.25, "#b8ae94")
+    o += f'<ellipse cx="22" cy="40" rx="20" ry="11" fill="#c8bea4" opacity="0.12"/>'                               # buffed path
+    o += scuffs(228, 8, "#2a261c", 0.3, w=0.7) + scuffs(229, 3, "#2a261c", 0.4, 40, 4, 60, 24, 1.0)
+    return o + grime(230, 0.1, 6, "#3a2a14") + speckle(231, "#000", 30, 0.2, 0.8)
+
+
+def roof(base, seed):
+    """A10: the top of a painted body - one flat colour 15 % lighter than the flank, a faint speck, no ink border (the
+    tile repeats on every 10 cm voxel top, so any detail would read as a grid)."""
+    return bg(base) + speckle(seed, "#ffffff", 14, 0.12, 0.8) + speckle(seed + 1, "#000", 10, 0.1, 0.8)
+
+
+@tile("car_roof")
+def _():
+    # tinted with the car's paint like car_body: #c8c4bc x 1.15
+    return roof("#e6e1d8", 232)
+
+
+@tile("car_roof_red")
+def _():
+    # sedan_red's #8a1a12 x 1.15
+    return roof("#9f1e15", 234)
+
+
+@tile("car_roof_dark")
+def _():
+    # DARK_PAINT #4a3f38 x 1.15: the black SUV and van tops (they were plastic_black)
+    return roof("#554840", 236)
+
+
+@tile("truck_box")
+def _():
+    # A21: the freight truck's cargo box side, one picture stretched over the whole 6.4 m x 2.7 m side
+    # (VoxelPalette.SideTileMetres): warm white panels with ink ribs, rails top and bottom, a crew-red band with a gold
+    # pinstripe and the Shop N Drop name, rust weeping from the rivets, a hatched shadow slab low. The picture is
+    # squashed 2.4 : 1 across, so vertical ink is drawn thinner than horizontal ink to land at the same width in the world.
+    o = bg("#d8d2c4") + rect(-PAD, -PAD, T + 2 * PAD, 10, "#ece6d8", 0.6)
+    for x in range(8, 64, 8):                                                                                    # panel ribs
+        o += line(f"M{x},4 L{x},58", 0.5, 0.75) + line(f"M{x + 0.5},4 L{x + 0.5},58", 0.3, 0.5, "#ffffff")
+    o += rect(-PAD, 0, T + 2 * PAD, 4, "#8a8c90") + line("M-4,4 L68,4", 1.2, 0.9)                              # top rail
+    o += rect(-PAD, 58, T + 2 * PAD, 6, "#5a5e64") + line("M-4,58 L68,58", 1.2, 0.9)                            # bottom rail
+    o += rect(-PAD, 38, T + 2 * PAD, 8, "#8a1a14") + rect(-PAD, 38, T + 2 * PAD, 1.4, "#c8402a", 0.7)          # crew-red band
+    o += line("M-4,37.2 L68,37.2 M-4,46.6 L68,46.6", 0.5, 0.9, "#f2cc7a")                                       # gold pinstripe
+    o += (f'<g transform="translate(32,30) scale(0.42,1)">'
+          + text(0, 0, "SHOP N DROP", 14, "#8a1a14", 0.95, spacing=1.2, extra=f'stroke="{INK}" stroke-width="0.9" paint-order="stroke"')
+          + "</g>")
+    o += f'<g transform="translate(32,35.2) scale(0.42,1)">' + text(0, 0, "GROCERY · DELIVERY", 3.6, "#3a2a1a", 0.85, spacing=1.0) + "</g>"
+    r = random.Random(238)
+    for x in range(8, 64, 8):                                                                                    # rust weeps
+        if r.random() < 0.5:
+            o += line(f"M{x + 0.6},4 L{x + 0.6 + r.uniform(-0.3, 0.3):.1f},{4 + r.uniform(4, 12):.1f}", 0.5, 0.45, "#6a3a1e")
+    o += scuffs(239, 6, "#5a5244", 0.35, 0, 10, 64, 36) + grime(240, 0.12, 6, "#4a4030") + stain(241, 52, 52, 5, "#6a5a3a", 0.18)
+    o += rect(-PAD, 48, T + 2 * PAD, 10, "#000", 0.14) + fine_hatch(-PAD, 48, T + 2 * PAD, 10, 0.45)          # shadow slab
+    return (o + line("M-4,1 L68,1 M-4,63 L68,63", 2.4, 1.0) + line("M0.5,0 L0.5,64 M63.5,0 L63.5,64", 1.0, 1.0))  # ink frame
 
 
 # ------------------------------------------------------------------ render

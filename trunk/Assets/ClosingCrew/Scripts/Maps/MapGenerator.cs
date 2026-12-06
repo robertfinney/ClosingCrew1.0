@@ -107,6 +107,7 @@ namespace ClosingCrew
             foreach (int s in new[] { -1, 1 })
                 ConnectorLights(s < 0 ? "West Connector" : "East Connector", s * 72f, -50f, zTop - 4f, s < 0 ? Vector3.right : Vector3.left, connectorJunctions[s]);
             Declutter();
+            VaryAsphalt();
             ground.Rebuild();
             dayNight.Apply();
             return go;
@@ -200,6 +201,32 @@ namespace ClosingCrew
 
         void PaintCell(float x, float z, VoxelTile tile) { Paint(x, z, x + 1f, z + 1f, tile); }
 
+        /// <summary>A well-mixed hash of a cell and the map seed: per-cell surface variants that don't use the shared rng,
+        /// so every map's layout stays exactly as before.</summary>
+        static uint CellHash(int x, int z, int seed)
+        {
+            uint h = (uint)(x * 73856093) ^ (uint)(z * 19349663) ^ (uint)(seed * 83492791);
+            h ^= h >> 13;
+            h *= 0x5bd1e995;
+            h ^= h >> 15;
+            return h;
+        }
+
+        /// <summary>Juice2 A8: plain asphalt cells become one of three variants by a hash of the cell - the stained one on
+        /// 1 cell in 4, clean on 5 in 8, a faint old patch on 1 in 8 - so no stain or crack repeats on every 1 m cell.</summary>
+        void VaryAsphalt()
+        {
+            byte plain = VoxelPalette.M(VoxelTile.Asphalt), clean = VoxelPalette.M(VoxelTile.AsphaltClean), patch = VoxelPalette.M(VoxelTile.AsphaltPatch);
+            for (int k = 0; k < GD; k++)
+                for (int i = 0; i < GW; i++)
+                {
+                    int idx = (k * 2) * GW + i;
+                    if (ground.voxels[idx] != plain) continue;
+                    uint v = CellHash(i, k, info.seed) % 8;
+                    if (v >= 2) ground.voxels[idx] = v < 7 ? clean : patch;
+                }
+        }
+
         /// <summary>A sidewalk strip (raised concrete).</summary>
         void Sidewalk(float x0, float z0, float x1, float z1) { Paint(x0, z0, x1, z1, VoxelTile.Concrete, true); }
 
@@ -233,6 +260,8 @@ namespace ClosingCrew
             l.shadows = LightShadows.None;
             l.enabled = false;
             sl.lamp = l;
+            // A9: the head's glowing core, seen from above; it copies this lamp's fade and stutter.
+            LampGlow(g.transform, new Vector3(0f, StreetLightHeadY + 0.05f, -0.75f), 0.6f, 0.55f, SodiumGlow).follow = sl;
             dayNight.streetLights.Add(sl);
             info.streetLights++;
             return sl;
@@ -328,7 +357,7 @@ namespace ClosingCrew
         static readonly Color[] CarPaint =
         {
             new Color(0.62f, 0.16f, 0.12f), new Color(0.22f, 0.32f, 0.52f), new Color(0.3f, 0.42f, 0.28f), new Color(0.82f, 0.8f, 0.74f),
-            new Color(0.18f, 0.18f, 0.2f), new Color(0.6f, 0.48f, 0.26f), new Color(0.5f, 0.5f, 0.54f),
+            new Color(0.29f, 0.247f, 0.22f), new Color(0.6f, 0.48f, 0.26f), new Color(0.5f, 0.5f, 0.54f),   // darkest #4A3F38 (Juice2 A10)
         };
 
         /// <summary>A row of striped parking stalls (3 m wide, depth along the other axis); some get a parked car.</summary>
@@ -368,8 +397,39 @@ namespace ClosingCrew
             else if (roll < 0.80) model = pick.NextDouble() < 0.5 ? "CustomVan" : "CustomVanStripes";
             else model = "Car";
             bool tinted = model == "Car" || model == "SedanPaint" || model == "ClassicSUVPaint";
-            return Prop(model, parent, localPos, yaw, "Parked Car", tinted ? A.Tinted(paint) : null);
+            GameObject car = Prop(model, parent, localPos, yaw, "Parked Car", tinted ? A.Tinted(paint) : null);
+            AddLampGlows(car, model);
+            return car;
         }
+
+        static readonly Dictionary<string, List<NightGlow.Spot>> lampSpots = new Dictionary<string, List<NightGlow.Spot>>();
+
+        /// <summary>Head and tail lights that glow at night (Juice2 A10, A21); off on the Mobile tier.</summary>
+        static void AddLampGlows(GameObject vehicle, string model)
+        {
+            List<NightGlow.Spot> spots;
+            if (!lampSpots.TryGetValue(model, out spots)) lampSpots[model] = spots = MapProps.LampSpots(MapProps.Model(model));
+            NightGlow glow = vehicle.AddComponent<NightGlow>();
+            glow.vehicle = true;
+            glow.spots = new List<NightGlow.Spot>(spots);
+        }
+
+        /// <summary>A camera-facing night glow (normal zero) at a local point, pulled toward the isometric camera so the
+        /// lamp's own voxels don't hide it.</summary>
+        static NightGlow LampGlow(Transform t, Vector3 local, float pull, float radius, Color color)
+        {
+            NightGlow glow = t.gameObject.AddComponent<NightGlow>();
+            glow.spots.Add(new NightGlow.Spot
+            {
+                position = local + t.InverseTransformDirection(NightGlow.IsoCamera * Vector3.back) * pull,
+                radius = radius,
+                color = color,
+            });
+            return glow;
+        }
+
+        /// <summary>Lit lamp colours (Juice2 A9): sodium #FFAD5C and store warm white #FFB86B, HDR.</summary>
+        static readonly Color SodiumGlow = new Color(1f, 0.68f, 0.36f) * 2.4f, StoreLampGlow = new Color(1f, 0.72f, 0.42f) * 3f;
 
         void Car(Transform parent, Vector3 world, float yaw)
         {
@@ -409,6 +469,16 @@ namespace ClosingCrew
                 vol.Fill(new Vector3Int(I(x0), 0, I(z0)), new Vector3Int(I(x1), 1, I(z1)), VoxelPalette.M(t));
             }
 
+            /// <summary>Swaps 1 floor voxel in <paramref name="oneIn"/> of tile <paramref name="from"/> for the variant
+            /// <paramref name="to"/>, picked by a hash of the voxel (Juice2 A8: the checker's scuffs stop repeating).</summary>
+            public void VaryFloor(VoxelTile from, VoxelTile to, int oneIn, int seed)
+            {
+                byte a = VoxelPalette.M(from), b = VoxelPalette.M(to);
+                for (int z = 0; z < vol.size.z; z++)
+                    for (int x = 0; x < vol.size.x; x++)
+                        if (vol.Get(x, 0, z) == a && CellHash(x, z, seed + 7) % (uint)oneIn == 0) vol.Set(x, 0, z, b);
+            }
+
             public void WallX(float z, float x0, float x1, float h, VoxelTile t) { Box(x0, 0, z, x1, h, z + V, t); }
             public void WallZ(float x, float z0, float z1, float h, VoxelTile t) { Box(x, 0, z0, x + V, h, z1, t); }
             public Vector3 World(float x, float y, float z) { return pivot.TransformPoint(L(x, y, z)); }
@@ -438,8 +508,11 @@ namespace ClosingCrew
             return b;
         }
 
-        /// <summary>Always-on warm ceiling lights inside a building (stores and offices stay lit at night, as in the mockups).</summary>
-        void CeilingLights(Bld b, float h, float spacing, float margin)
+        /// <summary>Always-on warm ceiling lights inside a building (stores and offices stay lit at night, as in the mockups).
+        /// Fixtures nearer the front than <paramref name="shadowBelowZ"/> (building-local metres) cast soft shadows: the
+        /// store's sales floor, so its shelves throw shadows into the aisles (Juice2 A2). Only the PC tier draws them; the
+        /// Mobile pipeline asset has additional-light shadows off, so there the setting costs nothing.</summary>
+        void CeilingLights(Bld b, float h, float spacing, float margin, float rangeFactor = 0.95f, float intensity = 18f, float shadowBelowZ = 0f)
         {
             Transform g = Child("Ceiling Lights", b.pivot).transform;
             for (float x = margin; x <= b.w - margin + 0.01f; x += spacing)
@@ -450,10 +523,11 @@ namespace ClosingCrew
                     Light l = lg.AddComponent<Light>();
                     l.type = LightType.Point;
                     // Pools under the fixtures with dark falloff between them at night (Style Guide items m, n).
-                    l.range = spacing * 0.95f;
-                    l.intensity = 18f;
+                    l.range = spacing * rangeFactor;
+                    l.intensity = intensity;
                     l.color = new Color(1f, 0.72f, 0.42f); // about 2700 K: warm pools under each fixture (evaluation D6)
-                    l.shadows = LightShadows.None;
+                    l.shadows = z < shadowBelowZ ? LightShadows.Soft : LightShadows.None;
+                    l.shadowStrength = 0.85f;
                 }
         }
 
@@ -485,6 +559,7 @@ namespace ClosingCrew
             b.Floor(12, 34, 24, 44, VoxelTile.WoodFloor);
             b.Floor(24, 36, 40, 44, VoxelTile.Frost);
             b.Floor(40, 32, 64, 44, VoxelTile.Concrete);
+            b.VaryFloor(VoxelTile.Checker, VoxelTile.CheckerWorn, 3, info.seed);
 
             // exterior brick walls, front windows, entrances, sign
             // Camera-side walls (south front, west side) are cut away like the mockups so the interior reads.
@@ -523,7 +598,8 @@ namespace ClosingCrew
             {
                 float x = 4f + i * 4f;
                 Transform lane = Room(t, MapRoomKind.Checkout, "Lane " + (i + 1), b.L(x, 0, 7), new Vector3(3, 2, 4)).transform;
-                Prop("Checkout", lane, Vector3.zero, 0f, "Checkout Counter");
+                GameObject checkout = Prop("Checkout", lane, Vector3.zero, 0f, "Checkout Counter");
+                LampGlow(checkout.transform, new Vector3(0f, 2.45f, 1.15f), 0.3f, 0.3f, StoreLampGlow); // the lane lamp (A9)
             }
 
             // 3 bathrooms (x 0-12, z 36-44) off a corridor
@@ -584,7 +660,7 @@ namespace ClosingCrew
                 Prop("PalletBoxes", back, new Vector3(x, 0, z), rng.Next(4) * 90f, "Pallet");
             }
             Transform dock = Room(storeRoot, MapRoomKind.LoadingDock, "Truck Dock", t.TransformPoint(b.L(54, 0f, 48)), new Vector3(10, 3, 8)).transform;
-            Prop("BoxTruck", dock, new Vector3(0, 0, 3.5f), 180f, "Delivery Truck");
+            AddLampGlows(Prop("BoxTruck", dock, new Vector3(0, 0, 3.5f), 180f, "Delivery Truck"), "BoxTruck"); // cab north, box backed to the dock door (A21)
 
             // liquor shop (x 52-64, z 0-16)
             b.WallZ(52, 0.5f, 16, P, VoxelTile.Drywall);
@@ -600,7 +676,10 @@ namespace ClosingCrew
             Prop("WineRack", liq, new Vector3(2f, 0, 2.5f), 0f);
             Prop("LiquorCounter", liq, new Vector3(-2.5f, 0, -3.5f), 0f);
 
-            CeilingLights(b, 4f, 16f, 8f);
+            // Juice2 A2: range 0.7 x spacing (11.2 m, was 15.2) and intensity 22 (was 18) open dark gaps between the
+            // pools: about 1.33 at a pool centre against 0.2 midway between two fixtures (URP falloff), over 4 : 1 with
+            // the night ambient added. The two front rows (z 8 and 24, the sales floor) cast shadows.
+            CeilingLights(b, 4f, 16f, 8f, 0.7f, 22f, 32f);
 
             // customer service desk by the entrance, cardboard baler in the back room (the game's service desk and baler tasks)
             Transform desk = Room(t, MapRoomKind.ServiceDesk, "Customer Service", b.L(40.5f, 0, 9.5f), new Vector3(3.5f, 2, 2.5f)).transform;

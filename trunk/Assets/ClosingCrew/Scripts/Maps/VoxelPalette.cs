@@ -2,9 +2,10 @@ using UnityEngine;
 
 namespace ClosingCrew
 {
-    /// <summary>The 64 tiles of Art/Maps/Textures/voxel_atlas.png, in atlas order (Tools/MapArt/generate_textures.py).
+    /// <summary>The 71 tiles of Art/Maps/Textures/voxel_atlas.png, in atlas order (Tools/MapArt/generate_textures.py).
     /// Tiles are only ever appended, so a value keeps its meaning; rows 6-7 (CarBody...TreadPlate) came with the Style
-    /// Guide car models, boxes and carts.</summary>
+    /// Guide car models, boxes and carts, row 8 (AsphaltClean...TruckBox) with Juice2 T2: per-cell floor variants (A8),
+    /// lighter car roofs (A10) and the freight truck's cargo box (A21).</summary>
     public enum VoxelTile
     {
         Asphalt, AsphaltStripeZ, AsphaltStripeX, RoadDashX, RoadDashZ, Concrete, Curb, Grass,
@@ -15,20 +16,22 @@ namespace ClosingCrew
         Crosswalk, Driveway, Hedge, Leaves, Bark, Bedding, FreezerGlass, Elevator,
         CarBody, VanFlames, VanStripes, SedanRed, SuvStripe, Chrome, Tire, Headlight,
         Taillight, Grille, CarWindow, CardboardTape, CardboardPrint, CartWire, CartPlastic, TreadPlate,
+        AsphaltClean, AsphaltPatch, CheckerWorn, CarRoof, CarRoofRed, CarRoofDark, TruckBox,
     }
 
     /// <summary>
     /// Voxel materials (byte values stored in a <see cref="VoxelVolume"/>; 0 = empty). Material m draws tile m-1 on every
     /// face unless <see cref="Faces"/> gives it different top / side / bottom tiles (e.g. grass on top, dirt on the sides).
-    /// UVs come from the atlas layout: 8 x 8 cells of 288 px, each holding a 256 px tile with a 16 px gutter (2304 px
-    /// square). UVs are fractions of the atlas, so they depend on Columns / Rows but not on the pixel size; growing the
-    /// atlas from 6 to 8 rows moved every tile's v, so meshes baked before it must be rebuilt (the map builder does).
+    /// UVs come from the atlas layout: 8 x 9 cells of 288 px, each holding a 256 px tile with a 16 px gutter (2304 x
+    /// 2592 px). UVs are fractions of the atlas, so they depend on Columns / Rows but not on the pixel size; growing the
+    /// atlas (6 -> 8 rows, then 9 in Juice2 T2) moves every tile's v, so meshes baked before it must be rebuilt (the map
+    /// builder does).
     /// </summary>
     public static class VoxelPalette
     {
         public const byte Empty = 0;
-        public const int Columns = 8, Rows = 8, CellPx = 288, TilePx = 256, PadPx = 16;
-        public const int TileCount = 64;
+        public const int Columns = 8, Rows = 9, CellPx = 288, TilePx = 256, PadPx = 16;
+        public const int TileCount = 71;
 
         public static byte M(VoxelTile t) { return (byte)((int)t + 1); }
 
@@ -44,9 +47,10 @@ namespace ClosingCrew
                 case VoxelTile.Grass: side = bottom = VoxelTile.Dirt; break;
                 case VoxelTile.Asphalt: case VoxelTile.AsphaltStripeX: case VoxelTile.AsphaltStripeZ:
                 case VoxelTile.RoadDashX: case VoxelTile.RoadDashZ: case VoxelTile.Crosswalk:
+                case VoxelTile.AsphaltClean: case VoxelTile.AsphaltPatch:
                     side = bottom = VoxelTile.Asphalt; break;
                 case VoxelTile.Concrete: side = VoxelTile.Curb; break;
-                case VoxelTile.Checker: case VoxelTile.BathTile: case VoxelTile.Carpet: case VoxelTile.WoodFloor: side = bottom = VoxelTile.Concrete; break;
+                case VoxelTile.Checker: case VoxelTile.CheckerWorn: case VoxelTile.BathTile: case VoxelTile.Carpet: case VoxelTile.WoodFloor: side = bottom = VoxelTile.Concrete; break;
                 case VoxelTile.Hedge: case VoxelTile.Leaves: bottom = VoxelTile.Dirt; break;
                 case VoxelTile.ProductsA: case VoxelTile.ProductsB: case VoxelTile.Bottles: top = bottom = VoxelTile.Metal; break;
                 case VoxelTile.FreezerGlass: top = bottom = VoxelTile.Metal; break;
@@ -58,8 +62,13 @@ namespace ClosingCrew
                 case VoxelTile.SignRed: top = bottom = VoxelTile.Metal; break;
                 case VoxelTile.Cardboard: top = VoxelTile.Cardboard; break;
                 case VoxelTile.CardboardPrint: top = bottom = VoxelTile.CardboardTape; break;
-                // Black baked paint jobs get a plain black roof rather than the side picture repeated per voxel.
-                case VoxelTile.VanFlames: case VoxelTile.VanStripes: case VoxelTile.SuvStripe: top = bottom = VoxelTile.PlasticBlack; break;
+                // Car tops (Juice2 A10): a flat roof 15 % lighter than the flank instead of the side picture repeated
+                // per 10 cm voxel, so every car shows roof / flank / rocker-shadow steps. The dark baked jobs (warm
+                // near-black since A10) get the dark roof, underneath stays black.
+                case VoxelTile.CarBody: top = VoxelTile.CarRoof; break;
+                case VoxelTile.SedanRed: top = VoxelTile.CarRoofRed; break;
+                case VoxelTile.VanFlames: case VoxelTile.VanStripes: case VoxelTile.SuvStripe: top = VoxelTile.CarRoofDark; bottom = VoxelTile.PlasticBlack; break;
+                case VoxelTile.TruckBox: top = VoxelTile.Metal; bottom = VoxelTile.PlasticBlack; break;
                 case VoxelTile.Tire: top = bottom = VoxelTile.PlasticBlack; break;
             }
         }
@@ -89,7 +98,19 @@ namespace ClosingCrew
                 case VoxelTile.SuvStripe: return new Vector2(1f, 0.6f);
                 case VoxelTile.CarWindow: return new Vector2(1.2f, 0.5f);
                 case VoxelTile.Tire: return new Vector2(0.7f, 0.7f);       // one whole wheel on a 0.7 m wheel
+                case VoxelTile.TruckBox: return new Vector2(6.4f, 2.7f);   // the freight truck's whole cargo-box side (MapProps "BoxTruck")
                 default: return Vector2.zero;
+            }
+        }
+
+        /// <summary>Lot and road asphalt in any of its per-cell variants (Juice2 A8), plain or painted with lines.</summary>
+        public static bool IsAsphalt(VoxelTile t)
+        {
+            switch (t)
+            {
+                case VoxelTile.Asphalt: case VoxelTile.AsphaltClean: case VoxelTile.AsphaltPatch:
+                case VoxelTile.AsphaltStripeX: case VoxelTile.AsphaltStripeZ: return true;
+                default: return false;
             }
         }
 

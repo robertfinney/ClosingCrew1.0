@@ -15,6 +15,8 @@ namespace ClosingCrew
     /// with a paint colour. Bodies are 0.6 m tall (the van's 1.7 m) to match the paint tiles' side spans. Every car is at
     /// most 1.9 m wide, 4.8 m long and 2 m tall: it fits the 2 m clear width between the stripes of a 3 m x 5.5 m
     /// parking stall and a home garage (5 m door, 5.5 m x 6.5 m, 2.5 m high).
+    /// Juice2 A10: car tops wear a flat roof tile 15 % lighter than the flank (VoxelPalette.Faces), the hatchback, sedan
+    /// and SUV get a chrome trim line under the glass, and <see cref="LampSpots"/> gives the map each car's lamp glows.
     /// </summary>
     public static class MapProps
     {
@@ -76,10 +78,7 @@ namespace ClosingCrew
             { "Baler", () => new VoxelModel(0.1f, 1.6f, 2.4f, 2.2f)
                 .Box(0, 0, 0, 1.6f, 2.2f, 2.2f, VoxelTile.Metal).Box(0, 0.8f, 0, 1.6f, 0.2f, 2.2f, VoxelTile.Caution)
                 .Box(0.3f, 1.2f, 0, 1.0f, 0.6f, 0.1f, VoxelTile.PlasticBlack).Box(0.6f, 2.2f, 0.8f, 0.4f, 0.2f, 0.6f, VoxelTile.Metal) },
-            { "BoxTruck", () => new VoxelModel(0.25f, 2.5f, 3.5f, 9f)
-                .Box(0, 0.5f, 0, 2.5f, 3, 6.5f, VoxelTile.PlasticWhite).Box(0, 0.5f, 6.5f, 2.5f, 2.25f, 2.5f, VoxelTile.SignRed)
-                .Box(0.25f, 1.75f, 8.75f, 2, 0.75f, 0.25f, VoxelTile.Glass).Box(0, 0, 1, 2.5f, 0.75f, 1, VoxelTile.PlasticBlack)
-                .Box(0, 0, 7, 2.5f, 0.75f, 1, VoxelTile.PlasticBlack) },
+            { "BoxTruck", () => BoxTruck() },
             // ---------------------------------------------------------------- outdoors
             { "Car", () => Car() },
             { "Sedan", () => Sedan(VoxelTile.SedanRed) },
@@ -162,6 +161,7 @@ namespace ClosingCrew
             VoxelModel m = new VoxelModel(0.1f, 1.8f, 1.5f, 4.4f)
                 .Box(0.1f, 0.3f, 0.1f, 1.6f, 0.6f, 4.2f, VoxelTile.CarBody)
                 .Box(0.2f, 0.9f, 1.3f, 1.4f, 0.5f, 2.2f, VoxelTile.CarWindow).Box(0.2f, 1.4f, 1.4f, 1.4f, 0.1f, 2.0f, VoxelTile.CarBody)
+                .Box(0.1f, 0.8f, 1.3f, 0.1f, 0.1f, 2.2f, VoxelTile.Chrome).Box(1.7f, 0.8f, 1.3f, 0.1f, 0.1f, 2.2f, VoxelTile.Chrome) // window sills (A10)
                 .Box(0.1f, 0.2f, 0, 1.6f, 0.2f, 0.1f, VoxelTile.Chrome).Box(0.5f, 0.4f, 0, 0.8f, 0.3f, 0.1f, VoxelTile.Grille)
                 .Box(0.2f, 0.5f, 0, 0.3f, 0.2f, 0.1f, VoxelTile.Headlight).Box(1.3f, 0.5f, 0, 0.3f, 0.2f, 0.1f, VoxelTile.Headlight)
                 .Box(0.1f, 0.2f, 4.3f, 1.6f, 0.2f, 0.1f, VoxelTile.Chrome)
@@ -186,6 +186,7 @@ namespace ClosingCrew
                 .Box(0.2f, 1.2f, 2.0f, 1.4f, 0.1f, 1.2f, paint)                                                       // roof
                 .Box(0.2f, 0.9f, 2.6f, 1.4f, 0.3f, 0.1f, VoxelTile.PlasticBlack)                                     // B-pillar
                 .Box(0, 0.9f, 1.5f, 0.1f, 0.1f, 0.1f, paint).Box(1.7f, 0.9f, 1.5f, 0.1f, 0.1f, 0.1f, paint)          // mirrors
+                .Box(0.1f, 0.8f, 1.6f, 0.1f, 0.1f, 2.6f, VoxelTile.Chrome).Box(1.7f, 0.8f, 1.6f, 0.1f, 0.1f, 2.6f, VoxelTile.Chrome) // window sills (A10)
                 // face (z = 0): body-colour fascia, honeycomb grille, slim lamps on a black light bar, chin lip
                 .Box(0.1f, 0.3f, 0, 1.6f, 0.5f, 0.1f, paint)
                 .Box(0.2f, 0.3f, 0, 1.4f, 0.3f, 0.1f, VoxelTile.Grille)
@@ -205,6 +206,7 @@ namespace ClosingCrew
             VoxelModel m = new VoxelModel(0.1f, 1.9f, 1.8f, 4.4f)
                 .Box(0.1f, 0.4f, 0.1f, 1.7f, 0.6f, 4.2f, paint)
                 .Box(0.1f, 1.0f, 1.5f, 1.7f, 0.8f, 2.8f, VoxelTile.PlasticWhite)                                     // cap
+                .Box(0.1f, 0.9f, 1.5f, 0.1f, 0.1f, 2.8f, VoxelTile.Chrome).Box(1.7f, 0.9f, 1.5f, 0.1f, 0.1f, 2.8f, VoxelTile.Chrome) // belt trim (A10)
                 .Box(0.1f, 1.1f, 1.7f, 1.7f, 0.4f, 2.4f, VoxelTile.CarWindow)
                 .Box(0.2f, 1.1f, 1.5f, 1.5f, 0.4f, 0.1f, VoxelTile.CarWindow).Box(0.2f, 1.1f, 4.2f, 1.5f, 0.4f, 0.1f, VoxelTile.CarWindow)
                 .Box(0, 0.3f, 0, 1.9f, 0.2f, 0.1f, VoxelTile.Chrome).Box(0.4f, 0.5f, 0, 1.1f, 0.4f, 0.1f, VoxelTile.Grille)
@@ -229,6 +231,74 @@ namespace ClosingCrew
                 .Box(0.1f, 0.8f, 4.7f, 0.2f, 0.4f, 0.1f, VoxelTile.Taillight).Box(1.6f, 0.8f, 4.7f, 0.2f, 0.4f, 0.1f, VoxelTile.Taillight)
                 .Box(0, 0.2f, 1.4f, 0.1f, 0.1f, 2.1f, VoxelTile.Chrome).Box(1.8f, 0.2f, 1.4f, 0.1f, 0.1f, 2.1f, VoxelTile.Chrome);   // side pipes
             return Wheels(m, 1.9f, 0.6f, 3.6f);
+        }
+
+        /// <summary>The Shop N Drop freight truck (Juice2 A21), parked at the dock and driven by <see cref="Truck"/>: built
+        /// at the cars' 0.1 m voxels from the same tiles. A SignRed cab with a wrap-round windscreen, grille, lamps and a
+        /// chrome bumper, mirrors and an exhaust stack; a cargo box wearing one TruckBox picture per side (ribs, crew-red
+        /// band, the store's name); a roll-up rear door with tall tail lamps; a chrome fuel tank; black frame rails; two
+        /// rear axles. Front at z = 0 like every prop; 2.5 m wide, 3.5 m tall, 9 m long.</summary>
+        static VoxelModel BoxTruck()
+        {
+            VoxelModel m = new VoxelModel(0.1f, 2.5f, 3.5f, 9f)
+                .Box(0.3f, 0.5f, 0.2f, 1.9f, 0.3f, 8.6f, VoxelTile.PlasticBlack)                                     // frame rails
+                // cab
+                .Box(0.1f, 0.6f, 0.1f, 2.3f, 1.9f, 2.3f, VoxelTile.SignRed)
+                .Box(0.2f, 1.6f, 0.1f, 2.1f, 0.7f, 0.1f, VoxelTile.CarWindow)                                       // windscreen
+                .Box(0.1f, 1.6f, 0.4f, 2.3f, 0.7f, 0.9f, VoxelTile.CarWindow)                                       // door glass
+                .Box(0.6f, 0.7f, 0, 1.3f, 0.7f, 0.1f, VoxelTile.Grille)
+                .Box(0.15f, 0.8f, 0, 0.35f, 0.3f, 0.1f, VoxelTile.Headlight).Box(2.0f, 0.8f, 0, 0.35f, 0.3f, 0.1f, VoxelTile.Headlight)
+                .Box(0, 0.4f, 0, 2.5f, 0.3f, 0.1f, VoxelTile.Chrome)                                               // bumper
+                .Box(0, 1.6f, 0.5f, 0.1f, 0.5f, 0.1f, VoxelTile.PlasticBlack).Box(2.4f, 1.6f, 0.5f, 0.1f, 0.5f, 0.1f, VoxelTile.PlasticBlack) // mirrors
+                .Box(2.3f, 1.0f, 2.4f, 0.1f, 2.1f, 0.1f, VoxelTile.Chrome)                                         // exhaust stack
+                // cargo box: 6.4 m x 2.7 m sides = one TruckBox picture each (VoxelPalette.SideTileMetres)
+                .Box(0, 0.8f, 2.5f, 2.5f, 2.7f, 6.4f, VoxelTile.TruckBox)
+                .Box(0.2f, 0.9f, 8.9f, 2.1f, 2.4f, 0.1f, VoxelTile.GarageDoor)                                      // roll-up door
+                .Box(0, 0.9f, 8.9f, 0.2f, 0.5f, 0.1f, VoxelTile.Taillight).Box(2.3f, 0.9f, 8.9f, 0.2f, 0.5f, 0.1f, VoxelTile.Taillight)
+                .Box(0.2f, 0.5f, 8.9f, 2.1f, 0.2f, 0.1f, VoxelTile.Chrome)                                         // rear bumper
+                .Box(0, 0.4f, 3.0f, 0.3f, 0.4f, 1.2f, VoxelTile.Chrome);                                            // fuel tank
+            Wheels(m, 2.5f, 0.8f, 6.2f);
+            return Wheels(m, 2.5f, 7.0f, 7.0f);
+        }
+
+        /// <summary>
+        /// Glow spots for a vehicle model's lamps (Juice2 A10, A21): every cluster of Headlight voxels with an open face
+        /// toward -z (the front) and of Taillight voxels open toward +z, one spot per side, centred on the lamp's face
+        /// in mesh space (the MapProps pivot). Headlights (2.5, 2.2, 1.6), tail lights (2.0, 0.3, 0.2).
+        /// </summary>
+        public static List<NightGlow.Spot> LampSpots(VoxelModel m)
+        {
+            List<NightGlow.Spot> spots = new List<NightGlow.Spot>();
+            LampSide(m, VoxelTile.Headlight, -1, HeadlightGlow, spots);
+            LampSide(m, VoxelTile.Taillight, 1, TaillightGlow, spots);
+            return spots;
+        }
+
+        public static readonly Color HeadlightGlow = new Color(2.5f, 2.2f, 1.6f), TaillightGlow = new Color(2.0f, 0.3f, 0.2f);
+
+        static void LampSide(VoxelModel m, VoxelTile tile, int dz, Color color, List<NightGlow.Spot> spots)
+        {
+            byte mat = VoxelPalette.M(tile);
+            Vector3 e = m.Extent;
+            for (int half = 0; half < 2; half++)
+            {
+                Vector3 min = Vector3.one * float.MaxValue, max = Vector3.one * float.MinValue;
+                bool any = false;
+                for (int z = 0; z < m.size.z; z++)
+                    for (int y = 0; y < m.size.y; y++)
+                        for (int x = half == 0 ? 0 : m.size.x / 2; x < (half == 0 ? m.size.x / 2 : m.size.x); x++)
+                        {
+                            if (m.Get(x, y, z) != mat || m.Get(x, y, z + dz) != VoxelPalette.Empty) continue;
+                            Vector3 lo = Vector3.Scale(new Vector3(x, y, dz < 0 ? z : z + 1), m.voxel);
+                            min = Vector3.Min(min, lo);
+                            max = Vector3.Max(max, lo + new Vector3(m.voxel.x, m.voxel.y, 0f));
+                            any = true;
+                        }
+                if (!any) continue;
+                Vector3 c = (min + max) * 0.5f - new Vector3(e.x * 0.5f, 0f, e.z * 0.5f);
+                float r = Mathf.Clamp(Mathf.Max(max.x - min.x, max.y - min.y) * 0.75f, 0.12f, 0.3f);
+                spots.Add(new NightGlow.Spot { position = c, normal = new Vector3(0f, 0f, dz), radius = r, color = color });
+            }
         }
 
         public static IEnumerable<string> Names { get { return Builders.Keys; } }

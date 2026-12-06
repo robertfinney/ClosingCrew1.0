@@ -305,7 +305,7 @@ namespace ClosingCrew.Tests
             Rect uv = VoxelPalette.TileUV(VoxelTile.CardboardPrint);
             Assert.AreEqual(uv.width, m.mainTextureScale.x, 1e-4f);
             Assert.AreEqual(uv.xMin, m.mainTextureOffset.x, 1e-4f);
-            Assert.AreEqual(64, VoxelPalette.TileCount);
+            Assert.AreEqual(71, VoxelPalette.TileCount); // 64 + Juice2 T2's row 8 (floor variants, car roofs, truck box)
         }
 
         [Test]
