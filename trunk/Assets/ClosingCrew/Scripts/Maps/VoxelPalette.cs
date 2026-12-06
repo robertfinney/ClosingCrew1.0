@@ -2,10 +2,11 @@ using UnityEngine;
 
 namespace ClosingCrew
 {
-    /// <summary>The 71 tiles of Art/Maps/Textures/voxel_atlas.png, in atlas order (Tools/MapArt/generate_textures.py).
+    /// <summary>The 72 tiles of Art/Maps/Textures/voxel_atlas.png, in atlas order (Tools/MapArt/generate_textures.py).
     /// Tiles are only ever appended, so a value keeps its meaning; rows 6-7 (CarBody...TreadPlate) came with the Style
     /// Guide car models, boxes and carts, row 8 (AsphaltClean...TruckBox) with Juice2 T2: per-cell floor variants (A8),
-    /// lighter car roofs (A10) and the freight truck's cargo box (A21).</summary>
+    /// lighter car roofs (A10) and the freight truck's cargo box (A21). ConcreteWorn (Juice2 round 2, R3: the back-room
+    /// floor variant, A8) fills row 8's last cell, so the atlas stays 8 x 9.</summary>
     public enum VoxelTile
     {
         Asphalt, AsphaltStripeZ, AsphaltStripeX, RoadDashX, RoadDashZ, Concrete, Curb, Grass,
@@ -16,7 +17,7 @@ namespace ClosingCrew
         Crosswalk, Driveway, Hedge, Leaves, Bark, Bedding, FreezerGlass, Elevator,
         CarBody, VanFlames, VanStripes, SedanRed, SuvStripe, Chrome, Tire, Headlight,
         Taillight, Grille, CarWindow, CardboardTape, CardboardPrint, CartWire, CartPlastic, TreadPlate,
-        AsphaltClean, AsphaltPatch, CheckerWorn, CarRoof, CarRoofRed, CarRoofDark, TruckBox,
+        AsphaltClean, AsphaltPatch, CheckerWorn, CarRoof, CarRoofRed, CarRoofDark, TruckBox, ConcreteWorn,
     }
 
     /// <summary>
@@ -31,7 +32,7 @@ namespace ClosingCrew
     {
         public const byte Empty = 0;
         public const int Columns = 8, Rows = 9, CellPx = 288, TilePx = 256, PadPx = 16;
-        public const int TileCount = 71;
+        public const int TileCount = 72;
 
         public static byte M(VoxelTile t) { return (byte)((int)t + 1); }
 
@@ -49,7 +50,7 @@ namespace ClosingCrew
                 case VoxelTile.RoadDashX: case VoxelTile.RoadDashZ: case VoxelTile.Crosswalk:
                 case VoxelTile.AsphaltClean: case VoxelTile.AsphaltPatch:
                     side = bottom = VoxelTile.Asphalt; break;
-                case VoxelTile.Concrete: side = VoxelTile.Curb; break;
+                case VoxelTile.Concrete: case VoxelTile.ConcreteWorn: side = VoxelTile.Curb; break;
                 case VoxelTile.Checker: case VoxelTile.CheckerWorn: case VoxelTile.BathTile: case VoxelTile.Carpet: case VoxelTile.WoodFloor: side = bottom = VoxelTile.Concrete; break;
                 case VoxelTile.Hedge: case VoxelTile.Leaves: bottom = VoxelTile.Dirt; break;
                 case VoxelTile.ProductsA: case VoxelTile.ProductsB: case VoxelTile.Bottles: top = bottom = VoxelTile.Metal; break;
