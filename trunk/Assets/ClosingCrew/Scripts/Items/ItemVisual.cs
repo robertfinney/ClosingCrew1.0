@@ -33,20 +33,22 @@ namespace ClosingCrew
         /// <summary>Length of the Pickup clip (ItemPickup destroys a collected item after it).</summary>
         public const float PickupLength = 0.45f;
         /// <summary>Widest drop shadow and loot glow ring (world units): under a long weapon the glow stays a pickup
-        /// ring rather than an effect marker (D3). A product's glow is about 0.5.</summary>
-        public const float ShadowMax = 0.6f, GlowMax = 0.8f;
+        /// ring rather than an effect marker (D3). R7: the rings follow the loot-scaled sprite (ItemPipelineBuilder.ShadowWidth),
+        /// so the caps grew with it (were 0.6 / 0.8); a product's glow is about 1.0.</summary>
+        public const float ShadowMax = 0.75f, GlowMax = 1.0f;
         /// <summary>Peak glow scale of the Pickup clip (was 1.6).</summary>
         public const float PickupGlowSwell = 1.2f;
         /// <summary>Heights of the flat shadow and glow over the ground: the glow clearly above the shadow (D5).</summary>
         public const float ShadowHeight = 0.01f, GlowHeight = 0.025f;
         /// <summary>Juice pass 2 (A24): loot on the ground is drawn at least this long (world units of art, without the
         /// sprite's margin): 28 px at ortho 12 on a 1080p screen, so bottles, cans and short weapons don't blur into blobs
-        /// at play zoom. Shelf stock and baskets are bare ItemCards and keep the true size.</summary>
-        public const float LootLongSide = 0.62f;
-        /// <summary>Largest loot scale-up (the smallest item, the Box Cutter, needs 1.7).</summary>
-        public const float LootScaleMax = 1.7f;
-        /// <summary>Transparent margin round a world sprite's art: generate_item_parts MARGIN + WORLD_PAD (14 art units).</summary>
-        public const float WorldSpriteMargin = 0.07f;
+        /// at play zoom. Shelf stock and baskets are bare ItemCards and keep the true size. R7: 0.63 (0.62 measured 27.9 px).</summary>
+        public const float LootLongSide = 0.63f;
+        /// <summary>Largest loot scale-up (the smallest item, the Box Cutter, needs 1.73).</summary>
+        public const float LootScaleMax = 1.75f;
+        /// <summary>Transparent margin round a world sprite's art: generate_item_parts MARGIN + WORLD_PAD (19 art units; R7: the
+        /// loot rim grew to 6-8 units, was 14).</summary>
+        public const float WorldSpriteMargin = 0.095f;
 
         /// <summary>Which Use clip an item plays (its controller: Item.controller or one of its overrides).</summary>
         public enum UseStyle { Consume, Throw, Swing, Fire }

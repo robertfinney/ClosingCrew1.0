@@ -1,0 +1,65 @@
+diff --git a/trunk/Assets/ClosingCrew/Scripts/Characters/CrewBody.cs b/trunk/Assets/ClosingCrew/Scripts/Characters/CrewBody.cs
+index f6c41cee..6545dfbd 100644
+--- a/trunk/Assets/ClosingCrew/Scripts/Characters/CrewBody.cs
++++ b/trunk/Assets/ClosingCrew/Scripts/Characters/CrewBody.cs
+@@ -185,6 +185,9 @@ namespace ClosingCrew
+             if (!found) found = ItemSprites.Gear(gearWeapon, out ws, out hold);
+             if (!found) FallbackWeapon(gearWeapon, out ws, out hold);
+             rig.SetGear("Weapon", ws, hold);
++            // R7 (A25): the weapon's finger layer over the grip; none for the firebomb, which the hand holds round.
++            ItemDefinition wd = found && !showingFirebomb ? ItemSprites.Def(gearWeapon) : null;
++            gripFingersSprite = wd != null ? wd.Piece(GripFingersPiece) : null;
+             Sprite a = ItemSprites.Gear(gearArmor);
+             if (a == null && gearArmor != null && rig.library != null)
+                 a = rig.library.Get(ItemCatalog.IdOf(gearArmor) == "SafetyVest" ? "armor_vest" : "armor_riot");
+@@ -288,6 +291,50 @@ namespace ClosingCrew
+ 
+             if (hitFlash > 0f) hitFlash -= Time.deltaTime;
+             rig.Flash(hitFlash > 0f ? hitFlash / CrewMemberInput.HitFlashTime : 0f);
++            SyncGripFingers();
++        }
++
++        /// <summary>R7 (A25): a weapon's finger piece (gear_&lt;ID&gt;_fingers, ItemPipelineBuilder.FingersPiece).</summary>
++        public const string GripFingersPiece = "fingers";
++        /// <summary>How far the finger layer sits toward the camera: it shares Hand_R's sorting order (every other order is
++        /// taken by a body part), and this breaks the tie so it draws over the hand.</summary>
++        const float GripFingersLift = 0.002f;
++        Sprite gripFingersSprite;
++        SpriteRenderer gripFingers;
++
++        /// <summary>The finger layer, if any (tests).</summary>
++        public SpriteRenderer GripFingers { get { return gripFingers; } }
++
++        /// <summary>
++        /// R7 (A25): draws the held weapon's finger layer over the fist. The sprite is drawn in the gear sprite's frame with
++        /// its pivot, so it rides the Weapon part's transform; it takes Hand_R's sorting, colour (skin tint and far-arm
++        /// shade) and material (hit flash), and shows only while the weapon and the hand do.
++        /// </summary>
++        void SyncGripFingers()
++        {
++            SpriteRenderer weapon = rig.Part("Weapon"), hand = rig.Part("Hand_R");
++            if (weapon == null || hand == null) return;
++            if (gripFingers == null)
++            {
++                if (gripFingersSprite == null) return;
++                GameObject go = new GameObject("GripFingers");
++                go.transform.SetParent(weapon.transform, false);
++                gripFingers = go.AddComponent<SpriteRenderer>();
++            }
++            gripFingers.sprite = gripFingersSprite;
++            gripFingers.enabled = gripFingersSprite != null && weapon.enabled && hand.enabled;
++            if (!gripFingers.enabled) return;
++            gripFingers.sortingLayerID = hand.sortingLayerID;
++            gripFingers.sortingOrder = hand.sortingOrder;
++            gripFingers.color = hand.color;
++            gripFingers.sharedMaterial = hand.sharedMaterial;
++            gripFingers.flipX = weapon.flipX;
++            gripFingers.flipY = weapon.flipY;
++            Camera cam = Camera.main;
++            Transform t = gripFingers.transform;
++            t.localPosition = Vector3.zero;
++            t.localRotation = Quaternion.identity;
++            if (cam != null) t.position -= cam.transform.forward * GripFingersLift;
+         }
+     }
+ }

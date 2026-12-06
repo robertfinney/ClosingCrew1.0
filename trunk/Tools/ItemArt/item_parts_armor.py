@@ -263,7 +263,7 @@ MH, MH_L, VISOR = "#262633", "#454560", "#0e0e16"
 # Gear Revision D5: the navy shell (GameConfig colour) sits within 40 of the ink, so the helmet read as a black head on
 # the night lot (10 % colour against the 15 % floor). It keeps the shell and adds a bold red racing stripe with white
 # pinstripes, a lighter crown panel on the lit side and a lit visor rim.
-MH_STRIPE, MH_PIN, MH_RIM = "#c8321e", "#e8e4dc", "#8a96b0"
+MH_STRIPE, MH_PIN, MH_RIM = "#c8321e", "#e8e4dc", "#aba48f"   # R7 (A27): the visor rim in warm steel (was cold #8a96b0)
 MH_FRONT = [(-34, -48), (-32, -72), (-21, -89), (0, -95), (21, -89), (32, -72), (34, -48), (33, -18), (27, -2), (12, 6), (-12, 6), (-27, -2), (-33, -18)]
 MH_SIDE = [(-35, -48), (-31, -74), (-15, -91), (8, -94), (26, -84), (35, -64), (37, -36), (39, -12), (32, 2), (10, 7), (-14, 5), (-28, -8), (-35, -28)]
 MH_BACK = [(-34, -48), (-32, -72), (-21, -89), (0, -95), (21, -89), (32, -72), (34, -48), (33, -16), (24, -2), (0, 4), (-24, -2), (-33, -16)]
