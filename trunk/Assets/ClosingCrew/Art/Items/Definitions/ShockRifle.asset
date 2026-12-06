@@ -43,5 +43,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 581b8548fac10894b861517af3133f2e, type: 3}
   gearSprite: {fileID: 21300000, guid: 571773730e9625a41a53d7d081b3c65e, type: 3}
   gearAngle: -75
-  pieces: []
+  pieces:
+  - name: fingers
+    sprite: {fileID: 21300000, guid: 3b41e7ab0de4abe4f8a13bd37f5f79d8, type: 3}
   prefab: {fileID: 3276134605104294959, guid: 8472ead1b73e8f044b8603d34e3af459, type: 3}
