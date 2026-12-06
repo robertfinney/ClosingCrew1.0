@@ -66,17 +66,22 @@ namespace ClosingCrew
                 ParticleSystem.ShapeModule sh = ps.shape;
                 sh.radius = Radius * 0.9f;
                 sh.radiusThickness = 0.15f;
+                // R2 / A47: on Mobile the rim keeps the fire's own (halved) rate and particle cap.
+                if (Vfx.Mobile) continue;
                 ParticleSystem.EmissionModule e = ps.emission;
                 e.rateOverTime = new ParticleSystem.MinMaxCurve(e.rateOverTime.constant * 1.6f);
                 ParticleSystem.MainModule m = ps.main;
                 m.maxParticles = Mathf.Max(m.maxParticles, 64);
             }
-            GameObject lightGo = Art.Empty("Glow", go.transform, at + Vector3.up * 1.5f);
-            p.glow = lightGo.AddComponent<Light>();
-            p.glow.type = LightType.Point;
-            p.glow.color = new Color(1f, 0.32f, 0.12f); // the fire's orange, pushed toward hell's red
-            p.glow.range = Radius * 4f;
-            p.glow.intensity = 0f;
+            if (!Vfx.Mobile) // R2 / A47: no extra light on Mobile (the magma pit and flames still read as glowing)
+            {
+                GameObject lightGo = Art.Empty("Glow", go.transform, at + Vector3.up * 1.5f);
+                p.glow = lightGo.AddComponent<Light>();
+                p.glow.type = LightType.Point;
+                p.glow.color = new Color(1f, 0.32f, 0.12f); // the fire's orange, pushed toward hell's red
+                p.glow.range = Radius * 4f;
+                p.glow.intensity = 0f;
+            }
             go.transform.localScale = Vector3.one * 0.05f;
             return p;
         }

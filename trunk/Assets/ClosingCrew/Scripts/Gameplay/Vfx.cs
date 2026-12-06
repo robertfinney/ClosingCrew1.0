@@ -70,6 +70,66 @@ namespace ClosingCrew
         /// <summary>Flash lights lit right now (tests and the perf overlay).</summary>
         public static int LitFlashLights { get { return litFlashes; } }
 
+        // ---------------------------------------------------------------- particle budget (R2 / A47)
+
+        /// <summary>A47: live particles allowed at once on the Mobile tier (the 10/10 bar: at most 150 with 30 enemies).</summary>
+        public const int MobileParticleBudget = 150;
+
+        // Effects playing right now (pooled, added on Play, dropped on Release) and the fires' own systems
+        // (BuildFire: vodka, Molotov, hell-portal rim), which are not pooled.
+        static readonly List<VfxPooled> playing = new List<VfxPooled>();
+        static readonly List<ParticleSystem> fires = new List<ParticleSystem>();
+
+        internal static void Playing(VfxPooled p) { if (!playing.Contains(p)) playing.Add(p); }
+        internal static void Stopped(VfxPooled p) { playing.Remove(p); }
+
+        /// <summary>
+        /// A47: particles alive right now in every Vfx effect and fire, on any tier (tests, the perf overlay and
+        /// -ccStylePerf can log it). FlamePuff's smoke and flame cards are sprites, not particles: they are capped by
+        /// their own pools (64 smoke, 48 flame cards).
+        /// </summary>
+        public static int LiveParticles
+        {
+            get
+            {
+                int n = 0;
+                for (int i = playing.Count - 1; i >= 0; i--)
+                {
+                    VfxPooled p = playing[i];
+                    if (p == null) { playing.RemoveAt(i); continue; }
+                    for (int k = 0; k < p.systems.Length; k++) if (p.systems[k] != null) n += p.systems[k].particleCount;
+                }
+                for (int i = fires.Count - 1; i >= 0; i--)
+                {
+                    if (fires[i] == null) { fires.RemoveAt(i); continue; }
+                    n += fires[i].particleCount;
+                }
+                return n;
+            }
+        }
+
+        /// <summary>The most live particles seen since the last <see cref="ResetPeakParticles"/> (the Mobile frame-rate
+        /// capture logs it next to the fps).</summary>
+        public static int PeakParticles { get; private set; }
+
+        public static void ResetPeakParticles() { PeakParticles = 0; }
+
+        /// <summary>
+        /// A47: how many of <paramref name="wanted"/> new particles fit right now: all of them on PC; on Mobile only up
+        /// to <see cref="MobileParticleBudget"/> live particles. A cosmetic burst over budget shrinks or skips (gameplay
+        /// effects never ask). Also tracks <see cref="PeakParticles"/>.
+        /// </summary>
+        public static int Budget(int wanted)
+        {
+            int live = LiveParticles;
+            if (live + wanted > PeakParticles) PeakParticles = live + Mathf.Max(0, wanted);
+            if (!Mobile) return wanted;
+            return Mathf.Clamp(MobileParticleBudget - live, 0, wanted);
+        }
+
+        /// <summary>A47: true when <paramref name="wanted"/> more particles fit the Mobile budget (always on PC).</summary>
+        public static bool Afford(int wanted) { return Budget(wanted) >= wanted; }
+
         public static Sheet Get(string name, int columns, int rows)
         {
             Sheet s;
@@ -188,6 +248,7 @@ namespace ClosingCrew
         internal static void Release(VfxPooled p)
         {
             if (p == null || p.inPool) return;
+            Stopped(p);
             if (p.transform.parent == null) { Object.Destroy(p.gameObject); return; }
             p.inPool = true;
             p.gameObject.SetActive(false);
@@ -210,6 +271,8 @@ namespace ClosingCrew
         public static void ClearPool()
         {
             for (int k = 0; k < pools.Length; k++) pools[k].Clear();
+            playing.Clear();
+            fires.Clear();
         }
 
         // ---------------------------------------------------------------- shock rifle (item p)
@@ -478,8 +541,14 @@ namespace ClosingCrew
         {
             VfxPooled p = Take(Kind.Impact, parent);
             if (p == null) p = BuildShockImpact(parent);
+            // A47: past the Mobile particle budget the burst sheds sparks (the ring and the flash always play)
+            ParticleSystem.EmissionModule e = p.systems[1].emission;
+            e.SetBurst(0, new ParticleSystem.Burst(0f, (short)Budget(Mobile ? ImpactSparksMobile : ImpactSparks)));
             p.Play(at);
         }
+
+        /// <summary>Sparks in a shock impact burst on PC and on Mobile (A47).</summary>
+        public const int ImpactSparks = 22, ImpactSparksMobile = 12;
 
         static VfxPooled BuildShockImpact(Transform parent)
         {
@@ -506,7 +575,7 @@ namespace ClosingCrew
             sh.radius = 0.1f;
             ParticleSystem.EmissionModule e = sparks.emission;
             e.rateOverTime = 0f;
-            e.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(Mobile ? 12 : 22)) }); // A47
+            e.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(Mobile ? ImpactSparksMobile : ImpactSparks)) }); // A47
             ParticleSystem.ColorOverLifetimeModule col = sparks.colorOverLifetime;
             col.enabled = true;
             col.color = FadeGreen;
@@ -557,7 +626,7 @@ namespace ClosingCrew
             ParticleSystem.MainModule m = sparks.main;
             m.startColor = warm ? Color.white : new Color(0.91f, 0.86f, 0.74f);
             ParticleSystem.EmissionModule e = sparks.emission;
-            e.SetBurst(0, new ParticleSystem.Burst(0f, (short)(Mobile ? HitSparksMobile : HitSparks)));
+            e.SetBurst(0, new ParticleSystem.Burst(0f, (short)Budget(Mobile ? HitSparksMobile : HitSparks))); // A47: shrinks past the Mobile budget
             p.Play(at);
         }
 
@@ -743,6 +812,8 @@ namespace ClosingCrew
             Frames(embers, true);
             embers.GetComponent<ParticleSystemRenderer>().sortingOrder = FirePatch.FlameSortingOrder;
             embers.Play();
+            fires.Add(flames); // A47: counted in LiveParticles
+            fires.Add(embers);
             return new[] { flames, embers };
         }
 
@@ -809,6 +880,7 @@ namespace ClosingCrew
         internal void Play(Vector3 at)
         {
             inPool = false;
+            Vfx.Playing(this); // A47: counted in Vfx.LiveParticles until released
             age = 0f;
             following = target != null;
             transform.position = at;
@@ -860,5 +932,7 @@ namespace ClosingCrew
 
         // A pooled flash released or destroyed with its world mid-flash still hands its light back.
         void OnDisable() { PutOutLight(); }
+
+        void OnDestroy() { Vfx.Stopped(this); }
     }
 }

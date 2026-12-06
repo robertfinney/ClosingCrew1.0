@@ -300,11 +300,14 @@ namespace ClosingCrew
                 State = EnemyState.Dead;
                 UpdateAnimator(0f);
                 if (!deathFxPlayed) PlayDeathFx();
-                if (despawnDelay > 0f)
+                UpdateRobotSparks(dt);
+                // R2 / D3: a game enemy's Puppet body has despawnDelay 0 (its Enemy removes it), so the fade used to
+                // be skipped and the corpse popped out. It fades here too; only the removal stays with the Enemy.
+                if (despawnDelay > 0f || IsGameCorpse)
                 {
                     deadTimer += dt;
                     UpdateCorpseFade();
-                    if (deadTimer >= despawnDelay) Destroy(gameObject);
+                    if (despawnDelay > 0f && deadTimer >= despawnDelay) Destroy(gameObject);
                 }
                 return;
             }
@@ -637,6 +640,8 @@ namespace ClosingCrew
         /// size 0.15 to 0.45 over 0.6 s), a 0.3 s ink ring on the floor and an ink splat under the corpse (#3E0806,
         /// zombies #2A3A1C). Triggered by the health reaching 0, which LAN clients get in the snapshot, so every PC
         /// plays it at the same place; the random bits (puff drift, splat frame) are cosmetic only.
+        /// R2 / A20: a robot also throws cold (metal) hit sparks from the chest as it goes down, and again when it
+        /// lands (<see cref="RobotLandSparkTime"/>). R2 / A47: on Mobile, past the particle budget, one puff instead of three.
         /// </summary>
         void PlayDeathFx()
         {
@@ -648,11 +653,29 @@ namespace ClosingCrew
             Vector3 floor = new Vector3(p.x, p.y + 0.03f, p.z);
             Vfx.InkSplat(world, floor, enemyType == EnemyType.Zombie ? Vfx.SplatZombie : Vfx.SplatBlood, scale);
             Vfx.InkRing(world, floor + Vector3.up * 0.02f, scale);
-            for (int i = 0; i < 3; i++)
+            int puffs = Vfx.Afford(Vfx.HitSparksMobile * 2) ? 3 : 1;
+            for (int i = 0; i < puffs; i++)
             {
                 float a = i * 2.1f + Random.Range(-0.4f, 0.4f);
                 FlamePuff.Smoke(world, p + new Vector3(Mathf.Cos(a) * 0.25f * scale, 0.5f, Mathf.Sin(a) * 0.25f * scale));
             }
+            if (enemyType == EnemyType.Robot)
+            {
+                Vfx.HitSpark(world, p + Vector3.up * 0.9f * scale, false);
+                robotSparkTimer = RobotLandSparkTime;
+            }
+        }
+
+        /// <summary>A20: seconds into a robot's 0.6 s death clip when it hits the floor (the second burst of sparks).</summary>
+        public const float RobotLandSparkTime = 0.45f;
+        float robotSparkTimer;
+
+        void UpdateRobotSparks(float dt)
+        {
+            if (robotSparkTimer <= 0f) return;
+            robotSparkTimer -= dt;
+            if (robotSparkTimer > 0f || transform.parent == null) return;
+            Vfx.HitSpark(transform.parent, transform.position + Vector3.up * 0.25f * (IsBoss ? 2.5f : 1f), false);
         }
 
         /// <summary>
@@ -669,12 +692,23 @@ namespace ClosingCrew
             rig.SetFade(1f - Mathf.Clamp01((deadTimer - start) / Mathf.Max(0.01f, end - start)));
         }
 
-        /// <summary>A19: when the corpse is removed (seconds after death).</summary>
+        /// <summary>A19: when the corpse is removed (seconds after death). A game enemy's body: at
+        /// <see cref="GameCorpseLinger"/> (hold 0.9 s, fade 0.6 s), whatever its despawnDelay (Puppet bodies have 0).</summary>
         public float CorpseEnd()
         {
-            if (!gameEnemyChecked) { gameEnemy = GetComponent<Enemy>(); gameEnemyChecked = true; }
-            float end = Mathf.Min(despawnDelay, CorpseHold + CorpseFadeTime);
-            return gameEnemy != null ? Mathf.Min(end, GameCorpseLinger) : end;
+            float end = despawnDelay > 0f ? Mathf.Min(despawnDelay, CorpseHold + CorpseFadeTime) : CorpseHold + CorpseFadeTime;
+            return IsGameCorpse ? Mathf.Min(end, GameCorpseLinger) : end;
+        }
+
+        /// <summary>R2 / D3: this body belongs to a game <see cref="Enemy"/>, which removes it
+        /// <see cref="GameCorpseLinger"/> after death (host; LAN clients with the host's despawn).</summary>
+        public bool IsGameCorpse
+        {
+            get
+            {
+                if (!gameEnemyChecked) { gameEnemy = GetComponent<Enemy>(); gameEnemyChecked = true; } // asked only once dead, long after Enemy.Spawn added it
+                return gameEnemy != null;
+            }
         }
 
         void UpdateHitFlash(float dt)
@@ -711,6 +745,7 @@ namespace ClosingCrew
             hitFlash = 0f;
             deadTimer = 0f;
             deathFxPlayed = false;
+            robotSparkTimer = 0f;
             if (rig != null) rig.SetFade(1f);
             retargetTimer = 0f;
             verticalVelocity = 0f;

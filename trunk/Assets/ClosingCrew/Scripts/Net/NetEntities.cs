@@ -361,7 +361,7 @@ namespace ClosingCrew
                 {
                     ProjectileStyle style = (ProjectileStyle)r.ReadByte();
                     Vector3 fwd = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());
-                    return root != null ? Projectile.Fire(root, p, fwd, 0f, 1f, Team.Crew, null, style, 0f, 0f, 0f).gameObject : null;
+                    return root != null ? Projectile.FireReplica(root, p, fwd, style).gameObject : null; // D19: flash at the shooter's muzzle
                 }
                 case NetKind.Truck: return root != null ? Truck.Spawn(root, p, p, p, new Vector3[0]).gameObject : null;
                 case NetKind.Ship: return root != null && gm.Layout != null ? AlienShip.Spawn(root, gm.Layout).gameObject : null;

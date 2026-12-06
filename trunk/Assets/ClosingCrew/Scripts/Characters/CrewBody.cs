@@ -131,14 +131,15 @@ namespace ClosingCrew
             if (crew != null) crew.Acted -= OnActed;
         }
 
-        /// <summary>White-then-red hit flash and a 50 ms hit-stop on this body. LAN clients get it too: the host's
-        /// health drop raises Damaged through Health.SetReplicated.</summary>
+        /// <summary>White-then-cream hit flash and a hit-stop on this body: 50 ms for a light hit, 80 ms for a heavy one
+        /// (R2 / A29, the same rule as the enemies: EnemyController.IsHeavyHit). LAN clients get it too: the host's
+        /// health drop raises Damaged through Health.SetReplicated with the same amount.</summary>
         void OnDamaged(Health h, float amount)
         {
             hitFlash = CrewMemberInput.HitFlashTime;
             if (rig == null) return;
             rig.Flash(1f);
-            rig.HitStop();
+            rig.HitStop(EnemyController.IsHeavyHit(amount, h != null ? h.max : 10f) ? CharacterRig.HeavyHitStopTime : CharacterRig.HitStopTime);
         }
 
         void OnActed(CrewMember c, string action)
