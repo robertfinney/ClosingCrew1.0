@@ -519,6 +519,26 @@ namespace ClosingCrew
         }
 
         /// <summary>A soft glow (additive-looking) behind something, e.g. a hovered button or the clock.</summary>
+        /// <summary>
+        /// A full-width band of colour whose top and bottom edges fade out over <paramref name="feather"/> px in eight
+        /// steps (the stepped, inked look rather than an airbrush), e.g. behind the Game Over headline (D14).
+        /// </summary>
+        public static void SoftBand(Rect r, Color c, float feather)
+        {
+            if (!Repaint) return;
+            feather = Mathf.Clamp(feather, 0f, r.height * 0.5f);
+            Fill(new Rect(r.x, r.y + feather, r.width, r.height - 2f * feather), c);
+            const int steps = 8;
+            float sh = feather / steps;
+            for (int i = 0; i < steps; i++)
+            {
+                Color k = c;
+                k.a = c.a * (i + 0.5f) / steps;
+                Fill(new Rect(r.x, r.y + i * sh, r.width, sh), k);
+                Fill(new Rect(r.x, r.yMax - (i + 1) * sh, r.width, sh), k);
+            }
+        }
+
         public static void Glow(Rect r, Color c)
         {
             Tex(r, Soft, c);
@@ -777,7 +797,7 @@ namespace ClosingCrew
             float gap = size * tracking;
             for (int i = 0; i < text.Length; i++)
             {
-                string ch = text[i].ToString();
+                string ch = CharString(text[i]);
                 float cw = Glyph(text[i], style, size);
                 Rect cr = new Rect(x, r.y, cw + 4f, r.height);
                 if (shadow)
@@ -792,6 +812,23 @@ namespace ClosingCrew
             style.fontSize = old;
             style.alignment = oldA;
             style.normal.textColor = oldC;
+        }
+
+        static readonly string[] asciiStrings = new string[128];
+        static readonly Dictionary<char, string> otherStrings = new Dictionary<char, string>();
+
+        /// <summary>A one-character string, built once per character (D17: Tracked drew a new string per glyph per frame).</summary>
+        static string CharString(char c)
+        {
+            string s;
+            if (c < 128)
+            {
+                s = asciiStrings[c];
+                if (s == null) asciiStrings[c] = s = c.ToString();
+                return s;
+            }
+            if (!otherStrings.TryGetValue(c, out s)) otherStrings[c] = s = c.ToString();
+            return s;
         }
 
         static float TrackedWidth(string text, GUIStyle style, int size, float tracking)
@@ -822,15 +859,28 @@ namespace ClosingCrew
         /// </summary>
         public static string Ellipsize(string text, GUIStyle style, int size, float width)
         {
-            if (string.IsNullOrEmpty(text) || Width(text, style, size) <= width + 0.5f) return text;
-            int lo = 0, hi = text.Length - 1;
-            while (lo < hi)
+            if (string.IsNullOrEmpty(text)) return text;
+            // Cached per text, size, width and font (D17): the binary search measured a new substring every frame.
+            FitKey key = new FitKey { text = text, w = Mathf.RoundToInt(width), h = 0, max = size, font = style.font, fontStyle = style.fontStyle, wrap = false };
+            string cut;
+            if (ellipsisCache.TryGetValue(key, out cut)) return cut;
+            if (Width(text, style, size) <= width + 0.5f) cut = text;
+            else
             {
-                int mid = (lo + hi + 1) / 2;
-                if (Width(text.Substring(0, mid) + "…", style, size) <= width) lo = mid; else hi = mid - 1;
+                int lo = 0, hi = text.Length - 1;
+                while (lo < hi)
+                {
+                    int mid = (lo + hi + 1) / 2;
+                    if (Width(text.Substring(0, mid) + "…", style, size) <= width) lo = mid; else hi = mid - 1;
+                }
+                cut = text.Substring(0, lo).TrimEnd() + "…";
             }
-            return text.Substring(0, lo).TrimEnd() + "…";
+            if (ellipsisCache.Count > 2000) ellipsisCache.Clear();
+            ellipsisCache[key] = cut;
+            return cut;
         }
+
+        static readonly Dictionary<FitKey, string> ellipsisCache = new Dictionary<FitKey, string>();
 
         /// <summary>Width of a label at its current font size.</summary>
         public static float Width(string text, GUIStyle style, int size)

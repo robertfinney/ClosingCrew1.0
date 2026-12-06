@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace ClosingCrew
@@ -19,9 +20,12 @@ namespace ClosingCrew
         // The UiSkin palette, shared with the IMGUI menus (A22).
         static readonly Color Bone = UiSkin.Bone;
         static readonly Color Gold = UiSkin.Gold;
-        static readonly Color Frame = new Color(0.06f, 0.05f, 0.04f, 0.92f);
-        /// <summary>The lacquer of the preview and list panels (UiSkin.Panel's fill).</summary>
-        static readonly Color Lacquer = new Color(UiSkin.PanelColor.r * 1.25f, UiSkin.PanelColor.g * 1.25f, UiSkin.PanelColor.b * 1.25f, 0.97f);
+        /// <summary>The preview panel's fill: opaque, so the backdrop's car and store never show behind the crew member (D8).</summary>
+        static readonly Color Frame = new Color(0.06f, 0.05f, 0.04f, 1f);
+        /// <summary>The lacquer of the list panel (UiSkin.Panel's fill), opaque so the "Drop" sign doesn't show under the rows (D8).</summary>
+        static readonly Color Lacquer = new Color(UiSkin.PanelColor.r * 1.25f, UiSkin.PanelColor.g * 1.25f, UiSkin.PanelColor.b * 1.25f, 1f);
+        /// <summary>The ink plate behind the title and subtitle, so they never sit on the backdrop's art (D8: the moon).</summary>
+        static readonly Color HeaderInk = new Color(UiSkin.InkLine.r, UiSkin.InkLine.g, UiSkin.InkLine.b, 0.75f);
         /// <summary>The selected roster row: a warm dark fill under a bright gold frame (style guide palette).</summary>
         static readonly Color SelectedFill = new Color(0.24f, 0.17f, 0.08f, 0.98f);
 
@@ -32,7 +36,8 @@ namespace ClosingCrew
         RectTransform previewFrame, listContent;
         UICharacterPreview bigPreview;
         Text subtitle, nameLabel, summaryLabel, emptyLabel, countLabel, deleteText;
-        Button proceedButton, deleteButton;
+        Button proceedButton, deleteButton, createButton, backButton;
+        ScrollRect scroll;
         readonly List<Button> entries = new List<Button>();
         float deleteArmedUntil = -1f;
 
@@ -76,6 +81,8 @@ namespace ClosingCrew
             fitBg.aspectRatio = MenuBackdrop.Scene != null ? MenuBackdrop.Scene.width / (float)MenuBackdrop.Scene.height : 16f / 9f;
             Image veil = Fill(Stretch("Veil", transform), new Color(0f, 0f, 0f, 0.6f));
             veil.raycastTarget = false;
+            Image header = Fill(Box("Header", transform, 40, 26, 1200, 112), HeaderInk);
+            header.raycastTarget = false;
             Label(Box("Title", transform, 60, 30, 1100, 70), "CHARACTER ROSTER", 48, Bone, TextAnchor.MiddleLeft);
             subtitle = Label(Box("Subtitle", transform, 62, 96, 1200, 34), "", 22, UiSkin.BoneDim, TextAnchor.MiddleLeft, FontStyle.Italic);
 
@@ -97,7 +104,7 @@ namespace ClosingCrew
             countLabel = Label(Box("Count", panel, 300, 12, 236, 44), "", 20, Gold, TextAnchor.MiddleRight, FontStyle.Normal);
 
             RectTransform viewport = Box("Viewport", panel, 16, 64, 528, 620);
-            Fill(viewport, new Color(0f, 0f, 0f, 0.15f));
+            Fill(viewport, new Color(0.035f, 0.03f, 0.025f, 1f)); // opaque: nothing of the backdrop under the rows (D8)
             viewport.gameObject.AddComponent<RectMask2D>();
             listContent = Stretch("Content", viewport);
             listContent.anchorMin = new Vector2(0f, 1f);
@@ -111,7 +118,7 @@ namespace ClosingCrew
             v.childForceExpandHeight = false; v.childForceExpandWidth = true;
             ContentSizeFitter fit = listContent.gameObject.AddComponent<ContentSizeFitter>();
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            ScrollRect scroll = panel.gameObject.AddComponent<ScrollRect>();
+            scroll = panel.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = viewport;
             scroll.content = listContent;
             scroll.horizontal = false;
@@ -119,8 +126,8 @@ namespace ClosingCrew
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 40f;
 
-            Button create = MakeButton("CreateNew", 1300, 870, 270, 64, "CREATE NEW", 24, UiSkin.Body(UiTone.Gold));
-            create.onClick.AddListener(() => { if (CreateNew != null) CreateNew(); });
+            createButton = MakeButton("CreateNew", 1300, 870, 270, 64, "CREATE NEW", 24, UiSkin.Body(UiTone.Gold));
+            createButton.onClick.AddListener(() => { if (CreateNew != null) CreateNew(); });
             deleteButton = MakeButton("Delete", 1590, 870, 270, 64, "DELETE", 24, UiSkin.Body(UiTone.Blood));
             deleteText = deleteButton.GetComponentInChildren<Text>();
             deleteButton.onClick.AddListener(OnDelete);
@@ -128,8 +135,8 @@ namespace ClosingCrew
             // ---- bottom
             proceedButton = MakeButton("Proceed", 760, 966, 400, 80, "PROCEED", 30, UiSkin.Body(UiTone.Red)); // #54140E under a #DB5C3D rule (A22)
             proceedButton.onClick.AddListener(() => { if (CharacterRoster.Count > 0 && Proceed != null) Proceed(); });
-            Button back = MakeButton("Back", 60, 970, 260, 70, "BACK", 24, UiSkin.Body(UiTone.Gold));
-            back.onClick.AddListener(() => { if (Back != null) Back(); });
+            backButton = MakeButton("Back", 60, 970, 260, 70, "BACK", 24, UiSkin.Body(UiTone.Gold));
+            backButton.onClick.AddListener(() => { if (Back != null) Back(); });
         }
 
         // ---------------------------------------------------------------- state
@@ -142,6 +149,9 @@ namespace ClosingCrew
             gameObject.SetActive(true);
             subtitle.text = multiplayer ? "Multiplayer: choose who you bring to the store." : "Singleplayer: choose who works today's shift.";
             Refresh();
+            // A gamepad starts on PROCEED (or CREATE NEW with an empty roster), so A works at once (D13).
+            if (EventSystem.current != null)
+                EventSystem.current.SetSelectedGameObject(CharacterRoster.Count > 0 ? proceedButton.gameObject : createButton.gameObject);
         }
 
         /// <summary>Rebuilds the list and preview from the saved roster.</summary>
@@ -154,6 +164,55 @@ namespace ClosingCrew
             DisarmDelete();
             UiSkin.ApplyTo(gameObject); // style-guide frames, fonts and button feel, also on new entries
             ShowSelected(); // after ApplyTo, so the selected row and the red / blood buttons keep their own rules
+            WireNavigation();
+            // A deleted row may have held the selection: move it to a button that still exists.
+            EventSystem es = EventSystem.current;
+            if (es != null && gameObject.activeInHierarchy && (es.currentSelectedGameObject == null || !es.currentSelectedGameObject.activeInHierarchy))
+                es.SetSelectedGameObject(CharacterRoster.Count > 0 ? proceedButton.gameObject : createButton.gameObject);
+        }
+
+        /// <summary>
+        /// Explicit gamepad / keyboard navigation (D13): up and down walk the roster rows, then CREATE NEW and DELETE
+        /// under them; left from the list goes to PROCEED; PROCEED sits between BACK and CREATE NEW along the bottom.
+        /// </summary>
+        void WireNavigation()
+        {
+            Button firstRow = entries.Count > 0 ? entries[0] : null;
+            Button lastRow = entries.Count > 0 ? entries[entries.Count - 1] : null;
+            int sel = CharacterRoster.SelectedIndex;
+            Button selectedRow = sel >= 0 && sel < entries.Count ? entries[sel] : firstRow;
+            for (int i = 0; i < entries.Count; i++)
+                SetNav(entries[i], i > 0 ? entries[i - 1] : null, i < entries.Count - 1 ? entries[i + 1] : createButton, proceedButton, null);
+            SetNav(createButton, lastRow, proceedButton, proceedButton, deleteButton);
+            SetNav(deleteButton, lastRow, proceedButton, createButton, null);
+            SetNav(proceedButton, selectedRow != null ? selectedRow : createButton, null, backButton, createButton);
+            SetNav(backButton, proceedButton, null, null, proceedButton);
+        }
+
+        static void SetNav(Selectable s, Selectable up, Selectable down, Selectable left, Selectable right)
+        {
+            if (s == null) return;
+            Navigation n = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = up, selectOnDown = down, selectOnLeft = left, selectOnRight = right };
+            s.navigation = n;
+        }
+
+        /// <summary>Scrolls the list so a row reached with the gamepad is in view (a ScrollRect doesn't follow the selection).</summary>
+        void KeepSelectedRowVisible()
+        {
+            EventSystem es = EventSystem.current;
+            GameObject go = es != null ? es.currentSelectedGameObject : null;
+            if (go == null || scroll == null || go.transform.parent != listContent) return;
+            RectTransform row = (RectTransform)go.transform;
+            RectTransform view = scroll.viewport;
+            float top = -(row.localPosition.y + row.rect.height * (1f - row.pivot.y)); // the row's top, measured down from the content's top
+            float bottom = top + row.rect.height;
+            float scrollY = listContent.anchoredPosition.y;
+            float viewH = view.rect.height;
+            if (top < scrollY) scrollY = top - 6f;
+            else if (bottom > scrollY + viewH) scrollY = bottom - viewH + 6f;
+            else return;
+            float maxY = Mathf.Max(0f, listContent.rect.height - viewH);
+            listContent.anchoredPosition = new Vector2(listContent.anchoredPosition.x, Mathf.Clamp(scrollY, 0f, maxY));
         }
 
         public void Select(int i)
@@ -219,6 +278,7 @@ namespace ClosingCrew
         void Update()
         {
             if (deleteArmedUntil > 0f && Time.unscaledTime > deleteArmedUntil) DisarmDelete();
+            KeepSelectedRowVisible();
         }
 
         // ---------------------------------------------------------------- roster entries
