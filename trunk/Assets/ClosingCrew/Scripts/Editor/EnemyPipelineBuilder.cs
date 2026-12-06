@@ -289,33 +289,84 @@ namespace ClosingCrew.EditorTools
         }
 
         /// <summary>The clip a type plays for a base state: "Idle" for humans, "&lt;Type&gt;_Idle" for the others
-        /// ("Beast_" for the tentacle beast); humans, zombies, aliens and demons share the humanoid "Death".</summary>
+        /// ("Beast_" for the tentacle beast). Every family has its own Death (Juice2 A20).</summary>
         public static string ClipName(EnemyType t, string state)
         {
-            bool sharedDeath = t == EnemyType.Human || t == EnemyType.Zombie || t == EnemyType.Alien || t == EnemyType.Demon;
-            if (state == "Death" && sharedDeath) return "Death";
             return (t == EnemyType.Human ? "" : t == EnemyType.TentacleBeast ? "Beast_" : t + "_") + state;
         }
+
+        /// <summary>Hip height (Hips bone above the feet, units) of the alien and demon layouts (generate_enemy_parts.py
+        /// LAYOUTS: 238 and 204 art units x 0.005), for the collapse-into-the-ground deaths.</summary>
+        public const float AlienHipHeight = 1.19f, DemonHipHeight = 1.02f;
+
+        /// <summary>How far Bob drops so the feet stay on the ground line while the Hips are squashed to squashY (at the
+        /// preset's bodyScale 1; the 0.92-1.1 variants land within ~0.1 of it, under the heap).</summary>
+        static float Sink(float hipHeight, float squashY) { return -hipHeight * (1f - squashY); }
 
         /// <summary>Every enemy rig's clips. Lengths: Attack = EnemyStats.attackLockTime, Dodge = EnemyStats.dodgeDuration.</summary>
         static Dictionary<EnemyType, AnimationClip[]> BuildClips()
         {
             Dictionary<EnemyType, AnimationClip[]> c = new Dictionary<EnemyType, AnimationClip[]>();
 
-            // ---- humanoid death (human, zombie, alien, demon)
-            // Knees buckle and the waist folds first, then the body drops and settles on the ground line (eval D9).
+            // ---- family deaths (Juice2 A20: humans, zombies, aliens and demons used to share one 0.7 s fall). Every death
+            // starts with a 2-frame (0.067 s) beat: the humans' and zombies' knees buckle, the alien shudders, the demon
+            // rears back, the robot's servos twitch.
+            // Human: the knees buckle, then the waist folds, the body drops and settles on the ground line (eval D9).
             AnimationClip death = Clip("Death", false, b => b
-                .Rot("Hips", 0f, 0f, 0.15f, -8f, 0.35f, -55f, 0.55f, -88f, 0.7f, -90f)
-                .PosY("Bob", 0f, 0f, 0.15f, -0.22f, 0.35f, -0.5f, 0.55f, -0.8f, 0.62f, -0.76f, 0.7f, -0.79f)
-                .Rot("Torso", 0f, 0f, 0.15f, -18f, 0.35f, -12f, 0.7f, 0f)
-                .Rot("Head", 0f, 0f, 0.15f, -20f, 0.35f, -10f, 0.55f, -6f, 0.7f, -12f)
-                .Rot("UpperArm_R", 0f, 0f, 0.15f, 30f, 0.35f, 110f, 0.55f, 160f, 0.7f, 165f)
-                .Rot("UpperArm_L", 0f, 0f, 0.15f, 20f, 0.35f, 90f, 0.55f, 125f, 0.7f, 130f)
-                .Rot("Forearm_R", 0f, 0f, 0.35f, 20f, 0.7f, 10f).Rot("Forearm_L", 0f, 0f, 0.35f, 30f, 0.7f, 20f)
-                .Rot("Thigh_R", 0f, 0f, 0.15f, 45f, 0.35f, 35f, 0.55f, 12f, 0.7f, 8f)
-                .Rot("Shin_R", 0f, 0f, 0.15f, -80f, 0.35f, -50f, 0.55f, -15f, 0.7f, -10f)
-                .Rot("Thigh_L", 0f, 0f, 0.15f, 30f, 0.35f, 20f, 0.55f, -4f, 0.7f, -6f)
-                .Rot("Shin_L", 0f, 0f, 0.15f, -60f, 0.35f, -30f, 0.55f, -6f, 0.7f, -4f));
+                .Rot("Hips", 0f, 0f, 0.067f, 0f, 0.2f, -8f, 0.4f, -55f, 0.6f, -88f, 0.75f, -90f)
+                .PosY("Bob", 0f, 0f, 0.067f, -0.12f, 0.2f, -0.24f, 0.4f, -0.5f, 0.6f, -0.8f, 0.67f, -0.76f, 0.75f, -0.79f)
+                .Rot("Torso", 0f, 0f, 0.067f, -8f, 0.2f, -18f, 0.4f, -12f, 0.75f, 0f)
+                .Rot("Head", 0f, 0f, 0.067f, -16f, 0.2f, -20f, 0.4f, -10f, 0.6f, -6f, 0.75f, -12f)
+                .Rot("UpperArm_R", 0f, 0f, 0.067f, 12f, 0.2f, 30f, 0.4f, 110f, 0.6f, 160f, 0.75f, 165f)
+                .Rot("UpperArm_L", 0f, 0f, 0.067f, 8f, 0.2f, 20f, 0.4f, 90f, 0.6f, 125f, 0.75f, 130f)
+                .Rot("Forearm_R", 0f, 0f, 0.4f, 20f, 0.75f, 10f).Rot("Forearm_L", 0f, 0f, 0.4f, 30f, 0.75f, 20f)
+                .Rot("Thigh_R", 0f, 0f, 0.067f, 34f, 0.2f, 45f, 0.4f, 35f, 0.6f, 12f, 0.75f, 8f)
+                .Rot("Shin_R", 0f, 0f, 0.067f, -62f, 0.2f, -80f, 0.4f, -50f, 0.6f, -15f, 0.75f, -10f)
+                .Rot("Thigh_L", 0f, 0f, 0.067f, 24f, 0.2f, 30f, 0.4f, 20f, 0.6f, -4f, 0.75f, -6f)
+                .Rot("Shin_L", 0f, 0f, 0.067f, -48f, 0.2f, -60f, 0.4f, -30f, 0.6f, -6f, 0.75f, -4f));
+
+            // Zombie: the same buckle and fall, but the arms stay up, still reaching, until it hits the ground, and the
+            // head snaps back on the buckle and lolls.
+            AnimationClip zombieDeath = Clip("Zombie_Death", false, b => b
+                .Rot("Hips", 0f, 0f, 0.067f, 0f, 0.2f, -6f, 0.4f, -50f, 0.6f, -88f, 0.75f, -90f)
+                .PosY("Bob", 0f, 0f, 0.067f, -0.14f, 0.2f, -0.26f, 0.4f, -0.52f, 0.6f, -0.8f, 0.67f, -0.75f, 0.75f, -0.79f)
+                .Rot("Torso", 0f, -6f, 0.067f, -12f, 0.2f, -20f, 0.4f, -14f, 0.75f, -4f)
+                .Rot("Head", 0f, 10f, 0.067f, 26f, 0.2f, 18f, 0.4f, -12f, 0.6f, -22f, 0.75f, -18f)
+                .Rot("UpperArm_R", 0f, 62f, 0.067f, 74f, 0.2f, 84f, 0.4f, 110f, 0.6f, 160f, 0.75f, 168f)
+                .Rot("UpperArm_L", 0f, 54f, 0.067f, 66f, 0.2f, 76f, 0.4f, 100f, 0.6f, 135f, 0.75f, 140f)
+                .Rot("Forearm_R", 0f, 10f, 0.4f, 6f, 0.75f, 24f).Rot("Forearm_L", 0f, 18f, 0.4f, 12f, 0.75f, 30f)
+                .Rot("Thigh_R", 0f, 0f, 0.067f, 36f, 0.2f, 46f, 0.4f, 34f, 0.6f, 10f, 0.75f, 6f)
+                .Rot("Shin_R", 0f, 0f, 0.067f, -66f, 0.2f, -84f, 0.4f, -48f, 0.6f, -14f, 0.75f, -8f)
+                .Rot("Thigh_L", 0f, 0f, 0.067f, 26f, 0.2f, 32f, 0.4f, 18f, 0.6f, -4f, 0.75f, -6f)
+                .Rot("Shin_L", 0f, 0f, 0.067f, -52f, 0.2f, -62f, 0.4f, -28f, 0.6f, -6f, 0.75f, -4f));
+
+            // Alien: a shudder, then it crumbles into ash (0.5 s). The whole body collapses into the ground from the hips
+            // (Hips squashed toward 0 while Bob drops by the hip height, AlienHipHeight x (1 - squash), so the feet stay
+            // on the ground line) as the ash heap (DeathFx, EnemyLook.DeathFxSprite) grows up over it.
+            AnimationClip alienDeath = Clip("Alien_Death", false, b => b
+                .Rot("Head", 0f, 0f, 0.067f, 14f, 0.15f, -10f, 0.3f, -4f)
+                .Rot("Torso", 0f, 0f, 0.067f, 8f, 0.15f, -4f, 0.3f, 0f)
+                .Rot("UpperArm_R", 0f, 10f, 0.067f, 40f, 0.15f, 24f, 0.3f, 10f)
+                .Rot("UpperArm_L", 0f, 6f, 0.067f, 30f, 0.15f, 18f, 0.3f, 6f)
+                .ScaleY("Hips", 0f, 1f, 0.067f, 1f, 0.15f, 0.9f, 0.3f, 0.4f, 0.45f, 0.08f, 0.5f, 0.06f)
+                .ScaleX("Hips", 0f, 1f, 0.15f, 1f, 0.3f, 1.1f, 0.5f, 1.18f)
+                .PosY("Bob", 0f, 0f, 0.067f, 0.02f, 0.15f, Sink(AlienHipHeight, 0.9f), 0.3f, Sink(AlienHipHeight, 0.4f),
+                    0.45f, Sink(AlienHipHeight, 0.08f), 0.5f, Sink(AlienHipHeight, 0.06f))
+                .Scale(EnemyLook.DeathFxBone, 0f, 0f, 0.1f, 0f, 0.3f, 0.7f, 0.42f, 1.08f, 0.5f, 1f));
+
+            // Demon: it rears back, arms thrown up, then burns down to embers (0.5 s): the body sinks into the ground the
+            // same way as the alien's while the ember heap flares up tall and settles to a low smoulder.
+            AnimationClip demonDeath = Clip("Demon_Death", false, b => b
+                .Rot("Torso", 0f, -8f, 0.067f, 14f, 0.2f, 6f, 0.35f, 0f)
+                .Rot("Head", 0f, 6f, 0.067f, 22f, 0.2f, 12f, 0.35f, 0f)
+                .Rot("UpperArm_R", 0f, 24f, 0.067f, 120f, 0.2f, 140f, 0.35f, 90f)
+                .Rot("UpperArm_L", 0f, -14f, 0.067f, 100f, 0.2f, 120f, 0.35f, 70f)
+                .ScaleY("Hips", 0f, 1f, 0.067f, 1f, 0.2f, 0.8f, 0.35f, 0.35f, 0.48f, 0.06f, 0.5f, 0.06f)
+                .ScaleX("Hips", 0f, 1f, 0.2f, 1f, 0.35f, 1.08f, 0.5f, 1.12f)
+                .PosY("Bob", 0f, -0.02f, 0.067f, 0.03f, 0.2f, Sink(DemonHipHeight, 0.8f), 0.35f, Sink(DemonHipHeight, 0.35f),
+                    0.48f, Sink(DemonHipHeight, 0.06f), 0.5f, Sink(DemonHipHeight, 0.06f))
+                .ScaleX(EnemyLook.DeathFxBone, 0f, 0f, 0.05f, 0f, 0.2f, 1f, 0.5f, 1f)
+                .ScaleY(EnemyLook.DeathFxBone, 0f, 0f, 0.05f, 0f, 0.22f, 1.45f, 0.35f, 1.15f, 0.5f, 0.85f));
 
             // ---- human: the crew's motion language (they are built from the crew rig), swinging a weapon or fists
             c[EnemyType.Human] = new[]
@@ -395,7 +446,7 @@ namespace ClosingCrew.EditorTools
                     .PosY("Bob", 0f, 0f, 0.12f, -0.08f, 0.28f, -0.04f, 0.4f, 0f)
                     .Rot("UpperArm_R", 0f, 70f, 0.12f, 120f, 0.28f, 30f, 0.4f, 70f).Rot("UpperArm_L", 0f, 60f, 0.12f, 10f, 0.28f, 90f, 0.4f, 60f)
                     .Rot("Thigh_R", 0f, 0f, 0.12f, -20f, 0.28f, 16f, 0.4f, 0f).Rot("Thigh_L", 0f, 0f, 0.12f, 24f, 0.28f, -10f, 0.4f, 0f)),
-                death,
+                zombieDeath,
             };
 
             // ---- alien: lanky long strides, curious head tilts, a stabbing reach, a crouch-and-spring
@@ -428,7 +479,7 @@ namespace ClosingCrew.EditorTools
                     .Rot("Thigh_L", 0f, 0f, 0.08f, 40f, 0.18f, 10f, 0.3f, 0f).Rot("Shin_L", 0f, 0f, 0.08f, -70f, 0.18f, -20f, 0.3f, 0f)
                     .Rot("UpperArm_R", 0f, 10f, 0.08f, -30f, 0.18f, 60f, 0.3f, 10f).Rot("UpperArm_L", 0f, 6f, 0.08f, -30f, 0.18f, 50f, 0.3f, 6f)
                     .Rot("Torso", 0f, 0f, 0.08f, -14f, 0.18f, 6f, 0.3f, 0f)),
-                death,
+                alienDeath,
             };
 
             // ---- demon: hunched, flared talons, heavy stomp, double talon slash, a backward leap
@@ -464,7 +515,7 @@ namespace ClosingCrew.EditorTools
                     .Rot("Thigh_R", 0f, 10f, 0.08f, 40f, 0.18f, 60f, 0.35f, 10f).Rot("Shin_R", 0f, -16f, 0.08f, -70f, 0.18f, -90f, 0.35f, -16f)
                     .Rot("Thigh_L", 0f, -8f, 0.08f, 30f, 0.18f, 50f, 0.35f, -8f).Rot("Shin_L", 0f, -10f, 0.08f, -60f, 0.18f, -80f, 0.35f, -10f)
                     .Rot("UpperArm_R", 0f, 24f, 0.18f, -40f, 0.35f, 24f).Rot("UpperArm_L", 0f, -14f, 0.18f, -50f, 0.35f, -14f)),
-                death,
+                demonDeath,
             };
 
             // ---- tentacle beast: rippling tentacles; the two leading arm tentacles whip; squash-and-skitter; collapse
@@ -635,17 +686,20 @@ namespace ClosingCrew.EditorTools
                     .Rot("UpperArm_R", 0f, 4f, 0.05f, 8f, 0.2f, 8f, 0.3f, 4f).Rot("UpperArm_L", 0f, -4f, 0.05f, 8f, 0.2f, 8f, 0.3f, -4f)
                     .Rot("Forearm_R", 0f, 16f, 0.05f, 64f, 0.2f, 58f, 0.3f, 16f).Rot("Forearm_L", 0f, 16f, 0.05f, 64f, 0.2f, 58f, 0.3f, 16f)),
                 Clip("Robot_Death", false, b => b
-                    // servos fail: the head twitches, then the frame topples forward as one stiff plank and clanks down.
-                    // The arms lie along the plank (eval D2: keyed down and away they hung below the body line) and Bob
-                    // stops short enough that the plating rests on the ground line, not in it.
-                    .Rot("Head", 0f, 0f, 0.08f, 18f, 0.16f, -14f, 0.24f, 10f, 0.6f, 24f, 0.9f, 20f)
-                    .Rot("Torso", 0f, 0f, 0.08f, -8f, 0.16f, 6f, 0.36f, 0f, 0.9f, 0f)
-                    .Rot("Hips", 0f, 0f, 0.24f, 6f, 0.36f, 0f, 0.62f, -88f, 0.7f, -92f, 0.78f, -88f, 0.9f, -90f)
-                    .PosY("Bob", 0f, 0f, 0.24f, 0.02f, 0.36f, 0f, 0.62f, -0.72f, 0.7f, -0.68f, 0.78f, -0.73f, 0.9f, -0.72f)
-                    .Rot("UpperArm_R", 0f, 4f, 0.36f, 10f, 0.62f, -12f, 0.9f, -10f).Rot("UpperArm_L", 0f, -4f, 0.36f, -2f, 0.62f, -12f, 0.9f, -10f)
-                    .Rot("Forearm_R", 0f, 16f, 0.36f, 16f, 0.62f, 4f, 0.9f, 0f).Rot("Forearm_L", 0f, 16f, 0.36f, 16f, 0.62f, 4f, 0.9f, 0f)
-                    .Rot("Thigh_R", 0f, 3f, 0.9f, 3f).Rot("Thigh_L", 0f, -3f, 0.9f, -3f)
-                    .Rot("Shin_R", 0f, 0f, 0.9f, 0f).Rot("Shin_L", 0f, 0f, 0.9f, 0f)),
+                    // Juice2 A20: servos fail and it folds (0.6 s; was a 0.9 s stiff-plank topple): the head and arm
+                    // twitch, then the knees drop it into a kneel, the torso folds forward over the hips and clanks, the
+                    // head hangs. Bob drops a little past the kneel; EnemyRig.RestOnGround lifts it back so no plate ends
+                    // below the ground line. The sparks are T6's Vfx.HitSpark (not in this branch yet: see T4_HandOff).
+                    .Rot("Head", 0f, 0f, 0.067f, 18f, 0.13f, -14f, 0.2f, 10f, 0.4f, -20f, 0.5f, -34f, 0.6f, -28f)
+                    .Rot("Torso", 0f, 0f, 0.067f, -8f, 0.13f, 6f, 0.2f, 0f, 0.4f, -40f, 0.5f, -58f, 0.6f, -54f)
+                    .Rot("Hips", 0f, 0f, 0.6f, 0f)
+                    .PosY("Bob", 0f, 0f, 0.067f, 0.02f, 0.2f, 0f, 0.4f, -0.52f, 0.5f, -0.48f, 0.6f, -0.5f)
+                    .Rot("UpperArm_R", 0f, 4f, 0.067f, 30f, 0.13f, -6f, 0.2f, 4f, 0.4f, -14f, 0.5f, -22f, 0.6f, -18f)
+                    .Rot("UpperArm_L", 0f, -4f, 0.2f, -4f, 0.4f, -16f, 0.5f, -24f, 0.6f, -20f)
+                    .Rot("Forearm_R", 0f, 16f, 0.2f, 16f, 0.4f, 30f, 0.6f, 24f).Rot("Forearm_L", 0f, 16f, 0.2f, 16f, 0.4f, 30f, 0.6f, 24f)
+                    .Rot("Thigh_R", 0f, 3f, 0.2f, 3f, 0.4f, 26f, 0.6f, 24f).Rot("Thigh_L", 0f, -3f, 0.2f, -3f, 0.4f, 14f, 0.6f, 12f)
+                    .Rot("Shin_R", 0f, 0f, 0.2f, 0f, 0.4f, -104f, 0.6f, -100f).Rot("Shin_L", 0f, 0f, 0.2f, 0f, 0.4f, -96f, 0.6f, -92f)
+                    .Rot("Foot_R", 0f, 0f, 0.2f, 0f, 0.4f, 30f, 0.6f, 28f).Rot("Foot_L", 0f, 0f, 0.2f, 0f, 0.4f, 30f, 0.6f, 28f)),
             };
             return c;
         }

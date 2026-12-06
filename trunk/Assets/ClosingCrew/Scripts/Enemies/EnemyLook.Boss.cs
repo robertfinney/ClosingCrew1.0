@@ -508,17 +508,22 @@ namespace ClosingCrew
         /// <summary>Ring art size of the Colossal Worm's segment k: thick at the base, thinner toward the neck.</summary>
         public static string BossWormSegSize(int k) { return k <= 3 ? "a" : k <= 6 ? "b" : "c"; }
 
-        /// <summary>Boss auras: sized to the body (the backlight sprite is 1.1 x 1.31 units at scale 1).</summary>
+        /// <summary>Boss ground marks (Juice2 A13: the inked ground shadow with the hue rim, 1.1 x 0.35 units at scale 1),
+        /// sized to the footprint and centred under the feet. Uniform scale, so the ink and the rim thicken with the body
+        /// like the boss's own line weight (the beast's 0.12-unit ink matches its danger zone's rim).</summary>
         static void PlaceBossAura(Transform aura, EnemyType t)
         {
+            float w;
             switch (t)
             {
-                case EnemyType.TentacleBeast: aura.localScale = new Vector3(4f, 3.6f, 1f); aura.localPosition = new Vector3(0f, 0.55f, 0f); break;
-                case EnemyType.GiantWorm: aura.localScale = new Vector3(2.6f, 4.4f, 1f); aura.localPosition = new Vector3(0f, 0.45f, 0f); break;
-                case EnemyType.Werewolf: aura.localScale = new Vector3(2.9f, 3.6f, 1f); aura.localPosition = new Vector3(0f, 0.35f, 0f); break;
-                case EnemyType.Bigfoot: aura.localScale = new Vector3(3.1f, 4f, 1f); aura.localPosition = new Vector3(0f, 0.3f, 0f); break;
-                default: aura.localScale = new Vector3(3.4f, 4.6f, 1f); aura.localPosition = new Vector3(0f, 0.35f, 0f); break;
+                case EnemyType.TentacleBeast: w = 3.6f; break;
+                case EnemyType.GiantWorm: w = 2.6f; break;
+                case EnemyType.Werewolf: w = 2.3f; break;
+                case EnemyType.Bigfoot: w = 2.5f; break;
+                default: w = 3.4f; break;   // the Titan Lizard: long and low
             }
+            aura.localScale = new Vector3(w, w, 1f);
+            aura.localPosition = Vector3.zero;
         }
     }
 }

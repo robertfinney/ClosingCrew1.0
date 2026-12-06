@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -358,14 +359,28 @@ namespace ClosingCrew
 
     /// <summary>
     /// A boss heavy attack's danger zone on the ground: the whole zone in dark red, and a bright fill that grows to its
-    /// edge as the charge completes (a disc for slams and eruptions, a wedge for a breath).
+    /// edge as the charge completes (a disc for slams and eruptions, a wedge for a breath). Juice2 A28: the zone is
+    /// inked like the rest of the art, a <see cref="RimWidth"/> ink rim round its outline and a diagonal ink hatch at
+    /// <see cref="HatchAlpha"/> over it (fixed to the zone, so the stripes hold still while the fill grows under them),
+    /// so a red-shirted crew member standing in it keeps its contrast. Every piece draws below the characters.
     /// </summary>
     public class BossTelegraph : MonoBehaviour
     {
-        Transform zone, fill, stunRing;
+        Transform zone, fill, hatch, rim, stunRing;
         BossDef boss;
 
         public static readonly Color StunGold = new Color(1f, 0.78f, 0.18f);
+        /// <summary>The art's ink, #15110C.</summary>
+        public static readonly Color Ink = new Color(0.082f, 0.067f, 0.047f);
+        /// <summary>Width of the ink rim round the zone's outline (units).</summary>
+        public const float RimWidth = 0.12f;
+        /// <summary>Opacity of the diagonal hatch over the zone.</summary>
+        public const float HatchAlpha = 0.55f;
+        /// <summary>Hatch period on the ground (units): one ink stripe every 0.45 m, a quarter of it wide.</summary>
+        const float HatchPeriod = 0.45f;
+        /// <summary>Sorting order of the zone pieces: under the enemy shadows (-10) and every character.</summary>
+        const int ZoneOrder = -20;
+        static Material inkMat, hatchMat;
 
         /// <summary>True while the gold "hit it now" ring is under a stunned boss.</summary>
         public bool StunVisible { get { return stunRing != null && stunRing.gameObject.activeSelf; } }
@@ -379,11 +394,18 @@ namespace ClosingCrew
             GameObject go = Art.Empty("BossTelegraph", parent, Vector3.zero);
             BossTelegraph t = go.AddComponent<BossTelegraph>();
             t.boss = b;
-            Mesh shape = b.heavyShape == BossHeavyShape.Cone ? Fan(b.heavyRadius, b.coneAngle) : Fan(b.heavyRadius, 360f);
+            float degrees = b.heavyShape == BossHeavyShape.Cone ? b.coneAngle : 360f;
+            Mesh shape = Fan(b.heavyRadius, degrees);
             t.zone = Piece("Zone", go.transform, shape, new Color(0.45f, 0.04f, 0.03f), 0.03f);
             t.fill = Piece("Fill", go.transform, shape, new Color(1f, 0.22f, 0.08f), 0.05f);
+            if (HatchMaterial != null)
+                t.hatch = Piece("Hatch", go.transform, Fan(b.heavyRadius, degrees, new Color(Ink.r, Ink.g, Ink.b, HatchAlpha)), HatchMaterial, 0.055f);
+            t.rim = Piece("Rim", go.transform, Outline(b.heavyRadius, degrees, RimWidth), InkMaterial, 0.06f);
             t.StunRingRadius = EnemyAppearance.BossRadius(b.kind) + 0.4f;
             t.stunRing = Piece("StunRing", parent, Ring(t.StunRingRadius, t.StunRingRadius + 0.35f), StunGold, 0.06f);
+            // The gold stun ring gets the same ink edge, inside and out (a child, so it pulses and hides with it).
+            Piece("Ink", t.stunRing, Ring(t.StunRingRadius - 0.06f, t.StunRingRadius, Ink), InkMaterial, 0.002f);
+            Piece("InkOuter", t.stunRing, Ring(t.StunRingRadius + 0.35f, t.StunRingRadius + 0.41f, Ink), InkMaterial, 0.002f);
             t.Show(false, Vector3.zero, Vector3.forward, 0f);
             t.ShowStun(false, Vector3.zero);
             return t;
@@ -391,19 +413,59 @@ namespace ClosingCrew
 
         static Transform Piece(string name, Transform parent, Mesh mesh, Color c, float y)
         {
+            return Piece(name, parent, mesh, Art.Mat(c), y);
+        }
+
+        static Transform Piece(string name, Transform parent, Mesh mesh, Material mat, float y)
+        {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = new Vector3(0f, y, 0f);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = Art.Mat(c);
+            r.sharedMaterial = mat != null ? mat : Art.Mat(Ink);
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
+            r.sortingOrder = ZoneOrder;
             return go.transform;
         }
 
-        /// <summary>A flat fan on the ground, pointing along +Z: a full disc at 360 degrees.</summary>
-        static Mesh Fan(float radius, float degrees)
+        /// <summary>Unlit ink (vertex colour) for the rims: alpha-blended, so it sorts with ZoneOrder under the sprites.</summary>
+        static Material InkMaterial
+        {
+            get
+            {
+                if (inkMat == null) inkMat = LotPropArt.Fx("BossZoneInk", Texture2D.whiteTexture);
+                return inkMat;
+            }
+        }
+
+        /// <summary>The diagonal hatch: a tiling stripe texture (one hard stripe across a quarter of each period) times
+        /// the mesh's ink vertex colour at <see cref="HatchAlpha"/>.</summary>
+        static Material HatchMaterial
+        {
+            get
+            {
+                if (hatchMat != null) return hatchMat;
+                const int n = 32;
+                Texture2D tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "BossZoneHatch", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
+                Color32[] px = new Color32[n * n];
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                        px[y * n + x] = (x + y) % n < n / 4 ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                hatchMat = LotPropArt.Fx("BossZoneHatch", tex);
+                return hatchMat;
+            }
+        }
+
+        /// <summary>A flat fan on the ground, pointing along +Z: a full disc at 360 degrees. UVs are ground metres over
+        /// the hatch period (the hatch tiles at a fixed size whatever the zone's radius); colour is the vertex colour the
+        /// ink and hatch materials multiply by.</summary>
+        static Mesh Fan(float radius, float degrees) { return Fan(radius, degrees, Color.white); }
+
+        static Mesh Fan(float radius, float degrees, Color color)
         {
             int seg = Mathf.Max(8, Mathf.CeilToInt(degrees / 6f));
             Vector3[] v = new Vector3[seg + 2];
@@ -416,15 +478,66 @@ namespace ClosingCrew
                 v[i + 1] = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * radius;
             }
             for (int i = 0; i < seg; i++) { tri[i * 3] = 0; tri[i * 3 + 1] = i + 1; tri[i * 3 + 2] = i + 2; }
-            Mesh m = new Mesh { name = "BossTelegraphFan" };
+            return Build("BossTelegraphFan", v, tri, color);
+        }
+
+        /// <summary>The ink rim of a fan: a band <paramref name="width"/> wide just inside its curved edge, and for a wedge
+        /// the two straight edges as well, so the whole outline is inked.</summary>
+        static Mesh Outline(float radius, float degrees, float width)
+        {
+            bool wedge = degrees < 359.9f;
+            int seg = Mathf.Max(8, Mathf.CeilToInt(degrees / 6f));
+            List<Vector3> v = new List<Vector3>();
+            List<int> tri = new List<int>();
+            float start = -degrees * 0.5f;
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = (start + degrees * i / seg) * Mathf.Deg2Rad;
+                Vector3 d = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                v.Add(d * (radius - width));
+                v.Add(d * radius);
+                if (i == seg) break;
+                int k = i * 2;
+                tri.AddRange(new[] { k, k + 1, k + 2, k + 2, k + 1, k + 3 });
+            }
+            if (wedge)
+            {
+                for (int e = 0; e < 2; e++)
+                {
+                    float a = (e == 0 ? start : start + degrees) * Mathf.Deg2Rad;
+                    Vector3 d = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                    // d's derivative along the arc points into the wedge from its first edge, out of it from its last.
+                    Vector3 n = new Vector3(Mathf.Cos(a), 0f, -Mathf.Sin(a)) * (e == 0 ? width : -width);
+                    int k = v.Count;
+                    v.Add(Vector3.zero); v.Add(d * radius); v.Add(n); v.Add(d * radius + n);
+                    tri.AddRange(new[] { k, k + 1, k + 2, k + 2, k + 1, k + 3 });
+                }
+            }
+            return Build("BossTelegraphRim", v.ToArray(), tri.ToArray(), Ink);
+        }
+
+        static Mesh Build(string name, Vector3[] v, int[] tri, Color color)
+        {
+            Vector2[] uv = new Vector2[v.Length];
+            Color[] col = new Color[v.Length];
+            for (int i = 0; i < v.Length; i++)
+            {
+                uv[i] = new Vector2(v[i].x, v[i].z) / HatchPeriod;
+                col[i] = color;
+            }
+            Mesh m = new Mesh { name = name };
             m.vertices = v;
+            m.uv = uv;
+            m.colors = col;
             m.triangles = tri;
             m.RecalculateNormals();
             return m;
         }
 
         /// <summary>A flat ring on the ground between two radii.</summary>
-        static Mesh Ring(float inner, float outer)
+        static Mesh Ring(float inner, float outer) { return Ring(inner, outer, Color.white); }
+
+        static Mesh Ring(float inner, float outer, Color color)
         {
             const int seg = 48;
             Vector3[] v = new Vector3[seg * 2];
@@ -439,11 +552,7 @@ namespace ClosingCrew
                 tri[i * 6] = i * 2; tri[i * 6 + 1] = i * 2 + 1; tri[i * 6 + 2] = n * 2;
                 tri[i * 6 + 3] = n * 2; tri[i * 6 + 4] = i * 2 + 1; tri[i * 6 + 5] = n * 2 + 1;
             }
-            Mesh m = new Mesh { name = "BossStunRing" };
-            m.vertices = v;
-            m.triangles = tri;
-            m.RecalculateNormals();
-            return m;
+            return Build("BossStunRing", v, tri, color);
         }
 
         /// <summary>The pulsing gold ring under a stunned boss (the 2x damage window).</summary>
@@ -467,6 +576,8 @@ namespace ClosingCrew
             if (zone == null) return;
             zone.gameObject.SetActive(on);
             fill.gameObject.SetActive(on);
+            if (hatch != null) hatch.gameObject.SetActive(on);
+            if (rim != null) rim.gameObject.SetActive(on);
             if (!on) return;
             transform.position = new Vector3(point.x, 0f, point.z);
             if (dir.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z).normalized);

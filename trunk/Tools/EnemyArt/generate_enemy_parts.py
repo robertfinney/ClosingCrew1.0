@@ -44,6 +44,19 @@ def add(name, bbox, body):
     PARTS[name] = (body, bbox)
 
 
+def glow(rx, ry, gid):
+    # Juice2 A13: no soft gradients. A glow is two hard-edged flat bands, each inked: the outer halo at 0.35, the
+    # inner core at 0.8 (gid kept so call sites are unchanged; nothing references it now).
+    return stepped_glow(rx, ry)
+
+
+def stepped_glow(rx, ry, cx=0, cy=0, col="#fff", op=0.9, ink=1.6):
+    """A hard-edged, inked two-step glow (Juice2 A13: replaces every radial gradient). The outer band sits below the
+    renderer's 0.5 alpha cut, so the A18 outer contour hugs the core, not the halo; the halo gets its own thin ink ring."""
+    return (f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{col}" fill-opacity="{op * 0.38:.2f}" stroke="{INK}" stroke-width="{ink}" stroke-opacity="0.45"/>'
+            f'<ellipse cx="{cx}" cy="{cy}" rx="{rx * 0.58:.1f}" ry="{ry * 0.58:.1f}" fill="{col}" fill-opacity="{op * 0.85:.2f}" stroke="{INK}" stroke-width="{ink}"/>')
+
+
 # ------------------------------------------------------------------ palette (fixed colours)
 BLOOD, BLOOD_D = "#6a0e0a", "#3e0806"
 CORPSE = "#7c8676"          # skin seen through rips (zombie skin tint is close to this)
@@ -939,13 +952,20 @@ def _():
     return f'<polygon points="{pts([(-100, -6), (-56, -20), (52, -20), (104, -4), (58, 18), (-56, 18)])}" fill="#000" opacity="0.6"/>'
 
 
-@part("backlight", (-110, -250, 110, 12))
+GROUND_RX, GROUND_RY = 110, 35   # the ground mark: 1.1 x 0.35 units (Juice2 A13)
+GROUND_RIM = 6                   # the hue rim's width inside the ink contour (~2 px at ortho 5.5-7, 1080p)
+
+
+@part("backlight", (-GROUND_RX - 4, -GROUND_RY - 4, GROUND_RX + 4, GROUND_RY + 4))
 def _():
-    # Soft white aura behind the whole enemy (tinted per type in Unity): separates dark silhouettes from the dark
-    # ground at gameplay zoom (eval D1). Pivot = feet.
-    return ('<defs><radialGradient id="bl" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/>'
-            '<stop offset="0.55" stop-color="#fff" stop-opacity="0.45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
-            '<ellipse cx="0" cy="-118" rx="108" ry="128" fill="url(#bl)"/>')
+    # Juice2 A13: the airbrushed radial halo is gone. In its place, a hard ink-edged ground shadow under the feet: a
+    # #15110C ellipse at 0.6, a white rim just inside its ink contour that Unity tints with the type's hue
+    # (EnemyLook.Aura), and the solid ink contour itself. The tint multiplies the ink too, which stays ink. Pivot = the
+    # feet (the ellipse's centre). Kept in gp.NO_OUTER: its contour is drawn here at SW, not dilated.
+    rx, ry = GROUND_RX, GROUND_RY
+    return (f'<ellipse cx="0" cy="0" rx="{rx}" ry="{ry}" fill="{INK}" opacity="0.6"/>'
+            f'<ellipse cx="0" cy="0" rx="{rx - SW / 2 - GROUND_RIM / 2:.1f}" ry="{ry - SW / 2 - GROUND_RIM / 2:.1f}" fill="none" stroke="{WHITE}" stroke-width="{GROUND_RIM}"/>'
+            f'<ellipse cx="0" cy="0" rx="{rx}" ry="{ry}" fill="none" stroke="{INK}" stroke-width="{SW}"/>')
 
 
 # ------------------------------------------------------------------ giant worm (LEV-50)
@@ -1277,10 +1297,9 @@ for _n, (_shw, _wst, _hv) in {"robot_torso": (50, 32, False), "robot_torso_heavy
 @part("robot_core", (-32, -120, 32, -56))
 def _():
     # The chest core glow, drawn where the torso's socket is (pivot = the torso joint). Tinted by eye colour.
-    return ('<defs><radialGradient id="cg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/>'
-            '<stop offset="0.45" stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
-            '<circle cx="0" cy="-88" r="30" fill="url(#cg)"/>'
-            f'<circle cx="0" cy="-88" r="11" fill="#fff" stroke="{INK}" stroke-width="2.5"/>'
+    # Juice2 A13: a hard-edged, inked two-step glow instead of the radial gradient.
+    return (stepped_glow(28, 28, 0, -88, op=0.95)
+            + f'<circle cx="0" cy="-88" r="11" fill="#fff" stroke="{INK}" stroke-width="2.5"/>'
             f'<path d="M-6,-88 L6,-88 M0,-94 L0,-82" stroke="{INK}" stroke-width="1.6" opacity="0.5"/>')
 
 
@@ -1445,12 +1464,6 @@ for _k in ROBOT_HEADS:
     add(f"robot_head_{_k}_back", (-40, -106, 40, 6), robot_head(_k, "back"))
 
 
-def glow(rx, ry, gid):
-    return (f'<defs><radialGradient id="{gid}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/>'
-            f'<stop offset="0.5" stop-color="#fff" stop-opacity="0.4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
-            f'<ellipse cx="0" cy="0" rx="{rx}" ry="{ry}" fill="url(#{gid})"/>')
-
-
 @part("robot_eye_visor", (-34, -14, 34, 14))
 def _():
     return glow(32, 12, "gv") + f'<polygon points="{pts([(-20, -3), (0, 0), (20, -3), (19, 3), (0, 5), (-19, 3)])}" fill="#fff" stroke="{INK}" stroke-width="1.5"/>'
@@ -1476,6 +1489,74 @@ def _():
 @part("robot_eye_skull", (-16, -16, 16, 16))
 def _():
     return glow(14, 14, "gs") + f'<circle cx="0" cy="0" r="4.6" fill="#fff" stroke="{INK}" stroke-width="1.6"/>'
+
+
+# ------------------------------------------------------------------ family deaths (Juice2 A20)
+# Each family has its own death. Humans and zombies fall (with a knee buckle); robots fold. Aliens crumble into a heap of
+# ash and demons burn down to embers: the body collapses into the ground while one of these heaps grows over it on the
+# DeathFx slot (EnemyLook.DeathFxSprite; scaled from 0 by the type's Death clip). Fixed colours, hard-edged and inked
+# like everything else (no glows). Pivot = the feet, on the ground line.
+ASH, ASH_L, ASH_D = "#8a847a", "#b8b0a0", "#4e4a44"
+CHAR, CHAR_L = "#2a201a", "#4a3a2e"
+FIRE_R, FIRE_O, FIRE_A, FIRE_Y = "#c8361a", "#f07c1c", "#ffa83a", "#ffe27a"   # the fire flipbook's palette
+
+
+def heap(rx, ry, seed, lumps=9):
+    """The outline of a low lumpy mound on the ground line (y = 0), rx wide, ry tall."""
+    out = [(-rx, 0)]
+    for i in range(1, lumps):
+        t = i / lumps
+        x = -rx + 2 * rx * t
+        h = ry * math.sin(math.pi * t) ** 0.8 * (0.82 + 0.3 * ((i * 7 + seed) % 5) / 4)
+        out.append((x, -h))
+    out.append((rx, 0))
+    return out
+
+
+@part("death_ash", (-104, -150, 104, 16))
+def _():
+    # The alien crumbles: a grey ash heap with a lighter crust, a hatched shadow side, a few cinders of its grey skin
+    # and dark flakes still drifting down onto it.
+    rx, ry = 92, 40
+    mound = heap(rx, ry, 3)
+    o = P(mound + [(rx * 0.6, 10), (-rx * 0.6, 10)], ASH)
+    o += slab([(rx * 0.15, -ry * 0.75), (rx * 0.62, -ry * 0.55), (rx, 0), (rx * 0.6, 10), (rx * 0.1, 10)], 0.42)
+    o += P([(-rx * 0.62, -ry * 0.5), (-rx * 0.3, -ry * 0.92), (rx * 0.05, -ry * 0.98), (-rx * 0.1, -ry * 0.62)], ASH_L, 3)
+    for i, (x, y, r) in enumerate([(-44, -18, 9), (30, -24, 7), (-8, -36, 6), (58, -10, 8)]):
+        o += P([(x - r, y), (x - r * 0.2, y - r), (x + r, y - r * 0.4), (x + r * 0.4, y + r * 0.6)], ASH_D, 2.5)
+    for i, (x, y, r) in enumerate([(-60, -84, 6), (-18, -118, 5), (22, -96, 6), (64, -70, 5), (4, -66, 4), (-38, -140, 4)]):
+        a = i * 1.3
+        o += P([(x + r * math.cos(a), y + r * math.sin(a)), (x + r * math.cos(a + 2.2), y + r * 0.6 * math.sin(a + 2.2)),
+                (x + r * math.cos(a + 4.1), y + r * math.sin(a + 4.1))], ASH_L if i % 2 else ASH_D, 2)
+    return o
+
+
+def flame(x, h, w, seed):
+    """One inked flame tongue standing on y = 0: a red outer, an orange body and a yellow core, each a hard flat band."""
+    lean = ((seed * 5) % 7 - 3) * 2.0
+    def tongue(s):
+        return [(x - w * s, 0), (x - w * 0.55 * s + lean * 0.3, -h * 0.45 * s), (x + lean, -h * s),
+                (x + w * 0.5 * s + lean * 0.5, -h * 0.5 * s), (x + w * s, 0)]
+    return P(tongue(1.0), FIRE_R, 4) + P(tongue(0.7), FIRE_O, 2.5) + P(tongue(0.4), FIRE_Y, 2)
+
+
+@part("death_embers", (-104, -168, 104, 16))
+def _():
+    # The demon burns down: a heap of charred black remains split by hard ember cracks, short flame tongues licking up
+    # from it, and a few embers rising. The clip flares it tall, then settles it down to the heap.
+    rx, ry = 88, 36
+    mound = heap(rx, ry, 1)
+    o = ""
+    for i, (x, h, w) in enumerate([(-50, 96, 20), (-14, 150, 26), (26, 118, 22), (60, 78, 16)]):
+        o += flame(x, h, w, i)
+    o += P(mound + [(rx * 0.6, 10), (-rx * 0.6, 10)], CHAR)
+    o += slab([(rx * 0.2, -ry * 0.7), (rx * 0.65, -ry * 0.5), (rx, 0), (rx * 0.6, 10), (rx * 0.15, 10)], 0.4)
+    for c in [[(-60, -6), (-40, -20), (-26, -14), (-8, -28)], [(4, -6), (16, -22), (36, -18), (50, -30)], [(-30, -4), (-12, -10), (6, -4)]]:
+        o += line("M" + " L".join(f"{x},{y}" for x, y in c), 7) + line("M" + " L".join(f"{x},{y}" for x, y in c), 3.5, col=FIRE_A)
+    o += P([(-46, -24), (-30, -32), (-14, -26), (-28, -18)], CHAR_L, 2.5)
+    for i, (x, y, r) in enumerate([(-34, -124, 4), (8, -160, 3.5), (44, -136, 4), (-62, -110, 3)]):
+        o += P([(x, y - r), (x + r, y), (x, y + r), (x - r, y)], FIRE_A if i % 2 else FIRE_Y, 1.8)
+    return o
 
 
 # ------------------------------------------------------------------ body layouts (art units, y down; child joint relative to parent)

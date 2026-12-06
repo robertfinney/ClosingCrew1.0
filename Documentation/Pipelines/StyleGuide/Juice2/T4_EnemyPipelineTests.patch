@@ -1,0 +1,60 @@
+--- a/trunk/Assets/ClosingCrew/Tests/PlayMode/EnemyPipelineTests.cs	2026-12-06 06:34:15.324010294 +0000
++++ b/trunk/Assets/ClosingCrew/Tests/PlayMode/EnemyPipelineTests.cs	2026-12-06 06:34:15.325365152 +0000
+@@ -218,10 +218,11 @@
+             return r != null && r.enabled && r.sprite != null ? r.sprite.name : null;
+         }
+ 
+-        /// <summary>Ground decals (earth, the breaching hump, a boss's shockwave, the lizard's scorch), the aura and a boss's
++        /// <summary>Ground decals (earth, the breaching hump, a boss's shockwave, the lizard's scorch), the ground mark, the
++        /// alien / demon death heap (Juice2 A20) and a boss's
+         /// effects (the lizard's spray, throat and frill glow; the stun stars and dazed eyes, LEV-71): not part of the body's
+         /// silhouette.</summary>
+-        static readonly string[] GroundSlots = { "Backlight", "WormMound", "WormMoundBack", "WormTail", "WormTailDirt", "Impact", "Breath", "Scorch", "ThroatGlow", "FrillGlow" };
++        static readonly string[] GroundSlots = { "Backlight", "DeathFx", "WormMound", "WormMoundBack", "WormTail", "WormTailDirt", "Impact", "Breath", "Scorch", "ThroatGlow", "FrillGlow" };
+ 
+         static bool IsGroundOrEffect(string slot)
+         {
+@@ -850,7 +851,7 @@
+         }
+ 
+         [Test]
+-        public void D1_EveryEnemyBody_ContrastsWithTheGameGround_AndHasAnAura()
++        public void D1_EveryEnemyBody_ContrastsWithTheGameGround_AndHasAGroundMark()
+         {
+             Color ground = new Color(0.12f, 0.13f, 0.12f); // StoreBuilder outdoor ground
+             for (int i = 1; i <= Count; i++)
+@@ -860,10 +861,13 @@
+                 Color body = rig.enemyLibrary.SkinColorOf(a.skin);
+                 if (a.top == EnemyTop.AgentSuit || a.top == EnemyTop.ObsidianArmor) continue; // clothes, not skin, fill the body
+                 Assert.GreaterOrEqual(Contrast(body, ground), 1.5f, "Enemy" + i + " " + a.skin + " body sinks into the ground");
++                // Juice2 A13: the faint airbrushed halo became an opaque inked ground mark with a per-type hue rim.
+                 SpriteRenderer aura = rig.Part("Backlight");
+-                Assert.IsNotNull(aura.sprite, "Enemy" + i + " has no aura");
+-                Assert.That(aura.color.a, Is.InRange(0.05f, 0.4f), "aura must stay faint");
+-                Assert.Less(aura.sortingOrder, rig.Part("HairBack").sortingOrder, "aura draws behind the whole enemy");
++                Assert.IsNotNull(aura.sprite, "Enemy" + i + " has no ground mark");
++                Assert.AreEqual(1f, aura.color.a, 0.001f, "Enemy" + i + " ground mark is opaque ink, not a faint glow");
++                Assert.AreEqual(EnemyLook.Aura(a.type), aura.color, "Enemy" + i + " ground mark rim has its type's hue");
++                Assert.Less(aura.sortingOrder, rig.Part("HairBack").sortingOrder, "the ground mark draws behind the whole enemy");
++                Assert.AreEqual(0f, aura.transform.localPosition.y, 0.001f, "Enemy" + i + " ground mark sits under the feet");
+             }
+             foreach (EnemySkinColor s in EnemyAppearance.DemonSkins)
+                 Assert.GreaterOrEqual(Contrast(Prefab(1).GetComponentInChildren<EnemyRig>().enemyLibrary.SkinColorOf(s), ground), 1.5f, "demon " + s);
+@@ -1102,7 +1106,7 @@
+             }
+             foreach (EnemyController e in robots) e.health.TakeDamage(999f, null);
+             yield return WaitForState(robots[0].animator, "Death");
+-            float end = Time.time + 1.2f; // Death is 0.9 s, then it holds the last pose
++            float end = Time.time + 1.2f; // Death is 0.6 s (Juice2 A20 fold), then it holds the last pose
+             while (Time.time < end)
+             {
+                 for (int r = 0; r < robots.Count; r++)
+@@ -1722,7 +1726,7 @@
+                 Assert.AreEqual(cc.height, e.navHeight, 0.001f, "Boss_" + kind + " NavMeshAgent height");
+                 Transform shadow = e.transform.Find("Shadow");
+                 Assert.Greater(shadow.GetComponent<SpriteRenderer>().bounds.size.x, 2f, "Boss_" + kind + " shadow is sized with the body");
+-                Assert.Greater(e.rig.Part("Backlight").bounds.size.y, want * 0.6f, "Boss_" + kind + " aura is sized with the body");
++                Assert.Greater(e.rig.Part("Backlight").bounds.size.x, 2f, "Boss_" + kind + " ground mark is sized with the body");
+             }
+         }
+ 
