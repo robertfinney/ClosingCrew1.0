@@ -163,7 +163,12 @@ def claw(base, tip, w, col=CLAW):
     return P(tapered(c, w, 1.2), col, 3) + f'<polygon points="{pts(tapered(c[:4], w * 0.3, 1))}" fill="{CLAW_H}" opacity="0.8"/>'
 
 
-def glow(rx, ry, gid, cx=0, cy=0, col="#fff", op=0.9):
+def glow(rx, ry, gid, cx=0, cy=0, col="#fff", op=0.9, soft=False):
+    """Juice2 A13: a hard-edged, inked two-step glow (no radial gradient), same size, colour and strength as before.
+    soft=True keeps the original radial gradient: only the Titan Lizard's throat and frill use it, because its design is
+    kept untouched apart from the halo (a Studio Director call, see T4_HandOff.md)."""
+    if not soft:
+        return ge.stepped_glow(rx, ry, cx, cy, col, op, ink=2.5)
     return (f'<defs><radialGradient id="{gid}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{col}" stop-opacity="{op}"/>'
             f'<stop offset="0.5" stop-color="{col}" stop-opacity="{op * 0.45:.2f}"/><stop offset="1" stop-color="{col}" stop-opacity="0"/></radialGradient></defs>'
             f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#{gid})"/>')
@@ -303,11 +308,11 @@ add("boss_eye_small", (-16, -14, 16, 14),
     glow(15, 13, "bes", op=0.7) + f'<circle cx="0" cy="0" r="6" fill="{WHITE}" stroke="{INK}" stroke-width="2.5"/><circle cx="0.5" cy="0.5" r="2.4" fill="{INK}"/>'
     + '<rect x="-3" y="-4" width="2.4" height="2.4" fill="#fff"/>')
 add("boss_eye_slit", (-30, -20, 30, 20),
-    glow(28, 18, "bsl") + P([(-22, 0), (-10, -10), (10, -10), (22, 0), (10, 9), (-10, 9)], WHITE, 3)
+    glow(28, 18, "bsl", soft=True) + P([(-22, 0), (-10, -10), (10, -10), (22, 0), (10, 9), (-10, 9)], WHITE, 3)
     + f'<polygon points="{pts([(-1.6, -9), (1.6, -9), (2.2, 0), (1.6, 8), (-1.6, 8), (-2.2, 0)])}" fill="{INK}"/>'
     + line("M-24,-6 L-8,-14 L12,-13 L24,-5", 5))                                                   # heavy lid
 add("boss_eye_slit_side", (-22, -18, 22, 18),
-    glow(20, 16, "bsls") + P([(-12, 0), (-4, -8), (10, -6), (14, 0), (6, 7), (-8, 6)], WHITE, 3)
+    glow(20, 16, "bsls", soft=True) + P([(-12, 0), (-4, -8), (10, -6), (14, 0), (6, 7), (-8, 6)], WHITE, 3)
     + f'<polygon points="{pts([(2, -7), (4.6, -7), (5, 6), (2, 6)])}" fill="{INK}"/>' + line("M-14,-5 L-2,-12 L14,-9", 5))
 
 
@@ -1091,7 +1096,7 @@ def lz_throat(view):
     """ThroatGlow (fixed colours, on the Neck joint): the throat sac swollen under the jaw, glowing through a web of
     cracks in the hide. The charge clip scales it in from 0, so it reads as the throat swelling."""
     cx, cy, rx, ry = (110, 24, 96, 70) if view == "side" else (0, -4, 104, 76)
-    o = glow(rx * 1.5, ry * 1.5, f"tg{view[0]}", cx, cy, GLOW_MID, 0.7)
+    o = glow(rx * 1.5, ry * 1.5, f"tg{view[0]}", cx, cy, GLOW_MID, 0.7, soft=True)
     o += P(ell(cx, cy, rx, ry, 28), LZ_OCHRE, 6)
     o += P(ell(cx, cy + ry * 0.15, rx * 0.72, ry * 0.62, 24), GLOW_EDGE, 0, 'opacity="0.55"')
     for i in range(9):   # the web of glowing cracks
@@ -1245,7 +1250,7 @@ def lz_frill(view):
     side = view == "side"
     base, root = (LZ_FRILL_SIDE, (-50, -110)) if side else (LZ_FRILL_FRONT, (0, -120))
     flared = [(root[0] + (x - root[0]) * 1.35, root[1] + (y - root[1]) * 1.35) for x, y in base]
-    o = glow(230 if not side else 170, 190, f"fg{view[0]}", root[0], root[1] - 60, GLOW_MID, 0.6)
+    o = glow(230 if not side else 170, 190, f"fg{view[0]}", root[0], root[1] - 60, GLOW_MID, 0.6, soft=True)
     o += P(jag(flared, 12, 34, 3), GLOW_EDGE, 6)
     inner = [(root[0] + (x - root[0]) * 0.72, root[1] + (y - root[1]) * 0.72) for x, y in flared]
     o += P(inner, GLOW_MID, 0)

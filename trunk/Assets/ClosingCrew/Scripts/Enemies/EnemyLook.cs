@@ -130,6 +130,7 @@ namespace ClosingCrew
                 b.Add(new[] { "WormJawB", "WormHead" });
             }
             if (boss) AddBossBones(b, type);
+            else b.Add(new[] { DeathFxBone, "Visual" }); // Juice2 A20: the ash / ember heap, on the ground (not bobbing)
             return b;
         }
 
@@ -147,9 +148,10 @@ namespace ClosingCrew
             int rings = size == EnemySize.Boss ? BossWormSegments : WormSegments;
             List<ExtraSlot> s = new List<ExtraSlot>
             {
-                new ExtraSlot("Backlight", "Bob"), new ExtraSlot("Face", "Head"), new ExtraSlot("HeadGear", "Head"), new ExtraSlot("Spikes", "Torso"),
+                new ExtraSlot("Backlight", "Visual"), new ExtraSlot("Face", "Head"), new ExtraSlot("HeadGear", "Head"), new ExtraSlot("Spikes", "Torso"),
                 new ExtraSlot("ForearmOver_L", "Forearm_L"), new ExtraSlot("ForearmOver_R", "Forearm_R"),
             };
+            if (size != EnemySize.Boss && DeathFxSprite(type) != null) s.Add(new ExtraSlot(DeathFxBone, DeathFxBone));
             if (type == EnemyType.TentacleBeast)
             {
                 for (int i = 1; i <= MaxBeastEyes; i++) s.Add(new ExtraSlot("BeastEye_" + i, "Torso"));
@@ -328,7 +330,8 @@ namespace ClosingCrew
         {
             switch (slot)
             {
-                case "Backlight": return -2;               // aura behind everything (eval D1)
+                case "Backlight": return -2;               // the inked ground mark behind everything (Juice2 A13)
+                case DeathFxBone: return 60;               // the ash / ember heap over the collapsed body (Juice2 A20)
                 case "Spikes": return 31;                  // over armor
                 case "Face": return 37;                    // teeth over facial hair, under the hair line
                 case "HeadGear": return 39;                // glasses, goggles, horns over hair
@@ -430,6 +433,9 @@ namespace ClosingCrew
             }
             Transform head = rig.Bone("Head");
             if (head != null) head.localScale = Vector3.one * d.headScale;
+            // The death heap rests at scale 0 (the Animator's default value); only the Death clip grows it (Juice2 A20).
+            Transform deathFx = rig.Bone(DeathFxBone);
+            if (deathFx != null) deathFx.localScale = Vector3.zero;
             Transform bob = rig.Bone("Bob");
             if (bob != null) bob.localScale = Vector3.one * Mathf.Clamp(a.bodyScale, 0.8f, 1.2f); // variant height (S-A3)
             // Boss hands are drawn at their full size; the crew's enlarged hands are a gameplay-zoom aid for small bodies.
@@ -482,7 +488,7 @@ namespace ClosingCrew
         {
             if (rig == null || a == null || lib == null) return;
             HeadView v = CharacterLook.ViewOf(d);
-            Color skin = lib.SkinColorOf(a.skin), eye = lib.EyeColorOf(a.eyes), hair = lib.HairColorOf(a.hairColor);
+            Color skin = WarmSkin(lib.SkinColorOf(a.skin), a.skin), eye = WarmEye(lib.EyeColorOf(a.eyes), a), hair = lib.HairColorOf(a.hairColor);
             Color white = Color.white;
             Dictionary<string, KeyValuePair<Sprite, Color>> set = new Dictionary<string, KeyValuePair<Sprite, Color>>();
             System.Action<string, Sprite, Color> S = (slot, sp, c) => set[slot] = new KeyValuePair<Sprite, Color>(sp, c);
@@ -625,20 +631,20 @@ namespace ClosingCrew
                 if (a.weapon == EnemyWeapon.Baton) S("Weapon", lib.Get("weapon_baton"), white);
             }
 
-            // ---- aura: a faint per-type backlight so every enemy separates from the dark ground (eval D1)
+            // ---- the ground mark (Juice2 A13: replaces the airbrushed halo): an inked ground shadow at the feet with a hue
+            // rim in the type's colour, sized to the footprint. EnemyController hides it on death (a living threat).
             S("Backlight", lib.Get("backlight"), Aura(a.type));
             Transform aura = rig.PartTransform("Backlight");
             if (aura != null && a.IsBoss) PlaceBossAura(aura, a.type);
             else if (aura != null)
             {
-                bool beast = a.type == EnemyType.TentacleBeast;
-                // Centred on the torso (not the legs): humanoid ~2 units tall, alien ~2.4, demon ~2.2; beast on its body mass;
-                // the worm on its rearing ring column (~1.9), robots on their frame (~2.1).
-                bool alien = a.type == EnemyType.Alien, demon = a.type == EnemyType.Demon, worm = a.type == EnemyType.GiantWorm, robot = a.type == EnemyType.Robot;
-                aura.localScale = beast ? new Vector3(1.15f, 0.8f, 1f) : alien ? new Vector3(0.75f, 1.45f, 1f) : demon ? new Vector3(1.1f, 1.35f, 1f)
-                    : worm ? new Vector3(1.05f, 1.3f, 1f) : robot ? new Vector3(1f, 1.32f, 1f) : new Vector3(0.95f, 1.25f, 1f);
-                aura.localPosition = new Vector3(0f, beast ? 0.45f : alien ? 0.4f : demon ? 0.32f : worm ? 0.4f : robot ? 0.32f : 0.28f, 0f);
+                float w = GroundMarkWidth(a);
+                aura.localScale = new Vector3(w, w, 1f);
+                aura.localPosition = Vector3.zero;
             }
+
+            // ---- the family death heap (Juice2 A20): drawn at every rest; the Death clip scales its bone up from 0.
+            if (!a.IsBoss && DeathFxSprite(a.type) != null) S(DeathFxBone, lib.Get(DeathFxSprite(a.type)), white);
 
             // ---- apply: every slot not set is hidden; far limbs shaded; layered for the direction.
             string nearSide = CharacterLook.NearSide(d);
@@ -823,23 +829,73 @@ namespace ClosingCrew
         /// mirrored thrust starts and ends in the same rest pose as the authored one.</summary>
         public static readonly float[] RobotThrustRest = { 4f, -4f, 16f, 16f, 3f, -3f };
 
-        /// <summary>Aura tint per type (alpha = strength). Cool for the undead / alien, ember for demons, bile for beasts,
-        /// dusty ochre for giant worms, cold steel for robots; the bosses' auras are sized to their bodies.</summary>
+        /// <summary>Hue of the ground mark's rim per type (Juice2 A13: was the halo tint at 0.12-0.26 alpha; now opaque,
+        /// and the tint multiplies the mark's ink, which stays ink). Warm and ember for the living and the damned, bile
+        /// for the dead, a small cold accent for aliens only; the purples and steel blues are 30 % less saturated and
+        /// pulled warm (Juice2 A46).</summary>
         public static Color Aura(EnemyType t)
         {
             switch (t)
             {
-                case EnemyType.Zombie: return new Color(0.55f, 0.8f, 0.45f, 0.16f);
-                case EnemyType.Alien: return new Color(0.5f, 0.85f, 0.95f, 0.18f);
-                case EnemyType.Demon: return new Color(1f, 0.35f, 0.15f, 0.26f);
-                case EnemyType.TentacleBeast: return new Color(0.75f, 0.45f, 0.95f, 0.22f);
-                case EnemyType.GiantWorm: return new Color(0.95f, 0.72f, 0.42f, 0.2f);
-                case EnemyType.Robot: return new Color(0.7f, 0.82f, 1f, 0.18f);
-                case EnemyType.Werewolf: return new Color(0.78f, 0.84f, 1f, 0.2f);    // cold moonlight
-                case EnemyType.Bigfoot: return new Color(0.72f, 0.86f, 0.5f, 0.18f);  // deep-forest green
-                case EnemyType.Lizard: return new Color(1f, 0.62f, 0.22f, 0.24f);     // molten amber, like its glowing throat
-                default: return new Color(1f, 0.85f, 0.6f, 0.12f);
+                case EnemyType.Human: return new Color(0.78f, 0.21f, 0.1f);           // fire red #C8361A: a hostile mob
+                case EnemyType.Zombie: return new Color(0.56f, 0.7f, 0.42f);          // bile green
+                case EnemyType.Alien: return new Color(0.5f, 0.85f, 0.95f);           // the one cold accent (aliens)
+                case EnemyType.Demon: return new Color(0.94f, 0.49f, 0.11f);          // ember #F07C1C
+                case EnemyType.TentacleBeast: return new Color(0.68f, 0.5f, 0.72f);   // muted mauve (was violet 0.75/0.45/0.95)
+                case EnemyType.GiantWorm: return new Color(0.95f, 0.72f, 0.42f);      // dusty ochre
+                case EnemyType.Robot: return new Color(0.8f, 0.8f, 0.76f);            // warm steel (was ice blue)
+                case EnemyType.Werewolf: return new Color(0.86f, 0.84f, 0.76f);       // bone moonlight (was cold blue)
+                case EnemyType.Bigfoot: return new Color(0.72f, 0.86f, 0.5f);         // deep-forest green
+                case EnemyType.Lizard: return new Color(1f, 0.62f, 0.22f);            // molten amber, like its glowing throat
+                default: return new Color(0.91f, 0.86f, 0.74f);                       // bone #E8DBBD
             }
+        }
+
+        /// <summary>Width of the regular ground mark (x 1.1 units) per body: wider under the wide bodies.</summary>
+        public static float GroundMarkWidth(EnemyAppearance a)
+        {
+            switch (a.type)
+            {
+                case EnemyType.Alien: return 0.9f;
+                case EnemyType.Demon: return 1.25f;
+                case EnemyType.TentacleBeast: return 1.45f;
+                case EnemyType.GiantWorm: return 1.35f;
+                case EnemyType.Robot: return a.robotFrame == RobotFrame.Heavy ? 1.25f : 1.05f;
+                default: return 1f;
+            }
+        }
+
+        /// <summary>The bone (and slot) of the family death heap.</summary>
+        public const string DeathFxBone = "DeathFx";
+
+        /// <summary>The family death heap sprite (Juice2 A20): aliens crumble to ash, demons burn down to embers; null for
+        /// the families whose death is all in the pose.</summary>
+        public static string DeathFxSprite(EnemyType t)
+        {
+            return t == EnemyType.Alien ? "death_ash" : t == EnemyType.Demon ? "death_embers" : null;
+        }
+
+        /// <summary>Juice2 A46: the saturated purple and cyan eye glows lose 30 % saturation (Small cold accents stay on
+        /// aliens, whose eyes are black anyway).</summary>
+        public static Color WarmEye(Color c, EnemyAppearance a)
+        {
+            if (a.type == EnemyType.Alien || (a.eyes != EnemyEyeColor.Purple && a.eyes != EnemyEyeColor.Cyan)) return c;
+            return Desaturate(c, 0.3f);
+        }
+
+        /// <summary>Juice2 A46: the giant worm's bruise purple flesh is the warm #6E4A6A.</summary>
+        public static Color WarmSkin(Color c, EnemySkinColor s)
+        {
+            return s == EnemySkinColor.WormBruise ? new Color(0.431f, 0.29f, 0.416f) : c;
+        }
+
+        static Color Desaturate(Color c, float by)
+        {
+            float h, sat, val;
+            Color.RGBToHSV(c, out h, out sat, out val);
+            Color r = Color.HSVToRGB(h, sat * (1f - by), val);
+            r.a = c.a;
+            return r;
         }
 
         static void PlaceBeastFeature(EnemyRig rig, string slot, Vector2? at, HeadView v, Sprite sprite, Color c, System.Action<string, Sprite, Color> S, float sideShift = 0.04f)
